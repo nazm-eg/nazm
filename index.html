@@ -164,6 +164,10 @@
           <div>
             <div class="text-sm sm:text-base font-black tracking-tight">منظومة الدعم الفني والمخزن الرئيسي — فرع السويس</div>
             <div class="text-[11px] text-teal-200">الهيئة العامة للرعاية الصحية</div>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+              <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600">الإصدار v7</span>
+              <span class="text-[10px] text-teal-300 font-bold">تصميم منير سيد</span>
+            </div>
           </div>
         </div>
 
@@ -480,6 +484,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="text-base font-extrabold text-slate-900">سجل التذاكر والبلاغات</h3>
             <div class="flex flex-wrap items-center gap-2 text-xs">
+              <input id="filter-ticket-search" type="search" oninput="renderTicketsList()" placeholder="ابحث برقم التذكرة..." class="rounded-xl border border-slate-300 px-3 py-2 bg-white w-48" />
               <select id="filter-ticket-track" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
                 <option value="all">كل المسارات</option>
                 <option value="hw_fault">عطل جهاز</option>
@@ -919,10 +924,10 @@
 
           <div id="rep-outage-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
 
-          <!-- ملخص إجمالي مدة التوقف وعدد الحوادث لكل تطبيق يملأ عرض الشاشة -->
+          <!-- ملخص إجمالي مدة التوقف وعدد حالات التوقف لكل تطبيق يملأ عرض الشاشة -->
           <div class="bg-slate-50/80 p-4 rounded-2xl border border-slate-200 space-y-3 w-full">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-xs sm:text-sm font-extrabold text-teal-950">إجمالي مدة التوقف وعدد الحوادث لكل تطبيق</h4>
+              <h4 class="text-xs sm:text-sm font-extrabold text-teal-950">إجمالي مدة التوقف وعدد حالات التوقف لكل تطبيق</h4>
               <span class="text-[11px] text-slate-500 font-bold">حسب الفلاتر المحددة</span>
             </div>
             <div id="rep-outage-per-app-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 w-full"></div>
@@ -2326,6 +2331,12 @@
 
       const trackFilter = document.getElementById('filter-ticket-track')?.value || 'all';
       const statusFilter = document.getElementById('filter-ticket-status')?.value || 'all';
+      const searchRaw = (document.getElementById('filter-ticket-search')?.value || '').trim();
+      const searchText = searchRaw.toLowerCase();
+      const searchId = searchRaw
+        .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+        .replace(/[#\s]/g, '')
+        .toLowerCase();
 
       const filtered = state.tickets.filter((t) => {
         if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
@@ -2335,11 +2346,17 @@
         const isClosed = t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم');
         if (statusFilter === 'open' && isClosed) return false;
         if (statusFilter === 'closed' && !isClosed) return false;
+        if (searchRaw) {
+          const idText = String(t.id || '').replace(/[#\s]/g, '').toLowerCase();
+          const hay = `${t.summary || ''} ${t.requesterName || ''} ${TRACK_LABELS[t.track] || ''} ${getFacilityName(t.facilityId)}`.toLowerCase();
+          const idHit = searchId && idText.includes(searchId);
+          if (!idHit && !hay.includes(searchText)) return false;
+        }
         return true;
       });
 
       if (!filtered.length) {
-        container.innerHTML = '<div class="text-xs text-slate-500 p-4 text-center">لا توجد تذاكر مطابقة للتصفية الحالية.</div>';
+        container.innerHTML = '<div class="text-xs text-slate-500 p-4 text-center">لا توجد تذاكر مطابقة للتصفية أو البحث الحالي.</div>';
         return;
       }
 
@@ -2357,6 +2374,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="prepareNewAppTicketForm()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 font-bold hover:bg-indigo-100 cursor-pointer">+ فتح تذكرة لتطبيق جديد</button>
+                  <button type="button" onclick="printTicketById('${t.id}')" class="px-2.5 py-1 rounded-lg bg-white text-slate-800 border border-slate-300 font-bold hover:bg-slate-50 cursor-pointer">طباعة</button>
                   <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="px-2.5 py-1 rounded-lg bg-white text-teal-900 border border-teal-200 font-bold hover:bg-teal-50 cursor-pointer">التفاصيل</button>
                 </div>
               </div>
@@ -2388,6 +2406,7 @@
                     ? `<button type="button" onclick="closeNormalTicket('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">إغلاق البلاغ</button>`
                     : ''
                 }
+                <button type="button" onclick="printTicketById('${t.id}')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 cursor-pointer">طباعة</button>
                 <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">التفاصيل</button>
               </div>
             </div>
@@ -2609,11 +2628,48 @@
       }
     }
 
+    function printTicketById(ticketId) {
+      const t = state.tickets.find((x) => x.id === ticketId);
+      if (!t) {
+        showBanner('تعذر العثور على التذكرة المطلوبة.', 'error');
+        return;
+      }
+      const rows = [
+        ['رقم التذكرة', `#${t.id}`],
+        ['المسار', TRACK_LABELS[t.track] || t.track || '-'],
+        ['الحالة', t.status || '-'],
+        ['المنشأة', getFacilityName(t.facilityId)],
+        ['القسم', getDepartmentName(t.departmentId)],
+        ['المُبلّغ', `${t.requesterName || '-'}${t.requesterPhone ? ' (' + t.requesterPhone + ')' : ''}`],
+        ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
+        ['منفذ الإغلاق', t.resolver || 'لم يتم الإغلاق بعد'],
+        ['تاريخ التسجيل', t.createdAt || '-']
+      ];
+      const infoHtml =
+        '<table><tbody>' +
+        rows.map((r) => `<tr><th style="width:32%">${escapeEquipmentHtml(r[0])}</th><td>${escapeEquipmentHtml(r[1])}</td></tr>`).join('') +
+        '</tbody></table>';
+      const descHtml = `<div class="card"><b>الوصف:</b><br/>${escapeEquipmentHtml(t.summary || '-')}</div>`;
+      const history = Array.isArray(t.history) ? t.history : [];
+      const histHtml = history.length
+        ? '<table><thead><tr><th style="width:28%">التاريخ</th><th style="width:24%">المستخدم</th><th>الإجراء</th></tr></thead><tbody>' +
+          history.map((h) => `<tr><td>${escapeEquipmentHtml(h.at || '')}</td><td>${escapeEquipmentHtml(h.actor || '')}</td><td>${escapeEquipmentHtml(h.action || '')}</td></tr>`).join('') +
+          '</tbody></table>'
+        : '';
+      openPrintableReportWindow(
+        `تذكرة #${t.id}`,
+        infoHtml + descHtml + (histHtml ? '<div class="card" style="margin-top:10px"><b>سجل الإجراءات:</b></div>' + histHtml : '')
+      );
+    }
+
     function openTicketDetailsModal(ticketId) {
       const t = state.tickets.find((x) => x.id === ticketId);
       if (!t) return;
       document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة #${t.id}`;
       document.getElementById('modal-ticket-body').innerHTML = `
+        <div class="flex justify-end">
+          <button type="button" onclick="printTicketById('${t.id}')" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">طباعة التذكرة</button>
+        </div>
         <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
           <div><span class="font-bold">المسار:</span> ${TRACK_LABELS[t.track]}</div>
           <div><span class="font-bold">الحالة:</span> ${t.status}</div>
@@ -3767,7 +3823,7 @@
                   <div class="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs">
                     <div class="min-w-0">
                       <div class="font-extrabold text-slate-900 truncate">${s.appName}</div>
-                      <div class="text-[11px] text-slate-500">عدد الحوادث: ${s.count}</div>
+                      <div class="text-[11px] text-slate-500">عدد حالات التوقف: ${s.count}</div>
                     </div>
                     <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-900 border border-rose-200 font-extrabold shrink-0">
                       ${formatMinutesDuration(s.totalMinutes)}
@@ -3844,7 +3900,7 @@
           '</head>' +
           '<body>' +
           `<h1>${reportTitle} — الهيئة العامة للرعاية الصحية (فرع السويس)</h1>` +
-          `<div class="meta">الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'}</div>` +
+          `<div class="meta">الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • الإصدار v7 • تصميم منير سيد</div>` +
           bodyHtml +
           '<script>window.onload = function(){ window.print(); };<\/script>' +
           '</body>' +
@@ -3868,7 +3924,7 @@
         `
         <div class="grid">
           <div class="card"><b>إجمالي البلاغات والطلبات:</b> ${scopedTickets.length} تذكرة</div>
-          <div class="card"><b>إجمالي حوادث التوقف:</b> ${scopedOutages.length} حادثة</div>
+          <div class="card"><b>إجمالي حالات التوقف:</b> ${scopedOutages.length} حادثة</div>
           <div class="card"><b>إجمالي رصيد المخزن الرئيسي:</b> ${totalInvQty} وحدة</div>
           <div class="card"><b>المنشآت والأصول المسجلة:</b> ${state.facilities.length} منشأة / ${state.assets.length} أصل</div>
         </div>
@@ -3985,7 +4041,7 @@
           <div class="text-2xl font-black text-teal-950">${scopedTickets.length} تذكرة</div>
         </div>
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-          <div class="text-xs font-bold text-slate-500">إجمالي حوادث التوقف</div>
+          <div class="text-xs font-bold text-slate-500">إجمالي حالات التوقف</div>
           <div class="text-2xl font-black text-rose-800">${scopedOutages.length} حادثة</div>
         </div>
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
@@ -4387,7 +4443,7 @@
             <thead>
               <tr>
                 <th>التطبيق / النظام</th>
-                <th>عدد حوادث التوقف</th>
+                <th>عدد حالات التوقف</th>
                 <th>إجمالي مدة التوقف</th>
               </tr>
             </thead>
@@ -4429,7 +4485,7 @@
         `تقرير توقف الأنظمة والتطبيقات (مُفلتر — ${getReportDateRangeText()})`,
         `
         <div class="grid">
-          <div class="card"><b>إجمالي حوادث التوقف المطابقة:</b> ${filtered.length}</div>
+          <div class="card"><b>إجمالي حالات التوقف المطابقة:</b> ${filtered.length}</div>
           <div class="card"><b>إجمالي مدة التوقف:</b> ${formatMinutesDuration(totalMins)}</div>
         </div>
         ${outageChartHtml ? `<div class="card" style="margin-bottom:14px;"><b>الرسم البياني لإجمالي دقائق التوقف لكل تطبيق:</b><div style="margin-top:8px;">${outageChartHtml}</div></div>` : ''}
@@ -4471,7 +4527,7 @@
       const summaryRows = [
         [],
         ['ملخص إجمالي مدة التوقف لكل تطبيق (حسب الفلاتر)'],
-        ['التطبيق / النظام', 'عدد حوادث التوقف', 'إجمالي المدة (دقيقة)'],
+        ['التطبيق / النظام', 'عدد حالات التوقف', 'إجمالي المدة (دقيقة)'],
         ...appStats.map((s) => [s.appName, s.count, s.totalMinutes]),
         ['الإجمالي الكلي لمدة التوقف', filtered.length, totalMins]
       ];
