@@ -348,6 +348,10 @@
             <h2 class="text-lg font-extrabold text-teal-950">طلبات منشأتي</h2>
             <p id="tq-queue-sub" class="text-xs text-slate-500 mt-1"></p>
           </div>
+          <button type="button" onclick="tqShowDevices()" class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm cursor-pointer">
+            <span class="text-sm font-extrabold text-teal-950">أجهزة منشأتي</span>
+            <span id="tq-devices-count" class="text-xs font-bold text-teal-800"></span>
+          </button>
           <div id="tq-list" class="space-y-2"></div>
         </div>
 
@@ -367,6 +371,59 @@
             <div class="text-xs text-emerald-800">سُجّل الإنجاز في سجل التذكرة باسمك.</div>
           </div>
           <button type="button" onclick="tqShowQueue()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">رجوع إلى الطلبات</button>
+        </div>
+
+        <!-- 4) أجهزة منشأتي -->
+        <div id="tq-devices" class="hidden space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-teal-950">أجهزة منشأتي</h2>
+              <p id="tq-devices-sub" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+            <button type="button" onclick="tqShowQueue()" class="text-xs font-bold text-teal-800 cursor-pointer shrink-0">← الطلبات</button>
+          </div>
+          <button type="button" onclick="tqDeviceForm('')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">+ تسجيل جهاز جديد</button>
+          <div id="tq-devices-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 5) جهاز -->
+        <div id="tq-device" class="hidden space-y-3">
+          <button type="button" onclick="tqShowDevices()" class="text-xs font-bold text-teal-800 cursor-pointer">← الأجهزة</button>
+          <div id="tq-device-body" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2 text-sm"></div>
+          <div class="space-y-2">
+            <button type="button" onclick="tqPrintDeviceLabel()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">طباعة الباركود</button>
+            <button type="button" onclick="tqDeviceForm(tqCurrentBarcode)" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">تعديل البيانات</button>
+          </div>
+        </div>
+
+        <!-- 6) تسجيل / تعديل جهاز -->
+        <div id="tq-device-form" class="hidden space-y-3">
+          <button type="button" onclick="tqShowDevices()" class="text-xs font-bold text-teal-800 cursor-pointer">← الأجهزة</button>
+          <h2 id="tq-device-form-title" class="text-lg font-extrabold text-teal-950">تسجيل جهاز</h2>
+          <form onsubmit="tqDeviceSave(event)" class="space-y-3 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">نوع الجهاز *</label>
+              <input id="tq-df-type" required maxlength="100" placeholder="حاسب مكتبي / لاب توب / طابعة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">الشركة المصنعة</label>
+              <input id="tq-df-brand" maxlength="100" placeholder="HP / Dell / Lenovo / Zebra" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">الموديل *</label>
+              <input id="tq-df-model" required maxlength="160" placeholder="HP ProDesk 600 G3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">الرقم المسلسل *</label>
+              <input id="tq-df-serial" required maxlength="150" dir="ltr" placeholder="S/N" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" /></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">المنشأة *</label>
+              <select id="tq-df-facility" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الإدارة *</label>
+              <select id="tq-df-dept" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">المبنى</label>
+                <input id="tq-df-building" maxlength="120" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-700 mb-1">الدور</label>
+                <input id="tq-df-floor" maxlength="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>
+            </div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">الغرفة / المكان بالتحديد</label>
+              <input id="tq-df-room" maxlength="120" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>
+            <p class="text-[11px] text-slate-500">الحقول المعلّمة بـ * إلزامية. الباركود بيتولّد تلقائيًا عند الحفظ.</p>
+            <button type="submit" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">حفظ الجهاز</button>
+          </form>
         </div>
       </section>
 
@@ -1670,6 +1727,71 @@
       return state.departments.find((d) => d.id === id)?.name || id || 'غير محدد';
     }
 
+    // ===== هوية الجهاز: النوع والموديل والرقم المسلسل والموقع =====
+    // المصدر الأول سجل الأصل في قاعدة البيانات، والثاني نسخة محفوظة داخل التذكرة وقت الإنشاء.
+    function assetIdentityOf(barcode, snapshot) {
+      const bc = String(barcode || '').trim();
+      const rec = bc ? (state.assets || []).find((a) => String(a.barcode || '').trim() === bc) : null;
+      const snap = snapshot || {};
+      const pick = (key, snapKey) => ((rec && rec[key]) || snap[snapKey || key] || '');
+      return {
+        barcode: bc || String(snap.barcode || ''),
+        type: String(pick('type') || ''),
+        model: String(pick('model') || ''),
+        serial: String(pick('serialNumber', 'serial') || ''),
+        brand: String(pick('brand') || ''),
+        facilityId: String(pick('facilityId') || ''),
+        departmentId: String(pick('departmentId') || ''),
+        building: String(pick('building') || ''),
+        floor: String(pick('floor') || ''),
+        room: String(pick('room') || ''),
+        locationDetails: String(pick('locationDetails') || '')
+      };
+    }
+
+    function assetLocationText(idn) {
+      if (!idn) return '';
+      // تطبيع بسيط: تجاهل المسافات والتشكيل واختلاف الهمزات وتكرار الحروف، لتفادي تكرار اسم المنشأة
+      const norm = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, '').replace(/(.)\1+/g, '$1');
+      const facName = idn.facilityId ? getFacilityName(idn.facilityId) : '';
+      const parts = [];
+      if (facName) parts.push(facName);
+      if (idn.departmentId) parts.push(getDepartmentName(idn.departmentId));
+      let building = String(idn.building || '').trim();
+      if (building && facName) {
+        const nb = norm(building), nf = norm(facName);
+        if (nb === nf || nb.indexOf(nf) > -1 || nf.indexOf(nb) > -1) building = '';
+      }
+      const place = [building, idn.floor, idn.room, idn.locationDetails].map((x) => String(x || '').trim()).filter(Boolean).join(' • ');
+      if (place) parts.push(place);
+      return parts.join(' — ');
+    }
+
+    function assetShortLine(idn) {
+      if (!idn) return '';
+      const parts = [];
+      if (idn.type) parts.push(idn.type);
+      if (idn.serial) parts.push('S/N ' + idn.serial);
+      // جهاز غير مسجل في الأصول: نعرض الباركود الذي كتبه المُبلّغ بدل سطر فاضي
+      if (!parts.length && idn.barcode) parts.push(idn.barcode);
+      return parts.join(' • ');
+    }
+
+    function assetDeviceBlockHtml(idn) {
+      if (!idn) return '';
+      const NA = '<span class="text-slate-400">غير مسجل</span>';
+      const val = (v, ltr) => '<span class="font-bold text-slate-900 text-xs text-left" ' + (ltr ? 'dir="ltr"' : '') + '>' + (String(v || '').trim() || NA) + '</span>';
+      const row = (label, html) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + label + '</span>' + html + '</div>';
+      return '<div class="pt-2 mt-1 border-t border-slate-100">' +
+        '<div class="text-[11px] font-extrabold text-teal-900 mb-1">بيانات الجهاز</div>' +
+        row('النوع', val(idn.type)) +
+        row('الموديل', val(idn.model)) +
+        row('الرقم المسلسل', val(idn.serial, true)) +
+        row('الموقع', val(assetLocationText(idn))) +
+        (idn.barcode ? row('الباركود', val(idn.barcode, true)) : '') +
+        '</div>';
+    }
+
     function hasPermission(permKey) {
       // الدور الوظيفي يحدد طبيعة العمل؛ مفاتيح الصلاحيات وحدها هي مصدر التفويض.
       if (state.session.mode !== 'staff') return false;
@@ -2195,6 +2317,7 @@
         });
       }
 
+      const staffAssetBarcode = document.getElementById('tkt-barcode-lookup')?.value.trim() || '';
       const ticket = {
         id: newId,
         track,
@@ -2202,7 +2325,8 @@
         requesterPhone: phone,
         facilityId,
         departmentId,
-        assetBarcode: document.getElementById('tkt-barcode-lookup')?.value.trim() || '',
+        assetBarcode: staffAssetBarcode,
+        assetInfo: staffAssetBarcode ? assetIdentityOf(staffAssetBarcode) : null,
         itemId: supplyItemName || document.getElementById('tkt-supply-item')?.value.trim() || '',
         itemName: supplyItemName || document.getElementById('tkt-supply-item')?.value.trim() || '',
         qty: supplyQty,
@@ -3070,11 +3194,66 @@
       updateSelectedAssetsCounter();
     }
 
+    // ===== باركود Code 128 حقيقي (الجدول من مكتبة reportlab المرجعية) =====
+    const C128_PATTERNS = ["BaBbBb", "BbBaBb", "BbBbBa", "AbAbBc", "AbAcBb", "AcAbBb", "AbBbAc", "AbBcAb", "AcBbAb", "BbAbAc", "BbAcAb", "BcAbAb", "AaBbCb", "AbBaCb", "AbBbCa", "AaCbBb", "AbCaBb", "AbCbBa", "BbCbAa", "BbAaCb", "BbAbCa", "BaCbAb", "BbCaAb", "CaBaCa", "CaAbBb", "CbAaBb", "CbAbBa", "CaBbAb", "CbBaAb", "CbBbAa", "BaBaBc", "BaBcBa", "BcBaBa", "AaAcBc", "AcAaBc", "AcAcBa", "AaBcAc", "AcBaAc", "AcBcAa", "BaAcAc", "BcAaAc", "BcAcAa", "AaBaCc", "AaBcCa", "AcBaCa", "AaCaBc", "AaCcBa", "AcCaBa", "CaCaBa", "BaAcCa", "BcAaCa", "BaCaAc", "BaCcAa", "BaCaCa", "CaAaBc", "CaAcBa", "CcAaBa", "CaBaAc", "CaBcAa", "CcBaAa", "CaDaAa", "BbAdAa", "DcAaAa", "AaAbBd", "AaAdBb", "AbAaBd", "AbAdBa", "AdAaBb", "AdAbBa", "AaBbAd", "AaBdAb", "AbBaAd", "AbBdAa", "AdBaAb", "AdBbAa", "BdAbAa", "BbAaAd", "DaCaAa", "BdAaAb", "AcDaAa", "AaAbDb", "AbAaDb", "AbAbDa", "AaDbAb", "AbDaAb", "AbDbAa", "DaAbAb", "DbAaAb", "DbAbAa", "BaBaDa", "BaDaBa", "DaBaBa", "AaAaDc", "AaAcDa", "AcAaDa", "AaDaAc", "AaDcAa", "DaAaAc", "DaAcAa", "AaCaDa", "AaDaCa", "CaAaDa", "DaAaCa", "BaAdAb", "BaAbAd", "BaAbCb", "BcCaAaB"];
+
+    function code128Values(text) {
+      const str = String(text);
+      const vals = [];
+      let set = 'B';
+      if (/^[0-9]+$/.test(str) && str.length % 2 === 0) { set = 'C'; vals.push(105); } else { vals.push(104); }
+      let i = 0;
+      while (i < str.length) {
+        if (set === 'B') {
+          const rest = str.slice(i);
+          const m = /^[0-9]+/.exec(rest);
+          const runLen = m ? m[0].length : 0;
+          if (runLen >= 6 || (runLen >= 4 && runLen === rest.length)) {
+            if (runLen % 2 === 1) { vals.push(str.charCodeAt(i) - 32); i += 1; continue; }
+            vals.push(99); set = 'C'; continue;
+          }
+          const code = str.charCodeAt(i);
+          if (code < 32 || code > 126) throw new Error('حرف غير مدعوم في الباركود');
+          vals.push(code - 32); i += 1;
+        } else {
+          const two = str.slice(i, i + 2);
+          if (!/^[0-9]{2}$/.test(two)) { vals.push(100); set = 'B'; continue; }
+          vals.push(parseInt(two, 10)); i += 2;
+        }
+      }
+      let sum = vals[0];
+      for (let k = 1; k < vals.length; k++) sum += vals[k] * k;
+      vals.push(sum % 103);
+      vals.push(106);
+      return vals;
+    }
+
+    function code128Svg(text, opts) {
+      const o = opts || {};
+      const h = o.height || 40;
+      const widths = [];
+      code128Values(text).forEach((v) => {
+        for (const ch of C128_PATTERNS[v]) widths.push([('ABCD'.indexOf(ch.toUpperCase()) + 1), ch === ch.toUpperCase()]);
+      });
+      const total = widths.reduce((a, w) => a + w[0], 0);
+      let x = 0, rects = '';
+      widths.forEach((w) => {
+        if (w[1]) rects += '<rect x="' + x + '" y="0" width="' + w[0] + '" height="' + h + '" fill="#0f172a"/>';
+        x += w[0];
+      });
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px;display:block" role="img" aria-label="' + text + '">' + rects + '</svg>';
+    }
+
+    function buildDeviceLabelHtml(a) {
+      return '<div class="lbl">' +
+        '<div class="top">' + getFacilityName(a.facilityId) + (a.departmentId ? ' — ' + getDepartmentName(a.departmentId) : '') + '</div>' +
+        code128Svg(a.barcode, { height: 34 }) +
+        '<div class="bc" dir="ltr">' + a.barcode + '</div>' +
+        '<div class="ser" dir="ltr">' + (a.serialNumber || '') + '</div>' +
+        '</div>';
+    }
+
     function buildSingleBarcodeLabelHtml(asset) {
-      const barsHtml = Array.from({ length: 34 }, (_, i) => {
-        const w = (asset.barcode.charCodeAt(i % asset.barcode.length) + i) % 3 === 0 ? 3 : 1.5;
-        return `<span style="display:inline-block;width:${w}px;height:42px;background:#0f172a;margin:0 1px;"></span>`;
-      }).join('');
 
       return `
         <div class="barcode-label-item border border-slate-400 rounded-xl p-3 bg-white text-center space-y-1.5">
@@ -3085,7 +3264,7 @@
           <div class="text-xs font-extrabold text-slate-900">${asset.type} — ${asset.brand}</div>
           <div class="text-[10px] text-slate-600">القسم: ${getDepartmentName(asset.departmentId)} • ${getAssetLocationText(asset)}</div>
           <div class="text-[10px] text-slate-600">${asset.status}</div>
-          <div class="py-1 flex items-center justify-center overflow-hidden" dir="ltr">${barsHtml}</div>
+          <div class="py-1 overflow-hidden" dir="ltr">${code128Svg(asset.barcode, { height: 42 })}</div>
           <div class="font-mono text-xs font-black tracking-widest text-teal-950">${asset.barcode}</div>
         </div>
       `;
@@ -5061,17 +5240,103 @@
       }
 
       function rqDeptField() {
-        const opts = (state.departments || []).map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
+        const counts = new Map();
+        (state.assets || []).forEach((a) => { if (a.departmentId) counts.set(a.departmentId, (counts.get(a.departmentId) || 0) + 1); });
+        const opts = (state.departments || []).map((d) => {
+          const n = counts.get(d.id) || 0;
+          return '<option value="' + d.id + '">' + d.name + ' — ' + (n ? (n + ' جهاز') : 'لا أجهزة مسجلة') + '</option>';
+        }).join('');
         return '<div><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الإدارة</label>' +
-          '<select id="rq-dept" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select></div>';
+          '<select id="rq-dept" onchange="rqRenderDeptDevices()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select></div>';
       }
+
+      function rqDeptAssets() {
+        const sel = rqEl('rq-dept');
+        const deptId = sel ? sel.value : '';
+        return (state.assets || []).filter((a) => !deptId || a.departmentId === deptId);
+      }
+
+      let rqUnregistered = false;
+
+      window.rqUnregisteredDevice = function () {
+        rqUnregistered = true;
+        const input = rqEl('rq-device');
+        if (input) input.value = '';
+        rqRenderDeviceCard('', '__unregistered__');
+        const sum = rqEl('rq-summary');
+        if (sum && !sum.value.trim()) { try { sum.focus(); } catch (e) { /* تجاهل */ } }
+      };
+
+      window.rqRenderDeptDevices = function () {
+        const box = rqEl('rq-dev-list');
+        if (!box) return;
+        const assets = rqDeptAssets();
+        box.innerHTML = (assets.length
+          ? assets.map((a) => {
+              const idn = assetIdentityOf(a.barcode, a);
+              return '<button type="button" onclick="rqPickDevice(\'' + a.barcode + '\')" class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer">' +
+                '<span class="block text-xs font-extrabold text-slate-900">' + (a.type || 'جهاز') + (a.model ? ' — ' + a.model : '') + '</span>' +
+                '<span class="block text-[11px] text-slate-500 mt-0.5" dir="ltr">' + (a.serialNumber || '') + '</span>' +
+                '<span class="block text-[11px] text-slate-400 mt-0.5">' + (assetLocationText(idn) || '') + '</span>' +
+              '</button>';
+            }).join('')
+          : '<p class="text-[11px] text-slate-500">لا توجد أجهزة مسجلة في هذا القسم.</p>') +
+          '<button type="button" onclick="rqUnregisteredDevice()" class="w-full text-right px-3 py-3 rounded-xl bg-amber-50 border border-amber-300 cursor-pointer">' +
+            '<span class="block text-xs font-extrabold text-amber-900">في جهاز معطل مش موجود في القائمة</span>' +
+            '<span class="block text-[11px] text-amber-800 mt-0.5">اضغط هنا واكتب وصف العطل — الطلب هيتسجل بجهاز غير مسجل.</span>' +
+          '</button>';
+      };
+
+      function rqRenderDeviceCard(barcode, typed) {
+        const box = rqEl('rq-dev-card');
+        if (!box) return;
+        if (!barcode) {
+          if (typed === '__unregistered__') {
+            box.innerHTML = '<p class="text-[11px] text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 font-bold">تم اختيار «جهاز غير مسجل» — اكتب وصف العطل والمكان في خانة الوصف تحت، والطلب هيتسجل من غير جهاز من الأصول.</p>';
+          } else {
+            box.innerHTML = typed
+              ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">الجهاز ده غير مسجل في الأصول — الطلب هيتسجل بالبيانات اللي كتبتها، والفني يقدر يسجله بعدين.</p>'
+              : '';
+          }
+          return;
+        }
+        const a = (state.assets || []).find((x) => String(x.barcode) === String(barcode));
+        if (!a) { box.innerHTML = ''; return; }
+        box.innerHTML = '<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2">' + assetDeviceBlockHtml(assetIdentityOf(a.barcode, a)) + '</div>';
+      }
+
+      window.rqPickDevice = function (barcode) {
+        rqUnregistered = false;
+        const input = rqEl('rq-device');
+        if (input) input.value = barcode;
+        rqRenderDeviceCard(barcode);
+      };
+
+      window.rqDeviceLookup = function () {
+        const raw = (rqEl('rq-device')?.value || '').trim();
+        if (!raw) { rqRenderDeviceCard(''); return; }
+        const q = raw.toLowerCase();
+        const a = (state.assets || []).find((x) => String(x.barcode || '').toLowerCase() === q || String(x.serialNumber || '').toLowerCase() === q);
+        if (a) {
+          rqUnregistered = false;
+          const input = rqEl('rq-device');
+          if (input && input.value !== a.barcode) input.value = a.barcode;
+          rqRenderDeviceCard(a.barcode);
+        } else {
+          rqRenderDeviceCard('', raw);
+        }
+      };
 
       function rqFieldsHtml(track) {
         const dept = rqDeptField();
         if (track === 'hw_fault') {
           return dept +
-            '<div><label class="block text-xs font-bold text-slate-700 mb-1">باركود الجهاز أو وصفه (اختياري)</label>' +
-            '<input id="rq-device" type="text" maxlength="120" placeholder="AST-..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>';
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">اختر الجهاز من قائمة أجهزة القسم</label>' +
+            '<div id="rq-dev-list" class="space-y-2"></div></div>' +
+            '<div id="rq-dev-card"></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">اختصار: لو معاك رقم المسلسل أو الباركود</label>' +
+            '<input id="rq-device" type="text" maxlength="120" oninput="rqDeviceLookup()" placeholder="S/N أو AST-..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<p class="text-[11px] text-slate-400 mt-1">مش مطلوب — الاختيار من القائمة كفاية.</p></div>';
         }
         if (track === 'app_issue') {
           const apps = (state.apps || []).map((a) => '<option value="' + a.id + '">' + a.name + '</option>').join('');
@@ -5124,6 +5389,7 @@
         rqEl('rq-fields').innerHTML = rqFieldsHtml(key);
         rqEl('rq-summary').value = '';
         rqShow('rq-form');
+        if (key === 'hw_fault') { window.rqRenderDeptDevices(); rqRenderDeviceCard(''); }
       };
 
       window.rqShowList = function () {
@@ -5140,6 +5406,7 @@
                     '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ' + (closed ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900') + '">' + (closed ? 'مغلقة' : 'مفتوحة') + '</span>' +
                   '</span>' +
                   '<span class="block text-sm font-bold text-slate-900 mt-1">' + (t.summary || '') + '</span>' +
+                  (assetShortLine(assetIdentityOf(t.assetBarcode, t.assetInfo)) ? '<span class="block text-[11px] text-slate-600 mt-0.5">' + assetShortLine(assetIdentityOf(t.assetBarcode, t.assetInfo)) + '</span>' : '') +
                   '<span class="block text-[11px] text-slate-500 mt-0.5">' + label + ' • ' + (t.createdAt || '') + '</span>' +
                 '</button>';
               }).join('')
@@ -5167,6 +5434,7 @@
         const body = rqEl('rq-status-body');
         if (body) {
           body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
+            assetDeviceBlockHtml(assetIdentityOf(row.assetBarcode, row.assetInfo)) +
             '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">الوصف: </span>' + (row.summary || '-') + '</div>';
         }
         rqShow('rq-status');
@@ -5274,6 +5542,7 @@
           facilityId: s.facilityId,
           departmentId: departmentId,
           assetBarcode: barcode,
+          assetInfo: barcode ? assetIdentityOf(barcode) : null,
           itemId: itemId,
           itemName: itemName,
           qty: qty,
@@ -5397,6 +5666,11 @@
         return 'منتظر منذ ' + days + ' أيام';
       }
 
+      function tqAsset(t) {
+        if (!t || (!t.assetBarcode && !t.assetInfo)) return null;
+        return assetIdentityOf(t.assetBarcode, t.assetInfo);
+      }
+
       function tqTrackLabel(t) {
         return (TRACK_LABELS && TRACK_LABELS[t.track]) || t.track || 'طلب';
       }
@@ -5426,6 +5700,7 @@
                   chip +
                 '</span>' +
                 '<span class="block text-[11px] text-teal-800 font-bold mt-1">' + tqTrackLabel(t) + (urgent ? ' • عاجل' : '') + '</span>' +
+                (assetShortLine(tqAsset(t)) ? '<span class="block text-[11px] text-slate-600 mt-0.5">' + assetShortLine(tqAsset(t)) + '</span>' : '') +
                 '<span class="block text-sm font-bold text-slate-900 mt-0.5">' + (t.summary || '') + '</span>' +
                 '<span class="block text-[11px] text-slate-500 mt-1">من: ' + (t.requesterName || '-') + ' • ' + getDepartmentName(t.departmentId) + '</span>' +
                 '<span class="block text-[11px] text-slate-400 mt-0.5">' + tqWaiting(t.createdAt) + '</span>' +
@@ -5435,7 +5710,7 @@
       }
 
       function tqShow(view) {
-        ['tq-queue', 'tq-ticket', 'tq-done'].forEach((id) => {
+        ['tq-queue', 'tq-ticket', 'tq-done', 'tq-devices', 'tq-device', 'tq-device-form'].forEach((id) => {
           const el = tqEl(id);
           if (el) el.classList.toggle('hidden', id !== view);
         });
@@ -5464,13 +5739,13 @@
           ['تاريخ التسجيل', t.createdAt || '-'],
           ['المكلف', t.assignee || 'فريق الدعم الفني']
         ];
-        if (t.assetBarcode) rows.push(['الجهاز', t.assetBarcode]);
         if (t.itemName) rows.push(['الصنف', t.itemName + (t.qty ? ' × ' + t.qty : '')]);
         if (t.appInfo && t.appInfo.appName) rows.push(['النظام', t.appInfo.appName + (t.appInfo.appReason ? ' — ' + t.appInfo.appReason : '')]);
         if (closed && t.resolver) rows.push(['منفذ الإغلاق', t.resolver]);
         const body = tqEl('tq-ticket-body');
         if (body) {
           body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' || r[0] === 'الهاتف' || r[0] === 'الجهاز' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
+            assetDeviceBlockHtml(tqAsset(t)) +
             '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">الوصف: </span>' + (t.summary || '-') + '</div>' +
             (closed && t.solution ? '<div class="text-xs text-slate-700"><span class="text-slate-500">ملاحظة الإنجاز: </span>' + t.solution + '</div>' : '');
         }
@@ -5550,6 +5825,134 @@
         const idEl = tqEl('tq-done-id');
         if (idEl) idEl.textContent = '#' + t.id;
         tqShow('tq-done');
+      };
+
+
+      // ===== أجهزة منشأتي =====
+      let tqCurrentBarcode = '';
+      const tqMyAssets = () => (state.assets || []).filter((a) => ((state.session || {}).facilityIds || []).indexOf(a.facilityId) > -1);
+
+      function tqRenderDeviceCount() {
+        const el = tqEl('tq-devices-count');
+        if (el) el.textContent = tqMyAssets().length ? (tqMyAssets().length + ' جهاز') : '';
+      }
+
+      window.tqShowDevices = function () {
+        const list = tqEl('tq-devices-list');
+        const sub = tqEl('tq-devices-sub');
+        const assets = tqMyAssets();
+        const facs = ((state.session || {}).facilityIds || []).map(getFacilityName).join(' • ');
+        if (sub) sub.textContent = assets.length ? (assets.length + ' جهاز مسجل — ' + facs) : 'لا توجد أجهزة مسجلة في منشأتك بعد.';
+        tqRenderDeviceCount();
+        if (list) {
+          list.innerHTML = assets.length
+            ? assets.map((a) => {
+                const idn = assetIdentityOf(a.barcode, a);
+                return '<button type="button" onclick="tqOpenDevice(\'' + a.barcode + '\')" class="w-full text-right px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm cursor-pointer">' +
+                  '<span class="flex items-center justify-between gap-2">' +
+                    '<span class="text-sm font-extrabold text-slate-900">' + (a.type || 'جهاز') + (a.model ? ' — ' + a.model : '') + '</span>' +
+                    '<span dir="ltr" class="font-mono text-[11px] font-black text-teal-950 shrink-0">' + (a.serialNumber || '—') + '</span>' +
+                  '</span>' +
+                  '<span class="block text-[11px] text-slate-500 mt-1">' + (assetLocationText(idn) || 'الموقع غير محدد') + '</span>' +
+                  '<span dir="ltr" class="block text-[11px] text-slate-400 mt-0.5 font-mono">' + a.barcode + '</span>' +
+                '</button>';
+              }).join('')
+            : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">سجّل أول جهاز بزر «تسجيل جهاز جديد».</div>';
+        }
+        tqShow('tq-devices');
+      };
+
+      window.tqOpenDevice = function (barcode) {
+        const a = tqMyAssets().find((x) => String(x.barcode) === String(barcode));
+        if (!a) return;
+        tqCurrentBarcode = a.barcode;
+        const rows = [
+          ['النوع', a.type || ''],
+          ['الموديل', a.model || ''],
+          ['الرقم المسلسل', a.serialNumber || ''],
+          ['المنشأة', getFacilityName(a.facilityId)],
+          ['القسم', a.departmentId ? getDepartmentName(a.departmentId) : ''],
+          ['المكان', [a.building, a.floor, a.room, a.locationDetails].filter(Boolean).join(' • ')],
+          ['الحالة', a.status || ''],
+          ['الباركود', a.barcode]
+        ];
+        const body = tqEl('tq-device-body');
+        if (body) {
+          body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'الرقم المسلسل' || r[0] === 'الباركود' ? 'dir="ltr"' : '') + '>' + (r[1] || '<span class="text-slate-400">غير مسجل</span>') + '</span></div>').join('') +
+            '<div class="pt-2 mt-1 border-t border-slate-100" dir="ltr">' + code128Svg(a.barcode, { height: 46 }) + '</div>';
+        }
+        tqShow('tq-device');
+      };
+
+      window.tqPrintDeviceLabel = function () {
+        const a = tqMyAssets().find((x) => String(x.barcode) === String(tqCurrentBarcode));
+        if (!a) return;
+        const w = window.open('', '_blank', 'width=460,height=360');
+        if (!w) { showBanner('يرجى السماح بفتح النوافذ المنبثقة لطباعة الملصق.', 'error'); return; }
+        w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>ملصق جهاز</title><style>' +
+          '@page { size: 60mm 35mm; margin: 0; }' +
+          "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; padding: 2mm; color: #0f172a; }" +
+          '.lbl { width: 56mm; height: 31mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }' +
+          '.lbl .top { font-size: 7.5pt; font-weight: 700; line-height: 1.25; }' +
+          '.lbl .bc { font-family: monospace; font-size: 7pt; letter-spacing: 0.4px; }' +
+          '.lbl .ser { font-family: monospace; font-size: 9pt; font-weight: 900; }' +
+          '</style></head><body>' + buildDeviceLabelHtml(a) +
+          '<script>window.onload=function(){window.print();setTimeout(function(){window.close();},400);};<\/script></body></html>');
+        w.document.close();
+      };
+
+      window.tqDeviceForm = function (barcode) {
+        const a = barcode ? tqMyAssets().find((x) => String(x.barcode) === String(barcode)) : null;
+        tqCurrentBarcode = a ? a.barcode : '';
+        const facSel = tqEl('tq-df-facility');
+        const deptSel = tqEl('tq-df-dept');
+        const facs = ((state.session || {}).facilityIds || []).map((id) => ({ id, name: getFacilityName(id) }));
+        if (facSel) facSel.innerHTML = facs.map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
+        if (deptSel) deptSel.innerHTML = '<option value="">اختر القسم</option>' + (state.departments || []).map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
+        const set = (id, v) => { const el = tqEl(id); if (el) el.value = v || ''; };
+        set('tq-df-type', a ? a.type : '');
+        set('tq-df-brand', a ? a.brand : '');
+        set('tq-df-model', a ? a.model : '');
+        set('tq-df-serial', a ? a.serialNumber : '');
+        set('tq-df-building', a ? a.building : '');
+        set('tq-df-floor', a ? a.floor : '');
+        set('tq-df-room', a ? a.room : '');
+        if (facSel && a) facSel.value = a.facilityId;
+        if (deptSel && a) deptSel.value = a.departmentId || '';
+        const title = tqEl('tq-device-form-title');
+        if (title) title.textContent = a ? 'تعديل بيانات الجهاز' : 'تسجيل جهاز جديد';
+        tqShow('tq-device-form');
+      };
+
+      window.tqDeviceSave = async function (event) {
+        event.preventDefault();
+        const val = (id) => (tqEl(id)?.value || '').trim();
+        const payload = {
+          type: val('tq-df-type'), brand: val('tq-df-brand'), model: val('tq-df-model'), serialNumber: val('tq-df-serial'),
+          facilityId: val('tq-df-facility'), departmentId: val('tq-df-dept'),
+          building: val('tq-df-building'), floor: val('tq-df-floor'), room: val('tq-df-room')
+        };
+        if (!payload.type || !payload.model || !payload.serialNumber) return showBanner('أدخل نوع الجهاز والموديل والرقم المسلسل.', 'error');
+        if (!payload.facilityId) return showBanner('اختر المنشأة.', 'error');
+        if (!payload.departmentId) return showBanner('اختر القسم / الإدارة.', 'error');
+        const editing = tqCurrentBarcode ? tqMyAssets().find((x) => String(x.barcode) === String(tqCurrentBarcode)) : null;
+        try {
+          if (editing) {
+            Object.assign(editing, payload);
+            if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync();
+            recordProgramActivity('تعديل بيانات الجهاز ' + editing.barcode);
+            showBanner('تم حفظ بيانات الجهاز.');
+          } else {
+            const res = await window.SB.db.rpc('hd_create_asset', { p_asset_data: Object.assign({ status: 'يعمل' }, payload) });
+            if (res.error) throw res.error;
+            if (typeof window.refreshCloudData === 'function') await window.refreshCloudData();
+            recordProgramActivity('تسجيل جهاز جديد: ' + payload.type + ' — ' + payload.serialNumber);
+            showBanner('تم تسجيل الجهاز وتوليد الباركود.');
+          }
+          window.tqShowDevices();
+        } catch (e) {
+          showBanner('تعذر الحفظ: ' + (e && e.message ? e.message : 'خطأ غير معروف'), 'error');
+        }
       };
 
       // ---- ربط الجلسة: لا يعمل إلا لدور مسؤول الدعم الفني ----
