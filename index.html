@@ -165,7 +165,7 @@
             <div class="text-sm sm:text-base font-black tracking-tight">منظومة الدعم الفني والمخزن الرئيسي — فرع السويس</div>
             <div class="text-[11px] text-teal-200">الهيئة العامة للرعاية الصحية</div>
             <div class="flex flex-wrap items-center gap-2 mt-1">
-              <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600">الإصدار v7</span>
+              <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600">الإصدار v8</span>
               <span class="text-[10px] text-teal-300 font-bold">تصميم منير سيد</span>
             </div>
           </div>
@@ -284,7 +284,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-extrabold text-slate-900">الرسم البياني للمتابعة اليومية</h2>
-              <p class="text-xs text-slate-500">مقارنة حركة التذاكر المسجلة اليوم والتذاكر المغلقة / المستعادة وحوادث التوقف</p>
+              <p class="text-xs text-slate-500">مقارنة حركة التذاكر المسجلة اليوم والتذاكر المغلقة / المستعادة وحالات التوقف</p>
             </div>
             <button type="button" onclick="printSingleChartById('chart-dashboard-daily', 'الرسم البياني للمتابعة اليومية')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-teal-900 border border-slate-300 text-xs font-bold cursor-pointer">
               طباعة الرسم اليومي
@@ -845,8 +845,8 @@
 
               <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="text-xs font-extrabold text-slate-800">نسب حوادث التوقف حسب التطبيق</div>
-                  <button type="button" onclick="printSingleChartById('chart-outages-apps', 'نسب حوادث التوقف حسب التطبيق')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-teal-900 border border-slate-300 text-[11px] font-bold cursor-pointer">
+                  <div class="text-xs font-extrabold text-slate-800">نسب حالات التوقف حسب التطبيق</div>
+                  <button type="button" onclick="printSingleChartById('chart-outages-apps', 'نسب حالات التوقف حسب التطبيق')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-teal-900 border border-slate-300 text-[11px] font-bold cursor-pointer">
                     طباعة الرسم
                   </button>
                 </div>
@@ -3726,6 +3726,14 @@
       return remMins > 0 ? `${mins} دقيقة (${hours} ساعة و ${remMins} د)` : `${mins} دقيقة (${hours} ساعة)`;
     }
 
+    function outageCountText(count) {
+      const n = Math.max(0, Number(count) || 0);
+      if (n === 0) return 'لا توجد حالات توقف';
+      if (n === 1) return 'حالة توقف واحدة';
+      if (n === 2) return 'حالتا توقف';
+      return n <= 10 ? `${n} حالات توقف` : `${n} حالة توقف`;
+    }
+
     function computeOutagesPerAppStats(outageList) {
       const statsMap = new Map();
       (outageList || []).forEach((o) => {
@@ -3798,7 +3806,7 @@
           kpisEl.innerHTML = `
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
               <div class="text-slate-500 font-bold">حالات التوقف المطابقة</div>
-              <div class="text-xl font-black text-slate-900 mt-0.5">${filtered.length} حالة</div>
+              <div class="text-xl font-black text-slate-900 mt-0.5">${outageCountText(filtered.length)}</div>
             </div>
             <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs">
               <div class="text-rose-800 font-bold">توقفات جارية حاليًا</div>
@@ -3900,7 +3908,7 @@
           '</head>' +
           '<body>' +
           `<h1>${reportTitle} — الهيئة العامة للرعاية الصحية (فرع السويس)</h1>` +
-          `<div class="meta">الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • الإصدار v7 • تصميم منير سيد</div>` +
+          `<div class="meta">الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • الإصدار v8 • تصميم منير سيد</div>` +
           bodyHtml +
           '<script>window.onload = function(){ window.print(); };<\/script>' +
           '</body>' +
@@ -3924,14 +3932,14 @@
         `
         <div class="grid">
           <div class="card"><b>إجمالي البلاغات والطلبات:</b> ${scopedTickets.length} تذكرة</div>
-          <div class="card"><b>إجمالي حالات التوقف:</b> ${scopedOutages.length} حادثة</div>
+          <div class="card"><b>إجمالي حالات التوقف:</b> ${outageCountText(scopedOutages.length)}</div>
           <div class="card"><b>إجمالي رصيد المخزن الرئيسي:</b> ${totalInvQty} وحدة</div>
           <div class="card"><b>المنشآت والأصول المسجلة:</b> ${state.facilities.length} منشأة / ${state.assets.length} أصل</div>
         </div>
         <div class="grid">
           ${trackChartHtml ? `<div class="card"><b>نسب البلاغات حسب المسار:</b><div style="margin-top:8px;">${trackChartHtml}</div></div>` : ''}
           ${statusChartHtml ? `<div class="card"><b>نسب حالة التذاكر:</b><div style="margin-top:8px;">${statusChartHtml}</div></div>` : ''}
-          ${outagesChartHtml ? `<div class="card"><b>نسب حوادث التوقف حسب التطبيق:</b><div style="margin-top:8px;">${outagesChartHtml}</div></div>` : ''}
+          ${outagesChartHtml ? `<div class="card"><b>نسب حالات التوقف حسب التطبيق:</b><div style="margin-top:8px;">${outagesChartHtml}</div></div>` : ''}
           ${invChartHtml ? `<div class="card"><b>نسب رصيد المخزن حسب الفئة:</b><div style="margin-top:8px;">${invChartHtml}</div></div>` : ''}
           ${itemsChartHtml ? `<div class="card" style="grid-column: span 2;"><b>رصيد كل صنف في المخزن الرئيسي:</b><div style="margin-top:8px;">${itemsChartHtml}</div></div>` : ''}
         </div>
@@ -4042,7 +4050,7 @@
         </div>
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
           <div class="text-xs font-bold text-slate-500">إجمالي حالات التوقف</div>
-          <div class="text-2xl font-black text-rose-800">${scopedOutages.length} حادثة</div>
+          <div class="text-2xl font-black text-rose-800">${outageCountText(scopedOutages.length)}</div>
         </div>
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
           <div class="text-xs font-bold text-slate-500">إجمالي رصيد المخزن الرئيسي</div>
