@@ -3728,10 +3728,9 @@
 
     function outageCountText(count) {
       const n = Math.max(0, Number(count) || 0);
-      if (n === 0) return 'لا توجد حالات توقف';
-      if (n === 1) return 'حالة توقف واحدة';
-      if (n === 2) return 'حالتا توقف';
-      return n <= 10 ? `${n} حالات توقف` : `${n} حالة توقف`;
+      if (n === 2) return `${n} حالتا توقف`;
+      if (n >= 3 && n <= 10) return `${n} حالات توقف`;
+      return `${n} حالة توقف`;
     }
 
     function computeOutagesPerAppStats(outageList) {
