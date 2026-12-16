@@ -262,6 +262,78 @@
     <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
       <!-- =========================================================
+           نمط مقدّم الطلب: شاشات موظف المنشأة (الدخول بدون كلمة مرور)
+           لا يظهر هذا القسم لأي حساب موظف؛ يظهر فقط في وضع «موظف منشأة».
+      ========================================================== -->
+      <section id="requester-shell" class="hidden space-y-4">
+
+        <!-- سطر الهوية: للقراءة فقط من تسجيل الدخول -->
+        <div id="rq-identity" class="rounded-2xl bg-teal-50/80 border border-teal-200 px-4 py-3">
+          <div class="text-[11px] font-bold text-teal-800">تسجّل الطلب باسم</div>
+          <div id="rq-identity-name" class="text-sm font-extrabold text-teal-950"></div>
+          <div id="rq-identity-meta" class="text-[11px] text-slate-600 mt-0.5"></div>
+        </div>
+
+        <!-- 1) الرئيسية: خمسة أزرار فقط -->
+        <div id="rq-home" class="space-y-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-teal-950">طلب جديد</h2>
+            <p class="text-xs text-slate-500 mt-1">اختر نوع الطلب</p>
+          </div>
+          <div id="rq-track-grid" class="grid grid-cols-1 gap-3"></div>
+          <button type="button" onclick="rqShowList()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            طلباتي <span id="rq-mine-count" class="text-slate-400 font-normal"></span>
+          </button>
+        </div>
+
+        <!-- 2) النموذج القصير -->
+        <div id="rq-form" class="hidden space-y-4">
+          <button type="button" onclick="rqShowHome()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <div>
+            <h2 id="rq-form-title" class="text-lg font-extrabold text-teal-950"></h2>
+            <p id="rq-form-hint" class="text-xs text-slate-500 mt-1"></p>
+          </div>
+          <form onsubmit="rqSubmit(event)" class="space-y-4 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+            <div id="rq-fields" class="space-y-3"></div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">وصف الطلب *</label>
+              <textarea id="rq-summary" rows="3" required placeholder="اكتب التفاصيل بوضوح..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+            </div>
+            <button type="submit" class="w-full px-6 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-extrabold shadow cursor-pointer">إرسال الطلب</button>
+          </form>
+        </div>
+
+        <!-- 3) تم التسجيل -->
+        <div id="rq-done" class="hidden space-y-4">
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 text-center space-y-2">
+            <div class="text-3xl text-emerald-700">✓</div>
+            <div class="text-base font-extrabold text-emerald-950">تم تسجيل طلبك</div>
+            <div id="rq-done-id" dir="ltr" class="text-sm font-black text-emerald-900 font-mono"></div>
+            <div id="rq-done-note" class="text-xs text-emerald-800"></div>
+          </div>
+          <button type="button" onclick="rqPrintCurrent()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">طباعة التذكرة</button>
+          <button type="button" onclick="rqShowList()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">طلباتي</button>
+          <button type="button" onclick="rqShowHome()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">طلب جديد</button>
+        </div>
+
+        <!-- 4) طلباتي -->
+        <div id="rq-list" class="hidden space-y-3">
+          <button type="button" onclick="rqShowHome()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <h2 class="text-lg font-extrabold text-teal-950">طلباتي</h2>
+          <div id="rq-list-body" class="space-y-2"></div>
+          <p class="text-[11px] text-slate-400 leading-5">تظهر هنا الطلبات المسجلة من هذا الجهاز، وحالتها كما وصلت آخر مرة.</p>
+        </div>
+
+        <!-- 5) حالة الطلب -->
+        <div id="rq-status" class="hidden space-y-3">
+          <button type="button" onclick="rqShowList()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <div id="rq-status-body" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2 text-sm"></div>
+          <button type="button" onclick="rqPrintCurrent()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">طباعة التذكرة</button>
+        </div>
+      </section>
+
+
+      <!-- =========================================================
            تبويب 1: لوحة المتابعة
       ========================================================== -->
       <section data-tab-panel="dashboard" class="space-y-5">
@@ -4839,5 +4911,403 @@
   <script src="config.js"></script>
   <script src="sync.js"></script>
   <script src="pwa.js"></script>
+  <script>
+    // =========================================================
+    // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
+    // يظهر فقط عندما تكون الجلسة mode === 'guest'. لا يغيّر أي شاشة من شاشات الموظفين.
+    // =========================================================
+    (function () {
+      'use strict';
+
+      const RQ_TRACKS = [
+        { key: 'hw_fault', label: 'عطل جهاز / صيانة', icon: '🖥️', hint: 'جهاز لا يعمل أو يحتاج صيانة' },
+        { key: 'app_issue', label: 'توقف نظام / تطبيق', icon: '⚠️', hint: 'نظام أو تطبيق متوقف الآن' },
+        { key: 'toner_req', label: 'طلب حبر طابعة', icon: '🖨️', hint: 'حبر أو تونر لطابعة' },
+        { key: 'consumable_req', label: 'طلب مستلزمات', icon: '📦', hint: 'ورق، كابلات، مستلزمات تشغيل' },
+        { key: 'new_device_req', label: 'طلب جهاز جديد', icon: '➕', hint: 'جهاز إضافي أو بديل' }
+      ];
+      const RQ_APP_REASONS = [
+        'انقطاع ربط الشبكة / المصرية للاتصالات',
+        'توقف السيرفر المركزي',
+        'خطأ في قاعدة البيانات / التطبيق',
+        'انقطاع التيار الكهربائي بالمنشأة',
+        'غير محدد بعد'
+      ];
+      const RQ_STORE_KEY = 'rq_my_requests_v1';
+      let rqTrack = null;
+      let rqCurrentId = '';
+      let rqCurrent = null;
+
+      const rqEl = (id) => document.getElementById(id);
+      const rqVal = (id) => (rqEl(id)?.value || '').trim();
+      const rqQty = (id) => { const n = parseInt(rqVal(id), 10); return Number.isInteger(n) && n > 0 ? n : 1; };
+
+      function rqStoreRead() {
+        try { const v = JSON.parse(localStorage.getItem(RQ_STORE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+      }
+      function rqStoreWrite(list) {
+        try { localStorage.setItem(RQ_STORE_KEY, JSON.stringify(list.slice(0, 60))); } catch (e) { /* تخزين الجهاز غير متاح */ }
+      }
+      function rqRemember(t) {
+        const list = rqStoreRead().filter((x) => x.id !== t.id);
+        list.unshift({
+          id: t.id, track: t.track, summary: t.summary, createdAt: t.createdAt,
+          status: t.status, facilityId: t.facilityId, requesterPhone: t.requesterPhone,
+          departmentId: t.departmentId, itemName: t.itemName || '', qty: t.qty || 0,
+          assignee: t.assignee || '', resolver: t.resolver || '', resolvedAt: t.resolvedAt || ''
+        });
+        rqStoreWrite(list);
+      }
+      function rqMine() {
+        const s = state.session || {};
+        const live = new Map((state.tickets || []).map((t) => [t.id, t]));
+        return rqStoreRead()
+          .filter((x) => x.facilityId === s.facilityId && (!x.requesterPhone || x.requesterPhone === s.phone))
+          .map((x) => {
+            const l = live.get(x.id);
+            return l ? Object.assign({}, x, { status: l.status, assignee: l.assignee, resolver: l.resolver, resolvedAt: l.resolvedAt }) : x;
+          });
+      }
+
+      function rqShow(view) {
+        ['rq-home', 'rq-form', 'rq-done', 'rq-list', 'rq-status'].forEach((id) => {
+          const el = rqEl(id);
+          if (el) el.classList.toggle('hidden', id !== view);
+        });
+        const idn = rqEl('rq-identity');
+        if (idn) idn.classList.toggle('hidden', view === 'rq-list' || view === 'rq-done' || view === 'rq-status');
+        try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
+      }
+
+      function rqRenderIdentity() {
+        const s = state.session || {};
+        const nameEl = rqEl('rq-identity-name');
+        const metaEl = rqEl('rq-identity-meta');
+        if (nameEl) nameEl.textContent = s.userName || 'موظف المنشأة';
+        if (metaEl) {
+          const parts = [getFacilityName(s.facilityId), s.phone].filter(Boolean);
+          metaEl.textContent = parts.join(' • ');
+        }
+      }
+
+      function rqRenderMineCount() {
+        const el = rqEl('rq-mine-count');
+        if (!el) return;
+        const n = rqMine().length;
+        el.textContent = n ? '(' + n + ')' : '';
+      }
+
+      function rqRenderTrackGrid() {
+        const grid = rqEl('rq-track-grid');
+        if (!grid) return;
+        grid.innerHTML = RQ_TRACKS.map((t) => (
+          '<button type="button" onclick="rqOpenTrack(\'' + t.key + '\')" class="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-white border border-slate-200 shadow-sm text-right hover:bg-teal-50/60 active:bg-teal-50 cursor-pointer">' +
+            '<span class="w-11 h-11 rounded-xl bg-teal-700 text-white text-xl flex items-center justify-center shrink-0">' + t.icon + '</span>' +
+            '<span class="min-w-0"><span class="block text-sm font-extrabold text-teal-950">' + t.label + '</span>' +
+            '<span class="block text-[11px] text-slate-500 mt-0.5">' + t.hint + '</span></span>' +
+          '</button>'
+        )).join('');
+      }
+
+      function rqDeptField() {
+        const opts = (state.departments || []).map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
+        return '<div><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الإدارة</label>' +
+          '<select id="rq-dept" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select></div>';
+      }
+
+      function rqFieldsHtml(track) {
+        const dept = rqDeptField();
+        if (track === 'hw_fault') {
+          return dept +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">باركود الجهاز أو وصفه (اختياري)</label>' +
+            '<input id="rq-device" type="text" maxlength="120" placeholder="AST-..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>';
+        }
+        if (track === 'app_issue') {
+          const apps = (state.apps || []).map((a) => '<option value="' + a.id + '">' + a.name + '</option>').join('');
+          return dept +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">التطبيق / النظام المتوقف</label>' +
+            '<select id="rq-app" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + apps + '</select></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">سبب التوقف</label>' +
+            '<select id="rq-reason" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
+            RQ_APP_REASONS.map((r) => '<option>' + r + '</option>').join('') + '</select></div>';
+        }
+        if (track === 'toner_req') {
+          return dept +
+            '<div class="grid grid-cols-3 gap-2">' +
+              '<div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">الطابعة أو مكانها</label>' +
+              '<input id="rq-item" type="text" maxlength="120" placeholder="مثال: طابعة الاستقبال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+              '<div><label class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>' +
+              '<input id="rq-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+            '</div>';
+        }
+        if (track === 'consumable_req') {
+          return dept +
+            '<div class="grid grid-cols-3 gap-2">' +
+              '<div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">الصنف المطلوب</label>' +
+              '<input id="rq-item" type="text" maxlength="160" placeholder="مثال: ورق A4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+              '<div><label class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>' +
+              '<input id="rq-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+            '</div>';
+        }
+        return dept +
+          '<div class="grid grid-cols-3 gap-2">' +
+            '<div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">الجهاز المطلوب</label>' +
+            '<input id="rq-item" type="text" maxlength="160" placeholder="مثال: حاسب مكتبي" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>' +
+            '<input id="rq-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+          '</div>';
+      }
+
+      window.rqShowHome = function () {
+        rqTrack = null;
+        rqRenderMineCount();
+        rqShow('rq-home');
+      };
+
+      window.rqOpenTrack = function (key) {
+        const def = RQ_TRACKS.find((t) => t.key === key);
+        if (!def) return;
+        rqTrack = key;
+        rqEl('rq-form-title').textContent = def.label;
+        rqEl('rq-form-hint').textContent = def.hint;
+        rqEl('rq-fields').innerHTML = rqFieldsHtml(key);
+        rqEl('rq-summary').value = '';
+        rqShow('rq-form');
+      };
+
+      window.rqShowList = function () {
+        const body = rqEl('rq-list-body');
+        const rows = rqMine();
+        if (body) {
+          body.innerHTML = rows.length
+            ? rows.map((t) => {
+                const label = (TRACK_LABELS && TRACK_LABELS[t.track]) || t.track || '';
+                const closed = String(t.status || '').indexOf('مغلق') > -1 || String(t.status || '').indexOf('استعادة') > -1;
+                return '<button type="button" onclick="rqOpenStatus(\'' + t.id + '\')" class="w-full text-right px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 cursor-pointer">' +
+                  '<span class="flex items-center justify-between gap-2">' +
+                    '<span dir="ltr" class="font-mono text-xs font-black text-teal-950 shrink-0">#' + t.id + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ' + (closed ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900') + '">' + (closed ? 'مغلقة' : 'مفتوحة') + '</span>' +
+                  '</span>' +
+                  '<span class="block text-sm font-bold text-slate-900 mt-1">' + (t.summary || '') + '</span>' +
+                  '<span class="block text-[11px] text-slate-500 mt-0.5">' + label + ' • ' + (t.createdAt || '') + '</span>' +
+                '</button>';
+              }).join('')
+            : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">لا توجد طلبات مسجلة من هذا الجهاز بعد.</div>';
+        }
+        rqShow('rq-list');
+      };
+
+      window.rqOpenStatus = function (id) {
+        const row = rqMine().find((x) => x.id === id);
+        if (!row) return;
+        rqCurrentId = id;
+        rqCurrent = row;
+        const label = (TRACK_LABELS && TRACK_LABELS[row.track]) || row.track || '';
+        const rows = [
+          ['رقم الطلب', '#' + row.id],
+          ['نوع الطلب', label],
+          ['الحالة', row.status || '-'],
+          ['القسم', getDepartmentName(row.departmentId)],
+          ['المنشأة', getFacilityName(row.facilityId)],
+          ['تاريخ التسجيل', row.createdAt || '-'],
+          ['المكلف', row.assignee || 'فريق الدعم الفني'],
+          ['منفذ الإغلاق', row.resolver || 'لم يتم الإغلاق بعد']
+        ];
+        const body = rqEl('rq-status-body');
+        if (body) {
+          body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
+            '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">الوصف: </span>' + (row.summary || '-') + '</div>';
+        }
+        rqShow('rq-status');
+      };
+
+      window.rqPrintCurrent = function () {
+        if (!rqCurrentId) return;
+        const live = (state.tickets || []).find((t) => t.id === rqCurrentId);
+        if (live && typeof printTicketById === 'function') { printTicketById(rqCurrentId); return; }
+        const row = rqCurrent || rqMine().find((x) => x.id === rqCurrentId);
+        if (!row || typeof openPrintableReportWindow !== 'function') return;
+        const esc = (typeof escapeEquipmentHtml === 'function') ? escapeEquipmentHtml : (v) => String(v == null ? '' : v);
+        const label = (TRACK_LABELS && TRACK_LABELS[row.track]) || row.track || '';
+        const rows = [
+          ['رقم الطلب', '#' + row.id],
+          ['نوع الطلب', label],
+          ['الحالة', row.status || '-'],
+          ['المنشأة', getFacilityName(row.facilityId)],
+          ['القسم', getDepartmentName(row.departmentId)],
+          ['المُبلّغ', (state.session && state.session.userName) || '-'],
+          ['تاريخ التسجيل', row.createdAt || '-']
+        ];
+        openPrintableReportWindow(
+          'تذكرة #' + row.id,
+          '<table><tbody>' + rows.map((r) => '<tr><th style="width:32%">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>').join('') + '</tbody></table>' +
+          '<div class="card"><b>الوصف:</b><br/>' + esc(row.summary || '-') + '</div>'
+        );
+      };
+
+      window.rqSubmit = function (event) {
+        event.preventDefault();
+        const s = state.session || {};
+        if (s.mode !== 'guest') { showBanner('هذه الشاشة لموظفي المنشآت فقط.', 'error'); return; }
+        const track = rqTrack;
+        if (!track) { window.rqShowHome(); return; }
+        const summary = rqVal('rq-summary');
+        const departmentId = rqVal('rq-dept');
+        if (!summary) { showBanner('اكتب وصف الطلب قبل الإرسال.', 'error'); return; }
+        if (!departmentId) { showBanner('اختر القسم / الإدارة.', 'error'); return; }
+
+        const nowStr = getCurrentFormattedDateTime();
+        const newId = 'TKT-' + new Date().getFullYear() + '-' + newRecordSuffix();
+        let status = 'مفتوحة - بانتظار الدعم الفني';
+        let appInfo = null;
+        let linkedOutageId = '';
+        let itemName = '';
+        let itemId = '';
+        let qty = 1;
+        let barcode = '';
+
+        if (track === 'hw_fault') {
+          barcode = rqVal('rq-device');
+        }
+        if (track === 'toner_req') {
+          const printer = rqVal('rq-item');
+          itemName = printer ? ('حبر طابعة — ' + printer) : 'حبر طابعة';
+          qty = rqQty('rq-qty');
+        }
+        if (track === 'consumable_req') {
+          itemName = rqVal('rq-item');
+          qty = rqQty('rq-qty');
+          if (!itemName) { showBanner('اكتب اسم الصنف المطلوب.', 'error'); return; }
+        }
+        if (track === 'new_device_req') {
+          itemName = rqVal('rq-item');
+          qty = rqQty('rq-qty');
+          if (!itemName) { showBanner('اكتب اسم الجهاز المطلوب.', 'error'); return; }
+        }
+        if (track === 'app_issue') {
+          const appId = rqVal('rq-app');
+          const appReason = rqVal('rq-reason');
+          const appObj = (state.apps || []).find((a) => a.id === appId);
+          const startTime = nowStr.replace(' ', 'T');
+          const facilityWide = appReason.indexOf('انقطاع') === 0 || appReason.indexOf('توقف السيرفر') === 0;
+          appInfo = {
+            appId: appId,
+            appName: (appObj && appObj.name) || appId,
+            appReason: appReason,
+            appImpact: facilityWide ? 'المنشأة بالكامل' : 'قسم محدد',
+            startTime: startTime,
+            endTime: '',
+            durationMinutes: 0
+          };
+          status = 'تذكرة مفتوحة - توقف نظام/تطبيق';
+          linkedOutageId = 'OUT-' + newRecordSuffix();
+          state.outages.unshift({
+            id: linkedOutageId,
+            facilityId: s.facilityId,
+            appIds: [appId],
+            reason: appReason,
+            severity: facilityWide ? 'توقف كلي' : 'توقف جزئي',
+            source: 'مركزي',
+            occurredAt: nowStr,
+            restoredAt: '',
+            durationMinutes: 0,
+            status: 'جاري التوقف'
+          });
+        }
+
+        const ticket = {
+          id: newId,
+          track: track,
+          requesterName: s.userName,
+          requesterPhone: s.phone,
+          facilityId: s.facilityId,
+          departmentId: departmentId,
+          assetBarcode: barcode,
+          itemId: itemId,
+          itemName: itemName,
+          qty: qty,
+          requestStatus: track === 'new_device_req' ? 'pending' : undefined,
+          requestedItemName: track === 'new_device_req' ? itemName : undefined,
+          fulfilledQty: track === 'new_device_req' ? 0 : undefined,
+          appInfo: appInfo,
+          outageId: linkedOutageId,
+          priority: 'عادي',
+          status: status,
+          assignee: 'فريق الدعم الفني',
+          assigneeUserId: '',
+          resolver: '',
+          resolverUserId: '',
+          createdAt: nowStr,
+          resolvedAt: '',
+          solution: '',
+          summary: summary,
+          history: [{ at: nowStr, actor: s.userName, action: 'إنشاء (' + ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ')' }]
+        };
+
+        state.tickets.unshift(ticket);
+        state.notifications.unshift({
+          id: 'N-' + Date.now(),
+          userId: null,
+          targetRole: 'technician',
+          notificationType: 'ticket_created',
+          facilityId: s.facilityId,
+          text: ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ' #' + newId + ' في ' + getFacilityName(s.facilityId) + ' — ' + summary,
+          time: 'الآن',
+          createdAt: nowStr,
+          read: false
+        });
+
+        rqRemember(ticket);
+        rqCurrentId = newId;
+        rqCurrent = ticket;
+
+        try { updateOutageEmergencyBanner(); } catch (e) { /* تجاهل */ }
+        try { renderNotifications(); } catch (e) { /* تجاهل */ }
+        try { renderDashboard(); } catch (e) { /* تجاهل */ }
+        recordProgramActivity('تسجيل تذكرة #' + newId + ' (' + ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ') في ' + getFacilityName(s.facilityId));
+        showBanner('تم تسجيل التذكرة #' + newId + ' بنجاح.');
+
+        const idEl = rqEl('rq-done-id');
+        const noteEl = rqEl('rq-done-note');
+        if (idEl) idEl.textContent = '#' + newId;
+        if (noteEl) noteEl.textContent = 'احتفظ بالرقم للمتابعة. سيتواصل معك الدعم الفني.';
+        rqShow('rq-done');
+      };
+
+      // ---- الربط مع دورة حياة الجلسة: لا يعمل إلا في وضع موظف المنشأة ----
+      const rqOrigApply = window.applySessionPermissions;
+      window.applySessionPermissions = function () {
+        if (typeof rqOrigApply === 'function') rqOrigApply.apply(this, arguments);
+        const shell = rqEl('requester-shell');
+        if (!shell) return;
+        const isGuest = Boolean(state.session && state.session.mode === 'guest');
+        shell.classList.toggle('hidden', !isGuest);
+        if (isGuest) {
+          document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
+          rqRenderIdentity();
+          rqRenderTrackGrid();
+          window.rqShowHome();
+        }
+      };
+
+      const rqOrigSwitchTab = window.switchTab;
+      window.switchTab = function () {
+        if (state.session && state.session.mode === 'guest') {
+          const shell = rqEl('requester-shell');
+          if (shell) shell.classList.remove('hidden');
+          document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
+          window.rqShowHome();
+          return;
+        }
+        if (typeof rqOrigSwitchTab === 'function') return rqOrigSwitchTab.apply(this, arguments);
+      };
+
+      // شاشة أولى فارغة قبل أي جلسة
+      document.addEventListener('DOMContentLoaded', function () {
+        rqRenderTrackGrid();
+        rqRenderMineCount();
+      });
+    })();
+  </script>
 </body>
 </html>
