@@ -196,6 +196,25 @@
   }
 
   /* ---------- تسجيل الدخول والخروج ---------- */
+  /* أسماء بديلة للأدوار: الحساب قد يكون محفوظًا بالاسم الوظيفي بدل مفتاح الدور */
+  const ROLE_ALIASES = {
+    'مسؤول الدعم الفني بالمنشأة': 'technician',
+    'مسئول الدعم الفني بالمنشأة': 'technician',
+    'مسؤول الدعم الفني': 'technician',
+    'مسئول الدعم الفني': 'technician',
+    'مهندس الدعم الفني': 'technician',
+    'مهندس دعم فني': 'technician'
+  };
+  const normalizeArabicRole = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
+  const ROLE_ALIASES_NORM = Object.fromEntries(Object.entries(ROLE_ALIASES).map(([k, v]) => [normalizeArabicRole(k), v]));
+  const CANONICAL_ROLES = ['admin','it_manager','facility_manager','technician','storekeeper','work_order_manager','digital_transformation'];
+  function normalizeRoleKey(raw) {
+    const r = String(raw || '').trim();
+    if (!r) return '';
+    if (CANONICAL_ROLES.includes(r)) return r;
+    return ROLE_ALIASES_NORM[normalizeArabicRole(r)] || '';
+  }
+
   async function enterStaff() {
     const { data: { user } } = await db.auth.getUser();
     if (!user) return false;
@@ -203,8 +222,11 @@
     if (!prof) { showBanner('هذا الحساب غير مفعّل في المنظومة. راجع مدير النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
     const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
-    const effectiveRole = Object.prototype.hasOwnProperty.call(roleLabels, d.role) ? d.role : inf.role;
-    const effectiveRoleLabel = roleLabels[effectiveRole] || d.roleLabel || inf.roleLabel;
+    const rawRole = String(d.role || '').trim();
+    const isCanonicalRole = Object.prototype.hasOwnProperty.call(roleLabels, rawRole);
+    // الدور المحفوظ قد يكون المفتاح (technician) أو الاسم الوظيفي (مسؤول الدعم الفني بالمنشأة) وكلاهما لنفس الدور
+    const effectiveRole = normalizeRoleKey(rawRole) || inf.role;
+    const effectiveRoleLabel = isCanonicalRole ? (roleLabels[effectiveRole] || inf.roleLabel) : (d.roleLabel || rawRole || roleLabels[effectiveRole] || inf.roleLabel);
     state.session = {
       mode: 'staff', userId: prof.id, userName: d.name || prof.username, phone: d.phone || '',
       role: effectiveRole, roleLabel: effectiveRoleLabel,
@@ -247,9 +269,11 @@
     event.preventDefault();
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
-    const perms = getCheckedPermissionKeys(), role = val('usr-role');
+    const perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
     const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
-    const roleLabel = roleLabels[role];
+    const roleSelEl = document.getElementById('usr-role');
+    const pickedRoleText = roleSelEl && roleSelEl.selectedOptions && roleSelEl.selectedOptions[0] ? roleSelEl.selectedOptions[0].textContent.trim() : '';
+    const roleLabel = pickedRoleText || roleLabels[role];
     if (!roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
     let fac = [];
     if (role === 'facility_manager') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }

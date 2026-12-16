@@ -336,6 +336,40 @@
       <!-- =========================================================
            تبويب 1: لوحة المتابعة
       ========================================================== -->
+      <!-- =========================================================
+           نمط منفّذ التذكرة: مسؤول الدعم الفني بالمنشأة
+           لا يظهر لأي دور آخر.
+      ========================================================== -->
+      <section id="tech-shell" class="hidden space-y-4">
+
+        <!-- 1) قائمة الطلبات -->
+        <div id="tq-queue" class="space-y-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-teal-950">طلبات منشأتي</h2>
+            <p id="tq-queue-sub" class="text-xs text-slate-500 mt-1"></p>
+          </div>
+          <div id="tq-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 2) الطلب -->
+        <div id="tq-ticket" class="hidden space-y-3">
+          <button type="button" onclick="tqShowQueue()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <div id="tq-ticket-body" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2 text-sm"></div>
+          <div id="tq-actions" class="space-y-2"></div>
+        </div>
+
+        <!-- 3) تم الإنجاز -->
+        <div id="tq-done" class="hidden space-y-4">
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 text-center space-y-2">
+            <div class="text-3xl text-emerald-700">✓</div>
+            <div class="text-base font-extrabold text-emerald-950">تم إغلاق الطلب</div>
+            <div id="tq-done-id" dir="ltr" class="text-sm font-black text-emerald-900 font-mono"></div>
+            <div class="text-xs text-emerald-800">سُجّل الإنجاز في سجل التذكرة باسمك.</div>
+          </div>
+          <button type="button" onclick="tqShowQueue()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">رجوع إلى الطلبات</button>
+        </div>
+      </section>
+
       <section data-tab-panel="dashboard" class="space-y-5">
         <!-- أيقونات المتابعة اليومية السريعة -->
         <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
@@ -1166,7 +1200,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
-                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة الدعم الفني</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="storekeeper">أمين المخزن</option><option value="work_order_manager">مسؤول أوامر الشغل</option><option value="digital_transformation">مسؤول التحول الرقمي</option></select>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة الدعم الفني</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="work_order_manager">مسؤول أوامر الشغل</option><option value="digital_transformation">مسؤول التحول الرقمي</option></select>
               </div>
             </div>
 
@@ -1284,6 +1318,23 @@
     // =========================================================
     const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير إدارة الدعم الفني'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'work_order_manager',label:'مسؤول أوامر الشغل'},{role:'digital_transformation',label:'مسؤول التحول الرقمي'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
+    // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
+    const ROLE_ALIASES = {
+      'مسؤول الدعم الفني بالمنشأة': 'technician',
+      'مسئول الدعم الفني بالمنشأة': 'technician',
+      'مسؤول الدعم الفني': 'technician',
+      'مسئول الدعم الفني': 'technician',
+      'مهندس الدعم الفني': 'technician',
+      'مهندس دعم فني': 'technician'
+    };
+    const normalizeArabicRole = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
+    const ROLE_ALIASES_NORM = Object.fromEntries(Object.entries(ROLE_ALIASES).map(([k, v]) => [normalizeArabicRole(k), v]));
+    function normalizeRoleKey(raw) {
+      const r = String(raw || '').trim();
+      if (!r) return '';
+      if (Object.prototype.hasOwnProperty.call(ROLE_LABELS, r)) return r;
+      return ROLE_ALIASES_NORM[normalizeArabicRole(r)] || '';
+    }
 
     const PERMISSION_DEFS = [
       { key: 'dashboard_view', label: 'عرض لوحة المتابعة' },
@@ -5307,6 +5358,229 @@
         rqRenderTrackGrid();
         rqRenderMineCount();
       });
+    })();
+  </script>
+  <script>
+    // =========================================================
+    // نمط منفّذ التذكرة — مسؤول الدعم الفني بالمنشأة
+    // يظهر فقط عندما يكون الدور technician. لا يغيّر نمط مقدّم الطلب ولا أي شاشة أخرى.
+    // =========================================================
+    (function () {
+      'use strict';
+
+      let tqCurrentId = '';
+
+      const tqEl = (id) => document.getElementById(id);
+      const tqIsClosed = (t) => {
+        const s = String(t.status || '');
+        return s === 'مغلق' || s.indexOf('تمت استعادة') > -1;
+      };
+      const tqIsInProgress = (t) => String(t.status || '') === 'قيد التنفيذ';
+
+      function tqMineScope() {
+        const s = state.session || {};
+        const ids = Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds : (s.facilityId ? [s.facilityId] : []);
+        return (state.tickets || []).filter((t) => ids.indexOf(t.facilityId) > -1);
+      }
+
+      function tqWaiting(createdAt) {
+        const raw = String(createdAt || '').replace(' ', 'T');
+        const ms = Date.parse(raw);
+        if (!ms) return '';
+        const mins = Math.max(0, Math.round((Date.now() - ms) / 60000));
+        if (mins < 60) return 'منتظر منذ ' + mins + ' دقيقة';
+        const hours = Math.round(mins / 60);
+        if (hours < 24) return 'منتظر منذ ' + hours + ' ساعة';
+        const days = Math.round(hours / 24);
+        if (days === 1) return 'منتظر منذ يوم';
+        if (days === 2) return 'منتظر منذ يومين';
+        return 'منتظر منذ ' + days + ' أيام';
+      }
+
+      function tqTrackLabel(t) {
+        return (TRACK_LABELS && TRACK_LABELS[t.track]) || t.track || 'طلب';
+      }
+
+      function tqRenderQueue() {
+        const list = tqEl('tq-list');
+        const sub = tqEl('tq-queue-sub');
+        if (!list) return;
+        const all = tqMineScope();
+        const open = all.filter((t) => !tqIsClosed(t));
+        const inProgress = open.filter(tqIsInProgress);
+        const today = getCurrentFormattedDateTime().slice(0, 10);
+        const doneToday = all.filter((t) => tqIsClosed(t) && String(t.resolvedAt || '').slice(0, 10) === today);
+        if (sub) {
+          sub.textContent = 'مفتوحة: ' + open.length + ' • قيد التنفيذ: ' + inProgress.length + ' • أُنجزت اليوم: ' + doneToday.length;
+        }
+        const rows = open.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+        list.innerHTML = rows.length
+          ? rows.map((t) => {
+              const urgent = String(t.priority || '').indexOf('حرج') > -1 || String(t.priority || '').indexOf('عاجل') > -1;
+              const chip = tqIsInProgress(t)
+                ? '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[11px] font-bold shrink-0">قيد التنفيذ</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold shrink-0">جديد</span>';
+              return '<button type="button" onclick="tqOpenTicket(\'' + t.id + '\')" class="w-full text-right px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 cursor-pointer">' +
+                '<span class="flex items-center justify-between gap-2">' +
+                  '<span dir="ltr" class="font-mono text-xs font-black text-teal-950 shrink-0">#' + t.id + '</span>' +
+                  chip +
+                '</span>' +
+                '<span class="block text-[11px] text-teal-800 font-bold mt-1">' + tqTrackLabel(t) + (urgent ? ' • عاجل' : '') + '</span>' +
+                '<span class="block text-sm font-bold text-slate-900 mt-0.5">' + (t.summary || '') + '</span>' +
+                '<span class="block text-[11px] text-slate-500 mt-1">من: ' + (t.requesterName || '-') + ' • ' + getDepartmentName(t.departmentId) + '</span>' +
+                '<span class="block text-[11px] text-slate-400 mt-0.5">' + tqWaiting(t.createdAt) + '</span>' +
+              '</button>';
+            }).join('')
+          : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">لا توجد طلبات مفتوحة في منشأتك الآن.</div>';
+      }
+
+      function tqShow(view) {
+        ['tq-queue', 'tq-ticket', 'tq-done'].forEach((id) => {
+          const el = tqEl(id);
+          if (el) el.classList.toggle('hidden', id !== view);
+        });
+        try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
+      }
+
+      window.tqShowQueue = function () {
+        tqCurrentId = '';
+        tqRenderQueue();
+        tqShow('tq-queue');
+      };
+
+      window.tqOpenTicket = function (id) {
+        const t = (state.tickets || []).find((x) => x.id === id);
+        if (!t) return;
+        tqCurrentId = id;
+        const closed = tqIsClosed(t);
+        const rows = [
+          ['رقم الطلب', '#' + t.id],
+          ['النوع', tqTrackLabel(t)],
+          ['الحالة', t.status || '-'],
+          ['المُبلّغ', t.requesterName || '-'],
+          ['الهاتف', t.requesterPhone || '-'],
+          ['القسم', getDepartmentName(t.departmentId)],
+          ['المنشأة', getFacilityName(t.facilityId)],
+          ['تاريخ التسجيل', t.createdAt || '-'],
+          ['المكلف', t.assignee || 'فريق الدعم الفني']
+        ];
+        if (t.assetBarcode) rows.push(['الجهاز', t.assetBarcode]);
+        if (t.itemName) rows.push(['الصنف', t.itemName + (t.qty ? ' × ' + t.qty : '')]);
+        if (t.appInfo && t.appInfo.appName) rows.push(['النظام', t.appInfo.appName + (t.appInfo.appReason ? ' — ' + t.appInfo.appReason : '')]);
+        if (closed && t.resolver) rows.push(['منفذ الإغلاق', t.resolver]);
+        const body = tqEl('tq-ticket-body');
+        if (body) {
+          body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' || r[0] === 'الهاتف' || r[0] === 'الجهاز' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
+            '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">الوصف: </span>' + (t.summary || '-') + '</div>' +
+            (closed && t.solution ? '<div class="text-xs text-slate-700"><span class="text-slate-500">ملاحظة الإنجاز: </span>' + t.solution + '</div>' : '');
+        }
+        tqRenderActions(t);
+        tqShow('tq-ticket');
+      };
+
+      function tqRenderActions(t) {
+        const box = tqEl('tq-actions');
+        if (!box) return;
+        const closed = tqIsClosed(t);
+        const mine = String(t.assigneeUserId || '') === String((state.session || {}).userId || '');
+        if (closed) {
+          box.innerHTML = '<button type="button" onclick="tqShowQueue()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>';
+          return;
+        }
+        if (!tqIsInProgress(t) || !mine) {
+          box.innerHTML = '<button type="button" onclick="tqAccept()" class="w-full px-6 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">استلام الطلب</button>' +
+            '<p class="text-[11px] text-slate-500 text-center">سيصبح الطلب «قيد التنفيذ» باسمك.</p>' +
+            (t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '');
+          return;
+        }
+        box.innerHTML = '<label class="block text-xs font-bold text-slate-700">ملاحظة الإنجاز *</label>' +
+          '<textarea id="tq-note" rows="3" placeholder="ما الذي تم عمله؟ مثال: تم تغيير كابل الشبكة وتشغيل الجهاز" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>' +
+          '<button type="button" onclick="tqFinish()" class="w-full px-6 py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold shadow cursor-pointer">تم الإنجاز وإغلاق الطلب</button>' +
+          (t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '');
+      }
+
+      window.tqAccept = function () {
+        const t = (state.tickets || []).find((x) => x.id === tqCurrentId);
+        if (!t) return;
+        const s = state.session || {};
+        const nowStr = getCurrentFormattedDateTime();
+        t.status = 'قيد التنفيذ';
+        t.assignee = s.userName || 'فريق الدعم الفني';
+        t.assigneeUserId = s.userId || '';
+        if (!Array.isArray(t.history)) t.history = [];
+        t.history.push({ at: nowStr, actor: s.userName || 'الدعم الفني', action: 'استلام الطلب وبدء التنفيذ' });
+        recordProgramActivity('استلام التذكرة #' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
+        showBanner('تم استلام الطلب #' + t.id + ' وأصبح قيد التنفيذ.');
+        window.tqOpenTicket(t.id);
+      };
+
+      window.tqFinish = function () {
+        const t = (state.tickets || []).find((x) => x.id === tqCurrentId);
+        if (!t) return;
+        const s = state.session || {};
+        const note = (tqEl('tq-note')?.value || '').trim();
+        if (!note) { showBanner('اكتب ملاحظة الإنجاز قبل الإغلاق.', 'error'); return; }
+        const nowStr = getCurrentFormattedDateTime();
+        const wasApp = t.track === 'app_issue';
+        t.status = wasApp ? 'تمت استعادة السيستم - مغلق' : 'مغلق';
+        t.resolver = s.userName || 'فريق الدعم الفني';
+        t.resolverUserId = s.userId || '';
+        t.resolvedAt = nowStr;
+        t.solution = note;
+        if (!Array.isArray(t.history)) t.history = [];
+        t.history.push({ at: nowStr, actor: s.userName || 'الدعم الفني', action: 'تم الإنجاز وإغلاق الطلب — ' + note });
+        if (wasApp) {
+          const startMs = t.appInfo && t.appInfo.startTime ? Date.parse(String(t.appInfo.startTime).replace(' ', 'T')) : NaN;
+          const mins = Number.isFinite(startMs) ? Math.max(1, Math.round((Date.now() - startMs) / 60000)) : 0;
+          if (t.appInfo) {
+            t.appInfo.endTime = nowStr.replace(' ', 'T');
+            t.appInfo.durationMinutes = mins;
+          }
+          (state.outages || []).forEach((o) => {
+            if (!o.restoredAt && (o.id === t.outageId || (o.facilityId === t.facilityId && Array.isArray(o.appIds) && o.appIds.indexOf(t.appInfo && t.appInfo.appId) > -1))) {
+              o.restoredAt = nowStr;
+              o.durationMinutes = mins;
+              o.status = 'مستعادة';
+            }
+          });
+        }
+        try { updateOutageEmergencyBanner(); } catch (e) { /* تجاهل */ }
+        recordProgramActivity('إغلاق التذكرة #' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
+        showBanner('تم إغلاق الطلب #' + t.id + '.');
+        const idEl = tqEl('tq-done-id');
+        if (idEl) idEl.textContent = '#' + t.id;
+        tqShow('tq-done');
+      };
+
+      // ---- ربط الجلسة: لا يعمل إلا لدور مسؤول الدعم الفني ----
+      const tqIsTech = () => Boolean(state.session && state.session.mode === 'staff' && normalizeRoleKey(state.session.role) === 'technician');
+
+      const tqOrigApply = window.applySessionPermissions;
+      window.applySessionPermissions = function () {
+        if (typeof tqOrigApply === 'function') tqOrigApply.apply(this, arguments);
+        const shell = tqEl('tech-shell');
+        if (!shell) return;
+        const isTech = tqIsTech();
+        shell.classList.toggle('hidden', !isTech);
+        if (isTech) {
+          document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
+          const nav = document.getElementById('main-top-nav');
+          if (nav) nav.classList.add('hidden');
+          window.tqShowQueue();
+        }
+      };
+
+      const tqOrigSwitchTab = window.switchTab;
+      window.switchTab = function () {
+        if (tqIsTech()) {
+          const shell = tqEl('tech-shell');
+          if (shell) shell.classList.remove('hidden');
+          document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
+          window.tqShowQueue();
+          return;
+        }
+        if (typeof tqOrigSwitchTab === 'function') return tqOrigSwitchTab.apply(this, arguments);
+      };
     })();
   </script>
 </body>
