@@ -33,6 +33,7 @@
       font-family: 'Cairo', sans-serif;
     }
     @media print {
+      @page { size: A4; margin: 10mm; }
       .no-print {
         display: none !important;
       }
@@ -85,6 +86,23 @@
     .brand-entity{color:var(--brand-gold-soft)!important}
     .brand-logout-ghost{background:transparent!important;color:#fda4af!important;border:1px solid rgba(253,164,175,.55)!important;font-weight:800!important}
     .brand-logout-ghost:hover{background:#e11d48!important;color:#fff!important;border-color:#e11d48!important}
+    /* جهاز معطل: يظهر في القائمة لكن مش متاح للاختيار */
+    .nz-dev-down{background:#f8fafc!important;border-color:#e2e8f0!important;cursor:not-allowed!important}
+    .nz-dev-down span:not(.nz-dev-badge){color:#94a3b8!important}
+    .nz-dev-badge{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:9999px;background:#dc2626;color:#fff!important;font-size:10px;font-weight:900;letter-spacing:.2px}
+    option:disabled{color:#94a3b8}
+    /* زر الرجوع الموحّد في كل الشاشات */
+    .nz-back{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.5rem .9rem;border-radius:.75rem;border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;font-size:14px;font-weight:800;line-height:1.1;cursor:pointer;min-height:38px;transition:background .15s,border-color .15s;white-space:nowrap}
+    .nz-back:hover{background:#eef2f7;border-color:#94a3b8}
+    .nz-back:active{transform:translateY(1px)}
+    .nz-back .nz-back-arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#ccfbf1;color:#0f766e;font-weight:900;font-size:15px;line-height:1;flex:0 0 auto}
+
+    /* شريط الرجوع الثابت: مكان واحد لكل الشاشات تحت التابات */
+    #nz-back-bar{position:sticky;z-index:29;background:rgba(241,245,249,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid #e2e8f0}
+    #nz-back-bar.hidden{display:none}
+    #nz-back-bar .nz-back-inner{max-width:80rem;margin:0 auto;padding:.5rem .5rem;display:flex;align-items:center}
+    @media (min-width:640px){#nz-back-bar .nz-back-inner{padding:.5rem 1rem}}
+    #nz-back-bar .nz-back{position:static;margin:0}
     /* ترويسة الموبايل: الأزرار في سطر واحد بدون لف */
     @media (max-width: 639px){
       #cloud-sync-label{display:none}
@@ -406,7 +424,7 @@
 
         <div class="flex items-center gap-2 text-xs w-full sm:w-auto justify-between sm:justify-end">
           <span id="session-role-badge" class="px-3 py-1 rounded-full bg-teal-800 text-teal-100 font-bold"></span>
-          <span id="session-user-badge" class="px-3 py-1 rounded-full bg-white/10 text-white font-semibold"></span>
+          <button type="button" id="session-user-badge" onclick="nzOpenPasswordModal()" title="حسابي — تغيير كلمة المرور" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer transition"></button>
 
           <!-- مؤشر المزامنة مع التسجيل السحابي -->
           <button
@@ -443,6 +461,20 @@
               <div id="header-notif-dropdown-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
             </div>
           </div>
+
+          <button
+            type="button"
+            id="session-password-btn"
+            onclick="nzOpenPasswordModal()"
+            title="تغيير كلمة المرور"
+            aria-label="تغيير كلمة المرور"
+            class="hidden h-9 items-center justify-center gap-1 px-3 rounded-xl bg-teal-900 hover:bg-teal-800 border border-teal-700 text-teal-100 text-[11px] font-bold transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a4 4 0 11-8 0 4 4 0 018 0zM9 11v2H7v2H5v2H3v-4l5.5-5.5" />
+            </svg>
+            <span class="hidden sm:inline">كلمة المرور</span>
+          </button>
 
           <button
             type="button"
@@ -520,7 +552,7 @@
 
         <!-- 2) النموذج القصير -->
         <div id="rq-form" class="hidden space-y-4">
-          <button type="button" onclick="rqShowHome()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <button type="button" onclick="rqShowHome()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
           <div>
             <h2 id="rq-form-title" class="text-lg font-extrabold text-teal-950"></h2>
             <p id="rq-form-hint" class="text-xs text-slate-500 mt-1"></p>
@@ -550,7 +582,7 @@
 
         <!-- 4) طلباتي -->
         <div id="rq-list" class="hidden space-y-3">
-          <button type="button" onclick="rqShowHome()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <button type="button" onclick="rqShowHome()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
           <h2 class="text-lg font-extrabold text-teal-950">طلباتي</h2>
           <div id="rq-list-body" class="space-y-2"></div>
           <p class="text-[11px] text-slate-400 leading-5">تظهر هنا الطلبات المسجلة من هذا الجهاز، وحالتها كما وصلت آخر مرة.</p>
@@ -558,7 +590,7 @@
 
         <!-- 5) حالة الطلب -->
         <div id="rq-status" class="hidden space-y-3">
-          <button type="button" onclick="rqShowList()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <button type="button" onclick="rqShowList()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
           <div id="rq-status-body" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2 text-sm"></div>
           <button type="button" onclick="rqPrintCurrent()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">طباعة التذكرة</button>
         </div>
@@ -576,7 +608,7 @@
 
         <!-- 1) قائمة الطلبات -->
         <div id="tq-queue" class="space-y-3">
-          <button type="button" onclick="tqExit()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع للقائمة الرئيسية</button>
+          <button type="button" onclick="tqExit()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع للقائمة الرئيسية</button>
           <div>
             <h2 class="text-lg font-extrabold text-teal-950">طلبات منشأتي</h2>
             <p id="tq-queue-sub" class="text-xs text-slate-500 mt-1"></p>
@@ -590,7 +622,7 @@
 
         <!-- 2) الطلب -->
         <div id="tq-ticket" class="hidden space-y-3">
-          <button type="button" onclick="tqShowQueue()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع</button>
+          <button type="button" onclick="tqShowQueue()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
           <div id="tq-ticket-body" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2 text-sm"></div>
           <div id="tq-actions" class="space-y-2"></div>
         </div>
@@ -621,7 +653,7 @@
 
         <!-- 5) جهاز -->
         <div id="tq-device" class="hidden space-y-3">
-          <button type="button" onclick="tqShowDevices()" class="text-xs font-bold text-teal-800 cursor-pointer">← الأجهزة</button>
+          <button type="button" onclick="tqShowDevices()" class="nz-back"><span class="nz-back-arrow">←</span>الأجهزة</button>
           <div id="tq-device-body" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2 text-sm"></div>
           <div class="space-y-2">
             <button type="button" onclick="tqPrintDeviceLabel()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">طباعة الباركود</button>
@@ -631,7 +663,7 @@
 
         <!-- 6) تسجيل / تعديل جهاز -->
         <div id="tq-device-form" class="hidden space-y-3">
-          <button type="button" onclick="tqShowDevices()" class="text-xs font-bold text-teal-800 cursor-pointer">← الأجهزة</button>
+          <button type="button" onclick="tqShowDevices()" class="nz-back"><span class="nz-back-arrow">←</span>الأجهزة</button>
           <h2 id="tq-device-form-title" class="text-lg font-extrabold text-teal-950">تسجيل جهاز</h2>
           <form onsubmit="tqDeviceSave(event)" class="nz-form-max space-y-3 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
             <div><label class="block text-xs font-bold text-slate-700 mb-1">نوع الجهاز *</label>
@@ -719,7 +751,7 @@
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="window.attShowFacilities && window.attShowFacilities()" class="shrink-0 px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">مواقع المنشآت</button>
-              <button type="button" onclick="window.attBack && window.attBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+              <button type="button" onclick="window.attBack && window.attBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
             </div>
           </div>
           <div id="att-groups" class="space-y-3"></div>
@@ -735,7 +767,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">مواقع المنشآت</h2>
               <p class="text-xs text-slate-500 mt-1">نقطة واحدة لكل منشأة + نصف قطر. موقع تسجيل الباركود بيتقارن بيها عشان نعرف الموظف داخل المنشأة ولا خارجها.</p>
             </div>
-            <button type="button" onclick="window.attShowManager && window.attShowManager()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.attShowManager && window.attShowManager()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
             <div class="text-sm font-extrabold text-teal-950">موقعك الحالي</div>
@@ -753,7 +785,7 @@
             <h2 class="text-lg font-extrabold text-teal-950">الإشعارات</h2>
             <p class="text-xs text-slate-500 mt-1">إرسال رسالة لكل الموظفين أو لفرع أو منشأة أو دور معين، ومتابعة اللي اتبعت.</p>
           </div>
-          <button type="button" onclick="window.ntfClose && window.ntfClose()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-slate-700 cursor-pointer">رجوع</button>
+          <button type="button" onclick="window.ntfClose && window.ntfClose()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
         </div>
 
         <div id="ntf-send-card" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
@@ -833,7 +865,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">المخزن</h2>
               <p class="text-xs text-slate-500 mt-1">اطلب حبر أو مستلزم أو قطعة غيار، على جهاز أو على منشأتك.</p>
             </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
 
           <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
@@ -876,7 +908,7 @@
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="window.stOpen && window.stOpen('requester')" class="shrink-0 px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">طلباتي</button>
-              <button type="button" onclick="window.stBack && window.stBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+              <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
             </div>
           </div>
           <div id="st-tech-list" class="space-y-2"></div>
@@ -890,7 +922,7 @@
               <p class="text-[11px] text-slate-500">الطلبات اللي كميتها أكبر من الحد بتحتاج اعتمادك بعد اعتماد مدير نظم المعلومات بالمنشأة.</p>
               <p id="st-branch-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="st-branch-list" class="space-y-2"></div>
         </div>
@@ -903,7 +935,7 @@
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="window.stOpen && window.stOpen('requester')" class="shrink-0 px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">طلباتي</button>
-              <button type="button" onclick="window.stBack && window.stBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+              <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
             </div>
           </div>
           <div id="st-mgr-list" class="space-y-2"></div>
@@ -932,7 +964,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">صرف من المخزن</h2>
               <p id="st-store-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <!-- ===== رصيد الرئيسي / رصيد المنشأة / المستهلك فعليًا ===== -->
           <div id="st-bal-panel" class="space-y-2"></div>
@@ -950,7 +982,7 @@
               <p class="text-[11px] text-slate-500">مدير النظام بيشوف كل الطلبات في كل المنشآت. الاعتماد لمدير نظم المعلومات بالمنشأة — مفيش زرار اعتماد هنا.</p>
               <p id="st-admin-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="st-admin-gap" class="space-y-2"></div>
           <div id="st-admin-list" class="space-y-2"></div>
@@ -972,7 +1004,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">المخزون والاستهلاك</h2>
               <p class="text-xs text-slate-500 mt-1">الوارد للمخزن، والصرف للمنشآت، والتركيب على الأجهزة — والاستهلاك بيتحسب من التركيب.</p>
             </div>
-            <button type="button" onclick="window.scBack && window.scBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scBack && window.scBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="sc-hub-warn" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-3 text-[11px] font-bold text-amber-900 space-y-1"></div>
           <div id="sc-hub-btns" class="grid grid-cols-2 gap-2"></div>
@@ -984,7 +1016,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">وارد المخزن</h2>
               <p class="text-xs text-slate-500 mt-1">اللي دخل المخزن: الصنف والكمية والتاريخ والمورد.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
             <label class="block text-[11px] font-bold text-slate-700">الصنف</label>
@@ -1017,7 +1049,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">صرف من المخزن</h2>
               <p class="text-xs text-slate-500 mt-1">اختار الجهاز الأول، والأصناف بتتصفى على اللي يركب عليه.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
             <div class="text-sm font-extrabold text-teal-950">طلبات معتمدة مستنية الصرف</div>
@@ -1050,7 +1082,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">تركيب على جهاز</h2>
               <p class="text-xs text-slate-500 mt-1">اختار الجهاز، والبرنامج بيوريك الأصناف اللي تركب عليه بس.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
             <div id="sc-inst-devpick"></div>
@@ -1082,7 +1114,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">تركيبات من غير صرف</h2>
               <p class="text-xs text-slate-500 mt-1">تركيبات اتسجلت على أجهزة من غير ما يكون فيه صرف من المخزن يقابلها — للمراجعة والتسوية.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="sc-gaps-body" class="space-y-2"></div>
         </div>
@@ -1093,7 +1125,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">ربط الأصناف بالموديلات</h2>
               <p class="text-xs text-slate-500 mt-1">كل صنف بيتحدد له الموديلات اللي يركب عليها، عشان محدش يصرف حبر مش بتاع الجهاز.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <button type="button" onclick="window.scItemNew && window.scItemNew()" class="w-full px-3 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">+ صنف جديد</button>
           <div id="sc-link-body" class="space-y-2"></div>
@@ -1105,7 +1137,7 @@
               <h2 id="sc-item-title" class="text-lg font-extrabold text-teal-950">إضافة صنف</h2>
               <p id="sc-item-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('link')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('link')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="sc-item-body" class="space-y-2"></div>
         </div>
@@ -1116,7 +1148,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">الأجهزة والاستهلاك</h2>
               <p class="text-xs text-slate-500 mt-1">كل جهاز واتركب عليه إيه وامتى، وإجمالي استهلاكه.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="sc-dev-list" class="space-y-2"></div>
         </div>
@@ -1127,7 +1159,7 @@
               <h2 id="sc-dev-title" class="text-lg font-extrabold text-teal-950">كارت الجهاز</h2>
               <p id="sc-dev-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('devices')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('devices')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="sc-dev-body" class="space-y-2"></div>
         </div>
@@ -1138,7 +1170,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">الموديلات والأنواع</h2>
               <p class="text-xs text-slate-500 mt-1">متوسط استهلاك الجهاز الواحد، عشان تقارن موديل بموديل ونوع بنوع.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
             <div class="text-sm font-extrabold text-teal-950">حسب الموديل</div>
@@ -1156,7 +1188,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">الشراء والتغطية</h2>
               <p class="text-xs text-slate-500 mt-1">كل صنف: استهلاكه الشهري، المتاح، تغطية المخزون، وحد إعادة الطلب.</p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.scGo && window.scGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div class="rounded-2xl bg-sky-50 border border-sky-300 px-3 py-2 text-[11px] font-bold text-sky-900">
             حد إعادة الطلب = متوسط الاستهلاك الشهري × مدة التوريد بالأشهر + مخزون الأمان.
@@ -1179,7 +1211,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">حالات التوقف</h2>
               <p class="text-xs text-slate-500 mt-1">أي حد بيسجل توقف ويحدد سببه: منشأة واحدة ولا كل المنشآت. عودة التشغيل بتتسجل لكل منشأة لوحدها: مسؤول التحول الرقمي يقفل أي منشأة، ومدير نظم المعلومات بالمنشأة ومدير المنشأة يقفلوا منشأتهم بس.</p>
             </div>
-            <button type="button" onclick="window.dtBack && window.dtBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.dtBack && window.dtBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="dt-hub-open" class="space-y-2"></div>
           <div id="dt-hub-btns" class="grid grid-cols-2 gap-2"></div>
@@ -1195,7 +1227,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">تسجيل توقف</h2>
               <p class="text-xs text-slate-500 mt-1">اختار السبب، وحدد إذا كان التوقف في منشأتك بس ولا في كل المنشآت.</p>
             </div>
-            <button type="button" onclick="window.dtGo && window.dtGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.dtGo && window.dtGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="dt-new-body" class="space-y-2"></div>
         </div>
@@ -1206,7 +1238,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">تفاصيل التوقف</h2>
               <p id="dt-card-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.dtGo && window.dtGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.dtGo && window.dtGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="dt-card-body" class="space-y-2"></div>
         </div>
@@ -1219,7 +1251,7 @@
             </div>
             <div class="shrink-0 flex items-center gap-2">
               <button type="button" onclick="window.dtPrintReport && window.dtPrintReport()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">طباعة التقرير</button>
-              <button type="button" onclick="window.dtGo && window.dtGo('hub')" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+              <button type="button" onclick="window.dtGo && window.dtGo('hub')" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
             </div>
           </div>
           <div id="dt-report-body" class="space-y-3"></div>
@@ -1237,7 +1269,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">التكليفات</h2>
               <p class="text-xs text-slate-500 mt-1">مدير نظم المعلومات بالمنشأة بيكلّف شخص معيّن بمهمة. المكلّف بيسجّل تقدّمه ويبعت التكليف لما يخلص، والمدير هو اللي بيأكد إنه اتسلّم ولا لأ.</p>
             </div>
-            <button type="button" onclick="window.asgBack && window.asgBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.asgBack && window.asgBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="asg-hub-body" class="space-y-3"></div>
         </div>
@@ -1248,7 +1280,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">تكليف جديد</h2>
               <p class="text-xs text-slate-500 mt-1">اختار نوع التكليف، اكتب المطلوب، وسمّي المكلّف.</p>
             </div>
-            <button type="button" onclick="window.asgGo && window.asgGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.asgGo && window.asgGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="asg-new-body" class="space-y-2"></div>
         </div>
@@ -1259,7 +1291,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">تفاصيل التكليف</h2>
               <p id="asg-card-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.asgGo && window.asgGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.asgGo && window.asgGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="asg-card-body" class="space-y-2"></div>
         </div>
@@ -1270,7 +1302,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">التقييم</h2>
               <p id="asg-eval-sub" class="text-xs text-slate-500 mt-1">التقييم بيتحسب من البلاغات المقفولة + التكليفات المؤكدة، مش من البلاغات لوحدها.</p>
             </div>
-            <button type="button" onclick="window.asgGo && window.asgGo('hub')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.asgGo && window.asgGo('hub')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="asg-eval-body" class="space-y-2"></div>
         </div>
@@ -1287,7 +1319,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">لوحة المتابعة</h2>
               <p id="db-dash-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.dbBack && window.dbBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.dbBack && window.dbBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="db-dash-body" class="space-y-3"></div>
         </div>
@@ -1298,7 +1330,7 @@
               <h2 class="text-lg font-extrabold text-teal-950">التقارير</h2>
               <p class="text-xs text-slate-500 mt-1">كل تقرير لوحده، وفيه زرار طباعة واحد.</p>
             </div>
-            <button type="button" onclick="window.dbGo && window.dbGo('dash')" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+            <button type="button" onclick="window.dbGo && window.dbGo('dash')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
           <div id="db-reports-body" class="space-y-2"></div>
         </div>
@@ -1311,7 +1343,7 @@
             </div>
             <div class="shrink-0 flex items-center gap-2">
               <button type="button" onclick="window.dbPrint && window.dbPrint()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">طباعة التقرير</button>
-              <button type="button" onclick="window.dbGo && window.dbGo('reports')" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+              <button type="button" onclick="window.dbGo && window.dbGo('reports')" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
             </div>
           </div>
           <div id="db-report-body" class="space-y-2"></div>
@@ -2879,6 +2911,7 @@
       return '<div class="pt-2 mt-1 border-t border-slate-100">' +
         '<div class="text-[11px] font-extrabold text-teal-900 mb-1">بيانات الجهاز</div>' +
         row('النوع', val(idn.type)) +
+        row('الماركة', val(idn.brand)) +
         row('الموديل', val(idn.model)) +
         row('الرقم المسلسل', val(idn.serial, true)) +
         row('الموقع', val(assetLocationText(idn))) +
@@ -3314,6 +3347,12 @@
       gateEl?.classList.add('hidden');
       shellEl?.classList.remove('hidden');
       notifWrapper?.classList.remove('hidden');
+      const pwBtn = document.getElementById('session-password-btn');
+      if (pwBtn) {
+        const isStaff = state.session.mode === 'staff';
+        pwBtn.classList.toggle('hidden', !isStaff);
+        pwBtn.classList.toggle('inline-flex', isStaff);
+      }
       const demoBar = document.getElementById('demo-mode-banner');
       if (demoBar) demoBar.classList.toggle('hidden', !state.session.demo);
       try { window.scrollTo(0, 0); } catch (err) { /* تجاهل */ }
@@ -3508,9 +3547,18 @@
 
     // أجهزة المنشأة كلها بتتعرض: الأول أجهزة القسم المختار، وبعدهم أجهزة المنشأة في أقسام تانية
     // ومعاها اسم القسم، وأجهزة من غير قسم. الجهاز المسجّل مبقاش يتخفي لو قسمه مختلف أو فاضي.
-    function deviceOptionLabel(a) {
+    // الأجهزة المعطلة أو خارج الخدمة بتظهر في القوائم لكن مش بتتختار
+    function isDeviceDown(a) {
+      const st = String((a && a.status) || '').trim();
+      if (!st) return false;
+      return st.indexOf('معطل') > -1 || st === 'خارج الخدمة' || st === 'يحتاج صيانة';
+    }
+
+    // allowDown = true في بلاغ العطل (الجهاز المعطل هو موضوع البلاغ)، وfalse في طلب الحبر والطابعة المرتبطة
+    function deviceOptionLabel(a, allowDown) {
       const name = [a.type, a.brand].filter(Boolean).join(' - ');
-      return (name || 'جهاز') + ' (' + a.barcode + ')';
+      const down = isDeviceDown(a);
+      return (name || 'جهاز') + ' (' + a.barcode + ')' + (down ? (allowDown ? ' — معطل' : ' — معطل (مش متاح)') : '');
     }
 
     function splitAssetsByDepartment(list, deptId) {
@@ -3521,22 +3569,23 @@
       };
     }
 
-    function buildDeviceOptions(list, emptyLabel, manualLabel, noun) {
+    function buildDeviceOptions(list, emptyLabel, manualLabel, noun, allowDown) {
       const total = list.same.length + list.other.length + list.noDept.length;
       let html = '';
       if (!total) {
         html += '<option value="">' + emptyLabel + '</option>';
       } else {
         html += '<option value="">-- اختر ' + (noun || 'الجهاز') + ' (' + total + ') --</option>';
-        list.same.forEach((a) => { html += '<option value="' + a.barcode + '">' + deviceOptionLabel(a) + '</option>'; });
+        const opt = (a, extra) => '<option value="' + a.barcode + '"' + (!allowDown && isDeviceDown(a) ? ' disabled' : '') + '>' + deviceOptionLabel(a, allowDown) + (extra || '') + '</option>';
+        list.same.forEach((a) => { html += opt(a); });
         if (list.other.length) {
           html += '<optgroup label="أجهزة المنشأة في أقسام تانية">';
-          list.other.forEach((a) => { html += '<option value="' + a.barcode + '">' + deviceOptionLabel(a) + ' — ' + getDepartmentName(a.departmentId) + '</option>'; });
+          list.other.forEach((a) => { html += opt(a, ' — ' + getDepartmentName(a.departmentId)); });
           html += '</optgroup>';
         }
         if (list.noDept.length) {
           html += '<optgroup label="أجهزة من غير قسم">';
-          list.noDept.forEach((a) => { html += '<option value="' + a.barcode + '">' + deviceOptionLabel(a) + ' — من غير قسم</option>'; });
+          list.noDept.forEach((a) => { html += opt(a, ' — من غير قسم'); });
           html += '</optgroup>';
         }
       }
@@ -3553,14 +3602,14 @@
 
       if (assetSelect) {
         assetSelect.innerHTML = facId
-          ? buildDeviceOptions(splitAssetsByDepartment(facAssets, deptId), 'لا توجد أجهزة مسجلة في المنشأة', 'الجهاز مش في القائمة — أدخل الباركود أو امسحه', 'الجهاز')
+          ? buildDeviceOptions(splitAssetsByDepartment(facAssets, deptId), 'لا توجد أجهزة مسجلة في المنشأة', 'الجهاز مش في القائمة — أدخل الباركود أو امسحه', 'الجهاز', true)
           : '<option value="">اختر المنشأة الأول</option>';
       }
 
       if (printerSelect) {
         const printers = facAssets.filter((a) => String(a.type || '').includes('طابعة'));
         printerSelect.innerHTML = facId
-          ? buildDeviceOptions(splitAssetsByDepartment(printers, deptId), 'لا توجد طابعة مسجلة في المنشأة', 'الطابعة مش في القائمة — اكتبها في وصف الطلب', 'الطابعة')
+          ? buildDeviceOptions(splitAssetsByDepartment(printers, deptId), 'لا توجد طابعة مسجلة في المنشأة', 'الطابعة مش في القائمة — اكتبها في وصف الطلب', 'الطابعة', false)
           : '<option value="">اختر المنشأة الأول</option>';
       }
     }
@@ -4255,7 +4304,27 @@
         '<table><tbody>' +
         rows.map((r) => `<tr><th style="width:32%">${escapeEquipmentHtml(r[0])}</th><td>${escapeEquipmentHtml(r[1])}</td></tr>`).join('') +
         '</tbody></table>';
-      const descHtml = `<div class="card"><b>الوصف:</b><br/>${escapeEquipmentHtml(t.summary || '-')}</div>` +
+      const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
+      const hasDevice = Boolean(String(idn.barcode || idn.type || idn.serial || idn.model || '').trim());
+      const deviceRows = [
+        ['نوع الجهاز', idn.type || '-'],
+        ['الماركة / الموديل', [idn.brand, idn.model].filter(Boolean).join(' — ') || '-'],
+        ['الرقم المسلسل', idn.serial || '-'],
+        ['باركود الأصل', idn.barcode || '-'],
+        ['مكان الجهاز', assetLocationText(idn) || '-']
+      ];
+      const deviceHtml = hasDevice
+        ? '<div class="card" style="margin-bottom:6px"><b>بيانات الجهاز:</b></div>' +
+          '<table><tbody>' +
+          deviceRows.map((r) => `<tr><th style="width:32%">${escapeEquipmentHtml(r[0])}</th><td>${escapeEquipmentHtml(r[1])}</td></tr>`).join('') +
+          '</tbody></table>'
+        : '';
+      const solution = String(t.solution || '').trim();
+      const repairHtml = '<div class="card"><b>وصف الإصلاح:</b><br/>' +
+        (solution ? escapeEquipmentHtml(solution) : '<span>لم يُسجل بعد</span>') +
+        (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
+        '</div>';
+      const descHtml = `<div class="card"><b>العطل / الوصف:</b><br/>${escapeEquipmentHtml(t.summary || '-')}</div>` +
         (typeof window.tpPrintRows === 'function' ? window.tpPrintRows(t.id) : '');
       const history = Array.isArray(t.history) ? t.history : [];
       const histHtml = history.length
@@ -4265,7 +4334,7 @@
         : '';
       // خط أكبر للتذكرة المطبوعة، مع هوامش أضيق وشعار أصغر عشان تفضل في صفحة A4 واحدة
       const ticketCss =
-        'body { font-size: 14px; margin: 12px 14px; }' +
+        'body { font-size: 14px; margin: 0; }' +
         'h1 { font-size: 21px; margin: 0 0 6px; }' +
         '.meta { font-size: 12px; margin-bottom: 10px; padding-bottom: 6px; }' +
         'table { font-size: 13.5px; margin-bottom: 10px; }' +
@@ -4276,7 +4345,7 @@
         '.logo { width: 58px; height: 58px; }';
       openPrintableReportWindow(
         `تذكرة #${t.id}`,
-        infoHtml + descHtml + (histHtml ? '<div class="card" style="margin-top:10px"><b>سجل الإجراءات:</b></div>' + histHtml : ''),
+        infoHtml + deviceHtml + descHtml + repairHtml + (histHtml ? '<div class="card" style="margin-top:10px"><b>سجل الإجراءات:</b></div>' + histHtml : ''),
         ticketCss
       );
     }
@@ -4300,7 +4369,9 @@
           <div><span class="font-bold">منفذ الإغلاق:</span> ${escapeEquipmentHtml(t.resolver || 'لم يتم الإغلاق بعد')}</div>
           <div><span class="font-bold">التاريخ:</span> ${t.createdAt}</div>
         </div>
-        <div class="p-3 rounded-xl border border-slate-200"><span class="font-bold">الوصف:</span> ${t.summary}</div>
+        <div class="p-3 rounded-xl border border-slate-200"><span class="font-bold">العطل / الوصف:</span> ${escapeEquipmentHtml(t.summary || '-')}</div>
+        ${assetDeviceBlockHtml(assetIdentityOf(t.assetBarcode, t.assetInfo))}
+        ${String(t.solution || '').trim() ? `<div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40"><span class="font-bold">وصف الإصلاح:</span> ${escapeEquipmentHtml(t.solution)}${t.resolver ? ` <span class="text-xs text-slate-500">— ${escapeEquipmentHtml(t.resolver)}${t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : ''}</span>` : ''}</div>` : ''}
         ${canManageTicketAssignment(t) ? `
         <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-2">
           <div class="font-extrabold text-indigo-950">إسناد التذكرة لفني</div>
@@ -4427,6 +4498,78 @@
       }
     }
 
+    /* تأكيد إضافة جهاز: بطاقة ثابتة فيها بيانات الجهاز اللي اتسجل */
+    window.__nzAssetAgain = null;
+
+    function nzAssetAddedModal() {
+      let box = document.getElementById('nz-asset-added');
+      if (box) return box;
+      box = document.createElement('div');
+      box.id = 'nz-asset-added';
+      box.className = 'hidden fixed inset-0 z-[85] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4';
+      box.setAttribute('dir', 'rtl');
+      box.innerHTML = `
+        <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden" role="dialog" aria-modal="true">
+          <div class="px-5 py-4 bg-emerald-700 text-white flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 12.5l2.5 2.5 4.5-5" />
+            </svg>
+            <div class="text-sm font-extrabold">تم تسجيل الجهاز</div>
+          </div>
+          <div class="p-5 space-y-3">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-center">
+              <div class="text-[11px] font-bold text-slate-500">كود الأصل (الباركود)</div>
+              <div id="nz-aa-code" class="text-lg font-black text-teal-950 font-mono tracking-wide" dir="ltr"></div>
+            </div>
+            <div id="nz-aa-rows" class="divide-y divide-slate-100 text-[13px]"></div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="nzCloseAssetAdded()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-[12px] font-extrabold hover:bg-slate-50">تمام</button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="nzAssetAddedAgain()" class="px-3 py-2 rounded-xl border border-teal-300 bg-teal-50 text-teal-900 text-[12px] font-extrabold">إضافة جهاز آخر</button>
+                <button type="button" onclick="nzAssetAddedShowList()" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[12px] font-extrabold">عرض في الأصول</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(box);
+      return box;
+    }
+
+    window.nzShowAssetAdded = function (asset, againFn) {
+      if (!asset) return;
+      const box = nzAssetAddedModal();
+      const row = (k, v) => (v ? '<div class="flex items-start justify-between gap-3 py-2"><span class="font-bold text-slate-500 shrink-0">' + k + '</span><span class="font-extrabold text-slate-900 text-left" dir="auto">' + v + '</span></div>' : '');
+      const code = document.getElementById('nz-aa-code');
+      if (code) code.textContent = asset.barcode || '—';
+      const place = [asset.building, asset.floor, asset.room, asset.locationDetails].filter(Boolean).join(' — ');
+      const rows = document.getElementById('nz-aa-rows');
+      if (rows) {
+        rows.innerHTML =
+          row('النوع', [asset.type, asset.brand, asset.model].filter(Boolean).join(' — ')) +
+          row('الرقم المسلسل', asset.serialNumber) +
+          row('المنشأة', getFacilityName(asset.facilityId)) +
+          row('القسم / الإدارة', asset.departmentId ? getDepartmentName(asset.departmentId) : 'من غير قسم') +
+          row('مكان الجهاز', place) +
+          row('الحالة', asset.status || 'يعمل');
+      }
+      window.__nzAssetAgain = typeof againFn === 'function' ? againFn : null;
+      box.classList.remove('hidden');
+    };
+
+    window.nzCloseAssetAdded = function () {
+      document.getElementById('nz-asset-added')?.classList.add('hidden');
+    };
+    window.nzAssetAddedAgain = function () {
+      const fn = window.__nzAssetAgain;
+      window.nzCloseAssetAdded();
+      if (fn) { try { fn(); } catch (e) { /* تجاهل */ } }
+    };
+    window.nzAssetAddedShowList = function () {
+      window.nzCloseAssetAdded();
+      try { window.switchTab('assets'); } catch (e) { /* تجاهل */ }
+      setTimeout(() => { try { document.getElementById('asset-add-form')?.classList.add('hidden'); document.querySelector('[data-tab-panel="assets"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 150);
+    };
+
     function toggleAssetAddForm(forceOpen) {
       const form = document.getElementById('asset-add-form');
       if (!form) return;
@@ -4468,6 +4611,7 @@
         toggleAssetAddForm(false);
         recordProgramActivity(`إضافة أصل تقني ${data?.barcode || ''} إلى ${getFacilityName(facilityId)} — ${payload.type} ${payload.brand} ${payload.model}`);
         showBanner(`تم تسجيل الجهاز بنجاح. كود الأصل: ${data?.barcode || 'تم إنشاؤه'}`);
+        window.nzShowAssetAdded(Object.assign({}, payload, { barcode: (data && data.barcode) || '' }), () => toggleAssetAddForm(true));
       } catch (error) {
         console.error('add asset:', error);
         showBanner('تعذر تسجيل الأصل: ' + (error.message || error), 'error');
@@ -4706,7 +4850,8 @@
             '.labels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }' +
             '.barcode-label-item { border: 1.5px dashed #334155; border-radius: 10px; padding: 10px; text-align: center; break-inside: avoid; page-break-inside: avoid; }' +
             '.font-mono { font-family: monospace; }' +
-            '@media print { .labels-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }' +
+            '@page { size: A4; margin: 10mm; }' +
+            '@media print { body { margin: 0; } .labels-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }' +
             '</style>' +
             '</head>' +
             '<body>' +
@@ -5570,18 +5715,30 @@
           '<meta charset="UTF-8" />' +
           `<title>${reportTitle}</title>` +
           '<style>' +
-          "body { font-family: 'Cairo', Arial, sans-serif; margin: 20px; color: #0f172a; }" +
-          'h1 { font-size: 18px; margin: 0 0 6px; color: #042f2e; }' +
-          '.meta { font-size: 12px; color: #475569; margin-bottom: 14px; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; }' +
-          '.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }' +
-          '.card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #f8fafc; font-size: 12px; }' +
-          'table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11px; }' +
-          'th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; }' +
+          '@page { size: A4; margin: 10mm; }' +
+          "html, body { margin: 0; padding: 0; }" +
+          "body { font-family: 'Cairo', Arial, sans-serif; color: #0f172a; font-size: 14px; line-height: 1.5; }" +
+          '@media screen { body { margin: 16px; max-width: 190mm; } }' +
+          'h1 { font-size: 21px; margin: 0 0 6px; color: #042f2e; }' +
+          '.meta { font-size: 12px; color: #475569; margin-bottom: 12px; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; }' +
+          '.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }' +
+          '.card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; background: #f8fafc; font-size: 14px; break-inside: avoid; page-break-inside: avoid; }' +
+          'table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 14px; table-layout: auto; }' +
+          'th, td { border: 1px solid #cbd5e1; padding: 9px 11px; text-align: right; }' +
           'th { background: #e2e8f0; }' +
-          '.org { font-size: 13px; font-weight: 800; color: #0f766e; margin: 0 0 2px; }' +
-          '.org-sub { font-size: 11px; font-weight: 700; color: #334155; margin: 0 0 2px; }' +
-          '.logo { width: 72px; height: 72px; object-fit: contain; vertical-align: middle; margin-inline-start: 8px; }' +
-          '.org-top { display: flex; align-items: center; gap: 10px; }' +
+          'thead { display: table-header-group; }' +
+          'tr { break-inside: avoid; page-break-inside: avoid; }' +
+          '.org { font-size: 15px; font-weight: 800; color: #0f766e; margin: 0 0 2px; }' +
+          '.org-sub { font-size: 12.5px; font-weight: 700; color: #334155; margin: 0 0 2px; }' +
+          '.logo { width: 58px; height: 58px; object-fit: contain; vertical-align: middle; margin-inline-start: 8px; }' +
+          '.org-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }' +
+          /* شيم صغير لكلاسات Tailwind المستخدمة جوه التقارير، لأن نافذة الطباعة مافيهاش Tailwind */
+          '.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}' +
+          '.w-full{width:100%}.h-2{height:.5rem}.h-full{height:100%}.overflow-hidden{overflow:hidden}.shrink-0{flex-shrink:0}' +
+          '.bg-white{background:#fff}.bg-slate-200{background:#e2e8f0}.border{border:1px solid #e2e8f0}.border-slate-200{border-color:#e2e8f0}' +
+          '.rounded-xl{border-radius:.75rem}.rounded-full{border-radius:9999px}.p-2{padding:.5rem}.space-y-1>*+*{margin-top:.3rem}' +
+          '.text-\[11px\]{font-size:11px}.font-bold{font-weight:700}.text-slate-800{color:#1e293b}.text-teal-900{color:#134e4a}' +
+          '.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
           (extraCss || '') +
           '</style>' +
           '</head>' +
@@ -6657,21 +6814,42 @@
         )).join('');
       }
 
+      // منشأة الطلب: موظف المنشأة مربوط بمنشأة واحدة، فكل قوائم الأجهزة والعدّادات بتتفلتر عليها
+      const rqFacilityId = () => {
+        const s = state.session || {};
+        return String(s.facilityId || (Array.isArray(s.facilityIds) && s.facilityIds[0]) || '');
+      };
+
       function rqDeptField() {
+        const printersOnly = rqTrack === 'toner_req';
+        const facId = rqFacilityId();
         const counts = new Map();
-        (state.assets || []).forEach((a) => { if (a.departmentId) counts.set(a.departmentId, (counts.get(a.departmentId) || 0) + 1); });
+        (state.assets || []).forEach((a) => {
+          if (!a.departmentId) return;
+          if (facId && String(a.facilityId || '') !== String(facId)) return;
+          if (printersOnly && String(a.type || '').indexOf('طابعة') === -1) return;
+          counts.set(a.departmentId, (counts.get(a.departmentId) || 0) + 1);
+        });
         const opts = (state.departments || []).map((d) => {
           const n = counts.get(d.id) || 0;
-          return '<option value="' + d.id + '">' + d.name + ' — ' + (n ? (n + ' جهاز') : 'لا أجهزة مسجلة') + '</option>';
+          const unit = printersOnly ? 'طابعة' : 'جهاز';
+          const none = printersOnly ? 'لا طابعات مسجلة' : 'لا أجهزة مسجلة';
+          return '<option value="' + d.id + '">' + d.name + ' — ' + (n ? (n + ' ' + unit) : none) + '</option>';
         }).join('');
         return '<div><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الإدارة</label>' +
           '<select id="rq-dept" onchange="rqRenderDeptDevices()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select></div>';
       }
 
-      function rqDeptAssets() {
+      function rqDeptAssets(kind) {
         const sel = rqEl('rq-dept');
         const deptId = sel ? sel.value : '';
-        return (state.assets || []).filter((a) => !deptId || a.departmentId === deptId);
+        const facId = rqFacilityId();
+        return (state.assets || []).filter((a) => {
+          if (facId && String(a.facilityId || '') !== String(facId)) return false;
+          if (deptId && String(a.departmentId || '') !== String(deptId)) return false;
+          if (kind === 'printer' && String(a.type || '').indexOf('طابعة') === -1) return false;
+          return true;
+        });
       }
 
       let rqUnregistered = false;
@@ -6688,21 +6866,32 @@
       window.rqRenderDeptDevices = function () {
         const box = rqEl('rq-dev-list');
         if (!box) return;
-        const assets = rqDeptAssets();
+        const kind = rqTrack === 'toner_req' ? 'printer' : 'device';
+        const assets = rqDeptAssets(kind);
+        const pickFn = kind === 'printer' ? 'rqPickPrinter' : 'rqPickDevice';
+        const emptyMsg = kind === 'printer' ? 'لا توجد طابعات مسجلة في هذا القسم.' : 'لا توجد أجهزة مسجلة في هذا القسم.';
         box.innerHTML = (assets.length
           ? assets.map((a) => {
               const idn = assetIdentityOf(a.barcode, a);
-              return '<button type="button" onclick="rqPickDevice(\'' + a.barcode + '\')" class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer">' +
-                '<span class="block text-xs font-extrabold text-slate-900">' + (a.type || 'جهاز') + (a.model ? ' — ' + a.model : '') + '</span>' +
+              const down = isDeviceDown(a);
+              const blockDown = down && kind !== 'device'; // في بلاغ العطل الجهاز المعطل لازم يتختار
+              const badge = down ? '<span class="nz-dev-badge">' + (blockDown ? 'معطل — مش متاح للاختيار' : 'معطل') + '</span>' : '';
+              return '<button type="button" data-barcode="' + a.barcode + '"' + (blockDown ? ' disabled aria-disabled="true"' : ' onclick="' + pickFn + '(\'' + a.barcode + '\')"') + ' class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer' + (blockDown ? ' nz-dev-down' : '') + '">' +
+                '<span class="block text-xs font-extrabold text-slate-900">' + (a.type || 'جهاز') + (a.model ? ' — ' + a.model : '') + badge + '</span>' +
                 '<span class="block text-[11px] text-slate-500 mt-0.5" dir="ltr">' + (a.serialNumber || '') + '</span>' +
                 '<span class="block text-[11px] text-slate-400 mt-0.5">' + (assetLocationText(idn) || '') + '</span>' +
               '</button>';
             }).join('')
-          : '<p class="text-[11px] text-slate-500">لا توجد أجهزة مسجلة في هذا القسم.</p>') +
-          '<button type="button" onclick="rqUnregisteredDevice()" class="w-full text-right px-3 py-3 rounded-xl bg-amber-50 border border-amber-300 cursor-pointer">' +
-            '<span class="block text-xs font-extrabold text-amber-900">في جهاز معطل مش موجود في القائمة</span>' +
-            '<span class="block text-[11px] text-amber-800 mt-0.5">اضغط هنا واكتب وصف العطل — الطلب هيتسجل بجهاز غير مسجل.</span>' +
-          '</button>';
+          : '<p class="text-[11px] text-slate-500">' + emptyMsg + '</p>') +
+          (kind === 'printer'
+            ? '<button type="button" onclick="rqPickPrinter(\'\')" class="w-full text-right px-3 py-3 rounded-xl bg-amber-50 border border-amber-300 cursor-pointer">' +
+                '<span class="block text-xs font-extrabold text-amber-900">الطابعة مش في القائمة</span>' +
+                '<span class="block text-[11px] text-amber-800 mt-0.5">اضغط هنا واكتب مكان الطابعة في الخانة اللي تحت.</span>' +
+              '</button>'
+            : '<button type="button" onclick="rqUnregisteredDevice()" class="w-full text-right px-3 py-3 rounded-xl bg-amber-50 border border-amber-300 cursor-pointer">' +
+                '<span class="block text-xs font-extrabold text-amber-900">في جهاز معطل مش موجود في القائمة</span>' +
+                '<span class="block text-[11px] text-amber-800 mt-0.5">اضغط هنا واكتب وصف العطل — الطلب هيتسجل بجهاز غير مسجل.</span>' +
+              '</button>');
       };
 
       function rqRenderDeviceCard(barcode, typed) {
@@ -6723,6 +6912,23 @@
         box.innerHTML = '<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2">' + assetDeviceBlockHtml(assetIdentityOf(a.barcode, a)) + '</div>';
       }
 
+      window.rqPickPrinter = function (barcode) {
+        const a = (state.assets || []).find((x) => String(x.barcode) === String(barcode));
+        const input = rqEl('rq-item');
+        if (input && a) {
+          const label = [a.type || 'طابعة', a.model || '', a.barcode ? '(' + a.barcode + ')' : ''].filter(Boolean).join(' ');
+          input.value = label;
+        }
+        const box = rqEl('rq-dev-list');
+        if (box) {
+          [].slice.call(box.querySelectorAll('button[data-barcode]')).forEach((b) => {
+            const on = b.getAttribute('data-barcode') === String(barcode);
+            b.classList.toggle('bg-teal-50', on);
+            b.classList.toggle('border-teal-400', on);
+          });
+        }
+      };
+
       window.rqPickDevice = function (barcode) {
         rqUnregistered = false;
         const input = rqEl('rq-device');
@@ -6734,7 +6940,8 @@
         const raw = (rqEl('rq-device')?.value || '').trim();
         if (!raw) { rqRenderDeviceCard(''); return; }
         const q = raw.toLowerCase();
-        const a = (state.assets || []).find((x) => String(x.barcode || '').toLowerCase() === q || String(x.serialNumber || '').toLowerCase() === q);
+        const facId = rqFacilityId();
+        const a = (state.assets || []).find((x) => (!facId || String(x.facilityId || '') === String(facId)) && (String(x.barcode || '').toLowerCase() === q || String(x.serialNumber || '').toLowerCase() === q));
         if (a) {
           rqUnregistered = false;
           const input = rqEl('rq-device');
@@ -6767,8 +6974,10 @@
         }
         if (track === 'toner_req') {
           return dept +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">اختر الطابعة من طابعات القسم</label>' +
+            '<div id="rq-dev-list" class="space-y-2"></div></div>' +
             '<div class="grid grid-cols-3 gap-2">' +
-              '<div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">الطابعة أو مكانها</label>' +
+              '<div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">أو اكتب الطابعة / مكانها</label>' +
               '<input id="rq-item" type="text" maxlength="120" placeholder="مثال: طابعة الاستقبال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
               '<div><label class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>' +
               '<input id="rq-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
@@ -6808,6 +7017,7 @@
         rqEl('rq-summary').value = '';
         rqShow('rq-form');
         if (key === 'hw_fault') { window.rqRenderDeptDevices(); rqRenderDeviceCard(''); }
+        if (key === 'toner_req') { window.rqRenderDeptDevices(); }
       };
 
       window.rqShowList = function () {
@@ -7066,6 +7276,23 @@
       };
       const tqIsInProgress = (t) => String(t.status || '') === 'قيد التنفيذ';
 
+      // ===== «جديد»: التذكرة اللي الفني لسه ما فتحهاش (على مستوى كل مستخدم وعلى هذا الجهاز) =====
+      const TQ_SEEN_KEY = 'nz_tq_seen_v1';
+      function tqSeenMap() { try { return JSON.parse(localStorage.getItem(TQ_SEEN_KEY) || '{}'); } catch (e) { return {}; } }
+      function tqIsUnseen(t) {
+        if (!t || tqIsClosed(t)) return false;
+        const uid = (state.session || {}).userId || 'anon';
+        const mine = tqSeenMap()[uid] || [];
+        return !mine.includes(t.id);
+      }
+      function tqMarkSeen(id) {
+        if (!id) return;
+        const uid = (state.session || {}).userId || 'anon';
+        const m = tqSeenMap();
+        m[uid] = Array.from(new Set([...(m[uid] || []), id])).slice(-400);
+        try { localStorage.setItem(TQ_SEEN_KEY, JSON.stringify(m)); } catch (e) { /* تجاهل */ }
+      }
+
       function tqMineScope() {
         const s = state.session || {};
         const ids = Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds : (s.facilityId ? [s.facilityId] : []);
@@ -7104,17 +7331,24 @@
         const inProgress = open.filter(tqIsInProgress);
         const today = getCurrentFormattedDateTime().slice(0, 10);
         const doneToday = all.filter((t) => tqIsClosed(t) && String(t.resolvedAt || '').slice(0, 10) === today);
+        const unseenCount = open.filter((t) => tqIsUnseen(t)).length;
         if (sub) {
-          sub.textContent = 'مفتوحة: ' + open.length + ' • قيد التنفيذ: ' + inProgress.length + ' • أُنجزت اليوم: ' + doneToday.length;
+          sub.textContent = 'مفتوحة: ' + open.length + ' (منها ' + unseenCount + ' جديد) • قيد التنفيذ: ' + inProgress.length + ' • أُنجزت اليوم: ' + doneToday.length;
         }
-        const rows = open.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+        const rows = open.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         list.innerHTML = rows.length
           ? rows.map((t) => {
               const urgent = String(t.priority || '').indexOf('حرج') > -1 || String(t.priority || '').indexOf('عاجل') > -1;
+              const isNew = !tqIsInProgress(t) && tqIsUnseen(t);
               const chip = tqIsInProgress(t)
                 ? '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[11px] font-bold shrink-0">قيد التنفيذ</span>'
-                : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold shrink-0">جديد</span>';
-              return '<button type="button" onclick="tqOpenTicket(\'' + t.id + '\')" class="w-full text-right px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 cursor-pointer">' +
+                : (isNew
+                    ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[11px] font-black shrink-0">جديد</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold shrink-0">مفتوحة</span>');
+              const cardCls = isNew
+                ? 'w-full text-right px-4 py-3 rounded-2xl bg-amber-50 border-2 border-amber-400 shadow-md hover:bg-amber-100/70 cursor-pointer'
+                : 'w-full text-right px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 cursor-pointer';
+              return '<button type="button" onclick="tqOpenTicket(\'' + t.id + '\')" class="' + cardCls + '">' +
                 '<span class="flex items-center justify-between gap-2">' +
                   '<span dir="ltr" class="font-mono text-xs font-black text-teal-950 shrink-0">#' + t.id + '</span>' +
                   chip +
@@ -7146,6 +7380,7 @@
       window.tqOpenTicket = function (id) {
         const t = (state.tickets || []).find((x) => x.id === id);
         if (!t) return;
+        tqMarkSeen(id);
         tqCurrentId = id;
         const closed = tqIsClosed(t);
         const rows = [
@@ -7166,8 +7401,8 @@
         if (body) {
           body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' || r[0] === 'الهاتف' || r[0] === 'الجهاز' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
             assetDeviceBlockHtml(tqAsset(t)) +
-            '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">الوصف: </span>' + (t.summary || '-') + '</div>' +
-            (closed && t.solution ? '<div class="text-xs text-slate-700"><span class="text-slate-500">ملاحظة الإنجاز: </span>' + t.solution + '</div>' : '');
+            '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">العطل: </span>' + (t.summary || '-') + '</div>' +
+            (String(t.solution || '').trim() ? '<div class="text-xs text-slate-700"><span class="text-slate-500">وصف الإصلاح: </span>' + t.solution + (t.resolver ? ' — ' + t.resolver : '') + '</div>' : '');
         }
         tqRenderActions(t);
         tqShow('tq-ticket');
@@ -7250,7 +7485,19 @@
 
       // ===== أجهزة منشأتي =====
       let tqCurrentBarcode = '';
-      const tqMyAssets = () => (state.assets || []).filter((a) => ((state.session || {}).facilityIds || []).indexOf(a.facilityId) > -1);
+      // نطاق منشآت الفني: منشآته المسندة. مدير النظام منشآته فاضية في الجلسة، فبيشوف كل المنشآت.
+      const tqScopeFacilities = () => {
+        const s = state.session || {};
+        let ids = Array.isArray(s.facilityIds) ? s.facilityIds.slice() : [];
+        if (!ids.length && s.facilityId) ids = [s.facilityId];
+        if (!ids.length && hasPermission('admin_panel')) ids = (state.facilities || []).map((f) => f.id);
+        return ids.map((id) => ({ id, name: getFacilityName(id) }));
+      };
+      const tqMyAssets = () => {
+        const ids = tqScopeFacilities().map((f) => f.id);
+        if (!ids.length) return [];
+        return (state.assets || []).filter((a) => ids.indexOf(a.facilityId) > -1);
+      };
 
       function tqRenderDeviceCount() {
         const el = tqEl('tq-devices-count');
@@ -7267,8 +7514,13 @@
         const list = tqEl('tq-devices-list');
         const sub = tqEl('tq-devices-sub');
         const assets = tqMyAssets();
-        const facs = ((state.session || {}).facilityIds || []).map(getFacilityName).join(' • ');
-        if (sub) sub.textContent = assets.length ? (assets.length + ' جهاز مسجل — ' + facs) : 'لا توجد أجهزة مسجلة في منشأتك بعد.';
+        const scope = tqScopeFacilities();
+        const facs = scope.map((f) => f.name).join(' • ');
+        if (sub) {
+          if (assets.length) sub.textContent = assets.length + ' جهاز مسجل — ' + facs;
+          else if (!scope.length) sub.textContent = 'حسابك مش مربوط بأي منشأة — كلّم مدير النظام يربطك بمنشأة.';
+          else sub.textContent = 'لا توجد أجهزة مسجلة في منشآتك بعد.';
+        }
         tqRenderDeviceCount();
         if (list) {
           list.innerHTML = assets.length
@@ -7332,7 +7584,7 @@
         tqCurrentBarcode = a ? a.barcode : '';
         const facSel = tqEl('tq-df-facility');
         const deptSel = tqEl('tq-df-dept');
-        const facs = ((state.session || {}).facilityIds || []).map((id) => ({ id, name: getFacilityName(id) }));
+        const facs = tqScopeFacilities();
         if (facSel) facSel.innerHTML = facs.map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
         if (deptSel) deptSel.innerHTML = '<option value="">اختر القسم</option>' + (state.departments || []).map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
         const set = (id, v) => { const el = tqEl(id); if (el) el.value = v || ''; };
@@ -7378,12 +7630,14 @@
             if (typeof window.__nazmDemoSave === 'function') window.__nazmDemoSave();
             recordProgramActivity('تسجيل جهاز جديد (وضع تجربة): ' + payload.type + ' — ' + payload.serialNumber + ' — ' + bc);
             showBanner('تم تسجيل الجهاز محليًا (وضع تجربة) — الباركود: ' + bc);
+            window.nzShowAssetAdded(Object.assign({}, payload, { barcode: bc, status: 'يعمل' }), () => window.tqDeviceForm(''));
           } else {
             const res = await window.SB.db.rpc('hd_create_asset', { p_asset_data: Object.assign({ status: 'يعمل' }, payload) });
             if (res.error) throw res.error;
             if (typeof window.refreshCloudData === 'function') await window.refreshCloudData();
             recordProgramActivity('تسجيل جهاز جديد: ' + payload.type + ' — ' + payload.serialNumber);
             showBanner('تم تسجيل الجهاز وتوليد الباركود.');
+            window.nzShowAssetAdded(Object.assign({}, payload, { barcode: (res.data && res.data.barcode) || '', status: 'يعمل' }), () => window.tqDeviceForm(''));
           }
           window.tqShowDevices();
         } catch (e) {
@@ -12611,5 +12865,52 @@
     });
   })();
   </script>
+<script>
+/* شريط رجوع واحد ثابت: بننقل زر الرجوع الخاص بالشاشة الظاهرة لشريط تحت التابات
+   عشان مكانه ومسافته يبقوا نفس الحاجة في كل الشاشات، ويفضل ظاهر مع التمرير. */
+(function () {
+  var homes = new WeakMap();
+  function init() {
+    var nav = document.getElementById('main-top-nav');
+    if (!nav || document.getElementById('nz-back-bar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'nz-back-bar';
+    bar.className = 'hidden no-print';
+    var inner = document.createElement('div');
+    inner.className = 'nz-back-inner';
+    bar.appendChild(inner);
+    nav.parentNode.insertBefore(bar, nav.nextSibling);
+
+    function depth(el) { var d = 0; while (el && el !== document.body) { d++; el = el.parentElement; } return d; }
+
+    function sync() {
+      var all = [].slice.call(document.querySelectorAll('.nz-back'));
+      var best = null, bestDepth = -1;
+      all.forEach(function (b) {
+        if (!homes.has(b)) homes.set(b, b.parentElement);
+        var home = homes.get(b);
+        var homeVisible = !!(home && home.offsetParent !== null);
+        var shown = bar.contains(b) ? homeVisible : (b.offsetParent !== null);
+        if (shown) { var d = depth(home || b); if (d > bestDepth) { best = b; bestDepth = d; } }
+      });
+      all.forEach(function (b) {
+        if (b !== best && bar.contains(b)) { var h = homes.get(b); if (h) h.appendChild(b); }
+      });
+      if (best && !bar.contains(best)) inner.appendChild(best);
+      bar.classList.toggle('hidden', !best);
+      var n = document.getElementById('main-top-nav');
+      bar.style.top = (n && n.offsetParent !== null ? n.offsetHeight : 0) + 'px';
+    }
+
+    var t = null;
+    var mo = new MutationObserver(function () { clearTimeout(t); t = setTimeout(sync, 60); });
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+    window.addEventListener('resize', sync);
+    window.nzSyncBackBar = sync;
+    setTimeout(sync, 600);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
