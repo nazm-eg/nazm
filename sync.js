@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CFG = window.APP_CONFIG || {};
-  const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', tickets: 'id', outages: 'id', notifications: 'id' };
+  const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', companies: 'id', store_requests: 'id', store_movements: 'id', tickets: 'id', outages: 'id', notifications: 'id' };
   const NEWEST_FIRST = ['tickets', 'outages', 'notifications'];
   const GUEST_INSERT = ['tickets', 'outages', 'notifications'];
   const BASE = ['branches', 'facilities', 'departments', 'apps'];
@@ -421,6 +421,149 @@
     renderAdminUsersTable();
     recordProgramActivity(`حذف المستخدم (${t.name})`);
     showBanner(`تم حذف المستخدم (${t.name}) بنجاح.`);
+  };
+
+  /* ---------- حساب المستخدم: تغيير كلمة المرور بنفسه ---------- */
+  // شاشة واحدة، للحساب الحالي فقط: بنتحقق من كلمة المرور الحالية بتسجيل دخول حقيقي،
+  // وبعدين نغيّر كلمة المرور عبر Supabase Auth للجلسة الحالية — مفيش أي مستخدم تاني في الطريق.
+  const PW_MIN = 6;
+
+  function pwModalEls() {
+    return {
+      box: $('nz-pw-modal'),
+      cur: $('nz-pw-current'),
+      nw: $('nz-pw-new'),
+      cf: $('nz-pw-confirm'),
+      msg: $('nz-pw-msg'),
+      save: $('nz-pw-save'),
+      body: $('nz-pw-body'),
+      done: $('nz-pw-done')
+    };
+  }
+
+  function pwMsg(text, type) {
+    const m = pwModalEls().msg;
+    if (!m) return;
+    const colors = type === 'error' ? 'bg-rose-50 text-rose-800 border-rose-200'
+      : type === 'ok' ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+      : 'bg-slate-50 text-slate-700 border-slate-200';
+    m.className = 'text-[12px] font-bold rounded-xl border px-3 py-2 ' + colors;
+    m.textContent = text || '';
+    m.classList.toggle('hidden', !text);
+  }
+
+  window.nzBuildPasswordModal = function () {
+    if ($('nz-pw-modal')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'nz-pw-modal';
+    wrap.className = 'hidden fixed inset-0 z-[80] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4';
+    wrap.setAttribute('dir', 'rtl');
+    wrap.innerHTML = `
+      <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="nz-pw-title">
+        <div class="px-5 py-4 bg-teal-950 text-white flex items-center justify-between">
+          <div>
+            <div id="nz-pw-title" class="text-sm font-extrabold">تغيير كلمة المرور</div>
+            <div id="nz-pw-sub" class="text-[11px] text-teal-200 font-bold mt-0.5"></div>
+          </div>
+          <button type="button" onclick="nzClosePasswordModal()" aria-label="إغلاق" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-lg leading-none">×</button>
+        </div>
+        <form id="nz-pw-form" class="p-5 space-y-3" onsubmit="nzSubmitPasswordChange(event)">
+          <div id="nz-pw-body" class="space-y-3">
+            <div>
+              <label for="nz-pw-current" class="block text-[12px] font-extrabold text-slate-700 mb-1">كلمة المرور الحالية</label>
+              <input id="nz-pw-current" type="password" autocomplete="current-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-mono" />
+            </div>
+            <div>
+              <label for="nz-pw-new" class="block text-[12px] font-extrabold text-slate-700 mb-1">كلمة المرور الجديدة</label>
+              <input id="nz-pw-new" type="password" autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-mono" placeholder="6 أحرف على الأقل" />
+            </div>
+            <div>
+              <label for="nz-pw-confirm" class="block text-[12px] font-extrabold text-slate-700 mb-1">تأكيد كلمة المرور الجديدة</label>
+              <input id="nz-pw-confirm" type="password" autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-mono" placeholder="اكتبها مرة تانية" />
+            </div>
+            <div id="nz-pw-msg" class="hidden text-[12px] font-bold rounded-xl border px-3 py-2"></div>
+          </div>
+          <div id="nz-pw-done" class="hidden text-center py-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-2 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 12.5l2.5 2.5 4.5-5" />
+            </svg>
+            <div class="text-sm font-extrabold text-emerald-800">تم تغيير كلمة المرور بنجاح</div>
+            <div class="text-[12px] text-slate-600 font-bold mt-1">استخدم كلمة المرور الجديدة في الدخول من المرة الجاية.</div>
+          </div>
+          <div id="nz-pw-actions" class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" id="nz-pw-cancel" onclick="nzClosePasswordModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-[12px] font-extrabold hover:bg-slate-50">إلغاء</button>
+            <button id="nz-pw-save" type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[12px] font-extrabold">حفظ كلمة المرور</button>
+          </div>
+          <div id="nz-pw-okwrap" class="hidden pt-1">
+            <button type="button" onclick="nzClosePasswordModal()" class="w-full px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[12px] font-extrabold">تمام</button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(wrap);
+  };
+
+  window.nzOpenPasswordModal = function () {
+    if (!(state.session && state.session.mode === 'staff')) return;
+    window.nzBuildPasswordModal();
+    const el = pwModalEls();
+    el.box.classList.remove('hidden');
+    el.body.classList.remove('hidden');
+    el.done.classList.add('hidden');
+    const acts = $('nz-pw-actions'), okw = $('nz-pw-okwrap');
+    if (acts) acts.classList.remove('hidden');
+    if (okw) okw.classList.add('hidden');
+    el.cur.value = ''; el.nw.value = ''; el.cf.value = '';
+    el.save.disabled = false; el.save.textContent = 'حفظ كلمة المرور';
+    pwMsg('');
+    const sub = $('nz-pw-sub');
+    if (sub) sub.textContent = (state.session.userName || '') + (state.session.roleLabel ? ' — ' + state.session.roleLabel : '');
+    if (state.session.demo) {
+      pwMsg('تغيير كلمة المرور متاح في الدخول السحابي فقط، مش في وضع التجربة.', 'error');
+      el.save.disabled = true;
+    }
+    setTimeout(() => { try { el.cur.focus(); } catch (e) {} }, 60);
+  };
+
+  window.nzClosePasswordModal = function () {
+    const el = pwModalEls();
+    if (el.box) el.box.classList.add('hidden');
+  };
+
+  window.nzSubmitPasswordChange = async function (event) {
+    event.preventDefault();
+    const el = pwModalEls();
+    const cur = el.cur.value || '', nw = el.nw.value || '', cf = el.cf.value || '';
+    if (!cur) return pwMsg('اكتب كلمة المرور الحالية.', 'error');
+    if (nw.length < PW_MIN) return pwMsg('كلمة المرور الجديدة 6 أحرف على الأقل.', 'error');
+    if (nw !== cf) return pwMsg('تأكيد كلمة المرور مش مطابق لكلمة المرور الجديدة.', 'error');
+    if (nw === cur) return pwMsg('كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.', 'error');
+    el.save.disabled = true; el.save.textContent = 'جاري الحفظ…';
+    pwMsg('');
+    try {
+      const { data: gs, error: gse } = await db.auth.getSession();
+      const email = gs && gs.session && gs.session.user ? gs.session.user.email : '';
+      if (gse || !email) throw new Error('الجلسة انتهت — سجّل الدخول تاني.');
+      // 1) التحقق من كلمة المرور الحالية بتسجيل دخول حقيقي على نفس الحساب
+      const { error: ve } = await db.auth.signInWithPassword({ email, password: cur });
+      if (ve) return pwMsg('كلمة المرور الحالية غير صحيحة.', 'error');
+      // 2) تعيين كلمة المرور الجديدة للجلسة الحالية فقط
+      const { error: ue } = await db.auth.updateUser({ password: nw });
+      if (ue) return pwMsg(window.nzAdminErr(ue), 'error');
+      el.body.classList.add('hidden');
+      el.done.classList.remove('hidden');
+      const acts2 = $('nz-pw-actions'), okw2 = $('nz-pw-okwrap');
+      if (acts2) acts2.classList.add('hidden');
+      if (okw2) okw2.classList.remove('hidden');
+      el.save.disabled = true; el.save.textContent = 'تم';
+      recordProgramActivity('تغيير كلمة المرور الخاصة بالحساب (' + (state.session.userName || '') + ')');
+      showBanner('تم تغيير كلمة المرور بنجاح.');
+      setTimeout(() => { try { window.nzClosePasswordModal(); } catch (e) {} }, 2500);
+    } catch (e) {
+      pwMsg(window.nzAdminErr(e), 'error');
+    } finally {
+      if (!el.done || el.done.classList.contains('hidden')) { el.save.disabled = false; el.save.textContent = 'حفظ كلمة المرور'; }
+    }
   };
 
   /* ---------- الإقلاع ---------- */
