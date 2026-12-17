@@ -1639,7 +1639,7 @@
               <div><label class="mb-1 block text-xs font-bold text-slate-700">نظام التشغيل / البرنامج الثابت</label><input id="new-asset-os" maxlength="120" placeholder="Windows 11 / IOS / Firmware..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان IP</label><input id="new-asset-ip" maxlength="45" placeholder="192.168.1.10" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان MAC</label><input id="new-asset-mac" maxlength="32" placeholder="00:1A:2B:3C:4D:5E" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
-              <div><label class="mb-1 block text-xs font-bold text-slate-700">الحالة</label><select id="new-asset-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="يعمل">يعمل</option><option value="يحتاج صيانة">يحتاج صيانة</option><option value="خارج الخدمة">خارج الخدمة</option><option value="احتياطي">احتياطي</option></select></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">الحالة</label><select id="new-asset-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="يعمل">يعمل</option><option value="يحتاج صيانة">يحتاج صيانة</option><option value="خارج الخدمة">خارج الخدمة</option><option value="احتياطي">احتياطي</option><option value="مشطوب (تكهين)">مشطوب (تكهين)</option></select></div>
             </div>
             <div class="border-t border-sky-200 pt-3"><div class="mb-3 font-extrabold text-slate-900">الموقع داخل المنشأة</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2163,7 +2163,7 @@
             </div>
           </div>
 
-          <form onsubmit="saveUserWithPermissions(event)" class="nz-wide space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <form onsubmit="saveUserWithPermissions(event)" class="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <input id="usr-edit-id" type="hidden" />
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
@@ -3547,11 +3547,16 @@
 
     // أجهزة المنشأة كلها بتتعرض: الأول أجهزة القسم المختار، وبعدهم أجهزة المنشأة في أقسام تانية
     // ومعاها اسم القسم، وأجهزة من غير قسم. الجهاز المسجّل مبقاش يتخفي لو قسمه مختلف أو فاضي.
-    // الأجهزة المعطلة أو خارج الخدمة بتظهر في القوائم لكن مش بتتختار
+    // ===== التكهين: الجهاز بيفضل في السجل بحالة «مشطوب (تكهين)» وبيخرج من العدّ بس =====
+    const WRITEOFF_STATUS = 'مشطوب (تكهين)';
+    function isWrittenOff(a) { return String((a && a.status) || '').trim() === WRITEOFF_STATUS; }
+    function activeAssetsCount(list) { return (Array.isArray(list) ? list : (state.assets || [])).filter((a) => !isWrittenOff(a)).length; }
+
+    // الأجهزة المعطلة أو خارج الخدمة أو المشطوبة بتظهر في القوائم لكن مش بتتختار
     function isDeviceDown(a) {
       const st = String((a && a.status) || '').trim();
       if (!st) return false;
-      return st.indexOf('معطل') > -1 || st === 'خارج الخدمة' || st === 'يحتاج صيانة';
+      return st.indexOf('معطل') > -1 || st === 'خارج الخدمة' || st === 'يحتاج صيانة' || st === WRITEOFF_STATUS;
     }
 
     // allowDown = true في بلاغ العطل (الجهاز المعطل هو موضوع البلاغ)، وfalse في طلب الحبر والطابعة المرتبطة
@@ -4077,6 +4082,107 @@
       });
     }
 
+    // ===== التكهين: طلب من الفني ثم اعتماد مدير نظم المعلومات بالمنشأة =====
+    function writeoffStatusText(wo) {
+      const st = String((wo || {}).status || '');
+      if (st === 'pending') return 'طلب تكهين — بانتظار اعتماد مدير نظم المعلومات بالمنشأة';
+      if (st === 'branch_pending') return 'طلب تكهين — بانتظار اعتماد المشرف العام';
+      if (st === 'approved') return 'تم اعتماد التكهين — الجهاز مشطوب';
+      if (st === 'rejected') return 'طلب التكهين مرفوض' + ((wo || {}).decidedNote ? ': ' + wo.decidedNote : '');
+      return st || '-';
+    }
+
+    function writeoffCanApprove(t) {
+      if (!t || !t.writeoffRequest) return false;
+      if (!state.session || state.session.mode !== 'staff') return false;
+      if (hasPermission('admin_panel')) return true;
+      const rk = String(state.session.role || '');
+      const st = String(t.writeoffRequest.status || '');
+      if (st === 'pending') return rk === 'it_manager' && (state.session.facilityIds || []).indexOf(t.facilityId) > -1;
+      if (st === 'branch_pending') return rk === 'branch_supervisor';
+      return false;
+    }
+
+    function renderWriteoffPanel(t) {
+      const wo = t && t.writeoffRequest;
+      if (!wo) return '';
+      const canDecide = writeoffCanApprove(t) && (wo.status === 'pending' || wo.status === 'branch_pending');
+      let h = '<section class="rounded-xl border border-rose-200 bg-rose-50/50 p-3 space-y-2">';
+      h += '<div class="flex items-center justify-between gap-2"><div class="font-extrabold text-rose-950 text-sm">تكهين الجهاز</div>' +
+        '<span class="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-[11px] font-bold">' + escapeEquipmentHtml(writeoffStatusText(wo)) + '</span></div>';
+      h += '<div class="text-[11px] text-slate-700">الجهاز: <b dir="ltr">' + escapeEquipmentHtml(wo.deviceBarcode || t.assetBarcode || '-') + '</b> • السبب: ' + escapeEquipmentHtml(wo.reason || '-') + '</div>';
+      h += '<div class="text-[11px] text-slate-500">طلبه: ' + escapeEquipmentHtml(wo.by || '-') + ' • ' + escapeEquipmentHtml(wo.at || '') + '</div>';
+      if (wo.managerApprovedBy) h += '<div class="text-[11px] text-emerald-800">اعتماد مدير نظم المعلومات بالمنشأة: ' + escapeEquipmentHtml(wo.managerApprovedBy) + ' • ' + escapeEquipmentHtml(wo.managerApprovedAt || '') + (wo.managerNote ? ' • ' + escapeEquipmentHtml(wo.managerNote) : '') + '</div>';
+      if (wo.decidedBy) h += '<div class="text-[11px] text-slate-600">' + (wo.status === 'rejected' ? 'رفضه: ' : 'اعتماده النهائي: ') + escapeEquipmentHtml(wo.decidedBy) + ' • ' + escapeEquipmentHtml(wo.decidedAt || '') + (wo.decidedNote ? ' • ' + escapeEquipmentHtml(wo.decidedNote) : '') + '</div>';
+      if (canDecide) {
+        h += '<input id="wo-note-' + escapeEquipmentHtml(t.id) + '" maxlength="200" placeholder="ملاحظة الاعتماد أو سبب الرفض" class="w-full rounded-lg border border-rose-300 px-2 py-2 text-xs" />';
+        h += '<div class="flex gap-2">' +
+          '<button type="button" onclick="window.decideWriteoff(\'' + escapeEquipmentHtml(t.id) + '\', true)" class="flex-1 px-3 py-2 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد التكهين</button>' +
+          '<button type="button" onclick="window.decideWriteoff(\'' + escapeEquipmentHtml(t.id) + '\', false)" class="flex-1 px-3 py-2 rounded-lg bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button></div>';
+      }
+      h += '</section>';
+      return h;
+    }
+
+    window.decideWriteoff = function (ticketId, approve) {
+      const t = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
+      if (!t || !t.writeoffRequest) return;
+      if (!writeoffCanApprove(t)) { showBanner('اعتماد التكهين متاح لمدير نظم المعلومات بالمنشأة أو المشرف العام.', 'error'); return; }
+      const wo = t.writeoffRequest;
+      const noteEl = document.getElementById('wo-note-' + ticketId);
+      const note = noteEl ? String(noteEl.value || '').trim() : '';
+      if (!approve && !note) { showBanner('اكتب سبب رفض التكهين.', 'error'); return; }
+      const s = state.session || {};
+      const nowStr = getCurrentFormattedDateTime();
+      const isAdmin = hasPermission('admin_panel');
+      if (!Array.isArray(t.history)) t.history = [];
+      if (!approve) {
+        wo.status = 'rejected';
+        wo.decidedBy = s.userName || '';
+        wo.decidedByUserId = s.userId || '';
+        wo.decidedAt = nowStr;
+        wo.decidedNote = note;
+        t.history.push({ at: nowStr, actor: s.userName || '', action: 'رفض طلب تكهين الجهاز' + (note ? ' — ' + note : '') });
+        recordProgramActivity('رفض طلب تكهين الجهاز على التذكرة #' + t.id);
+        showBanner('تم رفض طلب التكهين.');
+        openTicketDetailsModal(t.id);
+        return;
+      }
+      // الخطوة الأولى: اعتماد مدير نظم المعلومات بالمنشأة ثم المشرف العام. مدير النظام بيعدّي الخطوتين.
+      if (String(wo.status) === 'pending' && !isAdmin) {
+        wo.status = 'branch_pending';
+        wo.managerApprovedBy = s.userName || '';
+        wo.managerApprovedByUserId = s.userId || '';
+        wo.managerApprovedAt = nowStr;
+        wo.managerNote = note;
+        t.history.push({ at: nowStr, actor: s.userName || '', action: 'اعتماد مدير نظم المعلومات بالمنشأة لطلب التكهين — رايح للمشرف العام' + (note ? ' — ' + note : '') });
+        recordProgramActivity('اعتماد مدير المنشأة لتكهين الجهاز على التذكرة #' + t.id);
+        showBanner('تم اعتمادك — الطلب رايح للمشرف العام.');
+        openTicketDetailsModal(t.id);
+        return;
+      }
+      wo.status = 'approved';
+      wo.decidedBy = s.userName || '';
+      wo.decidedByUserId = s.userId || '';
+      wo.decidedAt = nowStr;
+      wo.decidedNote = note;
+      const bc = String(wo.deviceBarcode || t.assetBarcode || '');
+      const asset = (state.assets || []).find((a) => String(a.barcode || '') === bc);
+      if (asset) {
+        asset.status = WRITEOFF_STATUS;
+        asset.writeoff = { at: nowStr, reason: wo.reason || '', by: wo.by || '', byUserId: wo.byUserId || '', managerApprovedBy: wo.managerApprovedBy || '', managerApprovedAt: wo.managerApprovedAt || '', approvedBy: wo.decidedBy || '', approvedByUserId: wo.decidedByUserId || '', ticketId: t.id };
+      }
+      t.status = 'مغلق';
+      t.resolver = s.userName || '';
+      t.resolverUserId = s.userId || '';
+      t.resolvedAt = nowStr;
+      t.solution = 'تكهين الجهاز' + (wo.reason ? ' — ' + wo.reason : '') + (note ? ' — ' + note : '');
+      t.history.push({ at: nowStr, actor: s.userName || '', action: 'اعتماد تكهين الجهاز ' + bc + ' وإغلاق التذكرة' + (note ? ' — ' + note : '') });
+      recordProgramActivity('اعتماد تكهين الجهاز ' + bc + ' على التذكرة #' + t.id);
+      showBanner('تم اعتماد التكهين — الجهاز بقى «مشطوب» والتذكرة اتقفلت.');
+      openTicketDetailsModal(t.id);
+    };
+
     function renderEquipmentRequestWorkflowPanel(t) {
       const requested = Math.max(0, Number(t.qty || 1));
       const approved = Math.max(0, Number(t.approvedQty || 0));
@@ -4383,6 +4489,7 @@
         </div>
         ` : ''}
         ${typeof window.tpTicketSection === 'function' ? window.tpTicketSection(t.id) : ''}
+        ${renderWriteoffPanel(t)}
         <div class="space-y-1">
           <div class="font-extrabold text-slate-800">سجل الإجراءات:</div>
           ${t.history.map((h) => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-100">${h.at} — <b>${h.actor}</b>: ${h.action}</div>`).join('')}
@@ -4698,7 +4805,7 @@
                 <td class="p-3">${getFacilityName(a.facilityId)}</td>
                 <td class="p-3">${getDepartmentName(a.departmentId)}</td>
                 <td class="p-3">${getAssetLocationText(a)}</td>
-                <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">${a.status}</span></td>
+                <td class="p-3"><span class="px-2 py-0.5 rounded-full font-bold ${isWrittenOff(a) ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'}">${a.status}</span></td>
                 <td class="p-3">
                   <button type="button" onclick="openBarcodePrintModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold cursor-pointer">طباعة باركود</button>
                 </td>
@@ -5408,7 +5515,7 @@
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
               <div class="text-xs font-bold text-slate-500">الأصول والمنشآت</div>
-              <div class="text-2xl font-black text-slate-900">${state.assets.length}</div>
+              <div class="text-2xl font-black text-slate-900">${activeAssetsCount()}</div>
               <div class="text-[11px] text-slate-400">عبر ${state.facilities.length} منشأة صحية</div>
             </div>
           `;
@@ -5773,7 +5880,7 @@
           <div class="card"><b>إجمالي البلاغات والطلبات:</b> ${scopedTickets.length} تذكرة</div>
           <div class="card"><b>إجمالي حالات التوقف:</b> ${outageCountText(scopedOutages.length)}</div>
           <div class="card"><b>إجمالي رصيد المخزن الرئيسي:</b> ${totalInvQty} وحدة</div>
-          <div class="card"><b>المنشآت والأصول المسجلة:</b> ${state.facilities.length} منشأة / ${state.assets.length} أصل</div>
+          <div class="card"><b>المنشآت والأصول المسجلة:</b> ${state.facilities.length} منشأة / ${activeAssetsCount()} أصل</div>
         </div>
         <div class="grid">
           ${trackChartHtml ? `<div class="card"><b>نسب البلاغات حسب المسار:</b><div style="margin-top:8px;">${trackChartHtml}</div></div>` : ''}
@@ -5897,7 +6004,7 @@
         </div>
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
           <div class="text-xs font-bold text-slate-500">المنشآت والأصول المسجلة</div>
-          <div class="text-2xl font-black text-emerald-900">${state.facilities.length} منشأة / ${state.assets.length} أصل</div>
+          <div class="text-2xl font-black text-emerald-900">${state.facilities.length} منشأة / ${activeAssetsCount()} أصل</div>
         </div>
       `;
 
@@ -7423,10 +7530,27 @@
             (t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '');
           return;
         }
-        box.innerHTML = '<label class="block text-xs font-bold text-slate-700">ملاحظة الإنجاز *</label>' +
-          '<textarea id="tq-note" rows="3" placeholder="ما الذي تم عمله؟ مثال: تم تغيير كابل الشبكة وتشغيل الجهاز" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>' +
-          '<button type="button" onclick="tqFinish()" class="w-full px-6 py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold shadow cursor-pointer">تم الإنجاز وإغلاق الطلب</button>' +
-          (t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '');
+        const ins = t.inspection || null;
+        const res = String((ins || {}).result || '');
+        const isAdmin = hasPermission('admin_panel');
+        const phone = t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '';
+        if (!ins && !isAdmin) {
+          box.innerHTML = tqInspectionBox(t) + phone;
+          return;
+        }
+        let h = tqInspectionBox(t);
+        if (res === 'writeoff') {
+          h += t.assetBarcode ? tqWriteoffBox(t) : '';
+          h += phone;
+        } else {
+          h += '<label class="block text-xs font-bold text-slate-700">ملاحظة الإنجاز *</label>' +
+            '<textarea id="tq-note" rows="3" placeholder="ما الذي تم عمله؟ مثال: تم تغيير كابل الشبكة وتشغيل الجهاز" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>' +
+            '<button type="button" onclick="tqFinish()" class="w-full px-6 py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold shadow cursor-pointer">تم الإنجاز وإغلاق الطلب</button>';
+          if (res === 'parts') h += '<button type="button" onclick="openTicketDetailsModal(\'' + t.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">طلب قطع من المخزن</button>';
+          if (t.assetBarcode) h += tqWriteoffBox(t);
+          h += phone;
+        }
+        box.innerHTML = h;
       }
 
       window.tqAccept = function () {
@@ -7441,6 +7565,96 @@
         t.history.push({ at: nowStr, actor: s.userName || 'الدعم الفني', action: 'استلام الطلب وبدء التنفيذ' });
         recordProgramActivity('استلام التذكرة #' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
         showBanner('تم استلام الطلب #' + t.id + ' وأصبح قيد التنفيذ.');
+        window.tqOpenTicket(t.id);
+      };
+
+      // ===== كشف الجهاز: أول خطوة إجبارية قبل أي طلب قطع =====
+      const TQ_INSPECTION_LABEL = { repaired: 'تم الإصلاح', parts: 'يحتاج قطع', writeoff: 'تكهين' };
+      function tqInspectionBox(t) {
+        const ins = t.inspection || null;
+        const canEdit = String(t.assigneeUserId || '') === String((state.session || {}).userId || '') || hasPermission('admin_panel');
+        if (!canEdit) {
+          return '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900">' +
+            (ins ? 'الكشف: <b>' + (TQ_INSPECTION_LABEL[ins.result] || ins.result) + '</b> — ' + (ins.note || '') : 'لسه مفيش كشف مسجل على التذكرة.') +
+            '</div>';
+        }
+        const opts = ['repaired', 'parts', 'writeoff'].map((k) => '<option value="' + k + '"' + (ins && ins.result === k ? ' selected' : '') + '>' + TQ_INSPECTION_LABEL[k] + '</option>').join('');
+        return '<div class="rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-2">' +
+          '<div class="text-xs font-extrabold text-amber-950">' + (ins ? 'كشف الجهاز — مسجل' : 'كشف الجهاز *') + '</div>' +
+          (ins ? '<div class="text-[11px] text-amber-900">النتيجة الحالية: <b>' + (TQ_INSPECTION_LABEL[ins.result] || ins.result) + '</b> • ' + (ins.at || '') + ' • ' + (ins.by || '') + '</div>' : '') +
+          '<select id="tq-ins-result" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white"><option value="">اختر نتيجة الكشف</option>' + opts + '</select>' +
+          '<textarea id="tq-ins-note" rows="2" maxlength="400" placeholder="ملاحظة الكشف (إجباري)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm">' + (ins ? String(ins.note || '').replace(/</g, '&lt;') : '') + '</textarea>' +
+          '<button type="button" onclick="tqSaveInspection()" class="w-full px-4 py-2.5 rounded-2xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">' + (ins ? 'تحديث الكشف' : 'تسجيل الكشف') + '</button>' +
+          '<p class="text-[10px] text-amber-800 text-center">مفيش طلب قطع من المخزن قبل تسجيل الكشف بنتيجة «يحتاج قطع».</p>' +
+          '</div>';
+      }
+
+      window.tqSaveInspection = function () {
+        const t = (state.tickets || []).find((x) => x.id === tqCurrentId);
+        if (!t) return;
+        const s = state.session || {};
+        const mine = String(t.assigneeUserId || '') === String(s.userId || '');
+        if (!mine && !hasPermission('admin_panel')) { showBanner('الكشف بيسجله الفني اللي مستلم الطلب.', 'error'); return; }
+        const res = (tqEl('tq-ins-result')?.value || '').trim();
+        const note = (tqEl('tq-ins-note')?.value || '').trim();
+        if (!res) { showBanner('اختر نتيجة الكشف الأول.', 'error'); return; }
+        if (!note) { showBanner('اكتب ملاحظة الكشف.', 'error'); return; }
+        const nowStr = getCurrentFormattedDateTime();
+        const label = TQ_INSPECTION_LABEL[res] || res;
+        if (!Array.isArray(t.history)) t.history = [];
+        if (t.inspection) {
+          t.inspection.history = Array.isArray(t.inspection.history) ? t.inspection.history : [];
+          t.inspection.history.push({ at: nowStr, by: s.userName || '', result: res, note });
+          t.inspection.result = res;
+          t.inspection.note = note;
+          t.inspection.at = nowStr;
+          t.inspection.by = s.userName || '';
+          t.inspection.byUserId = s.userId || '';
+          t.history.push({ at: nowStr, actor: s.userName || '', action: 'تحديث الكشف — ' + label + ': ' + note });
+          showBanner('تم تحديث الكشف: ' + label);
+        } else {
+          t.inspection = { result: res, note, at: nowStr, by: s.userName || '', byUserId: s.userId || '', history: [{ at: nowStr, by: s.userName || '', result: res, note }] };
+          t.history.push({ at: nowStr, actor: s.userName || '', action: 'تسجيل الكشف — ' + label + ': ' + note });
+          showBanner('تم تسجيل الكشف: ' + label);
+        }
+        recordProgramActivity('كشف على التذكرة #' + t.id + ': ' + label);
+        window.tqOpenTicket(t.id);
+      };
+
+      // ===== تكهين: الفني يطلبه، ومدير نظم المعلومات بالمنشأة يعتمده =====
+      function tqWriteoffBox(t) {
+        const wo = t.writeoffRequest;
+        let h = '<div class="rounded-xl border border-rose-200 bg-rose-50/60 p-3 space-y-2 mt-1">' +
+          '<div class="text-xs font-extrabold text-rose-900">تكهين الجهاز</div>';
+        if (wo) {
+          h += '<div class="text-[11px] text-rose-900 font-bold">' + writeoffStatusText(wo) + '</div>' +
+            (wo.reason ? '<div class="text-[11px] text-rose-800">السبب: ' + wo.reason + '</div>' : '');
+        } else {
+          h += '<textarea id="tq-wo-reason" rows="2" maxlength="300" placeholder="سبب التكهين (إجباري)" class="w-full rounded-xl border border-rose-300 px-3 py-2 text-sm"></textarea>' +
+            '<button type="button" onclick="tqRequestWriteoff()" class="w-full px-4 py-2.5 rounded-2xl bg-rose-700 text-white text-xs font-extrabold cursor-pointer">طلب تكهين الجهاز</button>' +
+            '<p class="text-[10px] text-rose-800 text-center">الطلب بيروح لاعتماد مدير نظم المعلومات بالمنشأة، والجهاز بيتشطب ويتخرج من عدد الأجهزة بعد الاعتماد.</p>';
+        }
+        return h + '</div>';
+      }
+
+      window.tqRequestWriteoff = function () {
+        const t = (state.tickets || []).find((x) => x.id === tqCurrentId);
+        if (!t) return;
+        if (t.writeoffRequest) { showBanner('في طلب تكهين مسجل على التذكرة بالفعل.', 'error'); return; }
+        if (!t.assetBarcode) { showBanner('التذكرة مش مربوطة بجهاز مسجل من الأصول.', 'error'); return; }
+        const s = state.session || {};
+        const reason = (tqEl('tq-wo-reason')?.value || '').trim();
+        if (!reason) { showBanner('اكتب سبب التكهين الأول.', 'error'); return; }
+        const nowStr = getCurrentFormattedDateTime();
+        t.writeoffRequest = {
+          status: 'pending', reason, at: nowStr,
+          by: s.userName || '', byUserId: s.userId || '',
+          deviceBarcode: t.assetBarcode
+        };
+        if (!Array.isArray(t.history)) t.history = [];
+        t.history.push({ at: nowStr, actor: s.userName || 'الدعم الفني', action: 'طلب تكهين الجهاز ' + t.assetBarcode + ' — السبب: ' + reason });
+        recordProgramActivity('طلب تكهين الجهاز ' + t.assetBarcode + ' على التذكرة #' + t.id);
+        showBanner('تم إرسال طلب التكهين لاعتماد مدير نظم المعلومات بالمنشأة.');
         window.tqOpenTicket(t.id);
       };
 
@@ -9074,7 +9288,15 @@
         t.history = Array.isArray(t.history) ? t.history : [];
         t.history.push({ at: fmtAt(new Date()), actor: actor || '', action: action || '' });
       }
-      function tpCanRequest() { return (state.session || {}).mode === 'staff'; }
+      function tpInspectionReady(ticketId) {
+        const tk = tpTicket(ticketId);
+        return Boolean(tk && tk.inspection && String(tk.inspection.result || '') === 'parts');
+      }
+      function tpCanRequest(ticketId) {
+        if ((state.session || {}).mode !== 'staff') return false;
+        if (ticketId === undefined || ticketId === null || ticketId === '') return true;
+        return tpInspectionReady(ticketId);
+      }
       function tpCanConfirm() {
         const rk = (typeof roleKey === 'function') ? roleKey() : '';
         return ['technician', 'it_manager', 'admin'].includes(rk);
@@ -9082,6 +9304,10 @@
       window.tpRequest = function (ticketId) {
         const data = read();
         const t = tpTicket(ticketId);
+        if (!t || !t.inspection || String(t.inspection.result || '') !== 'parts') {
+          tpMsgs[ticketId] = 'error|لازم كشف على التذكرة نتيجته «يحتاج قطع» قبل طلب أي قطعة.';
+          return window.tpRefresh(ticketId);
+        }
         const sel = document.getElementById('tp-item-' + ticketId);
         const codeSel = sel ? sel.value : '';
         const newEl = document.getElementById('tp-new-' + ticketId);
@@ -9147,7 +9373,7 @@
         let h = '<section class="rounded-xl border border-teal-200 bg-teal-50/40 p-3 space-y-2">';
         h += '<div class="flex items-center justify-between gap-2"><div class="font-extrabold text-teal-950 text-sm">قطع الغيار والمستلزمات من المخزن</div>'
           + (total ? '<span class="text-[11px] font-extrabold text-teal-900">تكلفة البلاغ: ' + tpMoney(total) + '</span>' : '') + '</div>';
-        if (tpCanRequest()) {
+        if (tpCanRequest(ticketId)) {
           h += '<div class="space-y-1.5 bg-white rounded-lg border border-teal-200 p-2">'
             + '<select id="tp-item-' + ticketId + '" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs bg-white"><option value="">— اختار صنف من المخزن —</option>' + opts + '</select>'
             + '<input id="tp-new-' + ticketId + '" maxlength="80" placeholder="أو اكتب اسم صنف/جهاز مش في المخزن" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" />'
@@ -9155,6 +9381,8 @@
             + '<input id="tp-note-' + ticketId + '" maxlength="90" placeholder="ملاحظة (اختياري)" class="flex-1 rounded-lg border border-slate-300 px-2 py-2 text-xs" /></div>'
             + '<button type="button" onclick="window.tpRequest && window.tpRequest(\'' + ticketId + '\')" class="w-full px-3 py-2 rounded-lg bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طلب الصنف من المخزن</button>'
             + '</div>';
+        } else {
+          h += '<div class="text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1.5">طلب القطع مقفول لحد ما الفني يسجل كشف على التذكرة نتيجته «يحتاج قطع».</div>';
         }
         const msg = tpMsgs[ticketId];
         if (msg) {
@@ -12293,26 +12521,45 @@
   }
   const hasCoords = (f) => Boolean(f) && f.lat !== null && f.lat !== undefined && f.lat !== '' && f.lon !== null && f.lon !== undefined && f.lon !== '';
 
+  let geoEditId = '';
   window.geoRenderFacilities = function () {
     const list = $('geo-fac-list');
     if (!list) return;
-    const rows = (state.facilities || []).map((f) => {
+    const facs = (state.facilities || []);
+    const withCoords = facs.filter((f) => hasCoords(f)).length;
+    const sum = $('geo-summary');
+    if (sum) sum.textContent = withCoords + ' من ' + facs.length + ' منشأة لها إحداثيات محددة';
+    const rows = facs.map((f) => {
       const ok = hasCoords(f);
-      return '<tr class="border-t border-slate-100">' +
-        '<td class="py-1.5 px-2 font-bold text-slate-800">' + (f.name || '') + '</td>' +
-        '<td class="py-1.5 px-2 text-slate-500">' + (f.type || '') + '</td>' +
-        '<td class="py-1.5 px-2 font-mono ' + (ok ? 'text-slate-700' : 'text-rose-600') + '">' + (ok ? Number(f.lat).toFixed(5) : 'غير محددة') + '</td>' +
-        '<td class="py-1.5 px-2 font-mono ' + (ok ? 'text-slate-700' : 'text-rose-600') + '">' + (ok ? Number(f.lon).toFixed(5) : 'غير محددة') + '</td>' +
-        '<td class="py-1.5 px-2 ' + (ok ? 'text-slate-700' : 'text-slate-400') + '">' + (ok ? (Number(f.radius) || 150) + ' م' : '—') + '</td>' +
+      const editing = String(f.id) === String(geoEditId);
+      const coords = ok
+        ? '<span dir="ltr" class="font-mono text-slate-700">' + Number(f.lat).toFixed(5) + ' / ' + Number(f.lon).toFixed(5) + '</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">غير محددة</span>';
+      return '<tr class="border-t border-slate-100 ' + (editing ? 'bg-teal-50' : 'hover:bg-slate-50') + '">' +
+        '<td class="py-2 px-2 font-bold text-slate-800">' + (f.name || '') + '</td>' +
+        '<td class="py-2 px-2 text-slate-500">' + (f.type || '') + '</td>' +
+        '<td class="py-2 px-2">' + coords + '</td>' +
+        '<td class="py-2 px-2 ' + (ok ? 'text-slate-700' : 'text-slate-400') + '">' + (ok ? (Number(f.radius) || 150) + ' م' : '—') + '</td>' +
+        '<td class="py-2 px-2"><button type="button" onclick="window.geoEditFacility && window.geoEditFacility(\'' + String(f.id).replace(/'/g, "\\'") + '\')" class="px-2.5 py-1 rounded-lg border border-teal-700 text-teal-800 text-[11px] font-extrabold cursor-pointer">' + (editing ? 'بتعدّل' : 'تعديل') + '</button></td>' +
         '</tr>';
     }).join('');
     list.innerHTML = rows || '<tr><td class="py-2 text-slate-400" colspan="5">لا توجد منشآت.</td></tr>';
   };
 
+  window.geoEditFacility = function (id) {
+    geoEditId = String(id || '');
+    window.geoPickFacility();
+    window.geoRenderFacilities();
+    const card = $('geo-card');
+    if (card) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+
   window.geoPickFacility = function () {
-    const sel = $('geo-fac-select'); if (!sel) return;
-    const f = facById(sel.value);
+    const facs = (state.facilities || []);
+    if (!geoEditId && facs.length) geoEditId = String(facs[0].id);
+    const f = facById(geoEditId);
     if (!f) return;
+    if ($('geo-edit-name')) $('geo-edit-name').textContent = f.name || '';
     if ($('geo-fac-lat')) $('geo-fac-lat').value = hasCoords(f) ? Number(f.lat).toFixed(6) : '';
     if ($('geo-fac-lon')) $('geo-fac-lon').value = hasCoords(f) ? Number(f.lon).toFixed(6) : '';
     if ($('geo-fac-radius')) $('geo-fac-radius').value = Number(f.radius) || 150;
@@ -12320,8 +12567,7 @@
   };
 
   window.geoSaveFacility = function () {
-    const sel = $('geo-fac-select'); if (!sel) return;
-    const f = facById(sel.value);
+    const f = facById(geoEditId);
     if (!f) return showBanner('اختر منشأة أولًا.', 'error');
     if (!hasPermission('admin_panel')) return showBanner('تعديل إحداثيات المنشآت من صلاحيات مدير النظام.', 'error');
     const la = $('geo-fac-lat')?.value, lo = $('geo-fac-lon')?.value, ra = $('geo-fac-radius')?.value;
@@ -12342,39 +12588,36 @@
     card.id = 'geo-card';
     card.className = 'rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3 mb-4';
     card.innerHTML =
+      '<div class="flex flex-wrap items-end justify-between gap-2">' +
       '<div>' +
       '<h2 class="text-base sm:text-lg font-extrabold text-teal-950">إحداثيات المنشآت ونطاق السماح</h2>' +
-      '<p class="text-[11px] text-slate-500 mt-1">الإحداثيات هي اللي بتحدد هل تسجيل الباركود «داخل المنشأة» ولا «خارجها». النطاق الافتراضي 150 متر وقابل للتعديل لكل منشأة.</p>' +
+      '<p class="text-[11px] text-slate-500 mt-1">الإحداثيات هي اللي بتحدد هل تسجيل الباركود «داخل المنشأة» ولا «خارجها». كل المنشآت ظاهرة تحت مرة واحدة — اضغط «تعديل» على اللي عايزها.</p>' +
       '</div>' +
-      '<div class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">' +
-      '<label class="block sm:col-span-2"><span class="block text-xs font-bold text-slate-700 mb-1">المنشأة</span>' +
-      '<select id="geo-fac-select" onchange="window.geoPickFacility && window.geoPickFacility()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select></label>' +
+      '<div id="geo-summary" class="text-[11px] font-bold text-slate-600"></div>' +
+      '</div>' +
+      '<div class="rounded-xl border border-teal-200 bg-teal-50/40 p-3 space-y-2">' +
+      '<div class="text-xs font-extrabold text-teal-950">تعديل إحداثيات: <span id="geo-edit-name">—</span></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">' +
       '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">خط العرض</span>' +
       '<input id="geo-fac-lat" type="number" step="0.000001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" /></label>' +
       '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">خط الطول</span>' +
       '<input id="geo-fac-lon" type="number" step="0.000001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" /></label>' +
       '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">النطاق (متر)</span>' +
       '<input id="geo-fac-radius" type="number" min="20" max="5000" step="10" value="150" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" /></label>' +
-      '</div>' +
       '<div class="flex items-center gap-2 flex-wrap">' +
-      '<button type="button" onclick="window.geoCapture && window.geoCapture(\'geo-fac-lat\',\'geo-fac-lon\',\'geo-fac-radius\',\'geo-fac-hint\')" class="px-4 py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">📍 التقط موقعي الحالي</button>' +
-      '<button type="button" onclick="window.geoSaveFacility && window.geoSaveFacility()" class="px-4 py-2 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer">حفظ الإحداثيات</button>' +
+      '<button type="button" onclick="window.geoCapture && window.geoCapture(\'geo-fac-lat\',\'geo-fac-lon\',\'geo-fac-radius\',\'geo-fac-hint\')" class="px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">📍 التقط موقعي</button>' +
+      '<button type="button" onclick="window.geoSaveFacility && window.geoSaveFacility()" class="px-3 py-2 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer">حفظ</button>' +
+      '</div>' +
+      '</div>' +
       '<span id="geo-fac-hint" class="text-[11px] text-slate-500"></span>' +
       '</div>' +
-      '<div class="overflow-x-auto overflow-y-auto" style="max-height:220px"><table class="w-full text-right text-[11px]"><thead class="text-slate-500 sticky top-0 bg-white"><tr>' +
-      '<th class="py-1.5 px-2">المنشأة</th><th class="py-1.5 px-2">النوع</th><th class="py-1.5 px-2">خط العرض</th><th class="py-1.5 px-2">خط الطول</th><th class="py-1.5 px-2">النطاق</th>' +
+      '<div class="overflow-x-auto"><table class="w-full text-right text-[11px] border-collapse">' +
+      '<thead class="text-slate-500 bg-slate-50"><tr>' +
+      '<th class="py-2 px-2">المنشأة</th><th class="py-2 px-2">النوع</th><th class="py-2 px-2">الإحداثيات</th><th class="py-2 px-2">النطاق</th><th class="py-2 px-2">تعديل</th>' +
       '</tr></thead><tbody id="geo-fac-list"></tbody></table></div>';
     adminSection.insertBefore(card, adminSection.firstChild);
-    fillGeoSelect();
-    window.geoRenderFacilities();
-  }
-
-  function fillGeoSelect() {
-    const sel = $('geo-fac-select'); if (!sel) return;
-    const cur = sel.value;
-    sel.innerHTML = (state.facilities || []).map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
-    if (cur) sel.value = cur;
     window.geoPickFacility();
+    window.geoRenderFacilities();
   }
 
   /* ---------- شريط تنبيه في المتابعة للتسجيلات خارج النطاق ---------- */
@@ -12621,7 +12864,7 @@
   function boot() {
     mergeStored();
     buildGeoCard();
-    fillGeoSelect();
+    try { window.geoRenderFacilities && window.geoRenderFacilities(); } catch (e) { /* تجاهل */ }
     try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
   }
   const origDash = window.renderDashboard;
@@ -12633,7 +12876,7 @@
   const origApply = window.applySessionPermissions;
   window.applySessionPermissions = function () {
     const r = typeof origApply === 'function' ? origApply.apply(this, arguments) : undefined;
-    try { buildGeoCard(); fillGeoSelect(); } catch (e) { /* تجاهل */ }
+    try { buildGeoCard(); window.geoRenderFacilities && window.geoRenderFacilities(); } catch (e) { /* تجاهل */ }
     return r;
   };
   window.addEventListener('sb:login', function () { try { boot(); } catch (e) { /* تجاهل */ } });
