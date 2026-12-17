@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   const CFG = window.APP_CONFIG || {};
-  const KEYS = { facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', tickets: 'id', outages: 'id', notifications: 'id' };
+  const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', tickets: 'id', outages: 'id', notifications: 'id' };
   const NEWEST_FIRST = ['tickets', 'outages', 'notifications'];
   const GUEST_INSERT = ['tickets', 'outages', 'notifications'];
-  const BASE = ['facilities', 'departments', 'apps'];
+  const BASE = ['branches', 'facilities', 'departments', 'apps'];
 
   // معرّفات لا تتصادم بين الأجهزة (تستخدمها المنظومة عند إنشاء بلاغ/توقف)
   window.newRecordSuffix = () => Date.now().toString(36).slice(-6).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
@@ -198,6 +198,17 @@
   /* ---------- تسجيل الدخول والخروج ---------- */
   /* أسماء بديلة للأدوار: الحساب قد يكون محفوظًا بالاسم الوظيفي بدل مفتاح الدور */
   const ROLE_ALIASES = {
+    'مسؤول أوامر الشغل': 'technician',
+    'مسؤول اوامر الشغل': 'technician',
+    'مشرف عام بالفرع': 'branch_supervisor',
+    'المشرف العام': 'branch_supervisor',
+    'أمين مخزن المنشأة': 'facility_storekeeper',
+    'أمين مخزن بالمنشأة': 'facility_storekeeper',
+    'أمين مخزن الفرع': 'facility_storekeeper',
+    'مسؤول التحول الرقمي بالفرع': 'digital_transformation',
+    'مسؤول تحول رقمي بالفرع': 'digital_transformation',
+    'مسؤول التحول الرقمي بالمنشأة': 'digital_transformation_facility',
+    'مسؤول تحول رقمي بالمنشأة': 'digital_transformation_facility',
     'مسؤول الدعم الفني بالمنشأة': 'technician',
     'مسئول الدعم الفني بالمنشأة': 'technician',
     'مسؤول الدعم الفني': 'technician',
@@ -207,7 +218,7 @@
   };
   const normalizeArabicRole = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
   const ROLE_ALIASES_NORM = Object.fromEntries(Object.entries(ROLE_ALIASES).map(([k, v]) => [normalizeArabicRole(k), v]));
-  const CANONICAL_ROLES = ['admin','it_manager','facility_manager','technician','storekeeper','work_order_manager','digital_transformation'];
+  const CANONICAL_ROLES = ['admin','it_manager','facility_manager','technician','storekeeper','facility_storekeeper','branch_supervisor','digital_transformation','digital_transformation_facility'];
   function normalizeRoleKey(raw) {
     const r = String(raw || '').trim();
     if (!r) return '';
@@ -221,7 +232,7 @@
     const { data: prof } = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle();
     if (!prof) { showBanner('هذا الحساب غير مفعّل في المنظومة. راجع مدير النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
-    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة' };
     const rawRole = String(d.role || '').trim();
     const isCanonicalRole = Object.prototype.hasOwnProperty.call(roleLabels, rawRole);
     // الدور المحفوظ قد يكون المفتاح (technician) أو الاسم الوظيفي (مسؤول الدعم الفني بالمنشأة) وكلاهما لنفس الدور
@@ -230,7 +241,7 @@
     state.session = {
       mode: 'staff', userId: prof.id, userName: d.name || prof.username, phone: d.phone || '',
       role: effectiveRole, roleLabel: effectiveRoleLabel,
-      facilityId: (d.facilityIds || [])[0] || 'FAC-01', facilityIds: [...(d.facilityIds || [])], permissions: [...perms]
+      facilityId: (d.facilityIds || [])[0] || '', facilityIds: [...(d.facilityIds || [])], branchIds: [...(d.branchIds || [])], permissions: [...perms]
     };
     state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
     await loadData();
@@ -270,19 +281,24 @@
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
     const perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
-    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', work_order_manager: 'مسؤول أوامر الشغل', digital_transformation: 'مسؤول التحول الرقمي' };
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة' };
     const roleSelEl = document.getElementById('usr-role');
     const pickedRoleText = roleSelEl && roleSelEl.selectedOptions && roleSelEl.selectedOptions[0] ? roleSelEl.selectedOptions[0].textContent.trim() : '';
     const roleLabel = pickedRoleText || roleLabels[role];
     if (!roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
     let fac = [];
-    if (role === 'facility_manager') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }
+    let brs = [];
+    if (role === 'branch_supervisor') {
+      const b = val('usr-single-branch') || (state.branches && state.branches[0] ? state.branches[0].id : '');
+      if (b) brs = [b];
+      fac = [];
+    } else if (role === 'facility_manager' || role === 'facility_storekeeper' || role === 'digital_transformation_facility') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }
     else fac = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value);
     const existing = state.users.find((u) => u.id === editId);
     const username = (existing ? existing.username : val('usr-username')).toLowerCase();
     if (!name || !username) return;
     if (!/^[a-z0-9._-]{3,30}$/.test(username)) return showBanner('اسم المستخدم: حروف إنجليزية صغيرة وأرقام و . _ - فقط (3 إلى 30).', 'error');
-    const data = { name, role, roleLabel, facilityIds: fac, permissions: perms };
+    const data = { name, role, roleLabel, facilityIds: fac, branchIds: brs, permissions: perms };
     try {
       if (pass && pass.length < 6) throw new Error('كلمة المرور 6 أحرف على الأقل.');
       if (editId) {

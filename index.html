@@ -785,6 +785,17 @@
         </div>
 
         <!-- ===== مدير المنشأة: اعتماد ===== -->
+        <div id="st-branch" class="hidden space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-teal-950">اعتماد صرف بالفرع</h2>
+              <p class="text-[11px] text-slate-500">الطلبات اللي كميتها أكبر من الحد بتحتاج اعتمادك بعد اعتماد مدير نظم المعلومات بالمنشأة.</p>
+              <p id="st-branch-sub" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+            <button type="button" onclick="window.stBack && window.stBack()" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع</button>
+          </div>
+          <div id="st-branch-list" class="space-y-2"></div>
+        </div>
         <div id="st-manager" class="hidden space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -2039,16 +2050,15 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
-                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة الدعم الفني</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="work_order_manager">مسؤول أوامر الشغل</option><option value="digital_transformation">مسؤول التحول الرقمي</option></select>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة الدعم الفني</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option></select>
               </div>
+              <div id="usr-facilities-assignment-box" class="space-y-2 sm:col-span-1 lg:col-span-3"></div>
             </div>
 
             <div class="space-y-2">
               <label class="block text-xs font-extrabold text-slate-800">صلاحيات الحساب (تثبيت تلقائي عند التحديد):</label>
               <div id="usr-permissions-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
             </div>
-
-            <div id="usr-facilities-assignment-box" class="space-y-2"></div>
 
             <div class="flex items-center justify-between gap-2">
               <span id="usr-form-mode-badge" class="text-[11px] font-bold text-teal-800">وضع الإضافة: مستخدم جديد</span>
@@ -2076,6 +2086,18 @@
         </div>
 
         <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-teal-950">إعدادات اعتماد الصرف</h2>
+            <p class="text-[11px] text-slate-500">أي طلب صرف كميته أكبر من الحد ده بيحتاج اعتماد المشرف العام بالفرع بعد اعتماد مدير نظم المعلومات بالمنشأة. اللي تحته بيمشي ٣ خطوات.</p>
+            <div class="flex items-end gap-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">حد اعتماد المشرف العام (عدد العبوات)</label>
+                <input id="st-branch-limit" type="number" min="0" step="1" class="w-32 rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+              </div>
+              <button type="button" onclick="window.stSaveBranchLimit && window.stSaveBranchLimit()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">حفظ الحد</button>
+            </div>
+            <p id="st-branch-limit-log" class="text-[11px] text-slate-500"></p>
+          </div>
           <h2 class="text-base sm:text-lg font-extrabold text-teal-950">إدارة المنشآت الصحية بالفرع</h2>
           <form onsubmit="addNewFacility(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
@@ -2092,7 +2114,11 @@
                 <option value="وحدة">وحدة</option>
               </select>
             </div>
-            <div class="flex items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">الفرع</label>
+              <select id="new-fac-branch" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+            </div>
+            <div class="flex items-end sm:col-span-1">
               <button type="submit" class="w-full py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">+ إضافة منشأة</button>
             </div>
           </form>
@@ -2155,7 +2181,7 @@
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
-    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير إدارة الدعم الفني'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'work_order_manager',label:'مسؤول أوامر الشغل'},{role:'digital_transformation',label:'مسؤول التحول الرقمي'}];
+    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير إدارة الدعم الفني'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
     const ROLE_ALIASES = {
@@ -2167,8 +2193,15 @@
       'أمين مخزن المنشأة': 'facility_storekeeper',
       'أمين مخزن بالمنشأة': 'facility_storekeeper',
       'أمين مخزن الفرع': 'facility_storekeeper',
-      'مسؤول أوامر الشغل': 'work_order_manager',
+      'مسؤول أوامر الشغل': 'technician',
+      'مسؤول اوامر الشغل': 'technician',
+      'مشرف عام بالفرع': 'branch_supervisor',
+      'المشرف العام': 'branch_supervisor',
       'مسؤول التحول الرقمي': 'digital_transformation',
+      'مسؤول التحول الرقمي بالفرع': 'digital_transformation',
+      'مسؤول تحول رقمي بالفرع': 'digital_transformation',
+      'مسؤول التحول الرقمي بالمنشأة': 'digital_transformation_facility',
+      'مسؤول تحول رقمي بالمنشأة': 'digital_transformation_facility',
       'مدير نظم المعلومات بالمنشأة': 'it_manager',
       'مدير نظم المعلومات': 'it_manager',
       'مسؤول الدعم الفني بالمنشأة': 'technician',
@@ -2197,7 +2230,9 @@
       { key: 'support_team_manage', label: 'إدارة فريق الدعم الفني ومتابعة الأداء' },
       { key: 'assignments_manage', label: 'توزيع المهام وأوامر الشغل ومتابعتها' },
       { key: 'reports_view', label: 'عرض وطباعة التقارير' },
-      { key: 'admin_panel', label: 'لوحة التحكم والصلاحيات' }
+      { key: 'admin_panel', label: 'لوحة التحكم والصلاحيات' },
+      { key: 'branch_approve', label: 'اعتماد الصرف على مستوى الفرع' },
+      { key: 'work_orders_receive', label: 'استقبال أوامر الشغل من كل المنشآت' }
     ];
 
     const TRACK_LABELS = {
@@ -2226,8 +2261,11 @@
         facilityIds: [],
         permissions: []
       },
+      branches: [
+        { id: 'BR-01', name: 'فرع السويس', code: 'SUZ' }
+      ],
       facilities: [
-        { id: 'FAC-01', name: 'فرع الهيئة بالسويس', type: 'فرع' },
+        { id: 'FAC-01', name: 'فرع الهيئة بالسويس', type: 'فرع', branchId: 'BR-01' },
         { id: 'FAC-02', name: 'مجمع السويس الطبي', type: 'مستشفى' },
         { id: 'FAC-03', name: 'مستشفى الجهاز الهضمي والمناظير', type: 'مستشفى' },
         { id: 'FAC-04', name: 'مستشفى الرعاية الرئوية والجهاز التنفسي', type: 'مستشفى' },
@@ -2589,6 +2627,9 @@
     function hasPermission(permKey) {
       // الدور الوظيفي يحدد طبيعة العمل؛ مفاتيح الصلاحيات وحدها هي مصدر التفويض.
       if (state.session.mode !== 'staff') return false;
+      // مدير النظام فوق كل الصلاحيات
+      const rkNow = typeof normalizeRoleKey === 'function' ? (normalizeRoleKey(state.session.role) || normalizeRoleKey(state.session.roleLabel)) : '';
+      if (rkNow === 'admin') return true;
       return Array.isArray(state.session.permissions) && state.session.permissions.includes(permKey);
     }
 
@@ -2692,8 +2733,45 @@
     // =========================================================
     // 3) التهيئة وتسجيل الدخول
     // =========================================================
+    // نطاق المنشآت: قايمة منشآت فاضية = مفيش منشآت. اللي بيشوف الكل معرّف بالنص
+    const ALL_FACS_ROLES = ['admin', 'storekeeper', 'digital_transformation'];
+    function facilityBranchId(facilityId) {
+      const f = (state.facilities || []).find((x) => x.id === facilityId);
+      if (!f) return '';
+      if (f.branchId) return f.branchId;
+      const brs = state.branches || [];
+      return brs.length === 1 ? brs[0].id : '';
+    }
+    function branchFacilities(branchId) {
+      return (state.facilities || []).filter((f) => facilityBranchId(f.id) === branchId).map((f) => f.id);
+    }
+    function inSessionFacilities(facilityId) {
+      const s = state.session || {};
+      const role = typeof normalizeRoleKey === 'function' ? (normalizeRoleKey(s.role) || normalizeRoleKey(s.roleLabel)) : '';
+      if (ALL_FACS_ROLES.indexOf(role) >= 0) return true;
+      if (typeof hasPermission === 'function' && hasPermission('admin_panel')) return true;
+      if (!facilityId) return false;
+      const list = Array.isArray(s.facilityIds) ? s.facilityIds.slice() : [];
+      if (s.facilityId && list.indexOf(s.facilityId) < 0) list.push(s.facilityId);
+      if (list.indexOf(facilityId) >= 0) return true;
+      // نطاق الفرع: المشرف العام بالفرع بيشوف منشآت فرعه
+      const brs = Array.isArray(s.branchIds) ? s.branchIds : [];
+      if (brs.length && brs.indexOf(facilityBranchId(facilityId)) >= 0) return true;
+      return false;
+    }
+    window.__scopeAllowsFacility = function (facilityId) { return inSessionFacilities(facilityId); };
+    window.__branchOf = function (facilityId) { return facilityBranchId(facilityId); };
+    function myFacilityList() {
+      if (!state.session || state.session.mode !== 'staff') return state.facilities.slice();
+      return state.facilities.filter((f) => inSessionFacilities(f.id));
+    }
+
     function populateSelectOptions() {
-      const facOptionsHtml = state.facilities
+      const branchSel = document.getElementById('new-fac-branch');
+      if (branchSel && !branchSel.options.length) {
+        branchSel.innerHTML = (state.branches || []).map((b) => `<option value="${b.id}">${b.name}</option>`).join('');
+      }
+      const facOptionsHtml = myFacilityList()
         .map((f) => `<option value="${f.id}">${f.name} (${f.type})</option>`)
         .join('');
 
@@ -3909,7 +3987,7 @@
       const scanQuery = (document.getElementById('asset-scan-input')?.value || '').trim().toLowerCase();
 
       return state.assets.filter((a) => {
-        if (!hasPermission('admin_panel') && !(state.session.facilityIds || []).includes(a.facilityId)) return false;
+        if (!inSessionFacilities(a.facilityId)) return false;
         if (facFilter !== 'ALL' && a.facilityId !== facFilter) return false;
         if (deptFilter !== 'ALL' && a.departmentId !== deptFilter) return false;
         const searchable = [a.barcode, a.brand, a.type, a.model, a.serialNumber, a.room, a.locationDetails]
@@ -4873,9 +4951,7 @@
       const searchQuery = (document.getElementById('rep-outage-search')?.value || '').trim().toLowerCase();
 
       return state.outages.filter((o) => {
-        if (state.session.role === 'facility_manager' && o.facilityId !== state.session.facilityIds[0]) {
-          return false;
-        }
+        if (!inSessionFacilities(o.facilityId)) return false;
         if (!isDateWithinReportRange(o.occurredAt || o.restoredAt || '')) return false;
         if (facFilter !== 'ALL' && o.facilityId !== facFilter) return false;
         if (appFilter !== 'ALL' && !(Array.isArray(o.appIds) && o.appIds.includes(appFilter))) return false;
@@ -5747,11 +5823,25 @@
       const container = document.getElementById('usr-facilities-assignment-box');
       if (!container) return;
 
-      if (role === 'facility_manager') {
-        const chosen = selectedFacIds[0] || state.facilities[0]?.id || '';
+      if (role === 'branch_supervisor') {
+        const brs = state.branches || [];
+        const chosenBr = window.__selectedBranch || (brs[0] ? brs[0].id : '');
         container.innerHTML = `
-          <label class="block text-xs font-extrabold text-teal-950">المنشأة المخصصة لمدير المنشأة (منشأة واحدة فقط):</label>
-          <select id="usr-single-facility" class="w-full sm:w-1/2 rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+          <label class="block text-xs font-extrabold text-teal-950">الفرع المخصص للمشرف العام (فرع واحد):</label>
+          <select id="usr-single-branch" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+            ${brs.map((b) => `<option value="${b.id}" ${b.id === chosenBr ? 'selected' : ''}>${b.name}</option>`).join('')}
+          </select>
+          <p class="text-[11px] text-slate-500">بيشوف منشآت الفرع ده بس: الطلبات والمخزون والتقارير ونشاط الموظفين.</p>
+        `;
+        return;
+      }
+
+      if (role === 'facility_manager' || role === 'facility_storekeeper' || role === 'digital_transformation_facility') {
+        const chosen = selectedFacIds[0] || state.facilities[0]?.id || '';
+        const who = role === 'facility_storekeeper' ? 'أمين مخزن المنشأة' : (role === 'digital_transformation_facility' ? 'مسؤول التحول الرقمي بالمنشأة' : 'مدير المنشأة');
+        container.innerHTML = `
+          <label class="block text-xs font-extrabold text-teal-950">المنشأة المخصصة لـ${who} (منشأة واحدة فقط):</label>
+          <select id="usr-single-facility" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
             ${state.facilities
               .map((f) => `<option value="${f.id}" ${f.id === chosen ? 'selected' : ''}>${f.name} (${f.type})</option>`)
               .join('')}
@@ -5797,6 +5887,7 @@
       document.querySelectorAll('#usr-permissions-checkboxes input[type="checkbox"].usr-perm-chk').forEach((chk) => {
         chk.checked = perms.includes(chk.value);
       });
+      window.__selectedBranch = (Array.isArray(u.branchIds) && u.branchIds[0]) || '';
       document.getElementById('usr-role').value = ROLE_LABELS[u.role] ? u.role : inferRoleFromPermissions(perms).role;
       onUserRoleChanged(u.facilityIds || []);
     }
@@ -5921,10 +6012,12 @@
       const type = document.getElementById('new-fac-type')?.value || 'وحدة';
       if (!name) return;
 
+      const branchId = document.getElementById('new-fac-branch')?.value || ((state.branches || [])[0] || {}).id || '';
       state.facilities.push({
         id: `FAC-${String(state.facilities.length + 1).padStart(2, '0')}`,
         name,
-        type
+        type,
+        branchId
       });
       document.getElementById('new-fac-name').value = '';
       populateSelectOptions();
@@ -6928,6 +7021,8 @@
       const isManager = () => {
         const s = state.session || {};
         if (s.mode !== 'staff') return false;
+        const role = typeof normalizeRoleKey === 'function' ? (normalizeRoleKey(s.role) || normalizeRoleKey(s.roleLabel)) : '';
+        if (role === 'branch_supervisor' || role === 'admin') return true;
         const perms = s.permissions || [];
         return perms.includes('admin_panel') || perms.includes('requests_approve') || perms.includes('support_team_manage');
       };
@@ -7156,8 +7251,9 @@
         const groups = { badErrand: [], pending: [], errand: [], here: [], stayed: [], outside: [], stale: [], missing: [] };
         const myFacilityId = (state.session || {}).facilityId || null;
 
+        const scopedPeople = DEMO.people.filter((p) => !p.facilityId || (typeof window.__scopeAllowsFacility === 'function' ? window.__scopeAllowsFacility(p.facilityId) : true));
         // مأموريات معتمدة سارية: مطابقة أو غير مطابقة حسب المسحات
-        DEMO.people.forEach((p) => {
+        scopedPeople.forEach((p) => {
           const e = activeErrand(data, p.userId, Date.now());
           if (!e) return;
           const m = errandMatch(data, e);
@@ -7530,12 +7626,14 @@
       const DEMO_APPROVERS = { 'FAC-01': 'م. سامي عبد الله', 'FAC-02': 'م. سامي عبد الله' };
 
       const STATUS_LABEL = {
-        tech_pending: 'بانتظار الدعم الفني',
+        tech_pending: 'بانتظار رأي الدعم الفني',
         tech_rejected: 'مرفوض من الدعم الفني',
-        manager_pending: 'بانتظار موافقة نظم المعلومات',
+        manager_pending: 'بانتظار اعتماد مدير نظم المعلومات بالمنشأة',
         manager_rejected: 'مرفوض من نظم المعلومات بالمنشأة',
         approver_missing: 'مستني تعيين مدير نظم معلومات بالمنشأة',
-        approved: 'معتمد — بانتظار الصرف',
+        branch_pending: 'بانتظار اعتماد المشرف العام (الكمية أكبر من الحد)',
+        branch_rejected: 'مرفوض من المشرف العام',
+        approved: 'معتمد للصرف',
         direct_pending: 'صرف مباشر — بانتظار أمين المخزن',
         waiting_stock: 'قيد الانتظار للتوافر',
         dispensed: 'تم الصرف'
@@ -7620,7 +7718,12 @@
         if (typeof normalizeRoleKey !== 'function') return '';
         return normalizeRoleKey(s.role) || normalizeRoleKey(s.roleLabel) || '';
       };
-      const canTech = () => roleKey() === 'technician' || (typeof hasPermission === 'function' && hasPermission('support_team_manage'));
+      const canTech = () => roleKey() === 'technician' || roleKey() === 'admin' || (typeof hasPermission === 'function' && hasPermission('support_team_manage'));
+      // اسم اللي عمل الخطوة — مع توضيح إنه مدير النظام لو كده
+      const actorName = () => {
+        const n = String((state.session || {}).userName || '').trim();
+        return roleKey() === 'admin' ? (n ? n + ' (مدير النظام)' : 'مدير النظام') : n;
+      };
       // المعتمد في المخزن هو مدير نظم المعلومات بالمنشأة — مدير المنشأة بيوقع الورق بس، مش خطوة في البرنامج
       // وكل مدير نظم معلومات بيعتمد طلبات منشأته بس. مدير النظام بيشوف كل حاجة من غير زرار اعتماد.
       const canApprove = (r) => {
@@ -7636,7 +7739,7 @@
           const lbl = String(x.roleLabel || '');
           const isSys = k === 'it_manager' || lbl.indexOf('نظم المعلومات') >= 0;
           const facs = Array.isArray(x.facilityIds) ? x.facilityIds : [];
-          return isSys && (facs.length === 0 || facs.includes(facilityId));
+          return isSys && facs.includes(facilityId);
         });
         if (u) return u.name;
         const map = read().approvers || {};
@@ -7644,13 +7747,21 @@
       }
       const hasApprover = (facilityId) => !!approverOf(facilityId);
       const canDispense = () => roleKey() === 'storekeeper' || (typeof hasPermission === 'function' && hasPermission('inventory_manage'));
+      // الأدوار اللي بتشوف كل المنشآت معرّفة بالنص هنا — أي دور تاني نطاقه منشآته المسجلة بس
+      const ALL_FACS_ROLES = ['admin', 'storekeeper', 'work_order_manager', 'digital_transformation'];
+      const seesAllFacs = () => ALL_FACS_ROLES.indexOf(roleKey()) >= 0;
       const myFacilities = () => {
         const s = state.session || {};
         const list = Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds.slice() : [];
         if (s.facilityId && !list.includes(s.facilityId)) list.push(s.facilityId);
         return list;
       };
-      const inMyFacilities = (facilityId) => { const l = myFacilities(); return !l.length || l.includes(facilityId); };
+      // قايمة منشآت فاضية = مفيش منشآت (مش كل المنشآت)
+      const inMyFacilities = (facilityId) => {
+        if (seesAllFacs()) return true;
+        if (!facilityId) return false;
+        return myFacilities().indexOf(facilityId) >= 0;
+      };
 
       function targetText(t) {
         if (!t) return '—';
@@ -7663,7 +7774,7 @@
       function statusTone(st) {
         if (st === 'dispensed') return 'bg-emerald-100 text-emerald-800';
         if (st === 'approved') return 'bg-sky-100 text-sky-900';
-        if (st === 'tech_pending' || st === 'manager_pending' || st === 'direct_pending' || st === 'approver_missing') return 'bg-amber-100 text-amber-900';
+        if (st === 'tech_pending' || st === 'manager_pending' || st === 'branch_pending' || st === 'direct_pending' || st === 'approver_missing') return 'bg-amber-100 text-amber-900';
         return 'bg-rose-100 text-rose-800';
       }
       function chip(st) {
@@ -7681,6 +7792,9 @@
           { t: 'نظم المعلومات', state: r.status === 'manager_rejected' ? 'bad' : ((r.status === 'manager_pending' || r.status === 'approver_missing') ? 'wait' : (['approved', 'dispensed', 'direct_pending'].includes(r.status) ? 'done' : 'idle')) },
           { t: 'الصرف', state: r.status === 'dispensed' ? 'done' : (['approved', 'direct_pending'].includes(r.status) ? 'wait' : 'idle') }
         ];
+        if (!r.direct && (needsBranchApproval(r) || r.branchBy)) {
+          steps.splice(3, 0, { t: 'المشرف العام', state: r.status === 'branch_rejected' ? 'bad' : (r.status === 'branch_pending' ? 'wait' : (['approved', 'dispensed'].includes(r.status) ? 'done' : 'idle')) });
+        }
         const cls = {
           done: 'bg-emerald-600 text-white',
           wait: 'bg-amber-400 text-amber-950',
@@ -7703,8 +7817,11 @@
           ? '<div class="text-[11px] font-bold text-slate-700 mt-1">صرف مباشر — طلبه: ' + (r.by || 'مدير نظم المعلومات بالمنشأة') + (r.receiver ? ' • المستلم: ' + r.receiver : '') + ' — ' + facName(r.facilityId) + '</div>'
           : (o.showPerson ? '<div class="text-[11px] font-bold text-slate-700 mt-1">' + (r.requestedByName || p.name) + ' — ' + facName(r.facilityId) + '</div>' : '');
         const trail = [];
-        if (r.techBy) trail.push((r.status === 'tech_rejected' ? 'رفضه الدعم الفني: ' : 'قبله الدعم الفني: ') + r.techBy + ' — ' + String(r.techAt || '').slice(11));
-        if (r.mgrBy && ['approved', 'dispensed'].includes(r.status)) trail.push('اعتمده مدير نظم المعلومات: ' + r.mgrBy + ' — ' + String(r.mgrAt || '').slice(11));
+        if (r.techBy) trail.push((r.status === 'tech_rejected' ? 'رأي الدعم الفني — رفض: ' : 'رأي الدعم الفني — قبول: ') + (r.techOpinion ? r.techOpinion + ' — ' : '') + r.techBy + ' — ' + String(r.techAt || '').slice(11));
+        if (r.mgrBy && ['approved', 'dispensed', 'branch_pending', 'branch_rejected'].includes(r.status)) trail.push('اعتمده مدير نظم المعلومات: ' + r.mgrBy + ' — ' + String(r.mgrAt || '').slice(11));
+        if (r.branchBy) trail.push('اعتمده المشرف العام بالفرع: ' + r.branchBy + ' — ' + String(r.branchAt || '').slice(11));
+        if (r.branchReason) trail.push('سبب رفض المشرف العام: ' + r.branchReason);
+        if (r.status === 'branch_pending') trail.push('الكمية ' + r.qty + ' أكبر من الحد (' + branchLimit() + ') — محتاج اعتماد المشرف العام بالفرع.');
         if (r.mgrReason) trail.push('سبب رفض نظم المعلومات: ' + r.mgrReason);
         if (r.techReason) trail.push('سبب رفض الدعم الفني: ' + r.techReason);
         if (r.status === 'dispensed') trail.push('اتصرف: ' + (r.dispQty || r.qty) + ' ' + it.unit + ' — ' + (r.dispBy || '') + ' — ' + String(r.dispAt || '').slice(11));
@@ -7830,17 +7947,23 @@
         const r = data.requests.find((x) => x.id === id);
         if (!r) return;
         if (r.status !== 'tech_pending') return showBanner('الطلب مش في مرحلة الدعم الفني.', 'error');
-        if (!canTech()) return showBanner('القبول متاح لمسؤول الدعم الفني بالمنشأة.', 'error');
+        if (!canTech()) return showBanner('الرأي متاح لمسؤول الدعم الفني بالمنشأة.', 'error');
+        const typed = (document.getElementById('st-tech-op-' + id)?.value || '').trim();
+        const opinion = typed || (roleKey() === 'admin' ? 'قبول — مدير النظام' : '');
+        if (!opinion) return showBanner('اكتب رأيك أو توصيتك على الطلب الأول.', 'error');
         const hasIt = hasApprover(r.facilityId);
         r.status = hasIt ? 'manager_pending' : 'approver_missing';
-        r.techBy = (state.session || {}).userName || '';
+        r.techBy = actorName();
         r.techAt = fmtAt(new Date());
+        r.techOpinion = opinion;
+        const it = itemOf(data, r.itemCode);
+        if (it && typeof window.stMove === 'function') window.stMove(it, 'opinion', 0, r.facilityId || '', r.id, 'قبول: ' + opinion);
         write(data);
         stTech(); stMine();
-        if (typeof showBanner === 'function') showBanner(hasIt ? 'تم القبول — الطلب رايح لمدير نظم المعلومات بالمنشأة.' : 'تم القبول — بس المنشأة دي ملهاش مدير نظم معلومات، الطلب مستني تعيينه.');
+        if (typeof showBanner === 'function') showBanner(hasIt ? 'تم تسجيل رأيك — الطلب رايح لاعتماد مدير نظم المعلومات بالمنشأة.' : 'تم تسجيل رأيك — بس المنشأة دي ملهاش مدير نظم معلومات، الطلب مستني تعيينه.');
       };
       window.stTechReject = function (id) {
-        const reason = (document.getElementById('st-tech-rej-' + id)?.value || '').trim();
+        const reason = (document.getElementById('st-tech-op-' + id)?.value || '').trim();
         if (!reason) return showBanner('اكتب سبب الرفض عشان الموظف يعرف.', 'error');
         const data = read();
         const r = data.requests.find((x) => x.id === id);
@@ -7851,6 +7974,9 @@
         r.techBy = (state.session || {}).userName || '';
         r.techAt = fmtAt(new Date());
         r.techReason = reason;
+        r.techOpinion = reason;
+        const itR = itemOf(data, r.itemCode);
+        if (itR && typeof window.stMove === 'function') window.stMove(itR, 'reject', 0, r.facilityId || '', r.id, 'رفض: ' + reason);
         write(data);
         stTech(); stMine();
         if (typeof showBanner === 'function') showBanner('تم رفض الطلب.');
@@ -7866,15 +7992,106 @@
         if (sub) sub.textContent = pend.length + ' طلب بانتظارك • ' + fmtAt(new Date()).slice(11);
         const pendHtml = pend.length ? pend.map((r) => requestCard(r, {
           showPerson: true,
-          actions: '<div class="mt-1 flex items-center gap-2">' +
-            '<input id="st-tech-rej-' + r.id + '" maxlength="90" placeholder="سبب الرفض (لو هترفض)" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />' +
-            '<button type="button" onclick="window.stTechAccept && window.stTechAccept(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">قبول</button>' +
-            '<button type="button" onclick="window.stTechReject && window.stTechReject(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div>'
+          actions: '<div class="mt-1 space-y-1">' +
+            '<input id="st-tech-op-' + r.id + '" dir="rtl" maxlength="120" placeholder="رأيك / توصيتك على الطلب (مطلوب)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] text-right" />' +
+            '<div class="flex items-center gap-2">' +
+            '<button type="button" onclick="window.stTechAccept && window.stTechAccept(\'' + r.id + '\')" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">قبول وإرسال للاعتماد</button>' +
+            '<button type="button" onclick="window.stTechReject && window.stTechReject(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div></div>'
         })).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500 shadow-sm">مفيش طلبات بانتظارك دلوقتي.</div>';
         const doneHtml = mineApproved.length ? '<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2"><div class="text-sm font-extrabold text-teal-950">آخر قراراتك</div>' +
           mineApproved.map((r) => { const it = itemOf(data, r.itemCode); return '<div class="text-[11px] text-slate-600 border-t border-slate-100 pt-2 first:border-0 first:pt-0">' + it.name + ' — ' + personOf(r.userId).name + ' • ' + (STATUS_LABEL[r.status] || r.status) + '</div>'; }).join('') + '</div>' : '';
         box.innerHTML = pendHtml + doneHtml;
       }
+
+      // ===== حد اعتماد المشرف العام (إعدادات النظام) =====
+      const DEFAULT_BRANCH_LIMIT = 5;
+      function branchLimit() {
+        const d = read();
+        const v = Number((d.settings || {}).branchApproveOver);
+        return (Number.isFinite(v) && v >= 0) ? v : DEFAULT_BRANCH_LIMIT;
+      }
+      function needsBranchApproval(r) { return Number(r && r.qty) > branchLimit(); }
+      window.stPaintBranchLimit = function () {
+        const el = document.getElementById('st-branch-limit');
+        if (el) el.value = branchLimit();
+        const log = document.getElementById('st-branch-limit-log');
+        if (!log) return;
+        const list = (read().settings || {}).branchLimitLog || [];
+        const last = list.length ? list[list.length - 1] : null;
+        log.textContent = last ? ('آخر تعديل للحد: ' + last.by + ' — ' + last.at + ' — الحد بقى ' + last.value) : ('الحد الحالي ' + branchLimit() + ' — لسه ماتغيرش من لوحة التحكم.');
+      };
+      window.stSaveBranchLimit = function () {
+        const k = roleKey();
+        if (k !== 'admin' && !(typeof hasPermission === 'function' && hasPermission('admin_panel'))) return showBanner('تعديل الحد من لوحة التحكم والصلاحيات بس.', 'error');
+        const el = document.getElementById('st-branch-limit');
+        const v = Math.max(0, parseInt((el && el.value) || '0', 10) || 0);
+        const data = read();
+        data.settings = data.settings || {};
+        data.settings.branchApproveOver = v;
+        data.settings.branchLimitLog = Array.isArray(data.settings.branchLimitLog) ? data.settings.branchLimitLog : [];
+        data.settings.branchLimitLog.push({ at: fmtAt(new Date()), by: (state.session || {}).userName || '', value: v });
+        write(data);
+        window.stPaintBranchLimit();
+        showBanner('تم حفظ حد اعتماد المشرف العام: ' + v + '.');
+      };
+
+      // ===== المشرف العام بالفرع =====
+      window.stCanBranchApprove = function (r) {
+        if (roleKey() === 'admin') return true;
+        if (roleKey() !== 'branch_supervisor') return false;
+        const s = state.session || {};
+        const brs = Array.isArray(s.branchIds) ? s.branchIds : [];
+        const b = (typeof window.__branchOf === 'function') ? window.__branchOf(r && r.facilityId) : '';
+        return brs.length > 0 && brs.indexOf(b) >= 0;
+      };
+      function stBranch() {
+        const data = read();
+        const box = document.getElementById('st-branch-list');
+        const sub = document.getElementById('st-branch-sub');
+        if (!box) return;
+        const pend = data.requests.filter((r) => r.status === 'branch_pending' && window.stCanBranchApprove(r));
+        if (sub) sub.textContent = pend.length + ' طلب بانتظار اعتمادك • ' + fmtAt(new Date()).slice(11);
+        box.innerHTML = pend.length ? pend.map((r) => requestCard(r, {
+          showPerson: true,
+          actions: '<div class="mt-1 flex items-center gap-2">' +
+            '<input id="st-br-rej-' + r.id + '" dir="rtl" maxlength="90" placeholder="سبب الرفض (لو هترفض)" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] text-right" />' +
+            '<button type="button" onclick="window.stBranchApprove && window.stBranchApprove(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
+            '<button type="button" onclick="window.stBranchReject && window.stBranchReject(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div>'
+        })).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500 shadow-sm">مفيش طلبات بانتظار اعتمادك دلوقتي.</div>';
+      }
+      window.stBranchApprove = function (id) {
+        const data = read();
+        const r = data.requests.find((x) => x.id === id);
+        if (!r) return;
+        if (r.status !== 'branch_pending') return showBanner('الطلب مش بانتظار اعتماد المشرف العام.', 'error');
+        if (!window.stCanBranchApprove(r)) return showBanner('الاعتماد للمشرف العام بالفرع، ومنشآت فرعه بس.', 'error');
+        r.status = 'approved';
+        r.branchBy = actorName();
+        r.branchAt = fmtAt(new Date());
+        const it = itemOf(data, r.itemCode);
+        if (it && typeof window.stMove === 'function') window.stMove(it, 'branch_approve', 0, r.facilityId || '', r.id, '');
+        write(data);
+        stBranch(); stMine();
+        if (typeof showBanner === 'function') showBanner('تم اعتماد المشرف العام — الطلب رايح للمخزن للصرف.');
+      };
+      window.stBranchReject = function (id) {
+        const reason = (document.getElementById('st-br-rej-' + id)?.value || '').trim();
+        if (!reason) return showBanner('اكتب سبب الرفض عشان الموظف يعرف.', 'error');
+        const data = read();
+        const r = data.requests.find((x) => x.id === id);
+        if (!r) return;
+        if (r.status !== 'branch_pending') return showBanner('الطلب مش بانتظار اعتماد المشرف العام.', 'error');
+        if (!window.stCanBranchApprove(r)) return showBanner('الرفض للمشرف العام بالفرع، ومنشآت فرعه بس.', 'error');
+        r.status = 'branch_rejected';
+        r.branchBy = (state.session || {}).userName || '';
+        r.branchAt = fmtAt(new Date());
+        r.branchReason = reason;
+        const it = itemOf(data, r.itemCode);
+        if (it && typeof window.stMove === 'function') window.stMove(it, 'reject', 0, r.facilityId || '', r.id, 'رفض المشرف العام: ' + reason);
+        write(data);
+        stBranch(); stMine();
+        if (typeof showBanner === 'function') showBanner('تم رفض الطلب.');
+      };
 
       // ===== مدير المنشأة =====
       window.stMgrApprove = function (id) {
@@ -7882,13 +8099,18 @@
         const r = data.requests.find((x) => x.id === id);
         if (!r) return;
         if (r.status !== 'manager_pending') return showBanner('الطلب مش بانتظار اعتماد نظم المعلومات.', 'error');
-        if (!canApprove(r)) return showBanner('الاعتماد لمدير نظم المعلومات بالمنشأة، وكل واحد بيعتمد طلبات منشأته بس.', 'error');
-        r.status = 'approved';
-        r.mgrBy = (state.session || {}).userName || '';
+        if (!canApprove(r) && roleKey() !== 'admin') return showBanner('الاعتماد لمدير نظم المعلومات بالمنشأة، وكل واحد بيعتمد طلبات منشأته بس.', 'error');
+        const overLimit = needsBranchApproval(r) && roleKey() !== 'admin';
+        r.status = overLimit ? 'branch_pending' : 'approved';
+        r.mgrBy = actorName();
         r.mgrAt = fmtAt(new Date());
+        const itA = itemOf(data, r.itemCode);
+        if (itA && typeof window.stMove === 'function') window.stMove(itA, 'approve', 0, r.facilityId || '', r.id, overLimit ? ('كمية ' + r.qty + ' أكبر من الحد') : '');
         write(data);
         stManager(); stMine();
-        if (typeof showBanner === 'function') showBanner('تم الاعتماد — الطلب رايح للمخزن.');
+        if (typeof showBanner === 'function') showBanner(overLimit
+          ? 'تم الاعتماد — الكمية ' + r.qty + ' أكبر من الحد (' + branchLimit() + ')، الطلب رايح لاعتماد المشرف العام بالفرع.'
+          : 'تم الاعتماد — الطلب رايح للمخزن للصرف.');
       };
       window.stMgrReject = function (id) {
         const reason = (document.getElementById('st-mgr-rej-' + id)?.value || '').trim();
@@ -7919,7 +8141,7 @@
         box.innerHTML = pend.length ? pend.map((r) => requestCard(r, {
           showPerson: true,
           actions: '<div class="mt-1 flex items-center gap-2">' +
-            '<input id="st-mgr-rej-' + r.id + '" maxlength="90" placeholder="سبب الرفض (لو هترفض)" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />' +
+            '<input id="st-mgr-rej-' + r.id + '" dir="rtl" maxlength="90" placeholder="سبب الرفض (لو هترفض)" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] text-right" />' +
             '<button type="button" onclick="window.stMgrApprove && window.stMgrApprove(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
             '<button type="button" onclick="window.stMgrReject && window.stMgrReject(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div>'
         })).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500 shadow-sm">مفيش طلبات بانتظار اعتمادك دلوقتي.</div>';
@@ -7930,8 +8152,10 @@
         const data = read();
         const r = data.requests.find((x) => x.id === id);
         if (!r) return;
-        const okStatus = ['approved', 'direct_pending'].includes(r.status) || (r.status === 'waiting_stock' && r.techConfirmed);
-        if (!okStatus) return showBanner('مفيش صرف لطلب مش معتمد.', 'error');
+        const okStatus = ['approved', 'direct_pending'].includes(r.status) || (roleKey() === 'admin' && r.status !== 'dispensed');
+        if (!okStatus) return showBanner(r.status === 'branch_pending'
+          ? 'الطلب مستني اعتماد المشرف العام بالفرع — الكمية أكبر من الحد (' + branchLimit() + ').'
+          : 'مفيش صرف قبل اعتماد مدير نظم المعلومات بالمنشأة.', 'error');
         const it = (data.items || []).find((i) => i.code === r.itemCode);
         const qty = Math.max(1, parseInt(document.getElementById('st-disp-' + id)?.value || String(r.qty), 10) || r.qty);
         const fac = r.facilityId || '';
@@ -7940,16 +8164,20 @@
         const hasFacStore = typeof window.stHasFacStore === 'function' && window.stHasFacStore(fac);
         if (!facStore && !(canDispense() && !hasFacStore)) {
           return showBanner(canDispense()
-            ? 'الصرف من رصيد المنشأة لأمين مخزن المنشأة — إنت تحوّل الكمية للمنشأة من شاشة الرصيد.'
-            : 'الصرف من رصيد المنشأة متاح لأمين مخزن المنشأة بس.', 'error');
+            ? 'الصرف من رصيد المنشأة لأمين مخزنها بعد اعتماد مدير نظم المعلومات بالمنشأة — إنت تحوّل الكمية للمنشأة من شاشة الرصيد، أو تصرف من الرئيسي لو المنشأة مفيهاش أمين مخزن.'
+            : 'الصرف من رصيد المنشأة متاح لأمين مخزن المنشأة بس، وبعد اعتماد مدير نظم المعلومات بالمنشأة.', 'error');
         }
         const fromFacility = facBal >= qty;
+        // مفيش سحب أوتوماتيك من الرئيسي: اللي بيصرف من رصيد المنشأة بيتوقف لو الرصيد مش كافي
+        if (facStore && !fromFacility && rk() !== 'admin') {
+          return showBanner('رصيد المنشأة مش كافي — المطلوب ' + qty + ' ' + ((it && it.unit) || '') + ' والمتاح ' + facBal + '. مطلوب تحويل من المخزن الرئيسي.', 'error');
+        }
         const avail = fromFacility ? facBal : Number(it ? it.stock : 0);
         if (it && qty > avail) {
           return showBanner('رصيد المنشأة ' + facBal + ' ' + (it.unit || '') + ' والرئيسي ' + it.stock + ' — أقل من الكمية المطلوبة.', 'error');
         }
         r.status = 'dispensed';
-        r.dispBy = (state.session || {}).userName || '';
+        r.dispBy = actorName();
         r.dispAt = fmtAt(new Date());
         r.dispQty = qty;
         r.dispFrom = fromFacility ? ('facility:' + fac) : 'main';
@@ -7969,6 +8197,22 @@
         if (typeof window.scOnDispense === 'function') window.scOnDispense(r, qty);
         stStore(); stMine();
         if (typeof showBanner === 'function') showBanner('تم الصرف وتسجيله على الطلب.');
+      };
+
+      setTimeout(function () { if (typeof window.stPaintBranchLimit === 'function') { try { window.stPaintBranchLimit(); } catch (e) { /* تجاهل */ } } }, 0);
+
+      window.stResendApproval = function (id) {
+        const data = read();
+        const r = data.requests.find((x) => x.id === id);
+        if (!r || r.status !== 'waiting_stock') return;
+        const it = itemOf(data, r.itemCode);
+        if (!it || Number(it.stock) < r.qty) return showBanner('الصنف لسه مش متوفر في المخزن.', 'error');
+        const hasIt = hasApprover(r.facilityId);
+        r.status = hasIt ? 'manager_pending' : 'approver_missing';
+        if (typeof window.stMove === 'function') window.stMove(it, 'resend', 0, r.facilityId || '', r.id, 'توفر الرصيد — إرسال للاعتماد');
+        write(data);
+        stStore();
+        if (typeof showBanner === 'function') showBanner(hasIt ? 'تم إرسال الطلب لاعتماد مدير نظم المعلومات بالمنشأة.' : 'المنشأة ملهاش مدير نظم معلومات — الطلب مستني تعيينه.');
       };
 
       function stStore() {
@@ -7993,17 +8237,19 @@
               ? '<div class="text-[11px] text-slate-500">صرف مباشر طلبه: <b>' + (r.by || '') + '</b> — ' + String(r.at || '').slice(11) + '</div>' +
                 (r.reason ? '<div class="text-[11px] text-slate-500">السبب: ' + r.reason + '</div>' : '')
               : (r.ticketId
-                ? '<div class="text-[11px] text-slate-500">أكده الدعم الفني: ' + (r.techBy || '—') + ' — ' + String(r.techAt || '').slice(11) + '</div>'
+                ? '<div class="text-[11px] text-slate-500">رأي الدعم الفني: ' + (r.techOpinion ? tpEsc(r.techOpinion) + ' — ' : '') + (r.techBy || '—') + ' — ' + String(r.techAt || '').slice(11) + '</div>'
                 : '<div class="text-[11px] text-slate-500">اعتمده مدير نظم المعلومات: ' + (r.mgrBy || '—') + ' — ' + String(r.mgrAt || '').slice(11) + '</div>')) +
             (Number(it.stock) < r.qty ? '<div class="text-[11px] font-bold text-amber-800">الرصيد أقل من المطلوب — مستني توفر الصنف.</div>' : '') +
-            '<div class="flex items-center gap-2"><input id="st-disp-' + r.id + '" type="number" min="1" value="' + r.qty + '" class="w-20 rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
-            '<button type="button"' + (Number(it.stock) < r.qty ? ' disabled' : '') + ' onclick="window.stDispense && window.stDispense(\'' + r.id + '\')" class="flex-1 px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-50">صرف وتسجيل على الطلب</button></div>' +
+            (r.status === 'waiting_stock'
+              ? '<button type="button"' + (Number(it.stock) < r.qty ? ' disabled' : '') + ' onclick="window.stResendApproval && window.stResendApproval(\'' + r.id + '\')" class="w-full px-3 py-2 rounded-xl bg-amber-600 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-50">الرصيد متاح — إرسال للاعتماد</button>'
+              : '<div class="flex items-center gap-2"><input id="st-disp-' + r.id + '" type="number" min="1" value="' + r.qty + '" class="w-20 rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+                '<button type="button"' + (Number(it.stock) < r.qty ? ' disabled' : '') + ' onclick="window.stDispense && window.stDispense(\'' + r.id + '\')" class="flex-1 px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-50">صرف وتسجيل على الطلب</button></div>') +
             '<button type="button" onclick="window.stPrintRequest && window.stPrintRequest(\'' + r.id + '\')" class="w-full px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-[11px] font-extrabold cursor-pointer">طباعة النموذج</button>' +
             '</div>';
         }).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500 shadow-sm">مفيش طلبات جاهزة للصرف.</div>';
         if (doneBox) doneBox.innerHTML = done.length ? done.map((r) => {
           const it = itemOf(data, r.itemCode);
-          return '<div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 border-t border-slate-100 pt-1 first:border-0 first:pt-0"><div>' + it.name + ' — ' + (r.dispQty || r.qty) + ' ' + it.unit + ' — ' + (r.direct ? (r.receiver || r.by || '') : personOf(r.userId).name) + ' • ' + String(r.dispAt || '').slice(11) + '</div>' +
+          return '<div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 border-t border-slate-100 pt-1 first:border-0 first:pt-0"><div>' + it.name + ' — ' + (r.dispQty || r.qty) + ' ' + it.unit + ' — ' + (r.direct ? (r.receiver || r.by || '') : personOf(r.userId).name) + ' • ' + String(r.dispAt || '').slice(11) + (r.dispFrom ? ' • ' + (r.dispFrom === 'main' ? 'من المخزن الرئيسي' : 'من رصيد المنشأة') : '') + (r.dispBy ? ' • صرفه: ' + r.dispBy : '') + '</div>' +
             '<button type="button" onclick="window.stPrintRequest && window.stPrintRequest(\'' + r.id + '\')" class="shrink-0 px-2 py-1 rounded-lg border border-slate-300 text-slate-700 text-[10px] font-bold cursor-pointer">طباعة</button></div>';
         }).join('') : '<p class="text-[11px] text-slate-400">لسه مفيش صرف.</p>';
         if (typeof window.stBalPaint === 'function') window.stBalPaint();
@@ -8077,10 +8323,11 @@
         r.techBy = (state.session || {}).userName || '';
         r.techAt = fmtAt(new Date());
         const it = itemOf(data, r.itemCode);
-        r.status = (Number(it.stock) >= r.qty) ? 'approved' : 'waiting_stock';
+        if (Number(it.stock) < r.qty) r.status = 'waiting_stock';
+        else r.status = hasApprover(r.facilityId) ? 'manager_pending' : 'approver_missing';
         write(data);
         tpLog(r.ticketId, r.techBy, 'تأكيد طلب الصنف: ' + it.name + ' × ' + r.qty);
-        tpMsgs[r.ticketId] = 'ok|تم تأكيد الطلب — رايح للمخزن.';
+        tpMsgs[r.ticketId] = 'ok|تم تأكيد الطلب — رايح لاعتماد مدير نظم المعلومات بالمنشأة.';
         window.tpRefresh(r.ticketId);
       };
       window.tpRefresh = function (ticketId) {
@@ -8157,7 +8404,7 @@
       };
 
       // ===== التنقل =====
-      const VIEWS = ['requester', 'tech', 'manager', 'store', 'admin'];
+      const VIEWS = ['requester', 'tech', 'manager', 'branch', 'store', 'admin'];
       function stShow(view) {
         VIEWS.forEach((v) => document.getElementById('st-' + v)?.classList.toggle('hidden', v !== view));
         const shell = document.getElementById('st-shell');
@@ -8168,6 +8415,7 @@
         if (view === 'requester') { paintForm(); stMine(); }
         if (view === 'tech') stTech();
         if (view === 'manager') stManager();
+        if (view === 'branch') stBranch();
         if (view === 'store') stStore();
         if (view === 'admin') stAdmin();
         window.scrollTo(0, 0);
@@ -8176,7 +8424,8 @@
       window.stOpen = function (view) {
         if (view) return stShow(view);
         if (roleKey() === 'admin') return stShow('admin');
-        if (canDispense()) return stShow('store');
+        if (roleKey() === 'branch_supervisor') return stShow('branch');
+        if (canDispense() || (window.stIsFacStore && window.stIsFacStore())) return stShow('store');
         if (canApprove()) return stShow('manager');
         if (canTech()) return stShow('tech');
         return stShow('requester');
@@ -8203,7 +8452,7 @@
         if (fac) {
           const prevFac = fac.value;
           const mine = myFacilities();
-          const list = (state.facilities || []).filter((f) => !mine.length || mine.includes(f.id));
+          const list = (state.facilities || []).filter((f) => seesAllFacs() || mine.includes(f.id));
           fac.innerHTML = list.map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
           if (prevFac && list.some((f) => f.id === prevFac)) fac.value = prevFac;
           else if (mine.length) fac.value = mine[0];
@@ -8273,12 +8522,19 @@
             '<button type="button" onclick="window.stGoUsers && window.stGoUsers()" class="w-full px-3 py-2 rounded-xl bg-amber-600 text-white text-[11px] font-extrabold cursor-pointer">فتح لوحة التحكم والصلاحيات</button>' +
             '</div>' : '';
         }
-        box.innerHTML = all.length ? all.map((r) => requestCard(r, {
-          showPerson: true,
-          actions: ['approved', 'direct_pending', 'dispensed'].includes(r.status)
+        const adminActions = (r) => {
+          const btn = (label, fn, cls) => '<button type="button" onclick="' + fn + '(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg ' + cls + ' text-white text-[11px] font-extrabold cursor-pointer">' + label + '</button>';
+          let row = '';
+          if (r.status === 'tech_pending') row = btn('رأي الدعم الفني: قبول', 'window.stTechAccept && window.stTechAccept', 'bg-emerald-700');
+          else if (r.status === 'manager_pending' || r.status === 'approver_missing') row = btn('اعتماد مدير النظم', 'window.stMgrApprove && window.stMgrApprove', 'bg-emerald-700');
+          else if (r.status === 'branch_pending') row = btn('اعتماد المشرف العام', 'window.stBranchApprove && window.stBranchApprove', 'bg-emerald-700');
+          else if (r.status === 'approved' || r.status === 'direct_pending') row = btn('صرف', 'window.stDispense && window.stDispense', 'bg-teal-700');
+          const print = ['approved', 'direct_pending', 'dispensed'].includes(r.status)
             ? '<button type="button" onclick="window.stPrintRequest && window.stPrintRequest(\'' + r.id + '\')" class="mt-1 w-full px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-[11px] font-extrabold cursor-pointer">طباعة النموذج</button>'
-            : ''
-        })).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500 shadow-sm">مفيش طلبات.</div>';
+            : '';
+          return (row ? '<div class="mt-1 flex items-center gap-2"><span class="text-[10px] font-bold text-slate-500">مدير النظام:</span>' + row + '</div>' : '') + print;
+        };
+        box.innerHTML = all.length ? all.map((r) => requestCard(r, { showPerson: true, actions: adminActions(r) })).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500 shadow-sm">مفيش طلبات.</div>';
       }
       window.stGoUsers = function () {
         window.stBack && window.stBack();
@@ -8377,8 +8633,14 @@
         if (s.facilityId && list.indexOf(s.facilityId) < 0) list.push(s.facilityId);
         return list;
       };
-      const scopedRole = () => ['it_manager', 'facility_manager'].indexOf(roleKey()) >= 0;
-      const inScope = (facilityId) => { if (!scopedRole()) return true; const l = myFacilities(); return !l.length || l.indexOf(facilityId) >= 0; };
+      const ALL_FACS_ROLES = ['admin', 'storekeeper', 'work_order_manager', 'digital_transformation'];
+      const seesAllFacs = () => ALL_FACS_ROLES.indexOf(roleKey()) >= 0;
+      // قايمة منشآت فاضية = مفيش منشآت (مش كل المنشآت)
+      const inScope = (facilityId) => {
+        if (seesAllFacs()) return true;
+        if (!facilityId) return false;
+        return myFacilities().indexOf(facilityId) >= 0;
+      };
 
       // ===== الأجهزة =====
       const SC_DEMO = [
@@ -9867,7 +10129,7 @@
         };
       }
       function canCreate() { const r = roleKey(); return r === 'it_manager' || r === 'admin'; }
-      function canConfirm() { const r = roleKey(); return r === 'it_manager' || r === 'admin'; }
+      function canConfirm() { const r = roleKey(); return r === 'it_manager' || r === 'admin' || (typeof hasPermission === 'function' && hasPermission('work_orders_receive')); }
       function isMine(a) { const m = me(); return Boolean(m.name) && a.assignedTo && a.assignedTo.name === m.name; }
 
       const AR_MONTH = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -10499,8 +10761,14 @@
         return out;
       }
       // ===== قراءة البيانات =====
-      function scopedFacs() { const r = roleKey(); return (r === 'facility_manager' || r === 'it_manager') ? myFacilities() : []; }
-      function inScope(fac) { const l = scopedFacs(); return !l.length || !fac || l.indexOf(fac) >= 0; }
+      const ALL_FACS_ROLES = ['admin', 'storekeeper', 'work_order_manager', 'digital_transformation'];
+      function seesAllFacs() { return ALL_FACS_ROLES.indexOf(roleKey()) >= 0; }
+      function scopedFacs() {
+        if (seesAllFacs()) return ((typeof state !== 'undefined' && state && Array.isArray(state.facilities)) ? state.facilities : []).map((f) => f.id);
+        return myFacilities();
+      }
+      // قايمة منشآت فاضية = مفيش منشآت (مش كل المنشآت)
+      function inScope(fac) { if (!fac) return seesAllFacs(); return scopedFacs().indexOf(fac) >= 0; }
 
       function ticketsAll() {
         const raw = ((typeof state !== 'undefined' && state && Array.isArray(state.tickets)) ? state.tickets : []);
@@ -11018,7 +11286,7 @@
       const now = () => { const d = new Date(); const p2 = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
       const money = (n) => (Math.round(Number(n) || 0)).toLocaleString('en-US') + ' ج.م';
       const myFacs = () => { const s = sess(); const l = Array.isArray(s.facilityIds) ? s.facilityIds.slice() : []; if (s.facilityId && l.indexOf(s.facilityId) < 0) l.push(s.facilityId); return l; };
-      const MOVE_LABEL = { in: 'استلام للرئيسي', to_facility: 'صرف للمنشأة / تحويل', ticket: 'صرف على تيكت', issue: 'صرف على طلب', consume: 'استهلاك' };
+      const MOVE_LABEL = { in: 'استلام للرئيسي', to_facility: 'صرف للمنشأة / تحويل', ticket: 'صرف على تيكت', issue: 'صرف على طلب', consume: 'استهلاك', opinion: 'رأي الدعم الفني', approve: 'اعتماد', branch_approve: 'اعتماد المشرف العام', reject: 'رفض', resend: 'إرسال للاعتماد' };
 
       window.stIsFacStore = () => rk() === 'facility_storekeeper';
       window.stCanTransfer = () => rk() === 'storekeeper' || rk() === 'admin' || (typeof hasPermission === 'function' && hasPermission('inventory_manage'));
@@ -11028,18 +11296,22 @@
         return users.some((u) => {
           const k = typeof normalizeRoleKey === 'function' ? (normalizeRoleKey(u.role) || normalizeRoleKey(u.roleLabel)) : '';
           const facs = Array.isArray(u.facilityIds) && u.facilityIds.length ? u.facilityIds : (u.facilityId ? [u.facilityId] : []);
-          return k === 'facility_storekeeper' && (facs.length === 0 || facs.indexOf(fac) >= 0);
+          return k === 'facility_storekeeper' && facs.indexOf(fac) >= 0;
         });
       };
-      // الصرف من رصيد منشأة: أمين مخزنها بس
+      // الصرف من رصيد المنشأة: مسؤول الدعم الفني أو أمين مخزن المنشأة — ومنشأتهم بس
+      // مدير المنشأة عرض بس ومش بيصرف
       window.stCanDispenseFac = function (fac) {
-        if (rk() !== 'facility_storekeeper') return false;
-        const l = myFacs();
-        return !l.length || l.indexOf(fac) >= 0;
+        const k = rk();
+        if (k === 'admin') return true;
+        if (k !== 'facility_storekeeper') return false;
+        if (!fac) return false;
+        return myFacs().indexOf(fac) >= 0;
       };
       window.stMove = function (it, type, qty, fac, ref, note) {
         it.moves = Array.isArray(it.moves) ? it.moves : [];
-        it.moves.push({ at: now(), type: type, qty: Number(qty) || 0, facilityId: fac || '', ref: ref || '', note: note || '', by: sess().userName || '' });
+        const who = sess().userName || '';
+        it.moves.push({ at: now(), type: type, qty: Number(qty) || 0, facilityId: fac || '', ref: ref || '', note: note || '', by: (rk() === 'admin' ? (who ? who + ' (مدير النظام)' : 'مدير النظام') : who) });
       };
 
       const scRead = () => { try { return JSON.parse(localStorage.getItem('sc_local_v1') || 'null') || {}; } catch (e) { return {}; } };
@@ -11093,7 +11365,7 @@
         items.forEach((it) => (it.moves || []).forEach((m) => { if (!m.facilityId || m.facilityId === balFac) moves.push(Object.assign({ name: it.name, unit: it.unit }, m)); }));
         moves.sort((a, b) => String(b.at).localeCompare(String(a.at)));
         h += '<div class="border-t border-slate-200 pt-2"><div class="text-[11px] font-extrabold text-teal-950">سجل حركة المخزن — ' + fname(balFac) + '</div>'
-          + (moves.length ? moves.slice(0, 8).map((m) => '<div class="flex items-center justify-between gap-2 text-[10px] text-slate-600 border-t border-slate-100 pt-1 first:border-0 first:pt-0"><div>' + m.name + ' — ' + (MOVE_LABEL[m.type] || m.type) + ' ' + m.qty + ' ' + (m.unit || '') + (m.ref ? ' • ' + m.ref : '') + '</div><div class="shrink-0 text-slate-400">' + String(m.at).slice(5) + '</div></div>').join('')
+          + (moves.length ? moves.slice(0, 8).map((m) => '<div class="flex items-center justify-between gap-2 text-[10px] text-slate-600 border-t border-slate-100 pt-1 first:border-0 first:pt-0"><div>' + m.name + ' — ' + (MOVE_LABEL[m.type] || m.type) + (Number(m.qty) ? ' ' + m.qty + ' ' + (m.unit || '') : '') + (!Number(m.qty) && m.note ? ' — ' + m.note : '') + (m.by ? ' • ' + m.by : '') + (m.ref ? ' • ' + m.ref : '') + '</div><div class="shrink-0 text-slate-400">' + String(m.at).slice(5) + '</div></div>').join('')
             : '<div class="text-[10px] text-slate-400">مفيش حركة مسجلة لسه.</div>')
           + '</div>';
         h += '</div>';
