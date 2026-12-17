@@ -2246,11 +2246,38 @@
 
   <div id="ticket-details-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
     <div class="w-full max-w-xl rounded-2xl bg-white p-5 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h3 id="modal-ticket-title" class="text-base font-extrabold text-teal-950">تفاصيل التذكرة</h3>
-        <button type="button" onclick="closeTicketDetailsModal()" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">إغلاق</button>
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-teal-950 flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+            <img src="nazm-shield-alpha-36.png" alt="" class="w-7 h-7 object-contain" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-[10px] font-extrabold text-teal-700">نُظُم</div>
+            <h3 id="modal-ticket-title" class="text-base font-extrabold text-teal-950 leading-6 break-words">تفاصيل التذكرة</h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeTicketDetailsModal()" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer shrink-0">إغلاق</button>
       </div>
       <div id="modal-ticket-body" class="space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- نافذة قراءة الإشعار العام (الإشعار اللي مالوش تذكرة) -->
+  <div id="notif-details-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-4" dir="rtl" onclick="if (event.target === this) { window.closeNotifDetailsModal && window.closeNotifDetailsModal(); }">
+    <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-200 p-4 pb-3 shrink-0">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-teal-950 flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+            <img src="nazm-shield-alpha-36.png" alt="" class="w-7 h-7 object-contain" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-[10px] font-extrabold text-teal-700">نُظُم</div>
+            <h3 id="notif-modal-title" class="text-sm font-extrabold text-teal-950 leading-6 break-words">الإشعار</h3>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeNotifDetailsModal && window.closeNotifDetailsModal()" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold shrink-0 cursor-pointer">إغلاق</button>
+      </div>
+      <div id="notif-modal-body" class="p-4 space-y-2 text-xs overflow-y-auto"></div>
     </div>
   </div>
 
@@ -2859,7 +2886,8 @@
       if (window.ntfRender) { try { window.ntfRender(); } catch (e) { /* تجاهل */ } }
       const tg = notifTargetOf(n);
       if (!tg) {
-        showBanner('تم تحديد الإشعار كمقروء.');
+        // إشعار مالوش تذكرة (رسالة إدارة أو تنبيه): يفتح لوحده في نافذة يقراها كاملة
+        if (window.openNotifDetailsModal) window.openNotifDetailsModal(n.id);
         return;
       }
       if (tg.type === 'ticket') {
@@ -2870,6 +2898,50 @@
         }, 150);
         showBanner('تم فتح التذكرة #' + tg.id);
       }
+    };
+
+    // ===== نافذة قراءة الإشعار: العنوان + النص كامل + المرسل + الوقت + الأولوية =====
+    const NOTIF_PRIO_LABELS = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
+    function notifEsc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+    function notifAudienceText(a) {
+      if (!a) return '';
+      if (a.type === 'all') return 'كل الموظفين';
+      if (a.type === 'branch') { const b = (state.branches || []).find((x) => x.id === a.id); return 'فرع: ' + (b ? b.name : a.id); }
+      if (a.type === 'facility') { const f = (state.facilities || []).find((x) => x.id === a.id); return 'منشأة: ' + (f ? f.name : a.id); }
+      if (a.type === 'role') return 'دور: ' + (ROLE_LABELS[a.id] || a.id);
+      return '';
+    }
+    window.openNotifDetailsModal = function (id) {
+      const n = (state.notifications || []).find((x) => x.id === id);
+      if (!n) return;
+      const modal = document.getElementById('notif-details-modal');
+      if (!modal) return;
+      const titleEl = document.getElementById('notif-modal-title');
+      const bodyEl = document.getElementById('notif-modal-body');
+      const prio = n.priority || 'normal';
+      const tone = prio === 'urgent' ? 'bg-rose-100 text-rose-800 border-rose-200' : prio === 'important' ? 'bg-amber-100 text-amber-900 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200';
+      let when = n.time || '';
+      if (n.createdAt) { try { when = new Date(n.createdAt).toLocaleString('ar-EG'); } catch (e) { /* تجاهل */ } }
+      const sender = n.senderName || '';
+      const aud = notifAudienceText(n.audience);
+      if (titleEl) titleEl.textContent = n.title || 'إشعار';
+      if (bodyEl) {
+        bodyEl.innerHTML =
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+            '<span class="px-2 py-0.5 rounded-full border ' + tone + ' text-[10px] font-bold">' + (NOTIF_PRIO_LABELS[prio] || 'عادي') + '</span>' +
+            (aud ? '<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-bold">' + notifEsc(aud) + '</span>' : '') +
+          '</div>' +
+          '<div class="text-[11px] text-slate-500">' + (sender ? 'من: ' + notifEsc(sender) + ' • ' : '') + notifEsc(when) + '</div>' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] leading-6 text-slate-800 whitespace-pre-line break-words">' + notifEsc(n.body || n.text || '') + '</div>';
+        bodyEl.scrollTop = 0;
+      }
+      modal.classList.remove('hidden');
+    };
+    window.closeNotifDetailsModal = function () {
+      const modal = document.getElementById('notif-details-modal');
+      if (modal) modal.classList.add('hidden');
     };
 
     function getUserScopedNotifications() {
@@ -2917,7 +2989,7 @@
                   <div>${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${n.text}</div>
                   <div class="flex items-center justify-between gap-2 mt-1">
                     <span class="text-[10px] text-slate-400">${n.time || ''}</span>
-                    <span class="text-[10px] font-bold text-teal-800">${notifTargetOf(n) ? 'فتح ›' : ''}</span>
+                    <span class="text-[10px] font-bold text-teal-800">${notifTargetOf(n) ? 'فتح ›' : 'اقرأ ›'}</span>
                   </div>
                 </button>
               `
@@ -2935,7 +3007,7 @@
                 <div class="p-3 rounded-xl border ${notifRead(n) ? 'border-slate-200 bg-slate-50 text-slate-600' : (n.priority === 'urgent' ? 'border-rose-300 bg-rose-50 text-rose-950' : n.priority === 'important' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-teal-200 bg-teal-50/60 text-slate-900')} text-xs flex items-start justify-between gap-2">
                   <div class="cursor-pointer" onclick="window.notifOpen && window.notifOpen('${n.id}')">
                     <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${n.text}</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}${notifTargetOf(n) ? ' • <span class="font-bold text-teal-800">افتح التذكرة ›</span>' : ''}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}${notifTargetOf(n) ? ' • <span class="font-bold text-teal-800">افتح التذكرة ›</span>' : ' • <span class="font-bold text-teal-800">اقرأ الرسالة ›</span>'}</div>
                   </div>
                   ${
                     !notifRead(n)
