@@ -36,12 +36,39 @@
   const __dbFrom = db.from.bind(db);
   db.from = (t) => (demoActive() ? demoChain() : __dbFrom(t));
   const __dbRpc = db.rpc.bind(db);
-  db.rpc = (n, a) => (demoActive() ? Promise.resolve({ data: null, error: { message: 'وضع تجربة: بدون اتصال بالداتا بيز' } }) : __dbRpc(n, a));
+  db.rpc = (n, a) => (demoActive() ? Promise.resolve({ data: null, error: { message: 'العملية دي محتاجة الداتا بيز — مش متاحة في وضع التجربة' } }) : __dbRpc(n, a));
   const SB = (window.SB = { db, snap: {}, busy: false, dirty: false, fails: 0 });
   const $ = (id) => document.getElementById(id);
   const val = (id) => ($(id)?.value || '').trim();
   const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
   const emailOf = (u) => `${String(u).trim().toLowerCase()}@${CFG.LOGIN_DOMAIN || 'helpdesk.local'}`;
+
+  // رسائل أخطاء الإدارة: نحوّل رد السيرفر الإنجليزي لسبب عربي واضح وخطوة عملية.
+  window.nzAdminErr = function (e) {
+    let m = String((e && (e.message || e.error_description)) || e || '');
+    if (!m || m === '[object Object]') return 'خطأ غير معروف من السيرفر — حاول تاني.';
+    if (/password too short/i.test(m)) return 'كلمة المرور قصيرة — 6 أحرف على الأقل.';
+    if (/not allowed/i.test(m)) return 'الجلسة الحالية مش جلسة مدير النظام — اقفل التابات التانية، اعمل خروج، وادخل تاني بحساب المدير.';
+    if (/permission denied/i.test(m)) return 'صلاحية السيرفر مش مفعّلة للحساب ده — راجع صلاحيات مدير النظام.';
+    if (/jwt|token|session|expired/i.test(m)) return 'الجلسة انتهت — سجّل الدخول تاني.';
+    return m;
+  };
+
+  // التاب اللي فيه شاشة الإدارة ممكن تكون جلسة المتصفح اتغيّرت من تاب تاني، فالتوكن المرسل مش توكن المستخدم المعروض.
+  async function sessionMatchesScreen() {
+    try {
+      const { data } = await db.auth.getUser();
+      const id = data && data.user && data.user.id;
+      const mine = state.session && state.session.userId;
+      if (!id || !mine) return true; // مقارنة غير متاحة: مانمنعش العملية
+      return id === mine;
+    } catch (e) { return true; }
+  }
+  async function assertSessionMatchesScreen() {
+    if (await sessionMatchesScreen()) return true;
+    showBanner('الجلسة اتغيّرت لحساب تاني في تاب آخر — اعمل تحديث للصفحة وادخل تاني بحساب المدير.', 'error');
+    return false;
+  }
   const gateSession = () => ({ mode: 'gate', userId: null, userName: '', phone: '', role: 'guest', roleLabel: '', facilityId: '', facilityIds: [], permissions: [] });
   const canReadInventory = () => hasPermission('admin_panel') || (state.session?.role === 'storekeeper' && hasPermission('inventory_manage'));
 
@@ -164,7 +191,10 @@
   };
 
   window.triggerCloudSyncNow = async function () {
-    if (demoActive()) return showBanner('وضع تجربة: المزامنة السحابية متوقفة — البيانات محلية على الجهاز.');
+    if (demoActive()) {
+      try { window.__nazmDemoSave && window.__nazmDemoSave(); } catch (e) { /* تجاهل */ }
+      return showBanner('وضع تجربة: تم الحفظ محليًا على هذا الجهاز.');
+    }
     try {
       const synced = await pushChanges();
       if (!synced) {
@@ -298,13 +328,21 @@
     applySessionPermissions();
   };
 
-  db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && state.session.mode === 'staff') window.logoutToGate(); });
+  db.auth.onAuthStateChange((ev, sess) => {
+    if (ev === 'SIGNED_OUT' && state.session.mode === 'staff') window.logoutToGate();
+    // دخول بحساب تاني في تاب آخر: الشاشة المعروضة بقت مش بتاعة الجلسة الحالية
+    if (ev === 'SIGNED_IN' && state.session.mode === 'staff' && sess && sess.user && state.session.userId && sess.user.id !== state.session.userId) {
+      showBanner('الجلسة اتغيّرت لحساب تاني في تاب آخر — بيتم تحديث الصفحة.', 'error');
+      setTimeout(() => location.reload(), 1500);
+    }
+  });
 
   /* ---------- إدارة المستخدمين (أدمن) ---------- */
   // دالة حفظ المستخدمين وصلاحياتهم.
   window.saveUserWithPermissions = async function (event) {
     event.preventDefault();
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
+    if (!(await assertSessionMatchesScreen())) return;
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
     const perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
     const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة' };
@@ -356,15 +394,16 @@
       showBanner(`تم حفظ المستخدم (${name}) بصلاحياته (${perms.length} صلاحية)`);
     } catch (e) {
       console.error('saveUser failed:', e);
-      showBanner('تعذر الحفظ: ' + (e.message || e), 'error');
+      showBanner('تعذر الحفظ: ' + window.nzAdminErr(e), 'error');
     }
   };
 
   window.applyUserPasswordChange = async function (userId) {
     const u = state.users.find((x) => x.id === userId), p = val('modal-new-user-password');
     if (!u || p.length < 6) return showBanner('كلمة المرور 6 أحرف على الأقل.', 'error');
+    if (!(await assertSessionMatchesScreen())) return;
     const { error } = await db.rpc('hd_admin_set_password', { target: userId, new_password: p });
-    if (error) return showBanner('تعذر تغيير كلمة المرور: ' + error.message, 'error');
+    if (error) return showBanner('تعذر تغيير كلمة المرور: ' + window.nzAdminErr(error), 'error');
     closeUserActionModal();
     recordProgramActivity(`تغيير كلمة المرور للمستخدم (${u.name})`);
     showBanner(`تم تحديث كلمة المرور للمستخدم (${u.name}) بنجاح.`);
@@ -373,8 +412,9 @@
   window.executeDeleteUser = async function (userId) {
     const t = state.users.find((x) => x.id === userId);
     if (!t || t.username === 'admin') return;
+    if (!(await assertSessionMatchesScreen())) return;
     const { error } = await db.rpc('hd_admin_delete_user', { target: userId });
-    if (error) return showBanner('تعذر حذف المستخدم: ' + error.message, 'error');
+    if (error) return showBanner('تعذر حذف المستخدم: ' + window.nzAdminErr(error), 'error');
     await loadUsers();
     closeUserActionModal();
     populateSelectOptions();
