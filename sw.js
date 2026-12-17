@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'helpdesk-v17';
+let V = 'helpdesk-v18';
 try { importScripts('./version.js'); if (self.NAZM_VERSION) V = 'helpdesk-' + self.NAZM_VERSION; } catch (e) { /* لو الملف مش موجود نكمل بالرقم الاحتياطي */ }
 const SHELL = ['./', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest', './nazm-icon-192.png', './nazm-icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
@@ -23,7 +23,32 @@ self.addEventListener('fetch', (e) => {
     return res;
   }).catch(() => caches.match(r).then((hit) => hit || caches.match('./index.html'))));
 });
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: 'نُظُم', body: e.data ? e.data.text() : '' }; }
+  const title = d.title || 'نُظُم';
+  const url = d.url || './';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '',
+    icon: './nazm-icon-192.png',
+    badge: './nazm-icon-96.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: d.tag || 'nazm',
+    renotify: true,
+    data: { url: url }
+  }));
+});
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(clients.matchAll({ type: 'window' }).then((l) => (l.length ? l[0].focus() : clients.openWindow('./'))));
+  const target = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) {
+      if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
+        try { c.navigate(target); } catch (err) { /* تجاهل */ }
+        return c.focus();
+      }
+    }
+    if (clients.openWindow) return clients.openWindow(target);
+  }));
 });
