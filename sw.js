@@ -1,14 +1,19 @@
-const V = 'helpdesk-v15'; // غيّر الرقم عند كل إصدار جديد لتحديث الكاش
-const SHELL = ['./', './index.html', './config.js', './sync.js', './pwa.js', './manifest.webmanifest', './nazm-icon-192.png', './nazm-icon-512.png'];
+// رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
+let V = 'helpdesk-v16';
+try { importScripts('./version.js'); if (self.NAZM_VERSION) V = 'helpdesk-' + self.NAZM_VERSION; } catch (e) { /* لو الملف مش موجود نكمل بالرقم الاحتياطي */ }
+const SHELL = ['./', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest', './nazm-icon-192.png', './nazm-icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// رسالة من الصفحة: فعّل النسخة الجديدة فورًا
+self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
   // أي طلب خارج نطاق الموقع (قاعدة البيانات وغيرها) يذهب للشبكة مباشرة بدون كاش
   if (r.method !== 'GET' || u.origin !== self.location.origin) return;
   // صفحات الموقع: الشبكة أولًا، والكاش احتياطي عند انقطاع الاتصال
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).then((res) => { const cp = res.clone(); caches.open(V).then((c) => c.put('./index.html', cp)); return res; }).catch(() => caches.match('./index.html')));
+    // الصفحة تيجي من الشبكة على طول — من غير كاش المتصفح — عشان أي رفعة تظهر فورًا
+    e.respondWith(fetch(r, { cache: 'no-store' }).then((res) => { const cp = res.clone(); caches.open(V).then((c) => c.put('./index.html', cp)); return res; }).catch(() => caches.match('./index.html')));
     return;
   }
   // ملفات الموقع (index.html, sync.js, pwa.js, config.js...): الشبكة أولًا ثم الكاش

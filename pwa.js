@@ -1,28 +1,108 @@
 (function () {
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // ===== تسجيل السيرفس وركر + تنبيه «فيه نسخة جديدة» =====
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    const showUpdateBar = (worker) => {
+      if (!worker || document.getElementById('nz-update-bar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'nz-update-bar';
+      bar.className = 'no-print';
+      bar.setAttribute('dir', 'rtl');
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#0f766e;color:#fff;font:700 13px Cairo,sans-serif;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+      const txt = document.createElement('span');
+      txt.textContent = 'فيه نسخة جديدة من البرنامج — اضغط تحديث عشان تشوف آخر تعديل.';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'تحديث الآن';
+      btn.style.cssText = 'background:#fff;color:#0f766e;border:0;border-radius:10px;padding:6px 14px;font:800 13px Cairo,sans-serif;cursor:pointer;white-space:nowrap';
+      btn.onclick = () => { try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* تجاهل */ } btn.disabled = true; btn.textContent = 'بيحدّث...'; };
+      bar.appendChild(txt); bar.appendChild(btn);
+      document.body.appendChild(bar);
+    };
+    // رابط السيرفس وركر مربوط برقم الإصدار: أي رفعة بتركّب نسخة جديدة على طول
+    const swUrl = './sw.js?v=' + encodeURIComponent((typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '0');
+    navigator.serviceWorker.register(swUrl).then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(nw);
+        });
+      });
+      // دور على تحديث كل 5 دقايق، ولما المستخدم يرجع للصفحة
+      setInterval(() => { reg.update().catch(() => {}); }, 5 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
+  // ===== زر تثبيت التطبيق / تفعيل التنبيهات =====
+  // على الموبايل: شريط صغير جوه المحتوى تحت التابات (مش طافي فوق الكروت)
+  // على الشاشات الكبيرة: زر طافي تحت شمال + زر إغلاق
   let deferred = null;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const DISMISS_KEY = 'nz_hintbar_dismissed_v1';
+  const isDismissed = () => { try { return Number(localStorage.getItem(DISMISS_KEY) || 0) > Date.now(); } catch (e) { return false; } };
+  let shown = false;
+
   const bar = document.createElement('div');
+  bar.id = 'nz-hint-bar';
   bar.className = 'no-print';
-  bar.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;z-index:60;display:flex;flex-direction:column;gap:8px';
-  const mk = (txt, fn) => {
-    const b = document.createElement('button');
-    b.textContent = txt; b.onclick = fn;
-    b.style.cssText = 'display:none;padding:10px 14px;border-radius:14px;background:#0f766e;color:#fff;font:700 13px Cairo,sans-serif;border:0;box-shadow:0 6px 18px rgba(0,0,0,.25)';
-    bar.appendChild(b); return b;
-  };
-  const inst = mk('📲 تثبيت التطبيق', async () => {
-    if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; inst.style.display = 'none'; }
-    else alert('على الآيفون: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".');
-  });
-  const notif = mk('🔔 تفعيل التنبيهات', async () => { await Notification.requestPermission(); refresh(); });
-  function refresh() {
-    notif.style.display = window.Notification && Notification.permission === 'default' && typeof state !== 'undefined' && state.session.mode === 'staff' ? 'block' : 'none';
+  bar.setAttribute('dir', 'rtl');
+  bar.style.cssText = 'display:none;align-items:center;gap:6px';
+
+  const act = document.createElement('button');
+  act.type = 'button';
+  act.style.cssText = 'padding:7px 12px;border-radius:999px;background:#0f766e;color:#fff;font:700 12px Cairo,sans-serif;border:0;box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap;max-width:calc(100vw - 60px);overflow:hidden;text-overflow:ellipsis';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'إخفاء');
+  closeBtn.textContent = '×';
+  closeBtn.style.cssText = 'width:26px;height:26px;flex:0 0 26px;border-radius:999px;background:#fff;color:#0f766e;border:1px solid #cbd5e1;font:800 15px/1 Cairo,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.15);cursor:pointer';
+  closeBtn.onclick = () => { try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) { /* تجاهل */ } shown = false; apply(); };
+
+  bar.appendChild(act);
+  bar.appendChild(closeBtn);
+
+  // الزر دايمًا جوه المحتوى تحت شريط التابات — مش طافي فوق أي كارت
+  function apply() {
+    const nav = document.getElementById('main-top-nav');
+    if (nav && nav.parentElement) {
+      if (bar.previousElementSibling !== nav) nav.insertAdjacentElement('afterend', bar);
+    } else if (bar.parentElement !== document.body) {
+      document.body.appendChild(bar);
+    }
+    bar.style.position = 'static';
+    bar.style.bottom = bar.style.left = '';
+    bar.style.margin = '4px 10px 0';
+    bar.style.display = shown ? 'flex' : 'none';
   }
-  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone) inst.style.display = 'block'; });
-  addEventListener('appinstalled', () => (inst.style.display = 'none'));
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) inst.style.display = 'block';
+
+  const doInstall = async () => {
+    if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; }
+    else alert('على الآيفون: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".');
+    refresh();
+  };
+  const doNotif = async () => { try { await Notification.requestPermission(); } catch (e) { /* تجاهل */ } refresh(); };
+
+  function refresh() {
+    if (!document.body || isDismissed()) { shown = false; apply(); return; }
+    const canInstall = !standalone && (!!deferred || /iphone|ipad|ipod/i.test(navigator.userAgent));
+    if (canInstall) { act.textContent = '📲 تثبيت التطبيق'; act.onclick = doInstall; shown = true; apply(); return; }
+    const canNotif = window.Notification && Notification.permission === 'default' && typeof state !== 'undefined' && state.session.mode === 'staff';
+    if (canNotif) { act.textContent = '🔔 تفعيل التنبيهات'; act.onclick = doNotif; shown = true; apply(); return; }
+    shown = false; apply();
+  }
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });
+  addEventListener('appinstalled', () => { deferred = null; refresh(); });
   addEventListener('sb:login', refresh);
+  addEventListener('resize', apply);
   document.addEventListener('visibilitychange', refresh);
-  document.body.appendChild(bar);
+  setTimeout(refresh, 300);
 })();

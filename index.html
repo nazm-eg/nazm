@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="نُظُم" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script src="./version.js"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -196,6 +197,16 @@
       .authv2-wrap{border-radius:22px}
       .authv2-foot{font-size:11px;padding-top:8px}}
   </style>
+  <style id="nav-mobile-css">
+    /* على الموبايل: الست مجموعات تبان كلها في سطرين من غير سحب */
+    @media (max-width: 640px) {
+      #nav-groups { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; overflow: visible !important; padding: 6px 8px 4px; }
+      #nav-groups > button { flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 2px; border-radius: 12px; white-space: normal; text-align: center; font-size: 10.5px; line-height: 1.2; min-height: 52px; }
+      #nav-groups > button > svg { width: 18px; height: 18px; }
+      #nav-subs { display: flex; flex-wrap: wrap; overflow: visible !important; gap: 4px; padding: 0 8px 6px; }
+      #nav-subs > button { white-space: normal; font-size: 10.5px; padding: 4px 8px; }
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
   <div id="brand-splash" aria-hidden="true"><div class="splash-badge"></div><div class="splash-name">نُظُم</div><div class="splash-sub">إدارة نظم المعلومات والتحول الرقمي</div></div>
@@ -376,7 +387,8 @@
             <div class="text-[11px] text-teal-100 font-bold">إدارة نظم المعلومات والتحول الرقمي</div>
             <div id="brand-entity-line" class="text-[11px] text-teal-200 brand-entity">الهيئة العامة للرعاية الصحية — فرع السويس</div>
             <div class="flex flex-wrap items-center gap-2 mt-1">
-              <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600">الإصدار v8</span>
+              <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600">الإصدار <span id="app-version-text">v16</span></span>
+            <script>try{var __av=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null)||(window.APP_CONFIG&&window.APP_CONFIG.APP_VERSION);if(__av){var __avEl=document.getElementById('app-version-text');if(__avEl)__avEl.textContent=__av;}}catch(e){}</script>
               <span class="text-[10px] text-teal-300 font-bold">تصميم منير سيد</span>
             </div>
           </div>
@@ -396,7 +408,7 @@
               </svg>
               <span id="header-notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow">0</span>
             </button>
-            <div id="header-notif-dropdown" class="hidden absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 z-50 overflow-hidden">
+            <div id="header-notif-dropdown" class="hidden absolute right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 z-50 overflow-hidden" dir="rtl" style="max-width:calc(100vw - 1.5rem)">
               <div class="px-4 py-3 bg-teal-950 text-white flex items-center justify-between">
                 <span class="text-xs font-extrabold">إشعاراتي الشخصية</span>
                 <button type="button" onclick="markAllUserNotificationsRead()" class="text-[11px] text-teal-200 hover:text-white underline cursor-pointer">
@@ -721,6 +733,80 @@
           </div>
           <div id="att-fac-list" class="space-y-2"></div>
           <p id="att-fac-note" class="text-[11px] text-slate-500"></p>
+        </div>
+      </section>
+
+      <section id="ntf-shell" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-lg font-extrabold text-teal-950">الإشعارات</h2>
+            <p class="text-xs text-slate-500 mt-1">إرسال رسالة لكل الموظفين أو لفرع أو منشأة أو دور معين، ومتابعة اللي اتبعت.</p>
+          </div>
+          <button type="button" onclick="window.ntfClose && window.ntfClose()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-slate-700 cursor-pointer">رجوع</button>
+        </div>
+
+        <div id="ntf-send-card" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="text-sm font-extrabold text-teal-950">إرسال إشعار جديد</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="block text-xs font-bold text-slate-700 mb-1">العنوان</span>
+              <input id="ntf-title" type="text" maxlength="80" placeholder="مثال: صيانة مجدولة لنظام HIS" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            </label>
+            <label class="block">
+              <span class="block text-xs font-bold text-slate-700 mb-1">الأولوية</span>
+              <select id="ntf-priority" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                <option value="normal">عادي</option>
+                <option value="important">مهم</option>
+                <option value="urgent">عاجل</option>
+              </select>
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="block text-xs font-bold text-slate-700 mb-1">النص</span>
+              <textarea id="ntf-body" rows="3" maxlength="500" placeholder="اكتب الرسالة..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></textarea>
+            </label>
+            <label class="block">
+              <span class="block text-xs font-bold text-slate-700 mb-1">الجمهور</span>
+              <select id="ntf-audience" onchange="window.ntfAudienceChanged && window.ntfAudienceChanged()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                <option value="all">كل الموظفين</option>
+                <option value="branch">فرع</option>
+                <option value="facility">منشأة</option>
+                <option value="role">دور معين</option>
+              </select>
+            </label>
+            <label class="block">
+              <span id="ntf-target-lbl" class="block text-xs font-bold text-slate-700 mb-1">الجهة</span>
+              <select id="ntf-target" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+            </label>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="window.ntfSend && window.ntfSend()" class="px-5 py-2.5 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer">إرسال الإشعار</button>
+            <span id="ntf-hint" class="text-[11px] text-slate-500"></span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-sm font-extrabold text-teal-950">الإشعارات المستلمة</div>
+            <button type="button" onclick="window.ntfMarkAll && window.ntfMarkAll()" class="px-3 py-1.5 rounded-lg border border-teal-700 text-teal-800 text-[11px] font-extrabold cursor-pointer">تحديد الكل كمقروء</button>
+          </div>
+          <div id="ntf-inbox" class="space-y-2"></div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm overflow-x-auto">
+          <div class="text-sm font-extrabold text-teal-950 mb-2">سجل الإشعارات المرسلة</div>
+          <table class="w-full text-right text-xs">
+            <thead class="text-slate-500">
+              <tr>
+                <th class="py-2 px-2">التاريخ</th>
+                <th class="py-2 px-2">المرسل</th>
+                <th class="py-2 px-2">الجمهور</th>
+                <th class="py-2 px-2">الأولوية</th>
+                <th class="py-2 px-2">العنوان</th>
+                <th class="py-2 px-2">النص</th>
+              </tr>
+            </thead>
+            <tbody id="ntf-log"></tbody>
+          </table>
         </div>
       </section>
 
@@ -2119,6 +2205,21 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">الفرع</label>
               <select id="new-fac-branch" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
             </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">خط العرض (Latitude)</label>
+              <input id="new-fac-lat" type="number" step="0.000001" min="-90" max="90" placeholder="29.966800" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">خط الطول (Longitude)</label>
+              <input id="new-fac-lon" type="number" step="0.000001" min="-180" max="180" placeholder="32.549800" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">نطاق السماح (متر)</label>
+              <input id="new-fac-radius" type="number" min="20" max="5000" step="10" value="150" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            </div>
+            <div class="flex items-end sm:col-span-2">
+              <button type="button" onclick="window.geoCapture && window.geoCapture('new-fac-lat','new-fac-lon')" class="w-full py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">📍 التقط موقعي الحالي</button>
+            </div>
             <div class="flex items-end sm:col-span-1">
               <button type="submit" class="w-full py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">+ إضافة منشأة</button>
             </div>
@@ -2717,10 +2818,74 @@
     // =========================================================
     // 2.1) إشعارات المستخدم (الجرس ولوحة المتابعة)
     // =========================================================
+    // ===== الإشعارات: قراءة لكل مستخدم على حدة + جمهور الإشعارات المرسلة =====
+    const NOTIF_READ_KEY = 'nz_notif_reads_v1';
+    function notifReadsMap() { try { return JSON.parse(localStorage.getItem(NOTIF_READ_KEY) || '{}'); } catch (e) { return {}; } }
+    function notifRead(n) {
+      if (!n) return true;
+      const uid = state.session.userId || 'anon';
+      const mine = notifReadsMap()[uid] || [];
+      if (mine.includes(n.id)) return true;
+      return n.kind === 'broadcast' ? false : Boolean(n.read);
+    }
+    function markNotifRead(id) {
+      const uid = state.session.userId || 'anon';
+      const m = notifReadsMap();
+      m[uid] = Array.from(new Set([...(m[uid] || []), id]));
+      try { localStorage.setItem(NOTIF_READ_KEY, JSON.stringify(m)); } catch (e) { /* تجاهل */ }
+    }
+    window.notifRead = notifRead;
+    window.markNotifRead = markNotifRead;
+
+    // ===== وجهة الإشعار: التذكرة اللي الإشعار عنها =====
+    function notifTargetOf(n) {
+      if (!n) return null;
+      if (n.targetType === 'ticket' && n.targetId) return { type: 'ticket', id: n.targetId };
+      if (n.ticketId) return { type: 'ticket', id: n.ticketId };
+      const m = String(n.text || '').match(/#(TKT-[A-Za-z0-9\-]+)/);
+      if (m && Array.isArray(state.tickets) && state.tickets.some((t) => t.id === m[1])) return { type: 'ticket', id: m[1] };
+      return null;
+    }
+    window.notifTargetOf = notifTargetOf;
+
+    // الضغط على الإشعار: يتعلّم مقروء + يفتح التذكرة بتاعته
+    window.notifOpen = function (id) {
+      const n = (state.notifications || []).find((x) => x.id === id);
+      if (!n) return;
+      markNotifRead(id);
+      const dd = document.getElementById('header-notif-dropdown');
+      if (dd) dd.classList.add('hidden');
+      try { renderNotifications(); } catch (e) { /* تجاهل */ }
+      if (window.ntfRender) { try { window.ntfRender(); } catch (e) { /* تجاهل */ } }
+      const tg = notifTargetOf(n);
+      if (!tg) {
+        showBanner('تم تحديد الإشعار كمقروء.');
+        return;
+      }
+      if (tg.type === 'ticket') {
+        switchTab('tickets');
+        try { renderTicketsList(); } catch (e) { /* تجاهل */ }
+        setTimeout(() => {
+          try { openTicketDetailsModal(tg.id); } catch (e) { showBanner('التذكرة مش متاحة لحسابك.', 'error'); }
+        }, 150);
+        showBanner('تم فتح التذكرة #' + tg.id);
+      }
+    };
+
     function getUserScopedNotifications() {
       if (state.session.mode !== 'staff') return [];
+      const isAdmin = hasPermission('admin_panel');
       return state.notifications.filter((n) => {
-        if (hasPermission('admin_panel')) return true;
+        if (n.kind === 'broadcast' && n.audience) {
+          const a = n.audience || {};
+          if (isAdmin) return true;
+          if (a.type === 'all') return true;
+          if (a.type === 'branch') return (state.session.branchIds || []).includes(a.id) || (state.session.facilityIds || []).some((f) => facilityBranchId(f) === a.id);
+          if (a.type === 'facility') return (state.session.facilityIds || []).includes(a.id);
+          if (a.type === 'role') return (normalizeRoleKey(state.session.role) || state.session.role) === (normalizeRoleKey(a.id) || a.id);
+          return false;
+        }
+        if (isAdmin) return true;
         if (n.userId && n.userId === state.session.userId) return true;
         if (n.targetRole === 'all' || n.targetRole === state.session.role) {
           if (!n.facilityId || state.session.facilityIds.includes(n.facilityId)) return true;
@@ -2731,7 +2896,7 @@
 
     function renderNotifications() {
       const scoped = getUserScopedNotifications();
-      const unreadCount = scoped.filter((n) => !n.read).length;
+      const unreadCount = scoped.filter((n) => !notifRead(n)).length;
 
       const badgeEl = document.getElementById('header-notif-badge');
       if (badgeEl) {
@@ -2748,10 +2913,13 @@
           ? scoped
               .map(
                 (n) => `
-                <div class="p-3 text-xs ${n.read ? 'bg-white text-slate-600' : 'bg-teal-50/70 text-slate-900 font-semibold'}">
-                  <div>${n.text}</div>
-                  <div class="text-[10px] text-slate-400 mt-1">${n.time || ''}</div>
-                </div>
+                <button type="button" onclick="window.notifOpen && window.notifOpen('${n.id}')" class="block w-full text-right p-3 text-xs cursor-pointer hover:brightness-[0.97] ${notifRead(n) ? 'bg-white text-slate-600' : (n.priority === 'urgent' ? 'bg-rose-50 text-rose-900 font-semibold' : n.priority === 'important' ? 'bg-amber-50 text-amber-900 font-semibold' : 'bg-teal-50/70 text-slate-900 font-semibold')}">
+                  <div>${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${n.text}</div>
+                  <div class="flex items-center justify-between gap-2 mt-1">
+                    <span class="text-[10px] text-slate-400">${n.time || ''}</span>
+                    <span class="text-[10px] font-bold text-teal-800">${notifTargetOf(n) ? 'فتح ›' : ''}</span>
+                  </div>
+                </button>
               `
               )
               .join('')
@@ -2764,14 +2932,14 @@
           ? scoped
               .map(
                 (n) => `
-                <div class="p-3 rounded-xl border ${n.read ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-teal-200 bg-teal-50/60 text-slate-900'} text-xs flex items-start justify-between gap-2">
-                  <div>
-                    <div class="font-bold">${n.text}</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}</div>
+                <div class="p-3 rounded-xl border ${notifRead(n) ? 'border-slate-200 bg-slate-50 text-slate-600' : (n.priority === 'urgent' ? 'border-rose-300 bg-rose-50 text-rose-950' : n.priority === 'important' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-teal-200 bg-teal-50/60 text-slate-900')} text-xs flex items-start justify-between gap-2">
+                  <div class="cursor-pointer" onclick="window.notifOpen && window.notifOpen('${n.id}')">
+                    <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${n.text}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}${notifTargetOf(n) ? ' • <span class="font-bold text-teal-800">افتح التذكرة ›</span>' : ''}</div>
                   </div>
                   ${
-                    !n.read
-                      ? `<span class="px-2 py-0.5 rounded-full bg-teal-700 text-white text-[10px] font-bold shrink-0">جديد</span>`
+                    !notifRead(n)
+                      ? `<button type="button" onclick="window.markNotifRead && window.markNotifRead('${n.id}'); window.renderNotifications && window.renderNotifications();" class="px-2 py-0.5 rounded-full bg-teal-700 text-white text-[10px] font-bold shrink-0 cursor-pointer">تحديد كمقروء</button>`
                       : ''
                   }
                 </div>
@@ -2792,10 +2960,12 @@
     function markAllUserNotificationsRead() {
       const scopedIds = new Set(getUserScopedNotifications().map((n) => n.id));
       state.notifications.forEach((n) => {
-        if (scopedIds.has(n.id)) n.read = true;
+        if (scopedIds.has(n.id)) { n.read = true; markNotifRead(n.id); }
       });
       renderNotifications();
+      if (window.ntfRender) { try { window.ntfRender(); } catch (e) { /* تجاهل */ } }
     }
+    window.renderNotifications = renderNotifications;
 
     document.addEventListener('click', (event) => {
       const wrapper = document.getElementById('header-notif-wrapper');
@@ -3311,6 +3481,8 @@
         userId: null,
         targetRole: 'technician',
         notificationType: 'ticket_created',
+        targetType: 'ticket',
+        targetId: newId,
         facilityId,
         text: `${TRACK_LABELS[track]} #${newId} في ${getFacilityName(facilityId)} — ${summary}`,
         time: 'الآن',
@@ -3391,6 +3563,8 @@
         userId: null,
         targetRole: 'technician',
         notificationType: 'ticket_resolved',
+        targetType: 'ticket',
+        targetId: t.id,
         facilityId: t.facilityId,
         text: `تمت استعادة السيستم (${t.appInfo?.appName || 'تطبيق'}) وإغلاق التذكرة #${t.id} بواسطة ${actorName}`,
         time: 'الآن',
@@ -5172,7 +5346,7 @@
           '<div><div class="org">منظومة إدارة نظم المعلومات والتحول الرقمي — الأصول والدعم الفني</div>' +
           '<div class="org-sub">الهيئة العامة للرعاية الصحية — فرع السويس</div></div></div>' +
           `<h1>${reportTitle}</h1>` +
-          `<div class="meta">الهيئة العامة للرعاية الصحية (فرع السويس) • الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • الإصدار v8 • تصميم منير سيد</div>` +
+          `<div class="meta">الهيئة العامة للرعاية الصحية (فرع السويس) • الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • الإصدار ${(typeof NAZM_VERSION !== 'undefined' ? NAZM_VERSION : 'v16')} • تصميم منير سيد</div>` +
           bodyHtml +
           '<script>window.onload = function(){ window.print(); };<\/script>' +
           '</body>' +
@@ -6091,13 +6265,22 @@
       if (!name) return;
 
       const branchId = document.getElementById('new-fac-branch')?.value || ((state.branches || [])[0] || {}).id || '';
+      const latRaw = document.getElementById('new-fac-lat')?.value || '';
+      const lonRaw = document.getElementById('new-fac-lon')?.value || '';
+      const radRaw = document.getElementById('new-fac-radius')?.value || '150';
       state.facilities.push({
         id: `FAC-${String(state.facilities.length + 1).padStart(2, '0')}`,
         name,
         type,
-        branchId
+        branchId,
+        lat: latRaw === '' ? null : Number(latRaw),
+        lon: lonRaw === '' ? null : Number(lonRaw),
+        radius: Number(radRaw) || 150
       });
       document.getElementById('new-fac-name').value = '';
+      ['new-fac-lat', 'new-fac-lon'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      if (window.__geoPersist) { try { window.__geoPersist(); } catch (e) { /* تجاهل */ } }
+      if (window.geoRenderFacilities) { try { window.geoRenderFacilities(); } catch (e) { /* تجاهل */ } }
       populateSelectOptions();
       onPermissionCheckboxChanged();
       renderReports();
@@ -6119,6 +6302,8 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
+  <script src="./version.js"></script>
+  <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
     document.addEventListener('DOMContentLoaded', function () {
@@ -6559,6 +6744,8 @@
           userId: null,
           targetRole: 'technician',
           notificationType: 'ticket_created',
+          targetType: 'ticket',
+          targetId: newId,
           facilityId: s.facilityId,
           text: ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ' #' + newId + ' في ' + getFacilityName(s.facilityId) + ' — ' + summary,
           time: 'الآن',
@@ -7012,6 +7199,7 @@
           { userId: 'U-17', name: 'أ. عمرو فتحي', facilityId: 'FAC-02', departmentId: 'DEPT-02' }
         ]
       };
+      window.__attPeople = () => { const m = {}; (DEMO.people || []).forEach((p) => { m[p.userId] = p; }); return m; };
 
       const pad = (n) => String(n).padStart(2, '0');
       const fmtAt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -7073,7 +7261,19 @@
       }
 
       // ===== الموقع: نقطة المنشأة + نصف القطر =====
-      const facPoint = (data, id) => (data && data.facilities && data.facilities[id]) || null;
+      function geoStoreMap() {
+        try { const v = JSON.parse(localStorage.getItem('nz_geo_v1') || 'null'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+      }
+      const facPoint = (data, id) => {
+        const f = (state.facilities || []).find((x) => x.id === id);
+        if (f && f.lat !== null && f.lat !== undefined && f.lat !== '' && f.lon !== null && f.lon !== undefined && f.lon !== '') {
+          return { lat: Number(f.lat), lon: Number(f.lon), radius: Number(f.radius) || 150 };
+        }
+        const g = geoStoreMap()[id];
+        if (g && g.lat !== undefined && g.lon !== undefined) return { lat: Number(g.lat), lon: Number(g.lon), radius: Number(g.radius) || 150 };
+        return (data && data.facilities && data.facilities[id]) || null;
+      };
+      window.__attScans = () => { try { return (read().scans || []); } catch (e) { return []; } };
       function haversine(a, b) {
         const R = 6371000, rad = (d) => d * Math.PI / 180;
         const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
@@ -11509,6 +11709,411 @@
       setTimeout(hide, 3000);
     })();
   </script>
+<script id="geo-ntf-js">
+/* ===== إحداثيات المنشآت + نظام الإشعارات ===== */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const NOTIF_KEY = 'nz_notif_v1';
+
+  /* ---------- إحداثيات المنشآت ---------- */
+  window.geoCapture = function (latId, lonId, radiusId, hintId) {
+    if (!navigator.geolocation) return showBanner('المتصفح مش بيدعم تحديد الموقع.', 'error');
+    const hint = hintId ? $(hintId) : null;
+    if (hint) hint.textContent = 'جاري تحديد الموقع...';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      const la = Number(pos.coords.latitude).toFixed(6), lo = Number(pos.coords.longitude).toFixed(6);
+      if ($(latId)) $(latId).value = la;
+      if ($(lonId)) $(lonId).value = lo;
+      if (radiusId && $(radiusId) && !Number($(radiusId).value)) $(radiusId).value = 150;
+      if (hint) hint.textContent = 'تم التقاط الموقع بدقة ' + Math.round(pos.coords.accuracy) + ' متر — راجع القيم واحفظ.';
+      showBanner('تم التقاط موقعك الحالي. راجع الإحداثيات واحفظ.');
+    }, function (err) {
+      if (hint) hint.textContent = 'تعذر تحديد الموقع: ' + (err.message || 'رفض الإذن');
+      showBanner('تعذر تحديد الموقع. اتأكد إنك سمحت للمتصفح بالوصول للموقع.', 'error');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+
+  const GEO_KEY = 'nz_geo_v1';
+  function geoStored() {
+    try { const v = JSON.parse(localStorage.getItem(GEO_KEY) || 'null'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+  }
+  function geoPersist() {
+    try {
+      const map = {};
+      (state.facilities || []).forEach((f) => {
+        if (f.lat !== null && f.lat !== undefined && f.lat !== '' && f.lon !== null && f.lon !== undefined && f.lon !== '') {
+          map[f.id] = { lat: Number(f.lat), lon: Number(f.lon), radius: Number(f.radius) || 150 };
+        }
+      });
+      localStorage.setItem(GEO_KEY, JSON.stringify(map));
+    } catch (e) { /* تجاهل */ }
+  }
+  function geoApplyStored() {
+    const map = geoStored();
+    let n = 0;
+    (state.facilities || []).forEach((f) => {
+      if (f.lat !== null && f.lat !== undefined && f.lat !== '' && f.lon !== null && f.lon !== undefined && f.lon !== '') return;
+      const g = map[f.id];
+      if (!g) return;
+      f.lat = Number(g.lat); f.lon = Number(g.lon); f.radius = Number(g.radius) || 150; n += 1;
+    });
+    return n;
+  }
+  window.__geoApplyStored = geoApplyStored;
+  window.__geoPersist = geoPersist;
+  try { geoApplyStored(); } catch (e) { /* تجاهل */ }
+  document.addEventListener('DOMContentLoaded', function () { try { geoApplyStored(); window.geoRenderFacilities && window.geoRenderFacilities(); } catch (e) { /* تجاهل */ } });
+
+  function facById(id) {
+    const f = (state.facilities || []).find((x) => x.id === id) || null;
+    if (f && (f.lat === null || f.lat === undefined || f.lat === '') && (f.lon === null || f.lon === undefined || f.lon === '')) {
+      const g = geoStored()[id];
+      if (g) { f.lat = Number(g.lat); f.lon = Number(g.lon); f.radius = Number(g.radius) || 150; }
+    }
+    return f;
+  }
+  const hasCoords = (f) => Boolean(f) && f.lat !== null && f.lat !== undefined && f.lat !== '' && f.lon !== null && f.lon !== undefined && f.lon !== '';
+
+  window.geoRenderFacilities = function () {
+    const list = $('geo-fac-list');
+    if (!list) return;
+    const rows = (state.facilities || []).map((f) => {
+      const ok = hasCoords(f);
+      return '<tr class="border-t border-slate-100">' +
+        '<td class="py-1.5 px-2 font-bold text-slate-800">' + (f.name || '') + '</td>' +
+        '<td class="py-1.5 px-2 text-slate-500">' + (f.type || '') + '</td>' +
+        '<td class="py-1.5 px-2 font-mono ' + (ok ? 'text-slate-700' : 'text-rose-600') + '">' + (ok ? Number(f.lat).toFixed(5) : 'غير محددة') + '</td>' +
+        '<td class="py-1.5 px-2 font-mono ' + (ok ? 'text-slate-700' : 'text-rose-600') + '">' + (ok ? Number(f.lon).toFixed(5) : 'غير محددة') + '</td>' +
+        '<td class="py-1.5 px-2 ' + (ok ? 'text-slate-700' : 'text-slate-400') + '">' + (ok ? (Number(f.radius) || 150) + ' م' : '—') + '</td>' +
+        '</tr>';
+    }).join('');
+    list.innerHTML = rows || '<tr><td class="py-2 text-slate-400" colspan="5">لا توجد منشآت.</td></tr>';
+  };
+
+  window.geoPickFacility = function () {
+    const sel = $('geo-fac-select'); if (!sel) return;
+    const f = facById(sel.value);
+    if (!f) return;
+    if ($('geo-fac-lat')) $('geo-fac-lat').value = hasCoords(f) ? Number(f.lat).toFixed(6) : '';
+    if ($('geo-fac-lon')) $('geo-fac-lon').value = hasCoords(f) ? Number(f.lon).toFixed(6) : '';
+    if ($('geo-fac-radius')) $('geo-fac-radius').value = Number(f.radius) || 150;
+    if ($('geo-fac-hint')) $('geo-fac-hint').textContent = hasCoords(f) ? 'الإحداثيات محددة حاليًا — عدّلها واحفظ.' : 'المنشأة دي من غير إحداثيات لحد الآن.';
+  };
+
+  window.geoSaveFacility = function () {
+    const sel = $('geo-fac-select'); if (!sel) return;
+    const f = facById(sel.value);
+    if (!f) return showBanner('اختر منشأة أولًا.', 'error');
+    if (!hasPermission('admin_panel')) return showBanner('تعديل إحداثيات المنشآت من صلاحيات مدير النظام.', 'error');
+    const la = $('geo-fac-lat')?.value, lo = $('geo-fac-lon')?.value, ra = $('geo-fac-radius')?.value;
+    if (la === '' || lo === '') return showBanner('أدخل خط العرض وخط الطول، أو استخدم «التقط موقعي الحالي».', 'error');
+    f.lat = Number(la); f.lon = Number(lo); f.radius = Number(ra) || 150;
+    geoPersist();
+    if (window.markCloudSyncPendingAndSync && !(state.session && state.session.demo)) { try { window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
+    try { recordProgramActivity('تحديث إحداثيات المنشأة (' + f.name + ')'); } catch (e) { /* تجاهل */ }
+    window.geoRenderFacilities();
+    if ($('geo-fac-hint')) $('geo-fac-hint').textContent = 'تم الحفظ: ' + f.lat + ' / ' + f.lon + ' — نطاق ' + f.radius + ' متر.';
+    showBanner('تم حفظ إحداثيات ' + f.name);
+  };
+
+  function buildGeoCard() {
+    const adminSection = document.querySelector('[data-tab-panel="admin"]');
+    if (!adminSection || $('geo-card')) return;
+    const card = document.createElement('div');
+    card.id = 'geo-card';
+    card.className = 'rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3 mb-4';
+    card.innerHTML =
+      '<div>' +
+      '<h2 class="text-base sm:text-lg font-extrabold text-teal-950">إحداثيات المنشآت ونطاق السماح</h2>' +
+      '<p class="text-[11px] text-slate-500 mt-1">الإحداثيات هي اللي بتحدد هل تسجيل الباركود «داخل المنشأة» ولا «خارجها». النطاق الافتراضي 150 متر وقابل للتعديل لكل منشأة.</p>' +
+      '</div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">' +
+      '<label class="block sm:col-span-2"><span class="block text-xs font-bold text-slate-700 mb-1">المنشأة</span>' +
+      '<select id="geo-fac-select" onchange="window.geoPickFacility && window.geoPickFacility()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select></label>' +
+      '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">خط العرض</span>' +
+      '<input id="geo-fac-lat" type="number" step="0.000001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" /></label>' +
+      '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">خط الطول</span>' +
+      '<input id="geo-fac-lon" type="number" step="0.000001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-mono" /></label>' +
+      '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">النطاق (متر)</span>' +
+      '<input id="geo-fac-radius" type="number" min="20" max="5000" step="10" value="150" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" /></label>' +
+      '</div>' +
+      '<div class="flex items-center gap-2 flex-wrap">' +
+      '<button type="button" onclick="window.geoCapture && window.geoCapture(\'geo-fac-lat\',\'geo-fac-lon\',\'geo-fac-radius\',\'geo-fac-hint\')" class="px-4 py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">📍 التقط موقعي الحالي</button>' +
+      '<button type="button" onclick="window.geoSaveFacility && window.geoSaveFacility()" class="px-4 py-2 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer">حفظ الإحداثيات</button>' +
+      '<span id="geo-fac-hint" class="text-[11px] text-slate-500"></span>' +
+      '</div>' +
+      '<div class="overflow-x-auto overflow-y-auto" style="max-height:220px"><table class="w-full text-right text-[11px]"><thead class="text-slate-500 sticky top-0 bg-white"><tr>' +
+      '<th class="py-1.5 px-2">المنشأة</th><th class="py-1.5 px-2">النوع</th><th class="py-1.5 px-2">خط العرض</th><th class="py-1.5 px-2">خط الطول</th><th class="py-1.5 px-2">النطاق</th>' +
+      '</tr></thead><tbody id="geo-fac-list"></tbody></table></div>';
+    adminSection.insertBefore(card, adminSection.firstChild);
+    fillGeoSelect();
+    window.geoRenderFacilities();
+  }
+
+  function fillGeoSelect() {
+    const sel = $('geo-fac-select'); if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = (state.facilities || []).map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
+    if (cur) sel.value = cur;
+    window.geoPickFacility();
+  }
+
+  /* ---------- شريط تنبيه في المتابعة للتسجيلات خارج النطاق ---------- */
+  function geoOutsideToday() {
+    try {
+      const scans = (typeof window.__attScans === 'function') ? window.__attScans()
+        : ((JSON.parse(localStorage.getItem('att_local_v1') || 'null') || {}).scans || []);
+      if (!scans.length) return { count: 0, names: [] };
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const out = scans.filter((s) => {
+        if (!s.pos || !s.at) return false;
+        if (new Date(s.at) < today) return false;
+        const f = facById(facilityOfScan(s));
+        if (!hasCoords(f)) return false;
+        return distanceM(s.pos, { lat: Number(f.lat), lon: Number(f.lon) }) > (Number(f.radius) || 150);
+      });
+      return { count: out.length, names: out.map((s) => s.userId) };
+    } catch (e) { return { count: 0, names: [] }; }
+  }
+  function facilityOfScan(s) {
+    const people = window.__attPeople ? window.__attPeople() : null;
+    if (people && people[s.userId] && people[s.userId].facilityId) return people[s.userId].facilityId;
+    return 'FAC-01';
+  }
+  function distanceM(a, b) {
+    const R = 6371000, rad = (d) => d * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return Math.round(2 * R * Math.asin(Math.sqrt(x)));
+  }
+  window.__geoOutsideToday = geoOutsideToday;
+
+  function renderGeoAlert() {
+    const host = document.querySelector('[data-tab-panel="dashboard"]');
+    if (!host) return;
+    let box = $('dash-geo-alert');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'dash-geo-alert';
+      box.className = 'hidden rounded-2xl border px-4 py-3 text-xs font-bold mb-3';
+      host.insertBefore(box, host.firstChild);
+    }
+    try { geoApplyStored(); } catch (e) { /* تجاهل */ }
+    const r = geoOutsideToday();
+    if (!r.count) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.className = 'rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-900 mb-3';
+    box.innerHTML = '⚠️ ' + r.count + ' تسجيل باركود اليوم من خارج نطاق المنشأة — راجع شاشة الحضور والمواقع.';
+  }
+
+  /* ---------- نظام الإشعارات ---------- */
+  const ROLE_OPTS = [
+    ['technician', 'فنيو الدعم الفني'],
+    ['facility_manager', 'مديرو المنشآت'],
+    ['storekeeper', 'أمناء المخازن'],
+    ['facility_storekeeper', 'أمناء مخازن المنشآت'],
+    ['it_manager', 'إدارة الدعم الفني'],
+    ['branch_supervisor', 'المشرف العام'],
+    ['digital_transformation', 'التحول الرقمي بالفرع'],
+    ['digital_transformation_facility', 'التحول الرقمي بالمنشآت']
+  ];
+  const PRIO = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
+  const roleKey = () => (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : state.session.role) || state.session.role;
+  const isSupervisor = () => roleKey() === 'branch_supervisor';
+  const canSend = () => state.session.mode === 'staff' && (hasPermission('admin_panel') || isSupervisor());
+  const myBranch = () => {
+    if ((state.session.branchIds || []).length) return state.session.branchIds[0];
+    const f = (state.facilities || []).find((x) => (state.session.facilityIds || []).includes(x.id));
+    return f ? (f.branchId || 'BR-01') : 'BR-01';
+  };
+
+  function storedNotifs() { try { return JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]'); } catch (e) { return []; } }
+  function persistNotif(n) {
+    const list = storedNotifs();
+    list.unshift(n);
+    try { localStorage.setItem(NOTIF_KEY, JSON.stringify(list.slice(0, 300))); } catch (e) { /* تجاهل */ }
+  }
+  function mergeStored() {
+    const stored = storedNotifs();
+    if (!stored.length) return;
+    const ids = new Set((state.notifications || []).map((n) => n.id));
+    stored.forEach((n) => { if (!ids.has(n.id)) state.notifications.push(n); });
+  }
+
+  function fillTargets() {
+    const kind = $('ntf-audience').value;
+    const sel = $('ntf-target');
+    const lbl = $('ntf-target-lbl');
+    if (!sel) return;
+    if (kind === 'all') {
+      sel.innerHTML = '<option value="all">كل الموظفين</option>';
+      sel.disabled = true;
+      if (lbl) lbl.textContent = 'الجهة';
+      return;
+    }
+    sel.disabled = false;
+    if (kind === 'branch') {
+      if (lbl) lbl.textContent = 'الفرع';
+      const brs = isSupervisor() ? (state.branches || []).filter((b) => b.id === myBranch()) : (state.branches || []);
+      sel.innerHTML = brs.map((b) => '<option value="' + b.id + '">' + b.name + '</option>').join('') || '<option value="BR-01">فرع السويس</option>';
+    } else if (kind === 'facility') {
+      if (lbl) lbl.textContent = 'المنشأة';
+      const facs = isSupervisor() ? (state.facilities || []).filter((f) => (f.branchId || 'BR-01') === myBranch()) : (state.facilities || []);
+      sel.innerHTML = facs.map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
+    } else {
+      if (lbl) lbl.textContent = 'الدور';
+      sel.innerHTML = ROLE_OPTS.map((r) => '<option value="' + r[0] + '">' + r[1] + '</option>').join('');
+    }
+  }
+
+  function audienceLabel(a) {
+    if (!a) return '';
+    if (a.type === 'all') return 'كل الموظفين';
+    if (a.type === 'branch') { const b = (state.branches || []).find((x) => x.id === a.id); return 'فرع: ' + (b ? b.name : a.id); }
+    if (a.type === 'facility') { const f = facById(a.id); return 'منشأة: ' + (f ? f.name : a.id); }
+    if (a.type === 'role') { const r = ROLE_OPTS.find((x) => x[0] === a.id); return 'دور: ' + (r ? r[1] : a.id); }
+    return '';
+  }
+  window.ntfAudienceChanged = fillTargets;
+
+  window.ntfSend = function () {
+    if (!canSend()) return showBanner('إرسال الإشعارات متاح لمدير النظام أو المشرف العام.', 'error');
+    const title = ($('ntf-title')?.value || '').trim();
+    const body = ($('ntf-body')?.value || '').trim();
+    const priority = $('ntf-priority')?.value || 'normal';
+    const kind = $('ntf-audience')?.value || 'all';
+    const target = kind === 'all' ? 'all' : ($('ntf-target')?.value || '');
+    if (!title || !body) return showBanner('اكتب عنوان ونص الإشعار.', 'error');
+    const audience = { type: kind, id: target };
+    const now = new Date();
+    const n = {
+      id: 'NB-' + now.getTime(),
+      kind: 'broadcast',
+      title: title,
+      body: body,
+      text: title + ' — ' + body,
+      priority: priority,
+      audience: audience,
+      senderId: state.session.userId,
+      senderName: state.session.userName,
+      createdAt: now.toISOString(),
+      time: now.toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+      read: false,
+      facilityId: kind === 'facility' ? target : null,
+      targetRole: kind === 'role' ? target : null
+    };
+    state.notifications.unshift(n);
+    persistNotif(n);
+    if (!(state.session && state.session.demo)) { try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
+    try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
+    window.ntfRender();
+    showBanner('تم إرسال الإشعار إلى ' + audienceLabel(audience));
+    if ($('ntf-title')) $('ntf-title').value = '';
+    if ($('ntf-body')) $('ntf-body').value = '';
+    if (window.Notification && Notification.permission === 'granted' && navigator.serviceWorker) {
+      navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body: body, icon: './nazm-icon-192.png', dir: 'rtl', lang: 'ar' })).catch(() => {});
+    }
+  };
+
+  window.ntfMarkAll = function () {
+    const scoped = (typeof getUserScopedNotifications === 'function' ? getUserScopedNotifications() : []).filter((n) => n.kind === 'broadcast');
+    scoped.forEach((n) => { window.markNotifRead && window.markNotifRead(n.id); });
+    try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
+    window.ntfRender();
+  };
+
+  window.ntfRender = function () {
+    const inbox = $('ntf-inbox');
+    if (inbox) {
+      const scoped = (typeof getUserScopedNotifications === 'function' ? getUserScopedNotifications() : []).filter((n) => n.kind === 'broadcast');
+      inbox.innerHTML = scoped.length ? scoped.map((n) => {
+        const unread = !(window.notifRead && window.notifRead(n));
+        const tone = n.priority === 'urgent' ? 'border-rose-300 bg-rose-50' : n.priority === 'important' ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white';
+        return '<div class="rounded-xl border ' + tone + ' p-3 text-xs space-y-1">' +
+          '<div class="flex items-center justify-between gap-2">' +
+          '<div class="font-extrabold text-slate-900">' + (n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : '') + (n.title || '') + '</div>' +
+          '<div class="flex items-center gap-2 shrink-0">' +
+          '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">' + (PRIO[n.priority] || 'عادي') + '</span>' +
+          (unread ? '<button type="button" onclick="window.markNotifRead && window.markNotifRead(\'' + n.id + '\'); window.renderNotifications && window.renderNotifications(); window.ntfRender && window.ntfRender();" class="px-2 py-0.5 rounded-full bg-teal-700 text-white text-[10px] font-bold cursor-pointer">تحديد كمقروء</button>' : '<span class="text-[10px] text-slate-400">مقروء</span>') +
+          '</div></div>' +
+          '<div class="text-slate-700">' + (n.body || '') + '</div>' +
+          '<div class="text-[10px] text-slate-400">' + (n.senderName || '') + ' • ' + (n.time || '') + ' • ' + audienceLabel(n.audience) + '</div>' +
+          '</div>';
+      }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">مفيش إشعارات مستلمة لحد الآن.</div>';
+    }
+    const log = $('ntf-log');
+    if (log) {
+      let sent = (state.notifications || []).filter((n) => n.kind === 'broadcast');
+      if (isSupervisor()) sent = sent.filter((n) => !n.audience || n.audience.type === 'all' ? false : true);
+      log.innerHTML = sent.length ? sent.map((n) => {
+        const when = n.createdAt ? new Date(n.createdAt).toLocaleString('ar-EG') : (n.time || '');
+        return '<tr class="border-t border-slate-100">' +
+          '<td class="py-1.5 px-2 text-slate-500 whitespace-nowrap">' + when + '</td>' +
+          '<td class="py-1.5 px-2 font-bold text-slate-700">' + (n.senderName || '') + '</td>' +
+          '<td class="py-1.5 px-2 text-slate-600">' + audienceLabel(n.audience) + '</td>' +
+          '<td class="py-1.5 px-2">' + (PRIO[n.priority] || 'عادي') + '</td>' +
+          '<td class="py-1.5 px-2 font-bold text-slate-800">' + (n.title || '') + '</td>' +
+          '<td class="py-1.5 px-2 text-slate-600">' + (n.body || '') + '</td>' +
+          '</tr>';
+      }).join('') : '<tr><td class="py-3 text-slate-400 text-center" colspan="6">لسه مفيش إشعارات مرسلة.</td></tr>';
+    }
+  };
+
+  window.ntfOpen = function () {
+    if (!canSend()) { showBanner('الإشعارات متاحة لمدير النظام أو المشرف العام.', 'error'); return; }
+    document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
+    const shell = $('ntf-shell');
+    if (shell) shell.classList.remove('hidden');
+    $('main-top-nav')?.classList.add('hidden');
+    const hint = $('ntf-hint');
+    if (hint) hint.textContent = isSupervisor() ? 'المشرف العام بيبعت داخل فرعه فقط.' : '';
+    fillTargets();
+    window.ntfRender();
+    window.scrollTo(0, 0);
+  };
+  window.ntfClose = function () {
+    const shell = $('ntf-shell');
+    if (shell) shell.classList.add('hidden');
+    $('main-top-nav')?.classList.remove('hidden');
+    if (typeof switchTab === 'function') switchTab(state.activeTab || 'dashboard');
+    window.scrollTo(0, 0);
+  };
+
+  // أي انتقال لتاب تاني يقفل شاشة الإشعارات (عشان ما تفضلش مفتوحة فوق التابات)
+  const __origSwitchTab = window.switchTab;
+  window.switchTab = function () {
+    const shell = $('ntf-shell');
+    if (shell && !shell.classList.contains('hidden')) {
+      shell.classList.add('hidden');
+      $('main-top-nav')?.classList.remove('hidden');
+    }
+    return typeof __origSwitchTab === 'function' ? __origSwitchTab.apply(this, arguments) : undefined;
+  };
+
+  /* ---------- التهيئة ---------- */
+  function boot() {
+    mergeStored();
+    buildGeoCard();
+    fillGeoSelect();
+    try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
+  }
+  const origDash = window.renderDashboard;
+  window.renderDashboard = function () {
+    const r = typeof origDash === 'function' ? origDash.apply(this, arguments) : undefined;
+    try { renderGeoAlert(); } catch (e) { /* تجاهل */ }
+    return r;
+  };
+  const origApply = window.applySessionPermissions;
+  window.applySessionPermissions = function () {
+    const r = typeof origApply === 'function' ? origApply.apply(this, arguments) : undefined;
+    try { buildGeoCard(); fillGeoSelect(); } catch (e) { /* تجاهل */ }
+    return r;
+  };
+  window.addEventListener('sb:login', function () { try { boot(); } catch (e) { /* تجاهل */ } });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 <script id="nav-v2-js">
 /* ===== شريط التابات الجديد: 6 مجموعات رئيسية + تابات فرعية ===== */
 (function () {
@@ -11545,7 +12150,8 @@
       { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', run: () => window.dbOpen && window.dbOpen() }
     ] },
     { id: 'admin', label: 'الإدارة', color: '#475569', subs: [
-      { id: 'admin', label: 'لوحة التحكم والصلاحيات', perm: 'admin', run: () => switchTab('admin') }
+      { id: 'admin', label: 'لوحة التحكم والصلاحيات', perm: 'admin', run: () => switchTab('admin') },
+      { id: 'ntf', label: 'الإشعارات', allow: () => !!permMap().admin || (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : '') === 'branch_supervisor', run: () => window.ntfOpen && window.ntfOpen() }
     ] }
   ];
 
@@ -11559,6 +12165,7 @@
     admin: state.session.mode === 'staff' && hasPermission('admin_panel')
   });
   function subAllowed(s) {
+    if (s.allow) return !!s.allow();
     if (s.perm) return !!permMap()[s.perm];
     if (s.fn) return typeof window[s.fn] === 'function';
     return true;
