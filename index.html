@@ -824,6 +824,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <button type="button" onclick="window.ntfSend && window.ntfSend()" class="px-5 py-2.5 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer">إرسال الإشعار</button>
             <span id="ntf-hint" class="text-[11px] text-slate-500"></span>
+            <span id="ntf-push-status" class="block w-full text-[11px] text-slate-500"></span>
           </div>
         </div>
 
@@ -3037,15 +3038,39 @@
     };
 
     // ===== إشعارات الموبايل: استدعاء دالة الإرسال على Supabase =====
-    window.nazmPushNotify = function (payload) {
+    // إشعارات الموبايل: بنقرا رد السيرفر بدل ما نبلع الخطأ، عشان المستخدم يعرف الحقيقة.
+    window.__nzPushLast = null;
+    window.nazmPushNotify = async function (payload) {
+      const stamp = new Date().toISOString();
       try {
-        if (!payload) return;
-        if (state.session && state.session.demo) return; // وضع التجربة مالوش علاقة بالسحابة
+        if (!payload) return { ok: false, reason: 'no_payload' };
+        if (state.session && state.session.demo) return { ok: false, reason: 'demo' };
         const cfg = window.APP_CONFIG || {};
-        if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+        if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+          window.__nzPushLast = { at: stamp, ok: false, status: 0, reason: 'not_configured' };
+          return window.__nzPushLast;
+        }
         const headers = { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY };
-        fetch(cfg.SUPABASE_URL + '/functions/v1/send-push', { method: 'POST', headers: headers, body: JSON.stringify(payload) }).catch(() => {});
-      } catch (e) { /* تجاهل */ }
+        const res = await fetch(cfg.SUPABASE_URL + '/functions/v1/send-push', { method: 'POST', headers: headers, body: JSON.stringify(payload) });
+        let detail = '';
+        try { detail = (await res.text()).slice(0, 300); } catch (e) { /* تجاهل */ }
+        const out = { at: stamp, ok: res.ok, status: res.status, detail: detail };
+        window.__nzPushLast = out;
+        if (!res.ok) console.warn('send-push failed', res.status, detail);
+        return out;
+      } catch (e) {
+        window.__nzPushLast = { at: stamp, ok: false, status: 0, reason: String((e && e.message) || e) };
+        return window.__nzPushLast;
+      }
+    };
+    // حالة إشعارات الموبايل على الجهاز ده + آخر محاولة إرسال
+    window.nzPushStatusText = function () {
+      const last = window.__nzPushLast;
+      if (!last) return 'إشعارات الموبايل: لسه ماتبعتش إشعار من الجهاز ده.';
+      if (last.ok) return 'إشعارات الموبايل: آخر إرسال نجح (' + last.at.slice(11, 16) + ').';
+      if (last.status === 404) return 'إشعارات الموبايل: خدمة الإرسال على السيرفر غير منشورة — الإشعار بيتحفظ جوه البرنامج بس.';
+      if (last.status === 401 || last.status === 403) return 'إشعارات الموبايل: السيرفر رفض الطلب (صلاحية).';
+      return 'إشعارات الموبايل: آخر محاولة فشلت' + (last.status ? ' (كود ' + last.status + ')' : '') + '.';
     };
 
     // ===== فتح تذكرة من لينك الإشعار: ?ticket=TKT-... =====
@@ -3208,6 +3233,10 @@
       return false;
     }
     window.__scopeAllowsFacility = function (facilityId) { return inSessionFacilities(facilityId); };
+    // ===== نطاق التقارير: أي حساب غير مدير النظام يشوف تقارير منشآته بس =====
+    function nzScopedFacilities() { return (state.facilities || []).filter((f) => inSessionFacilities(f.id)); }
+    function nzScopedTickets(list) { return (Array.isArray(list) ? list : (state.tickets || [])).filter((t) => inSessionFacilities(t.facilityId)); }
+    function nzScopedAssets(list) { return (Array.isArray(list) ? list : (state.assets || [])).filter((a) => inSessionFacilities(a.facilityId)); }
     window.__branchOf = function (facilityId) { return facilityBranchId(facilityId); };
     function myFacilityList() {
       if (!state.session || state.session.mode !== 'staff') return state.facilities.slice();
@@ -3953,7 +3982,7 @@
       const outageText = document.getElementById('outage-emergency-text');
       if (!outageBanner || !outageText) return;
 
-      const activeOutages = state.outages.filter((o) => !o.restoredAt);
+      const activeOutages = (state.outages || []).filter((o) => !o.restoredAt && inSessionFacilities(o.facilityId));
       if (activeOutages.length === 0) {
         outageBanner.classList.add('hidden');
         return;
@@ -4456,13 +4485,90 @@
       );
     }
 
+    function printWorkOrderById(ticketId) {
+      const t = state.tickets.find((x) => x.id === ticketId);
+      if (!t) {
+        showBanner('تعذر العثور على التذكرة المطلوبة.', 'error');
+        return;
+      }
+      const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
+      const hasDevice = Boolean(String(idn.barcode || idn.type || idn.serial || idn.model || '').trim());
+      const wo = t.workOrder || null;
+      const infoRows = [
+        ['رقم أمر الشغل', wo ? wo.id : `WO-${t.id}`],
+        ['حالة أمر الشغل', wo ? (wo.status || 'جديد') : 'جديد'],
+        ['تاريخ إصدار الأمر', wo ? (wo.createdAt || '-') : getCurrentFormattedDateTime()],
+        ['الشركة المنفذة', wo ? (wo.companyName || 'فريق الدعم الفني الداخلي') : 'فريق الدعم الفني الداخلي'],
+        ['تاريخ تسجيل الطلب', t.createdAt || '-'],
+        ['المنشأة', getFacilityName(t.facilityId)],
+        ['القسم / الإدارة', getDepartmentName(t.departmentId)],
+        ['مُقدّم الطلب', t.requesterName || '-'],
+        ['هاتف المُبلّغ', t.requesterPhone || '-'],
+        ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
+        ['مُستلِم أمر الشغل', wo && wo.receivedBy ? `${wo.receivedBy}${wo.receivedAt ? ' • ' + wo.receivedAt : ''}` : 'لم يُستلَم بعد'],
+        ['نوع الطلب', TRACK_LABELS[t.track] || t.track || '-'],
+        ['حالة التذكرة', t.status || '-']
+      ];
+      const infoHtml = '<table><tbody>' +
+        infoRows.map((r) => `<tr><th style="width:30%">${escapeEquipmentHtml(r[0])}</th><td>${escapeEquipmentHtml(r[1])}</td></tr>`).join('') +
+        '</tbody></table>';
+      const deviceRows = [
+        ['نوع الجهاز', idn.type || '-'],
+        ['الماركة / الموديل', [idn.brand, idn.model].filter(Boolean).join(' — ') || '-'],
+        ['الرقم المسلسل', idn.serial || '-'],
+        ['باركود الأصل', idn.barcode || '-'],
+        ['مكان الجهاز', assetLocationText(idn) || '-']
+      ];
+      const deviceHtml = hasDevice
+        ? '<div class="card" style="margin-bottom:6px"><b>بيانات الجهاز:</b></div>' +
+          '<table><tbody>' +
+          deviceRows.map((r) => `<tr><th style="width:30%">${escapeEquipmentHtml(r[0])}</th><td>${escapeEquipmentHtml(r[1])}</td></tr>`).join('') +
+          '</tbody></table>'
+        : '';
+      const solution = String(t.solution || '').trim();
+      const faultHtml = `<div class="card"><b>العطل / الشكوى:</b><br/>${escapeEquipmentHtml(t.summary || '-')}</div>`;
+      const repairHtml = '<div class="card"><b>وصف الإصلاح المنفذ:</b><br/>' +
+        (solution ? escapeEquipmentHtml(solution) : '<span>........................................................</span>') +
+        (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
+        '</div>';
+      const partsHtml = (typeof window.tpPrintRows === 'function' ? window.tpPrintRows(t.id) : '');
+      const signCells = ['توقيع الفني المنفذ', 'توقيع مُستلم الجهاز', 'مدير نظم المعلومات بالمنشأة']
+        .map((label) => '<td style="height:70px;vertical-align:top"><div style="font-weight:700">' + label + '</div>' +
+          '<div style="margin-top:40px;border-top:1px solid #94a3b8;font-size:11px;color:#64748b;padding-top:3px">الاسم والتوقيع والتاريخ</div></td>')
+        .join('');
+      const signHtml = '<div style="margin-top:14px"><b>الاعتماد والتسليم:</b></div>' +
+        '<table class="sign-table"><tbody><tr>' + signCells + '</tr></tbody></table>';
+      const woCss =
+        'body { font-size: 14px; margin: 0; }' +
+        'h1 { font-size: 21px; margin: 0 0 6px; }' +
+        '.meta { font-size: 12px; margin-bottom: 10px; padding-bottom: 6px; }' +
+        'table { font-size: 13.5px; margin-bottom: 10px; }' +
+        'th, td { padding: 7px 9px; }' +
+        '.card { font-size: 14px; padding: 9px 11px; margin-bottom: 8px; }' +
+        '.org { font-size: 15px; }' +
+        '.org-sub { font-size: 12.5px; }' +
+        '.logo { width: 58px; height: 58px; }' +
+        '.sign-table { margin-top: 4px; }' +
+        '.sign-table td { width: 33.33%; }';
+      openPrintableReportWindow(
+        `أمر شغل رقم ${wo ? wo.id : 'WO-' + t.id}`,
+        infoHtml + deviceHtml + faultHtml + repairHtml + partsHtml + signHtml,
+        woCss
+      );
+    }
+
     function openTicketDetailsModal(ticketId) {
       const t = state.tickets.find((x) => x.id === ticketId);
       if (!t) return;
       document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة #${t.id}`;
       document.getElementById('modal-ticket-body').innerHTML = `
-        <div class="flex justify-end">
-          <button type="button" onclick="printTicketById('${t.id}')" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">طباعة التذكرة</button>
+        ${renderWorkOrderPanel(t)}
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onclick="nzWoPrint('${t.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 3h10v4H7V3Zm-2 5h14a2 2 0 0 1 2 2v6h-4v5H7v-5H3v-6a2 2 0 0 1 2-2Zm4 9h6v4H9v-4Z"/></svg>
+            أمر الشغل
+          </button>
+          <button type="button" onclick="printTicketById('${t.id}')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold hover:bg-slate-50 cursor-pointer">طباعة التذكرة</button>
         </div>
         <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
           <div><span class="font-bold">المسار:</span> ${TRACK_LABELS[t.track]}</div>
@@ -5156,10 +5262,12 @@
       const appsGrid = document.getElementById('apps-cards-grid');
       const historyEl = document.getElementById('outages-history-list');
 
+      const scopedOutagesList = (state.outages || []).filter((o) => inSessionFacilities(o.facilityId));
+
       if (appsGrid) {
         appsGrid.innerHTML = state.apps
           .map((app) => {
-            const activeOutage = state.outages.find((o) => !o.restoredAt && Array.isArray(o.appIds) && o.appIds.includes(app.id));
+            const activeOutage = scopedOutagesList.find((o) => !o.restoredAt && Array.isArray(o.appIds) && o.appIds.includes(app.id));
             const isDown = Boolean(activeOutage);
             return `
               <div class="rounded-2xl border ${isDown ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200 bg-white'} p-4 space-y-2 shadow-sm">
@@ -5179,8 +5287,8 @@
       }
 
       if (historyEl) {
-        historyEl.innerHTML = state.outages.length
-          ? state.outages
+        historyEl.innerHTML = scopedOutagesList.length
+          ? scopedOutagesList
               .map((o) => {
                 const isRestored = Boolean(o.restoredAt) || o.status === 'مستعادة';
                 const appNames = (o.appIds || []).map((id) => state.apps.find((a) => a.id === id)?.name || id).join('، ');
@@ -5427,9 +5535,11 @@
           todayDateEl.textContent = `تاريخ اليوم: ${nowDateStr}`;
         }
 
-        const todayTicketsCount = state.tickets.filter((t) => (t.createdAt || '').startsWith(nowDateStr)).length;
-        const todayOutagesCount = state.outages.filter((o) => (o.occurredAt || '').startsWith(nowDateStr)).length;
-        const todayRestoredCount = state.tickets.filter(
+        const scopedTicketsForDash = nzScopedTickets();
+        const scopedOutagesForDash = (state.outages || []).filter((o) => inSessionFacilities(o.facilityId));
+        const todayTicketsCount = scopedTicketsForDash.filter((t) => (t.createdAt || '').startsWith(nowDateStr)).length;
+        const todayOutagesCount = scopedOutagesForDash.filter((o) => (o.occurredAt || '').startsWith(nowDateStr)).length;
+        const todayRestoredCount = scopedTicketsForDash.filter(
           (t) =>
             (t.resolvedAt || '').startsWith(nowDateStr) &&
             (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'))
@@ -5490,10 +5600,10 @@
           `;
         }
 
-        const openTicketsCount = state.tickets.filter(
+        const openTicketsCount = scopedTicketsForDash.filter(
           (t) => t.status !== 'مغلق' && !t.status.includes('تمت استعادة السيستم')
         ).length;
-        const activeOutagesCount = state.outages.filter((o) => !o.restoredAt).length;
+        const activeOutagesCount = scopedOutagesForDash.filter((o) => !o.restoredAt).length;
         const totalInventoryUnits = state.inventory.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
 
         if (kpiCardsEl) {
@@ -5501,12 +5611,12 @@
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
               <div class="text-xs font-bold text-slate-500">إجمالي التذاكر المفتوحة</div>
               <div class="text-2xl font-black text-teal-950">${openTicketsCount}</div>
-              <div class="text-[11px] text-slate-400">من إجمالي ${state.tickets.length} تذكرة</div>
+              <div class="text-[11px] text-slate-400">من إجمالي ${scopedTicketsForDash.length} تذكرة</div>
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
               <div class="text-xs font-bold text-slate-500">توقفات الأنظمة النشطة</div>
               <div class="text-2xl font-black ${activeOutagesCount > 0 ? 'text-rose-700' : 'text-emerald-700'}">${activeOutagesCount}</div>
-              <div class="text-[11px] text-slate-400">من إجمالي ${state.outages.length} واقعة توقف</div>
+              <div class="text-[11px] text-slate-400">من إجمالي ${scopedOutagesForDash.length} واقعة توقف</div>
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
               <div class="text-xs font-bold text-slate-500">رصيد المخزن الرئيسي</div>
@@ -5515,17 +5625,17 @@
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
               <div class="text-xs font-bold text-slate-500">الأصول والمنشآت</div>
-              <div class="text-2xl font-black text-slate-900">${activeAssetsCount()}</div>
-              <div class="text-[11px] text-slate-400">عبر ${state.facilities.length} منشأة صحية</div>
+              <div class="text-2xl font-black text-slate-900">${activeAssetsCount(nzScopedAssets())}</div>
+              <div class="text-[11px] text-slate-400">عبر ${nzScopedFacilities().length} منشأة صحية</div>
             </div>
           `;
         }
 
         if (trackBreakdownEl) {
-          const totalTickets = state.tickets.length;
+          const totalTickets = scopedTicketsForDash.length;
           trackBreakdownEl.innerHTML = Object.entries(TRACK_LABELS)
             .map(([trackKey, trackName]) => {
-              const count = state.tickets.filter((t) => t.track === trackKey).length;
+              const count = scopedTicketsForDash.filter((t) => t.track === trackKey).length;
               const pct = totalTickets > 0 ? Math.round((count / totalTickets) * 1000) / 10 : 0;
               return `
                 <div class="space-y-1">
@@ -5864,7 +5974,7 @@
     }
 
     function printFullReportPDF() {
-      const scopedTickets = state.tickets.filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
+      const scopedTickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
       const scopedOutages = getFilteredOutagesForReport();
       const totalInvQty = state.inventory.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
       const trackChartHtml = getChartVisualPrintHtml('chart-tickets-track');
@@ -5880,7 +5990,7 @@
           <div class="card"><b>إجمالي البلاغات والطلبات:</b> ${scopedTickets.length} تذكرة</div>
           <div class="card"><b>إجمالي حالات التوقف:</b> ${outageCountText(scopedOutages.length)}</div>
           <div class="card"><b>إجمالي رصيد المخزن الرئيسي:</b> ${totalInvQty} وحدة</div>
-          <div class="card"><b>المنشآت والأصول المسجلة:</b> ${state.facilities.length} منشأة / ${activeAssetsCount()} أصل</div>
+          <div class="card"><b>المنشآت والأصول المسجلة:</b> ${nzScopedFacilities().length} منشأة / ${activeAssetsCount(nzScopedAssets())} أصل</div>
         </div>
         <div class="grid">
           ${trackChartHtml ? `<div class="card"><b>نسب البلاغات حسب المسار:</b><div style="margin-top:8px;">${trackChartHtml}</div></div>` : ''}
@@ -5925,7 +6035,7 @@
       const query=String(document.getElementById('rep-equip-search')?.value||'').trim().toLowerCase();
       return (state.tickets||[]).filter(t=>{
         if(t.track!=='new_device_req'||!isDateWithinReportRange(t.createdAt||t.date||''))return false;
-        if(state.session.role==='facility_manager'&&!state.session.facilityIds.includes(t.facilityId))return false;
+        if(!inSessionFacilities(t.facilityId))return false;
         if(facility!=='ALL'&&t.facilityId!==facility)return false;
         if(status!=='all'&&getEquipmentDemandStatus(t)!==status)return false;
         if(stockFilter!=='all'&&getEquipmentStockMatch(t).status!==stockFilter)return false;
@@ -5948,7 +6058,7 @@
       const facilitySelect=document.getElementById('rep-equip-facility');
       if(facilitySelect){
         const previous=facilitySelect.value||'ALL';
-        const facilities=state.session.role==='facility_manager'?state.facilities.filter(f=>state.session.facilityIds.includes(f.id)):state.facilities;
+        const facilities=nzScopedFacilities();
         const options='<option value="ALL">كل المنشآت المسموح بها</option>'+facilities.map(f=>'<option value="'+escapeEquipmentHtml(f.id)+'">'+escapeEquipmentHtml(f.name)+'</option>').join('');
         if(facilitySelect.innerHTML!==options)facilitySelect.innerHTML=options;
         facilitySelect.value=facilities.some(f=>f.id===previous)?previous:'ALL';
@@ -5986,7 +6096,7 @@
       updateReportDateRangeLabel();
       switchReportSubTab(state.activeReportSubTab || 'overview');
 
-      const scopedTickets = state.tickets.filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
+      const scopedTickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
       const scopedOutages = getFilteredOutagesForReport();
       const totalInvQty = state.inventory.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
       summaryGrid.innerHTML = `
@@ -6004,7 +6114,7 @@
         </div>
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
           <div class="text-xs font-bold text-slate-500">المنشآت والأصول المسجلة</div>
-          <div class="text-2xl font-black text-emerald-900">${state.facilities.length} منشأة / ${activeAssetsCount()} أصل</div>
+          <div class="text-2xl font-black text-emerald-900">${nzScopedFacilities().length} منشأة / ${activeAssetsCount(nzScopedAssets())} أصل</div>
         </div>
       `;
 
@@ -6142,7 +6252,7 @@
 
     function renderSystemCharts() {
       const palette = ['#0d9488', '#0284c7', '#d97706', '#e11d48', '#4f46e5', '#65a30d'];
-      const scopedTickets = state.tickets.filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
+      const scopedTickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
       const scopedOutages = getFilteredOutagesForReport();
 
       const trackLabels = Object.values(TRACK_LABELS);
@@ -7520,12 +7630,13 @@
         if (!box) return;
         const closed = tqIsClosed(t);
         const mine = String(t.assigneeUserId || '') === String((state.session || {}).userId || '');
+        const woBtn = '<button type="button" onclick="window.nzWoPrint(\'' + t.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">أمر الشغل</button>';
         if (closed) {
-          box.innerHTML = '<button type="button" onclick="tqShowQueue()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>';
+          box.innerHTML = woBtn + '<button type="button" onclick="tqShowQueue()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>';
           return;
         }
         if (!tqIsInProgress(t) || !mine) {
-          box.innerHTML = '<button type="button" onclick="tqAccept()" class="w-full px-6 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">استلام الطلب</button>' +
+          box.innerHTML = woBtn + '<button type="button" onclick="tqAccept()" class="w-full px-6 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">استلام الطلب</button>' +
             '<p class="text-[11px] text-slate-500 text-center">سيصبح الطلب «قيد التنفيذ» باسمك.</p>' +
             (t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '');
           return;
@@ -7538,7 +7649,7 @@
           box.innerHTML = tqInspectionBox(t) + phone;
           return;
         }
-        let h = tqInspectionBox(t);
+        let h = woBtn + tqInspectionBox(t);
         if (res === 'writeoff') {
           h += t.assetBarcode ? tqWriteoffBox(t) : '';
           h += phone;
@@ -8188,10 +8299,18 @@
           '<div class="text-[11px] text-slate-500 mt-0.5">' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' + reason + resend + '</div>';
       }
 
+      // منشآت الجلسة فقط: مدير النظام بيشوف الكل، وغيره منشآته المسندة (أو منشآت فرعه للمشرف العام).
+      function attFacilities() {
+        const all = (typeof state !== 'undefined' && Array.isArray(state.facilities)) ? state.facilities : [];
+        const allow = (typeof window.__scopeAllowsFacility === 'function') ? window.__scopeAllowsFacility : null;
+        if (!allow) return all;
+        return all.filter((f) => { try { return allow(f.id); } catch (e) { return true; } });
+      }
+
       function fillErrandPlaces() {
         const sel = document.getElementById('att-errand-place');
         if (!sel || sel.dataset.filled === '1') return;
-        const facs = (state.facilities || []).map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
+        const facs = attFacilities().map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
         sel.innerHTML = '<option value="">اختار المكان…</option>' + facs + '<option value="EXT">مكان خارج المنشآت (بعنوان)</option>';
         sel.dataset.filled = '1';
         sel.onchange = () => {
@@ -8390,7 +8509,11 @@
         const data = read();
         const box = document.getElementById('att-fac-list');
         if (!box) return;
-        const facs = (typeof state !== 'undefined' && Array.isArray(state.facilities)) ? state.facilities : [];
+        const facs = attFacilities();
+        if (!facs.length) {
+          box.innerHTML = '<p class="text-[11px] text-slate-500">مفيش منشآت مسندة لحسابك — اطلب من مدير النظام ربط حسابك بالمنشأة.</p>';
+          return;
+        }
         box.innerHTML = facs.map((f) => {
           const p = facPoint(data, f.id);
           const val = (k) => (p && p[k] !== undefined ? p[k] : '');
@@ -12522,10 +12645,16 @@
   const hasCoords = (f) => Boolean(f) && f.lat !== null && f.lat !== undefined && f.lat !== '' && f.lon !== null && f.lon !== undefined && f.lon !== '';
 
   let geoEditId = '';
+  function geoScopedFacilities() {
+    const all = (state.facilities || []);
+    const allow = (typeof window.__scopeAllowsFacility === 'function') ? window.__scopeAllowsFacility : null;
+    if (!allow) return all;
+    return all.filter((f) => { try { return allow(f.id); } catch (e) { return true; } });
+  }
   window.geoRenderFacilities = function () {
     const list = $('geo-fac-list');
     if (!list) return;
-    const facs = (state.facilities || []);
+    const facs = geoScopedFacilities();
     const withCoords = facs.filter((f) => hasCoords(f)).length;
     const sum = $('geo-summary');
     if (sum) sum.textContent = withCoords + ' من ' + facs.length + ' منشأة لها إحداثيات محددة';
@@ -12555,7 +12684,7 @@
   };
 
   window.geoPickFacility = function () {
-    const facs = (state.facilities || []);
+    const facs = geoScopedFacilities();
     if (!geoEditId && facs.length) geoEditId = String(facs[0].id);
     const f = facById(geoEditId);
     if (!f) return;
@@ -12626,9 +12755,11 @@
       const scans = (typeof window.__attScans === 'function') ? window.__attScans()
         : ((JSON.parse(localStorage.getItem('att_local_v1') || 'null') || {}).scans || []);
       if (!scans.length) return { count: 0, names: [] };
+      const allowed = new Set(geoScopedFacilities().map((f) => String(f.id)));
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const out = scans.filter((s) => {
         if (!s.pos || !s.at) return false;
+        if (allowed.size && !allowed.has(String(facilityOfScan(s)))) return false;
         if (new Date(s.at) < today) return false;
         const f = facById(facilityOfScan(s));
         if (!hasCoords(f)) return false;
@@ -12737,7 +12868,7 @@
   }
   window.ntfAudienceChanged = fillTargets;
 
-  window.ntfSend = function () {
+  window.ntfSend = async function () {
     if (!canSend()) return showBanner('إرسال الإشعارات متاح لمدير النظام أو المشرف العام.', 'error');
     const title = ($('ntf-title')?.value || '').trim();
     const body = ($('ntf-body')?.value || '').trim();
@@ -12768,16 +12899,24 @@
     if (state.session && state.session.demo) { try { window.__nazmDemoSave && window.__nazmDemoSave(); } catch (e) { /* تجاهل */ } } else { try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
     try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
     window.ntfRender();
+    let push = null;
     try {
-      window.nazmPushNotify && window.nazmPushNotify({
+      push = await (window.nazmPushNotify ? window.nazmPushNotify({
         title: title,
         body: body,
         url: './',
         tag: n.id,
         facility_id: kind === 'facility' ? target : null
-      });
+      }) : Promise.resolve(null));
     } catch (e) { /* تجاهل */ }
-    showBanner('تم إرسال الإشعار إلى ' + audienceLabel(audience));
+    const who = audienceLabel(audience);
+    if (push && push.ok) {
+      showBanner('تم إرسال الإشعار إلى ' + who + ' — ووصل تنبيه على الموبايل.');
+    } else if (push && push.status === 404) {
+      showBanner('الإشعار اتسجل في البرنامج ووصل لـ' + who + ' جوه المنظومة، لكن تنبيه الموبايل مش شغال: خدمة الإرسال على السيرفر لسه مش منشورة.', 'error');
+    } else {
+      showBanner('الإشعار اتسجل في البرنامج ووصل لـ' + who + ' جوه المنظومة، لكن تنبيه الموبايل مابعتش.', 'error');
+    }
     if ($('ntf-title')) $('ntf-title').value = '';
     if ($('ntf-body')) $('ntf-body').value = '';
     if (window.Notification && Notification.permission === 'granted' && navigator.serviceWorker) {
@@ -12811,10 +12950,19 @@
           '</div>';
       }).join('') : '<div class="text-xs text-slate-400 py-4 text-center">مفيش إشعارات مستلمة لحد الآن.</div>';
     }
+    const pushLine = $('ntf-push-status');
+    if (pushLine) {
+      pushLine.textContent = (typeof window.nzPushStatusText === 'function' ? window.nzPushStatusText() : '');
+    }
     const log = $('ntf-log');
     if (log) {
       let sent = (state.notifications || []).filter((n) => n.kind === 'broadcast');
-      if (isSupervisor()) sent = sent.filter((n) => !n.audience || n.audience.type === 'all' ? false : true);
+      // المشرف العام يشوف اللي بعته هو + اللي موجّه لفرعه؛ قبل كده الفلتر ده كان بيخفي إشعارات «كل الموظفين» عنه.
+      if (isSupervisor()) {
+        const me = state.session.userId;
+        const br = myBranch();
+        sent = sent.filter((n) => n.senderId === me || (n.audience && n.audience.type === 'branch' && n.audience.id === br));
+      }
       log.innerHTML = sent.length ? sent.map((n) => {
         const when = n.createdAt ? new Date(n.createdAt).toLocaleString('ar-EG') : (n.time || '');
         return '<tr class="border-t border-slate-100">' +
@@ -12905,7 +13053,8 @@
     ] },
     { id: 'tickets', label: 'البلاغات', color: '#b45309', subs: [
       { id: 'tickets', label: 'البلاغات والتذاكر', perm: 'tickets', run: () => switchTab('tickets') },
-      { id: 'dt', label: 'حالات التوقف', fn: 'dtOpen', badge: 'dt-top-badge', run: () => window.dtOpen && window.dtOpen() }
+      { id: 'dt', label: 'حالات التوقف', fn: 'dtOpen', badge: 'dt-top-badge', run: () => window.dtOpen && window.dtOpen() },
+      { id: 'wo', label: 'أوامر التشغيل', fn: 'woOpen', badge: 'wo-top-badge', allow: () => (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('work_orders_receive'))) || (typeof normalizeRoleKey === 'function' && state.session && normalizeRoleKey(state.session.role) === 'branch_supervisor'), run: () => window.woOpen && window.woOpen() }
     ] },
     { id: 'assets', label: 'الأصول', color: '#0369a1', subs: [
       { id: 'assets', label: 'الأصول والباركود', perm: 'assets', run: () => switchTab('assets') },
@@ -13153,6 +13302,289 @@
     setTimeout(sync, 600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
+<script>
+/* ===== أوامر التشغيل (أمر الشغل): كيان مستقل يتولد من التذكرة ===== */
+(function () {
+  'use strict';
+  const esc = (v) => (typeof escapeEquipmentHtml === 'function' ? escapeEquipmentHtml(v) : String(v == null ? '' : v));
+  const S = () => ((typeof state !== 'undefined' && state && state.session) ? state.session : {});
+  const meName = () => S().userName || S().name || 'النظام';
+  const nowStr = () => (typeof getCurrentFormattedDateTime === 'function' ? getCurrentFormattedDateTime() : new Date().toISOString());
+  const WO_STATUSES = ['جديد', 'مُستلَم', 'مُوزَّع', 'مُنجَز', 'مُلغى'];
+  const STATUS_CLS = {
+    'جديد': 'bg-amber-100 text-amber-900 border-amber-300',
+    'مُستلَم': 'bg-sky-100 text-sky-900 border-sky-300',
+    'مُوزَّع': 'bg-indigo-100 text-indigo-900 border-indigo-300',
+    'مُنجَز': 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    'مُلغى': 'bg-slate-200 text-slate-700 border-slate-300'
+  };
+  const canReceive = () => (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('work_orders_receive')));
+  const isClosedTicket = (t) => String(t.status || '') === 'مغلق' || String(t.status || '').indexOf('تمت استعادة') > -1;
+
+  function syncNow() {
+    try { if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+  }
+  function activity(txt) {
+    try { if (typeof recordProgramActivity === 'function') recordProgramActivity(txt); } catch (e) { /* تجاهل */ }
+  }
+  function findTicket(id) { return (state.tickets || []).find((x) => x.id === id) || null; }
+
+  window.nzEnsureWorkOrder = function (ticketId) {
+    const t = findTicket(ticketId);
+    if (!t) { showBanner('تعذر العثور على التذكرة المطلوبة.', 'error'); return null; }
+    if (t.workOrder) return t.workOrder;
+    const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
+    const wo = {
+      id: 'WO-' + t.id,
+      ticketId: t.id,
+      status: 'جديد',
+      companyName: 'فريق الدعم الفني الداخلي',
+      device: {
+        type: idn.type || '', brand: idn.brand || '', model: idn.model || '',
+        serial: idn.serial || '', barcode: idn.barcode || '',
+        location: (typeof assetLocationText === 'function' ? assetLocationText(idn) : '') || ''
+      },
+      fault: t.summary || '',
+      repairDescription: t.solution || '',
+      createdAt: nowStr(),
+      createdBy: meName(),
+      receivedBy: '', receivedAt: '',
+      assignedAt: '',
+      history: [{ at: nowStr(), actor: meName(), action: 'إنشاء أمر الشغل من التذكرة #' + t.id }]
+    };
+    t.workOrder = wo;
+    if (!Array.isArray(t.history)) t.history = [];
+    t.history.push({ at: nowStr(), actor: meName(), action: 'إنشاء أمر الشغل ' + wo.id });
+    activity('إنشاء أمر شغل ' + wo.id + ' للتذكرة #' + t.id);
+    syncNow();
+    return wo;
+  };
+
+  window.nzWoPrint = function (ticketId) {
+    const wo = window.nzEnsureWorkOrder(ticketId);
+    if (!wo) return;
+    if (typeof printWorkOrderById === 'function') printWorkOrderById(ticketId);
+  };
+
+  window.nzWoReceive = function (ticketId) {
+    const t = findTicket(ticketId);
+    if (!t || !t.workOrder) return;
+    const wo = t.workOrder;
+    wo.status = 'مُستلَم';
+    wo.receivedBy = meName();
+    wo.receivedAt = nowStr();
+    wo.history.push({ at: nowStr(), actor: meName(), action: 'استلام أمر الشغل' });
+    if (!Array.isArray(t.history)) t.history = [];
+    t.history.push({ at: nowStr(), actor: meName(), action: 'استلام أمر الشغل ' + wo.id + ' بمعرفة مسؤول أوامر التشغيل' });
+    activity('استلام أمر شغل ' + wo.id);
+    syncNow();
+    showBanner('تم استلام أمر الشغل ' + wo.id + '.');
+    refreshOpenViews(ticketId);
+  };
+
+  window.nzWoAssign = function (ticketId) {
+    const t = findTicket(ticketId);
+    if (!t || !t.workOrder) return;
+    const input = document.getElementById('wo-company-' + ticketId);
+    const name = (input && input.value ? input.value : '').trim();
+    if (!name) { showBanner('اكتب اسم الشركة المنفذة أولًا.', 'error'); return; }
+    const wo = t.workOrder;
+    const prev = wo.companyName || '';
+    wo.companyName = name;
+    wo.status = 'مُوزَّع';
+    wo.assignedAt = nowStr();
+    wo.history.push({ at: nowStr(), actor: meName(), action: 'تعيين الشركة المنفذة: ' + name + (prev && prev !== name ? ' (بدل ' + prev + ')' : '') });
+    if (!Array.isArray(t.history)) t.history = [];
+    t.history.push({ at: nowStr(), actor: meName(), action: 'أمر الشغل ' + wo.id + ' — الشركة المنفذة: ' + name });
+    activity('تعيين شركة أمر الشغل ' + wo.id + ': ' + name);
+    syncNow();
+    showBanner('تم تعيين الشركة المنفذة: ' + name);
+    refreshOpenViews(ticketId);
+  };
+
+  window.nzWoComplete = function (ticketId) {
+    const t = findTicket(ticketId);
+    if (!t || !t.workOrder) return;
+    const wo = t.workOrder;
+    if (wo.status === 'مُنجَز') return;
+    wo.status = 'مُنجَز';
+    wo.repairDescription = String(t.solution || wo.repairDescription || '');
+    wo.history.push({ at: nowStr(), actor: meName(), action: 'تسجيل إنجاز أمر الشغل' });
+    if (!Array.isArray(t.history)) t.history = [];
+    t.history.push({ at: nowStr(), actor: meName(), action: 'إنجاز أمر الشغل ' + wo.id });
+    syncNow();
+    showBanner('تم تسجيل إنجاز أمر الشغل ' + wo.id + '.');
+    refreshOpenViews(ticketId);
+  };
+
+  function refreshOpenViews(ticketId) {
+    try { if (typeof renderWorkOrders === 'function') renderWorkOrders(); } catch (e) { /* تجاهل */ }
+    const modal = document.getElementById('ticket-details-modal');
+    if (modal && !modal.classList.contains('hidden') && ticketId) {
+      try { openTicketDetailsModal(ticketId); } catch (e) { /* تجاهل */ }
+    }
+  }
+
+  // ===== لوحة أمر الشغل جوه تفاصيل التذكرة =====
+  window.renderWorkOrderPanel = function (t) {
+    const wo = t && t.workOrder;
+    const chip = (st) => '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (STATUS_CLS[st] || STATUS_CLS['جديد']) + '">' + esc(st) + '</span>';
+    if (!wo) {
+      return '<div class="p-3 rounded-xl border-2 border-teal-300 bg-teal-50/60 flex flex-wrap items-center justify-between gap-2">' +
+        '<div><div class="font-extrabold text-teal-950">أمر الشغل</div>' +
+        '<div class="text-[11px] text-teal-900">لسه ماتعملش للتذكرة دي. أمر الشغل هو الورقة اللي بتتسلم للفني أو الشركة، وفيها بيانات الجهاز والعطل.</div></div>' +
+        '<button type="button" onclick="nzWoPrint(\'' + t.id + '\')" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">إنشاء أمر شغل وطباعته</button>' +
+        '</div>';
+    }
+    const canRecv = canReceive();
+    return '<div class="p-3 rounded-xl border-2 border-teal-300 bg-teal-50/50 space-y-2">' +
+      '<div class="flex flex-wrap items-center justify-between gap-2">' +
+        '<div class="flex items-center gap-2"><span class="font-extrabold text-teal-950">أمر الشغل ' + esc(wo.id) + '</span>' + chip(wo.status || 'جديد') + '</div>' +
+        '<div class="text-[11px] text-teal-900">أُنشئ: ' + esc(wo.createdAt || '-') + ' — بواسطة ' + esc(wo.createdBy || '-') + '</div>' +
+      '</div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+        '<div class="text-xs"><span class="text-slate-500">الشركة المنفذة: </span><b>' + esc(wo.companyName || 'فريق الدعم الفني الداخلي') + '</b></div>' +
+        '<div class="text-xs"><span class="text-slate-500">مُستلِم الأمر: </span><b>' + esc(wo.receivedBy || 'لم يُستلَم بعد') + '</b>' + (wo.receivedAt ? ' <span class="text-slate-500">— ' + esc(wo.receivedAt) + '</span>' : '') + '</div>' +
+      '</div>' +
+      '<div class="flex flex-wrap items-end gap-2">' +
+        '<label class="text-xs font-bold text-slate-700">تعيين الشركة المنفذة' +
+          '<input id="wo-company-' + t.id + '" type="text" value="' + esc(wo.companyName || '') + '" list="wo-company-list" placeholder="اسم الشركة أو فريق الدعم الداخلي" class="mt-1 block w-56 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" />' +
+        '</label>' +
+        '<button type="button" onclick="nzWoAssign(\'' + t.id + '\')" class="px-3 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800 cursor-pointer">حفظ الشركة</button>' +
+        (canRecv && wo.status === 'جديد' ? '<button type="button" onclick="nzWoReceive(\'' + t.id + '\')" class="px-3 py-2 rounded-xl bg-sky-700 text-white text-xs font-extrabold hover:bg-sky-800 cursor-pointer">استلام الأمر</button>' : '') +
+        (wo.status !== 'مُنجَز' ? '<button type="button" onclick="nzWoComplete(\'' + t.id + '\')" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 cursor-pointer">تسجيل الإنجاز</button>' : '') +
+        '<button type="button" onclick="nzWoPrint(\'' + t.id + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">طباعة أمر الشغل</button>' +
+      '</div>' +
+      '</div>';
+  };
+
+  // ===== شاشة أوامر التشغيل =====
+  function collectWorkOrders() {
+    const s = S();
+    const adminish = typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('work_orders_receive'));
+    const mine = Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds : (s.facilityId ? [s.facilityId] : []);
+    let changed = false;
+    const rows = [];
+    (state.tickets || []).forEach((t) => {
+      if (!t.workOrder) return;
+      if (!adminish && mine.length && mine.indexOf(t.facilityId) < 0) return;
+      if (isClosedTicket(t) && t.workOrder.status !== 'مُنجَز' && t.workOrder.status !== 'مُلغى') {
+        t.workOrder.status = 'مُنجَز';
+        t.workOrder.repairDescription = String(t.solution || t.workOrder.repairDescription || '');
+        t.workOrder.history = t.workOrder.history || [];
+        t.workOrder.history.push({ at: nowStr(), actor: 'النظام', action: 'إغلاق التذكرة — إنجاز تلقائي' });
+        changed = true;
+      }
+      rows.push(t);
+    });
+    if (changed) syncNow();
+    return rows.sort((a, b) => String(b.workOrder.createdAt || '').localeCompare(String(a.workOrder.createdAt || '')));
+  }
+
+  function shell() {
+    let el = document.getElementById('wo-shell');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'wo-shell';
+    el.className = 'hidden fixed inset-0 z-[60] bg-slate-100 overflow-y-auto';
+    el.innerHTML =
+      '<div class="sticky top-0 z-10 bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2">' +
+        '<button type="button" onclick="woBack()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>' +
+        '<div class="font-extrabold text-teal-950">أوامر التشغيل</div>' +
+        '<div class="w-16"></div>' +
+      '</div>' +
+      '<div class="p-3 max-w-[1240px] mx-auto space-y-3">' +
+        '<div id="wo-summary" class="flex flex-wrap gap-2 text-[11px] font-bold"></div>' +
+        '<div class="flex flex-wrap items-center gap-2">' +
+          '<label class="text-xs font-bold text-slate-700">الحالة' +
+            '<select id="wo-status-filter" onchange="woRender()" class="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">' +
+              '<option value="all">كل الحالات</option>' + WO_STATUSES.map((x) => '<option value="' + x + '">' + x + '</option>').join('') +
+            '</select>' +
+          '</label>' +
+          '<label class="text-xs font-bold text-slate-700">بحث' +
+            '<input id="wo-search" type="text" oninput="woRender()" placeholder="رقم أمر الشغل أو التذكرة أو الجهاز" class="mt-1 block w-64 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" />' +
+          '</label>' +
+        '</div>' +
+        '<datalist id="wo-company-list"></datalist>' +
+        '<div id="wo-list" class="space-y-2"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    return el;
+  }
+
+  window.woOpen = function () {
+    const el = shell();
+    el.classList.remove('hidden');
+    document.getElementById('main-top-nav')?.classList.add('hidden');
+    window.woRender();
+    try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
+  };
+  window.woBack = function () {
+    document.getElementById('wo-shell')?.classList.add('hidden');
+    document.getElementById('main-top-nav')?.classList.remove('hidden');
+    try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
+  };
+
+  window.woRender = function () {
+    const list = document.getElementById('wo-list');
+    if (!list) return;
+    const rows = collectWorkOrders();
+    const filter = document.getElementById('wo-status-filter')?.value || 'all';
+    const q = (document.getElementById('wo-search')?.value || '').trim().toLowerCase();
+    const counts = {};
+    WO_STATUSES.forEach((x) => { counts[x] = 0; });
+    rows.forEach((t) => { const st = t.workOrder.status || 'جديد'; counts[st] = (counts[st] || 0) + 1; });
+    const sum = document.getElementById('wo-summary');
+    if (sum) sum.innerHTML = WO_STATUSES.map((x) => '<span class="px-2 py-1 rounded-full border ' + (STATUS_CLS[x] || '') + '">' + x + ': ' + (counts[x] || 0) + '</span>').join('');
+    const dl = document.getElementById('wo-company-list');
+    if (dl) {
+      const names = Array.from(new Set(rows.map((t) => t.workOrder.companyName).filter(Boolean)));
+      dl.innerHTML = names.map((n) => '<option value="' + esc(n) + '"></option>').join('');
+    }
+    const filtered = rows.filter((t) => {
+      const wo = t.workOrder;
+      if (filter !== 'all' && (wo.status || 'جديد') !== filter) return false;
+      if (!q) return true;
+      const hay = [wo.id, t.id, wo.fault, wo.device && wo.device.type, wo.device && wo.device.model, wo.device && wo.device.serial, wo.companyName, (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : '')].join(' ').toLowerCase();
+      return hay.indexOf(q) > -1;
+    });
+    if (!filtered.length) {
+      list.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">مفيش أوامر شغل مطابقة. أمر الشغل بيتعمل من زرار «أمر الشغل» جوه تفاصيل التذكرة.</div>';
+      return;
+    }
+    const canRecv = canReceive();
+    list.innerHTML = filtered.map((t) => {
+      const wo = t.workOrder;
+      const dev = [wo.device && wo.device.type, wo.device && wo.device.brand, wo.device && wo.device.model].filter(Boolean).join(' — ') || 'بدون جهاز مسجل';
+      const serial = (wo.device && wo.device.serial) ? ' • سيريال: ' + esc(wo.device.serial) : '';
+      return '<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 space-y-2">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<span class="font-mono text-xs font-black text-teal-950" dir="ltr">' + esc(wo.id) + '</span>' +
+            '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (STATUS_CLS[wo.status] || STATUS_CLS['جديد']) + '">' + esc(wo.status || 'جديد') + '</span>' +
+            '<span class="text-[11px] text-slate-500">تذكرة <b dir="ltr">#' + esc(t.id) + '</b> • ' + esc(typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : '') + '</span>' +
+          '</div>' +
+          '<div class="text-[11px] text-slate-500">' + esc(wo.createdAt || '') + '</div>' +
+        '</div>' +
+        '<div class="text-sm font-bold text-slate-900">' + esc(wo.fault || '-') + '</div>' +
+        '<div class="text-[11px] text-slate-600">' + esc(dev) + serial + '</div>' +
+        '<div class="text-[11px] text-slate-600">الشركة المنفذة: <b>' + esc(wo.companyName || 'فريق الدعم الفني الداخلي') + '</b>' + (wo.receivedBy ? ' • مُستلَم بمعرفة ' + esc(wo.receivedBy) : ' • لم يُستلَم') + '</div>' +
+        '<div class="flex flex-wrap items-end gap-2 pt-1">' +
+          '<label class="text-[11px] font-bold text-slate-700">الشركة' +
+            '<input id="wo-company-' + t.id + '" type="text" value="' + esc(wo.companyName || '') + '" list="wo-company-list" class="mt-1 block w-48 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" />' +
+          '</label>' +
+          '<button type="button" onclick="nzWoAssign(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800 cursor-pointer">حفظ</button>' +
+          (canRecv && wo.status === 'جديد' ? '<button type="button" onclick="nzWoReceive(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold hover:bg-sky-800 cursor-pointer">استلام الأمر</button>' : '') +
+          (wo.status !== 'مُنجَز' ? '<button type="button" onclick="nzWoComplete(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 cursor-pointer">تسجيل الإنجاز</button>' : '') +
+          '<button type="button" onclick="nzWoPrint(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">طباعة أمر الشغل</button>' +
+          '<button type="button" onclick="woBack(); openTicketDetailsModal(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">فتح التذكرة</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  };
 })();
 </script>
 </body>
