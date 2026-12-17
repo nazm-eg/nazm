@@ -898,146 +898,8 @@
         </div>
       </section>
 
-      <section id="st-shell" class="nz-wide hidden space-y-4">
-        <div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-bold text-amber-900">
-          معاينة: طلبات المخزن محفوظة على هذا الجهاز فقط (localStorage) — مش في قاعدة البيانات.
-        </div>
+      <!-- شاشات طلبات المخزن المحلية القديمة (st-*) اتشالت خلاص — المصدر الوحيد بقى store_requests -->
 
-        <!-- ===== الموظف: طلب جديد وحالة طلباته ===== -->
-        <div id="st-requester" class="hidden space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-teal-950">المخزن</h2>
-              <p class="text-xs text-slate-500 mt-1">اطلب حبر أو مستلزم أو قطعة غيار، على جهاز أو على منشأتك.</p>
-            </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
-          </div>
-
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
-            <div class="text-sm font-extrabold text-teal-950">طلب جديد</div>
-            <div class="grid grid-cols-3 gap-2" id="st-kind-btns">
-              <button type="button" data-st-kind="ink" onclick="window.stSetKind && window.stSetKind('ink')" class="px-2 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold cursor-pointer">حبر</button>
-              <button type="button" data-st-kind="supply" onclick="window.stSetKind && window.stSetKind('supply')" class="px-2 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold cursor-pointer">مستلزمات</button>
-              <button type="button" data-st-kind="part" onclick="window.stSetKind && window.stSetKind('part')" class="px-2 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold cursor-pointer">قطعة غيار</button>
-            </div>
-            <select id="st-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></select>
-            <div class="grid grid-cols-2 gap-2 items-center">
-              <input id="st-qty" type="number" min="1" max="50" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-              <div id="st-item-unit" class="text-[11px] font-bold text-slate-600">الوحدة: —</div>
-            </div>
-            <div class="text-[11px] font-bold text-slate-600 pt-1">الطلب على</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-st-target="device" onclick="window.stSetTarget && window.stSetTarget('device')" class="px-2 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold cursor-pointer">جهاز معيّن</button>
-              <button type="button" data-st-target="facility" onclick="window.stSetTarget && window.stSetTarget('facility')" class="px-2 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold cursor-pointer">منشأة</button>
-            </div>
-            <input id="st-device" dir="ltr" maxlength="40" placeholder="باركود الجهاز (أو امسحه)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
-            <select id="st-facility" class="hidden w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></select>
-            <div id="st-device-hint" class="text-[11px] text-slate-500"></div>
-            <input id="st-note" maxlength="120" placeholder="ملاحظة (اختياري)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <button type="button" onclick="window.stSubmit && window.stSubmit()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">إرسال الطلب</button>
-            <p id="st-form-note" class="text-[11px] text-slate-600"></p>
-          </div>
-
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
-            <div class="text-sm font-extrabold text-teal-950">طلباتي</div>
-            <div id="st-mine" class="space-y-2"></div>
-          </div>
-        </div>
-
-        <!-- ===== مسؤول الدعم الفني: قبول أو رفض ===== -->
-        <div id="st-tech" class="hidden space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-teal-950">طلبات المخزن</h2>
-              <p id="st-tech-sub" class="text-xs text-slate-500 mt-1"></p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="window.stOpen && window.stOpen('requester')" class="shrink-0 px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">طلباتي</button>
-              <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
-            </div>
-          </div>
-          <div id="st-tech-list" class="space-y-2"></div>
-        </div>
-
-        <!-- ===== مدير المنشأة: اعتماد ===== -->
-        <div id="st-branch" class="hidden space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-teal-950">اعتماد صرف بالفرع</h2>
-              <p class="text-[11px] text-slate-500">الطلبات اللي كميتها أكبر من الحد بتحتاج اعتمادك بعد اعتماد مدير نظم المعلومات بالمنشأة.</p>
-              <p id="st-branch-sub" class="text-xs text-slate-500 mt-1"></p>
-            </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
-          </div>
-          <div id="st-branch-list" class="space-y-2"></div>
-        </div>
-        <div id="st-manager" class="hidden space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-teal-950">اعتماد طلبات المخزن</h2>
-              <p class="text-[11px] text-slate-500">مدير نظم المعلومات بالمنشأة هو المعتمد. مدير المنشأة بيوقع الورق المطبوع بس.</p>
-              <p id="st-mgr-sub" class="text-xs text-slate-500 mt-1"></p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="window.stOpen && window.stOpen('requester')" class="shrink-0 px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-xs font-extrabold cursor-pointer">طلباتي</button>
-              <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
-            </div>
-          </div>
-          <div id="st-mgr-list" class="space-y-2"></div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
-            <div class="text-sm font-extrabold text-teal-950">صرف مباشر بدون طلب موظف</div>
-            <p class="text-[11px] text-slate-500">لو فيه احتياج حقيقي، اعمل الصرف بنفسك — الطلب يروح لأمين المخزن على طول.</p>
-            <select id="st-direct-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></select>
-            <div class="grid grid-cols-2 gap-2">
-              <input id="st-direct-qty" type="number" min="1" max="50" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-              <select id="st-direct-facility" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></select>
-            </div>
-            <input id="st-direct-receiver" maxlength="60" placeholder="اسم المستلم" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="st-direct-device" dir="ltr" maxlength="40" placeholder="باركود الجهاز (اختياري)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
-            <input id="st-direct-reason" maxlength="120" placeholder="سبب الصرف المباشر" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <button type="button" onclick="window.stDirectSubmit && window.stDirectSubmit()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">إرسال لأمين المخزن</button>
-            <p id="st-direct-note" class="text-[11px] text-slate-600"></p>
-          </div>
-          <div id="st-direct-mine" class="space-y-2"></div>
-          <button type="button" onclick="window.stPrintSignatureSheet && window.stPrintSignatureSheet()" class="w-full px-4 py-3 rounded-2xl border border-teal-700 text-teal-800 text-sm font-extrabold cursor-pointer">طباعة كشف توقيع مدير المنشأة</button>
-        </div>
-
-        <!-- ===== أمين المخزن: صرف ===== -->
-        <div id="st-store" class="hidden space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-teal-950">صرف من المخزن</h2>
-              <p id="st-store-sub" class="text-xs text-slate-500 mt-1"></p>
-            </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
-          </div>
-          <!-- ===== رصيد الرئيسي / رصيد المنشأة / المستهلك فعليًا ===== -->
-          <div id="st-bal-panel" class="space-y-2"></div>
-          <div id="st-store-list" class="space-y-2"></div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
-            <div class="text-sm font-extrabold text-teal-950">تم الصرف</div>
-            <div id="st-store-done" class="space-y-1"></div>
-          </div>
-        </div>
-        <!-- ===== مدير النظام: كل الطلبات — عرض فقط ===== -->
-        <div id="st-admin" class="hidden space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-teal-950">كل طلبات المخزن</h2>
-              <p class="text-[11px] text-slate-500">مدير النظام بيشوف كل الطلبات في كل المنشآت. الاعتماد لمدير نظم المعلومات بالمنشأة — مفيش زرار اعتماد هنا.</p>
-              <p id="st-admin-sub" class="text-xs text-slate-500 mt-1"></p>
-            </div>
-            <button type="button" onclick="window.stBack && window.stBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
-          </div>
-          <div id="st-admin-gap" class="space-y-2"></div>
-          <div id="st-admin-list" class="space-y-2"></div>
-        </div>
-      </section>
-
-      <!-- ===== نمط المخزون والاستهلاك ===== -->
-            <!-- ===== نمط المخزون والاستهلاك ===== -->
-            <!-- ===== نمط المخزون والاستهلاك ===== -->
-            <!-- ===== نمط المخزون والاستهلاك ===== -->
       <section id="sc-shell" class="nz-wide hidden space-y-4">
         <div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-bold text-amber-900">
           معاينة: حركة المخزون والتركيب محفوظة على هذا الجهاز فقط (localStorage) — مش في قاعدة البيانات.
@@ -1793,38 +1655,10 @@
             </div>
           </div>
 
-          <form id="inventory-add-item-form" onsubmit="addInventoryItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">كود الصنف (تلقائي)</label>
-              <input id="new-inv-code" type="text" readonly class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-mono font-bold text-teal-950" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">الفئة</label>
-              <select id="new-inv-category" onchange="generateAutoInventoryCode()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
-                <option value="أحبار">أحبار</option>
-                <option value="أجهزة">أجهزة</option>
-                <option value="شبكات">شبكات</option>
-                <option value="قطع غيار">قطع غيار</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">اسم الصنف</label>
-              <input id="new-inv-name" type="text" required placeholder="مثال: حبر HP 58A" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">الماركة</label>
-              <input id="new-inv-brand" type="text" oninput="generateAutoInventoryCode()" placeholder="HP / Dell" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">الرصيد الابتدائي</label>
-              <input id="new-inv-qty" type="number" min="0" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
-            </div>
-            <div class="flex items-end">
-              <button type="submit" class="w-full py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">
-                + إضافة للمخزن
-              </button>
-            </div>
-          </form>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" onclick="window.scItemNew && window.scItemNew()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">+ إضافة صنف للمخزن</button>
+            <p class="text-[11px] text-slate-500">الفورم الموحّد: الفئة، الاسم، الماركة، الوحدة، طبيعة الصنف، الرصيد الابتدائي، والربط بنوع/موديل الجهاز.</p>
+          </div>
 
           <div id="inventory-receipt-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
             <div class="font-extrabold text-emerald-950">إضافة وارد للمخزون (زيادة رصيد موثقة)</div>
@@ -3847,14 +3681,14 @@
       list = list.filter((i) => supplyFitsDevice(i, asset));
       const prev = sel.value;
       sel.innerHTML = list.length
-        ? list.map((i) => '<option value="' + i.code + '"' + (i.code === prev ? ' selected' : '') + '>' + i.name + ' — المتاح: ' + i.qty + ' ' + i.unit + '</option>').join('')
+        ? list.map((i) => '<option value="' + i.code + '"' + (i.code === prev ? ' selected' : '') + '>' + i.name + '</option>').join('')
         : '<option value="">مفيش أصناف متاحة للجهاز ده</option>';
       const hint = document.getElementById('tkt-supply-hint');
       if (hint) {
         const model = asset ? String(asset.model || asset.brand || '').trim() : '';
         const family = asset ? supplyTypeFamily(asset.type) : '';
         hint.textContent = asset
-          ? ('بيظهر ' + list.length + ' صنف متوافق مع ' + (model ? 'موديل «' + model + '»' : 'نوع «' + family + '»') + ' من أصل ' + before + '.')
+          ? ('القائمة متصفّية على الأصناف اللي تركب على ' + (model ? 'موديل «' + model + '»' : 'نوع «' + family + '»') + '.')
           : 'اختار الطباعة المرتبطة عشان القائمة تتصفى على الأصناف اللي تركب عليها.';
       }
       onSupplyItemSelected();
@@ -3880,7 +3714,7 @@
       const v = Number(qtyEl.value);
       if (Number.isFinite(v) && v > it.qty) {
         qtyEl.value = String(Math.max(1, it.qty));
-        showBanner('الكمية المطلوبة أكبر من المتاح في المخزن (' + it.qty + ' ' + it.unit + ') — تم ضبطها على المتاح.', 'error');
+        showBanner('الكمية المطلوبة غير متاحة حاليًا — تم ضبطها على أقصى كمية متاحة.', 'error');
       }
     }
 
@@ -3937,7 +3771,7 @@
           return;
         }
         if (itSel && Number(document.getElementById('tkt-supply-qty')?.value || 0) > itSel.qty) {
-          showBanner('الكمية المطلوبة أكبر من المتاح (' + itSel.qty + ' ' + itSel.unit + ').', 'error');
+          showBanner('الكمية المطلوبة غير متاحة حاليًا.', 'error');
           return;
         }
       }
@@ -4488,8 +4322,9 @@
         const code = escapeEquipmentHtml(item.code);
         const name = escapeEquipmentHtml(item.name);
         const qty = Number(item.qty || 0);
+        const showQty = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
         return '<option value="' + code + '"' + (t.itemId === item.code ? ' selected' : '') + '>' +
-          code + ' — ' + name + ' (المتاح: ' + qty + ')</option>';
+          code + ' — ' + name + (showQty ? ' (المتاح: ' + qty + ')' : '') + '</option>';
       }).join('');
       const requestedName = escapeEquipmentHtml(t.requestedItemName || t.itemName || t.itemId || 'غير محدد');
       const ticketId = escapeEquipmentHtml(t.id);
@@ -11110,8 +10945,10 @@
       }
       let formModels = [];
       let formTypes = [];
-      window.scItemNew = function () { curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; scShow('item'); };
-      window.scItemEdit = function (code) { curItem = code; formOpen = true; formKind = (itemOf(code).kind || 'ink'); formName = itemOf(code).name; formUnit = itemOf(code).unit; formNature = natureOf(code); formModels = compatOf(code).slice(); formTypes = compatTypesOf(code).slice(); scShow('item'); };
+      let formBrand = '';
+      let formQty = 0;
+      window.scItemNew = function () { curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
+      window.scItemEdit = function (code) { curItem = code; formOpen = true; formKind = (itemOf(code).kind || 'ink'); formName = itemOf(code).name; formUnit = itemOf(code).unit; formNature = natureOf(code); formModels = compatOf(code).slice(); formTypes = compatTypesOf(code).slice(); formBrand = itemOf(code).brand || ''; formQty = Number(itemOf(code).stock) || 0; scShow('item'); };
       window.scFormAddType = function (t) {
         if (!t) return;
         if (formTypes.indexOf(t) < 0) formTypes.push(t);
@@ -11129,7 +10966,7 @@
       window.scFormDropModel = function (m) { formModels = formModels.filter((x) => x !== m); paintItem(); };
       window.scItemKind = function (k) { formKind = k; paintItem(); };
       window.scItemNature = function (v) { formNature = v || (document.getElementById('sc-f-nature') || {}).value || 'device'; paintItem(); };
-      window.scItemField = function (id, v) { if (id === 'name') formName = v; if (id === 'unit') formUnit = v; };
+      window.scItemField = function (id, v) { if (id === 'name') formName = v; if (id === 'unit') formUnit = v; if (id === 'brand') formBrand = v; if (id === 'qty') formQty = Number(v) || 0; };
       function paintItem() {
         const title = document.getElementById('sc-item-title');
         const sub = document.getElementById('sc-item-sub');
@@ -11192,6 +11029,12 @@
                 '<input id="sc-f-unit" list="sc-units" value="' + esc(formUnit || '') + '" oninput="window.scItemField && window.scItemField(\'unit\', this.value)" placeholder="عبوة / لفة / رزمة" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]" />' +
                 '<datalist id="sc-units"><option value="عبوة"></option><option value="لفة"></option><option value="رزمة"></option><option value="قطعة"></option><option value="علبة"></option></datalist></div>' +
             '</div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<div><label class="block text-[11px] font-bold text-slate-700">الماركة</label>' +
+                '<input id="sc-f-brand" value="' + esc(formBrand || '') + '" oninput="window.scItemField && window.scItemField(\'brand\', this.value)" placeholder="HP / Dell / عام" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]" /></div>' +
+              '<div><label class="block text-[11px] font-bold text-slate-700">الرصيد الابتدائي</label>' +
+                '<input id="sc-f-qty" type="number" min="0" value="' + (editing ? (Number(it.stock) || 0) : (formQty || 0)) + '" ' + (editing ? 'readonly' : 'oninput="window.scItemField && window.scItemField(\'qty\', this.value)"') + ' class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]' + (editing ? ' bg-slate-100' : '') + '" /></div>' +
+            '</div>' +
             '<label class="block text-[11px] font-bold text-slate-700">طبيعة الصنف</label>' +
             '<select id="sc-f-nature" onchange="window.scItemNature && window.scItemNature(this.value)" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]">' + nats + '</select>' +
             '<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 space-y-1">' +
@@ -11232,13 +11075,30 @@
           await saveModels(code);
           showBanner('تم تعديل ' + name + ' — الكود زي ما هو: ' + code + '.');
         } else {
-          if (typeof window.stAddItem !== 'function') return showBanner('إضافة الأصناف مش متاحة.', 'error');
           code = nextCode(kind);
-          const added = window.stAddItem({ code: code, kind: kind, name: name, unit: unit, stock: 0 });
-          if (!added) return showBanner('الكود مستخدم بالفعل — جرّب تاني.', 'error');
+          const brand = (document.getElementById('sc-f-brand')?.value || '').trim() || 'عام';
+          const initQty = Math.max(0, Number(document.getElementById('sc-f-qty')?.value || 0) || 0);
+          const category = kind === 'ink' ? 'أحبار' : (kind === 'part' ? 'قطع غيار' : 'مستلزمات');
+          const item = { code: code, category: category, name: name, brand: brand, qty: initQty, minQty: 3, unit: unit };
+          let persisted = false;
+          let dbError = '';
+          try {
+            if (window.SB && window.SB.db) {
+              const { error } = await window.SB.db.rpc('create_inventory_item', { p_item_id: code, p_data: item });
+              if (error) throw error;
+              persisted = true;
+            }
+          } catch (e) { dbError = (e && e.message) || String(e); }
+          if (persisted) {
+            if (typeof state !== 'undefined' && Array.isArray(state.inventory)) state.inventory.push(Object.assign({}, item));
+          } else {
+            if (typeof window.stAddItem === 'function') window.stAddItem({ code: code, kind: kind, name: name, unit: unit, stock: initQty });
+          }
           setNature(code, nat);
           await saveModels(code);
-          showBanner('تمت إضافة ' + name + ' بالكود ' + code + '.');
+          showBanner(persisted
+            ? ('تمت إضافة ' + name + ' بالكود ' + code + ' ورصيده الابتدائي ' + initQty + ' ' + unit + '.')
+            : ('اتحفظ الصنف على الجهاز بس — إضافته لقاعدة البيانات فشلت: ' + (dbError || 'مفيش اتصال')), persisted ? 'ok' : 'error');
         }
         curItem = code; formOpen = false;
         paintItem();
@@ -14498,7 +14358,7 @@
     if (el) return el;
     el = document.createElement('div');
     el.id = 'sr-shell';
-    el.className = 'hidden fixed inset-0 z-[60] bg-slate-100 overflow-y-auto';
+    el.className = 'hidden space-y-3';
     el.innerHTML =
       '<div class="sticky top-0 z-10 bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2">' +
         '<button type="button" onclick="srBack()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-extrabold text-slate-800 cursor-pointer"><span class="inline-flex items-center justify-center w-[22px] h-[22px] rounded-full bg-teal-100 text-teal-700 font-black">←</span>رجوع</button>' +
@@ -14511,7 +14371,8 @@
         '<div id="sr-list" class="space-y-2"></div>' +
         '<div id="sr-decisions"></div>' +
       '</div>';
-    document.body.appendChild(el);
+    const host = document.getElementById('main-app-shell') || document.body;
+    host.appendChild(el);
     return el;
   }
 
@@ -14519,23 +14380,33 @@
     return '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (TONE[st] || TONE.pending) + '">' + (STATUS[st] || st) + '</span>';
   }
 
+  let srItemRetry = 0;
   function renderForm() {
     const box = document.getElementById('sr-form');
     if (!box) return;
     if (canManage() && tab === 'facility') { box.innerHTML = ''; return; }
     const list = items();
-    const opts = list.map((i) => '<option value="' + esc(i.code) + '">' + esc(i.name) + (canManage() ? ' — المتاح ' + (Number(i.qty) || 0) + ' ' + esc(i.unit || '') : '') + '</option>').join('');
+    const loadingItems = !list.length && srItemRetry < 8;
+    const seeQty = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
+    const opts = list.map((i) => '<option value="' + esc(i.code) + '">' + esc(i.name) + (seeQty ? ' — المتاح ' + (Number(i.qty) || 0) + ' ' + esc(i.unit || '') : '') + '</option>').join('');
     box.innerHTML =
       '<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 space-y-2">' +
         '<div class="font-extrabold text-sm text-teal-950">طلب صنف من المخزن</div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-          '<label class="text-[11px] font-bold text-slate-700">الصنف<select id="sr-item" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">' + (opts || '<option value="">لا توجد أصناف مسجلة</option>') + '</select></label>' +
+          '<label class="text-[11px] font-bold text-slate-700">الصنف<select id="sr-item" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">' + (opts || (loadingItems ? '<option value="">جارٍ تحميل أصناف المخزن…</option>' : '<option value="">مفيش أصناف مسجّلة في المخزن لسه</option>')) + '</select></label>' +
           '<label class="text-[11px] font-bold text-slate-700">الكمية<input id="sr-qty" type="number" min="1" max="999" value="1" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" /></label>' +
           '<label class="text-[11px] font-bold text-slate-700">ملاحظة (اختياري)<input id="sr-note" maxlength="120" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" placeholder="سبب الطلب" /></label>' +
           '<label class="text-[11px] font-bold text-slate-700">رقم البلاغ (اختياري)<input id="sr-ticket" maxlength="40" dir="ltr" value="' + esc(formTicketId) + '" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" placeholder="TKT-2026-..." /></label>' +
         '</div>' +
         '<button type="button" onclick="srSubmit()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">إرسال الطلب لأمين المخزن</button>' +
       '</div>';
+    if (loadingItems) {
+      srItemRetry++;
+      setTimeout(() => {
+        const sh = document.getElementById('sr-shell');
+        if (sh && !sh.classList.contains('hidden')) window.srRender();
+      }, 1200);
+    }
   }
 
   function card(r) {
@@ -14623,14 +14494,16 @@
     const el = shell();
     if (ticketId) formTicketId = String(ticketId);
     tab = canManage() ? 'facility' : 'mine';
+    document.querySelectorAll('[data-tab-panel]').forEach((x) => x.classList.add('hidden'));
     el.classList.remove('hidden');
-    document.getElementById('main-top-nav')?.classList.add('hidden');
+    document.getElementById('main-top-nav')?.classList.remove('hidden');
     window.srRender();
     try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
   };
   window.srBack = function () {
     document.getElementById('sr-shell')?.classList.add('hidden');
     document.getElementById('main-top-nav')?.classList.remove('hidden');
+    try { if (typeof switchTab === 'function') switchTab((typeof state !== 'undefined' && state.activeTab) || 'dashboard'); } catch (e) { /* تجاهل */ }
     try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
   };
 
@@ -14742,6 +14615,72 @@
       (rows || '<div class="text-[11px] text-slate-600">مفيش طلبات على البلاغ ده لسه. الطلب بيوصل لأمين المخزن على أي جهاز، والاعتماد والصرف بصلاحيته.</div>') +
       '</div>';
   };
+})();
+</script>
+<script>
+/* ===== شريط تنقّل ثابت: بيت + رجوع — ظاهر فوق كل الشاشات بدون استثناء ===== */
+(function () {
+  'use strict';
+  if (document.getElementById('nz-globalbar')) return;
+  const OVERLAYS = ['sr-shell', 'co-shell', 'qr-scanner-modal', 'ticket-details-modal', 'st-shell'];
+  const bar = document.createElement('div');
+  bar.id = 'nz-globalbar';
+  bar.setAttribute('dir', 'rtl');
+  bar.className = 'no-print';
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#ffffff;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 3px rgba(15,23,42,.08)';
+  bar.innerHTML =
+    '<button type="button" id="nz-home-btn" title="الداشبورد" aria-label="الداشبورد" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#0f766e;color:#fff;font-weight:800;font-size:13px;border:0;cursor:pointer">🏠 <span>الرئيسية</span></button>' +
+    '<div id="nz-bar-title" style="font-size:12px;font-weight:800;color:#0f172a;opacity:.75"></div>' +
+    '<button type="button" id="nz-back-btn" title="رجوع" aria-label="رجوع" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#fff;color:#0f172a;font-weight:800;font-size:13px;border:1px solid #cbd5e1;cursor:pointer">رجوع <span>←</span></button>';
+  document.body.appendChild(bar);
+  const style = document.createElement('style');
+  style.textContent = '#main-top-nav{top:46px !important} body.nz-bar-on{padding-top:46px}';
+  document.head.appendChild(style);
+
+  function overlayOpen() {
+    return OVERLAYS.some((id) => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains('hidden');
+    });
+  }
+  function sync() {
+    const app = document.getElementById('main-app-shell');
+    const visible = !!(app && !app.classList.contains('hidden'));
+    bar.style.display = visible ? 'flex' : 'none';
+    document.body.classList.toggle('nz-bar-on', visible);
+    const t = document.getElementById('nz-bar-title');
+    if (t) t.textContent = overlayOpen() ? 'شاشة فرعية' : '';
+  }
+  window.nzCloseOverlays = function () {
+    OVERLAYS.forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+    try { if (typeof stopBarcodeScanner === 'function') stopBarcodeScanner(); } catch (e) { /* تجاهل */ }
+    document.getElementById('main-top-nav')?.classList.remove('hidden');
+    sync();
+  };
+  window.nzHome = function () {
+    window.nzCloseOverlays();
+    try { if (typeof switchTab === 'function') switchTab('dashboard'); } catch (e) { /* تجاهل */ }
+    document.getElementById('main-top-nav')?.classList.remove('hidden');
+    try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
+    sync();
+  };
+  window.nzBack = function () {
+    if (overlayOpen()) { window.nzCloseOverlays(); return; }
+    const active = (typeof state !== 'undefined' && state && state.activeTab) ? state.activeTab : 'dashboard';
+    if (active && active !== 'dashboard') {
+      try { if (typeof switchTab === 'function') switchTab('dashboard'); } catch (e) { /* تجاهل */ }
+      return;
+    }
+    try { if (window.history.length > 1) window.history.back(); } catch (e) { /* تجاهل */ }
+  };
+  bar.addEventListener('click', (ev) => {
+    const t = ev.target.closest('button');
+    if (!t) return;
+    if (t.id === 'nz-home-btn') window.nzHome();
+    if (t.id === 'nz-back-btn') window.nzBack();
+  });
+  setInterval(sync, 700);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync();
 })();
 </script>
 </body>
