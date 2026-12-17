@@ -1,27 +1,37 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'helpdesk-v25.2.4';
+let V = 'helpdesk-v25.2.5';
 try { importScripts('./version.js'); if (self.NAZM_VERSION) V = 'helpdesk-' + self.NAZM_VERSION; } catch (e) { /* لو الملف مش موجود نكمل بالرقم الاحتياطي */ }
-const SHELL = ['./', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest', './nazm-icon-192.png', './nazm-icon-512.png'];
+const SHELL = [
+  './', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest',
+  './vendor-html5-qrcode.js', './vendor-chart.js', './vendor-supabase.js',
+  './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png'
+];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
-// رسالة من الصفحة: فعّل النسخة الجديدة فورًا
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
-  // أي طلب خارج نطاق الموقع (قاعدة البيانات وغيرها) يذهب للشبكة مباشرة بدون كاش
+  // أي طلب خارج نطاق الموقع (Supabase وغيرها) يذهب للشبكة مباشرة بدون كاش
   if (r.method !== 'GET' || u.origin !== self.location.origin) return;
-  // صفحات الموقع: الشبكة أولًا، والكاش احتياطي عند انقطاع الاتصال
-  if (r.mode === 'navigate') {
-    // الصفحة تيجي من الشبكة على طول — من غير كاش المتصفح — عشان أي رفعة تظهر فورًا
-    e.respondWith(fetch(r, { cache: 'no-store' }).then((res) => { const cp = res.clone(); caches.open(V).then((c) => c.put('./index.html', cp)); return res; }).catch(() => caches.match('./index.html')));
+  // طلبات الـAPI (صحة الاتصال والبيانات) ما تتكاشش أبدًا: لازم تروح للشبكة عشان المؤشر ما يكذبش
+  if (u.pathname.indexOf('/auth/v1/') > -1 || u.pathname.indexOf('/rest/v1/') > -1) return;
+  // المكتبات المحلية: الكاش أولًا — تتنزّل مرة واحدة وتفضل، وتتغيّر بس مع رقم الإصدار
+  if (/\/vendor-[a-z0-9]+\.js$/.test(u.pathname)) {
+    e.respondWith(
+      caches.open(V).then((c) => c.match(r)).then((hit) => hit || fetch(r).then((res) => {
+        if (res && res.ok) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); }
+        return res;
+      }))
+    );
     return;
   }
-  // ملفات الموقع (index.html, sync.js, pwa.js, config.js...): الشبكة أولًا ثم الكاش
-  // الهدف: أي تعديل يُرفع على GitHub يظهر فورًا بدل ما المتصفح يفضل يشغّل نسخة قديمة من الكاش
-  e.respondWith(fetch(r).then((res) => {
-    if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); }
-    return res;
-  }).catch(() => caches.match(r).then((hit) => hit || caches.match('./index.html'))));
+  // صفحات وملفات الموقع: الشبكة مع إعادة تحقق (304 بدل تنزيل كامل لو مفيش تغيير)، والكاش احتياطي
+  e.respondWith(
+    fetch(r, { cache: 'no-cache' }).then((res) => {
+      if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); }
+      return res;
+    }).catch(() => caches.match(r).then((hit) => hit || caches.match('./index.html')))
+  );
 });
 self.addEventListener('push', (e) => {
   let d = {};
