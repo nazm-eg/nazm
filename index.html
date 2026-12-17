@@ -458,22 +458,15 @@
 
     <!-- شريط التبويبات -->
     <nav id="main-top-nav" class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-      <div class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs sm:text-sm font-bold">
-        <button type="button" data-tab-btn="dashboard" onclick="switchTab('dashboard')" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer">لوحة المتابعة</button>
-        <button type="button" data-tab-btn="tickets" onclick="switchTab('tickets')" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer">البلاغات والتذاكر</button>
-        <button type="button" data-tab-btn="assets" onclick="switchTab('assets')" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer">الأصول والباركود</button>
-        <button type="button" data-tab-btn="apps" onclick="switchTab('apps')" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer">الأنظمة وتوقف التطبيقات</button>
-        <button type="button" data-tab-btn="inventory" onclick="switchTab('inventory')" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer">المخزن الرئيسي</button>
-        <button type="button" data-tab-btn="reports" onclick="switchTab('reports')" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer">التقارير</button>
-        <button type="button" data-tab-btn="admin" onclick="switchTab('admin')" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer">لوحة التحكم والصلاحيات</button>
-        <button type="button" onclick="window.attOpen && window.attOpen()" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer text-slate-700 hover:bg-slate-100">الحضور والمواقع</button>
-        <button type="button" onclick="window.stOpen && window.stOpen()" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer text-slate-700 hover:bg-slate-100">طلبات المخزن</button>
-        <button type="button" onclick="window.scOpen && window.scOpen()" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer text-slate-700 hover:bg-slate-100">المخزون والاستهلاك</button>
-        <button type="button" onclick="window.dtOpen && window.dtOpen()" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1">حالات التوقف<span id="dt-top-badge" class="hidden min-w-4 h-4 px-1 rounded-md bg-rose-600 text-white text-[9px] font-extrabold leading-4 text-center"></span></button>
-        <button type="button" onclick="window.asgOpen && window.asgOpen()" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1">التكليفات<span id="asg-top-badge" class="hidden min-w-4 h-4 px-1 rounded-md bg-rose-600 text-white text-[9px] font-extrabold leading-4 text-center"></span></button>
-        <button type="button" onclick="window.dbOpen && window.dbOpen()" class="tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1">لوحة المتابعة والتقارير</button>
+      <div class="max-w-7xl mx-auto px-2 sm:px-4">
+        <div id="nav-groups" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto nav-scroll py-2 text-[11px] sm:text-sm font-bold"></div>
+        <div id="nav-subs" class="flex items-center gap-1 overflow-x-auto nav-scroll pb-2 min-h-[34px] text-[11px] sm:text-xs font-bold"></div>
       </div>
     </nav>
+    <style>
+      .nav-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+      .nav-scroll::-webkit-scrollbar { display: none; }
+    </style>
 
     <!-- المحتوى الرئيسي -->
     <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
@@ -11516,5 +11509,144 @@
       setTimeout(hide, 3000);
     })();
   </script>
+<script id="nav-v2-js">
+/* ===== شريط التابات الجديد: 6 مجموعات رئيسية + تابات فرعية ===== */
+(function () {
+  'use strict';
+  const I = {
+    monitor: 'M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z',
+    tickets: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V8a3 3 0 0 0 0 6v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a3 3 0 0 0 0-6V5.5Zm8 1.5v2h2V7h-2Zm0 4v2h2v-2h-2Zm0 4v2h2v-2h-2Z',
+    assets: 'M12 3 3 7l9 4 9-4-9-4Zm-9 8.2 9 4 9-4V16l-9 4-9-4v-4.8Z',
+    store: 'M3 6.5 12 3l9 3.5V9H3V6.5ZM4 10h16v9.5a.5.5 0 0 1-.5.5h-15a.5.5 0 0 1-.5-.5V10Zm5 2.5v2h6v-2H9Z',
+    reports: 'M5 20V10h3.5v10H5Zm5.25 0V4h3.5v16h-3.5ZM15.5 20v-7H19v7h-3.5Z',
+    admin: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.5 3.5c0 .5-.05.9-.12 1.35l2.02 1.55-1.9 3.3-2.35-.95c-.7.6-1.5 1.1-2.4 1.4L15.3 21h-3.8l-.45-2.35c-.9-.3-1.7-.8-2.4-1.4l-2.35.95-1.9-3.3 2.02-1.55A7.6 7.6 0 0 1 6.3 12c0-.45.05-.9.12-1.35L4.4 9.1l1.9-3.3 2.35.95c.7-.6 1.5-1.1 2.4-1.4L11.5 3h3.8l.45 2.35c.9.3 1.7.8 2.4 1.4l2.35-.95 1.9 3.3-2.02 1.55c.07.45.12.9.12 1.35Z'
+  };
+  const GROUPS = [
+    { id: 'monitor', label: 'المتابعة', color: '#0f766e', subs: [
+      { id: 'dashboard', label: 'لوحة المتابعة', perm: 'dashboard', run: () => switchTab('dashboard') },
+      { id: 'att', label: 'الحضور والمواقع', fn: 'attOpen', run: () => window.attOpen && window.attOpen() },
+      { id: 'asg', label: 'التكليفات', fn: 'asgOpen', badge: 'asg-top-badge', run: () => window.asgOpen && window.asgOpen() }
+    ] },
+    { id: 'tickets', label: 'البلاغات', color: '#b45309', subs: [
+      { id: 'tickets', label: 'البلاغات والتذاكر', perm: 'tickets', run: () => switchTab('tickets') },
+      { id: 'dt', label: 'حالات التوقف', fn: 'dtOpen', badge: 'dt-top-badge', run: () => window.dtOpen && window.dtOpen() }
+    ] },
+    { id: 'assets', label: 'الأصول', color: '#0369a1', subs: [
+      { id: 'assets', label: 'الأصول والباركود', perm: 'assets', run: () => switchTab('assets') },
+      { id: 'apps', label: 'الأنظمة وتوقف التطبيقات', perm: 'apps', run: () => switchTab('apps') }
+    ] },
+    { id: 'store', label: 'المخزن', color: '#047857', subs: [
+      { id: 'inventory', label: 'المخزن الرئيسي', perm: 'inventory', run: () => switchTab('inventory') },
+      { id: 'st', label: 'طلبات المخزن', fn: 'stOpen', run: () => window.stOpen && window.stOpen() },
+      { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', run: () => window.scOpen && window.scOpen() }
+    ] },
+    { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
+      { id: 'reports', label: 'التقارير', perm: 'reports', run: () => switchTab('reports') },
+      { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', run: () => window.dbOpen && window.dbOpen() }
+    ] },
+    { id: 'admin', label: 'الإدارة', color: '#475569', subs: [
+      { id: 'admin', label: 'لوحة التحكم والصلاحيات', perm: 'admin', run: () => switchTab('admin') }
+    ] }
+  ];
+
+  const permMap = () => ({
+    dashboard: state.session.mode === 'staff' && hasPermission('dashboard_view'),
+    tickets: true,
+    assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager'),
+    apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
+    inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
+    reports: state.session.mode === 'staff' && hasPermission('reports_view'),
+    admin: state.session.mode === 'staff' && hasPermission('admin_panel')
+  });
+  function subAllowed(s) {
+    if (s.perm) return !!permMap()[s.perm];
+    if (s.fn) return typeof window[s.fn] === 'function';
+    return true;
+  }
+  const groupAllowed = (g) => g.subs.some(subAllowed);
+  const findSub = (id) => {
+    for (const g of GROUPS) for (const s of g.subs) if (s.id === id && s.perm) return { g, s };
+    return null;
+  };
+
+  let sel = { group: 'monitor', sub: 'dashboard' };
+  const $g = () => document.getElementById('nav-groups');
+  const $s = () => document.getElementById('nav-subs');
+
+  function renderGroups() {
+    const wrap = $g(); if (!wrap) return;
+    wrap.innerHTML = GROUPS.filter(groupAllowed).map((g) => {
+      const on = g.id === sel.group;
+      return '<button type="button" data-nav-group="' + g.id + '" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl whitespace-nowrap cursor-pointer transition ' +
+        (on ? 'bg-teal-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100') + '">' +
+        '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="currentColor" aria-hidden="true" style="color:' + (on ? '#ffffff' : g.color) + '"><path d="' + I[g.id] + '"/></svg>' +
+        '<span>' + g.label + '</span></button>';
+    }).join('');
+    wrap.querySelectorAll('[data-nav-group]').forEach((b) => b.addEventListener('click', () => {
+      const g = GROUPS.find((x) => x.id === b.getAttribute('data-nav-group'));
+      if (!g) return;
+      const first = g.subs.find(subAllowed);
+      sel = { group: g.id, sub: first ? first.id : null };
+      render();
+      if (first && first.id !== state.activeTab) first.run();
+    }));
+  }
+
+  function renderSubs() {
+    const wrap = $s(); if (!wrap) return;
+    const g = GROUPS.find((x) => x.id === sel.group);
+    const subs = g ? g.subs.filter(subAllowed) : [];
+    if (subs.length < 2) { wrap.innerHTML = ''; return; }
+    wrap.innerHTML = subs.map((s) => {
+      const on = s.id === sel.sub;
+      const badge = s.badge ? '<span id="' + s.badge + '" class="hidden min-w-4 h-4 px-1 rounded-md bg-rose-600 text-white text-[9px] font-extrabold leading-4 text-center"></span>' : '';
+      return '<button type="button" data-nav-sub="' + s.id + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition border ' +
+        (on ? 'bg-white text-teal-900 border-teal-700 shadow-sm' : 'text-slate-600 border-transparent hover:bg-slate-50') + '">' +
+        '<span>' + s.label + '</span>' + badge + '</button>';
+    }).join('');
+    wrap.querySelectorAll('[data-nav-sub]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.getAttribute('data-nav-sub');
+      const sub = subs.find((x) => x.id === id);
+      if (!sub) return;
+      sel = { group: sel.group, sub: id };
+      render();
+      sub.run();
+    }));
+  }
+
+  function render() { renderGroups(); renderSubs(); }
+
+  const origSwitch = window.switchTab;
+  window.switchTab = function (t) {
+    const hit = findSub(t);
+    if (hit) sel = { group: hit.g.id, sub: hit.s.id };
+    const r = typeof origSwitch === 'function' ? origSwitch.apply(this, arguments) : undefined;
+    try { render(); } catch (e) { /* تجاهل */ }
+    return r;
+  };
+
+  const origApply = window.applySessionPermissions;
+  window.applySessionPermissions = function () {
+    const r = typeof origApply === 'function' ? origApply.apply(this, arguments) : undefined;
+    try {
+      const g = GROUPS.find((x) => x.id === sel.group);
+      if (!g || !groupAllowed(g)) {
+        const firstG = GROUPS.find(groupAllowed);
+        const firstS = firstG && firstG.subs.find(subAllowed);
+        if (firstG) sel = { group: firstG.id, sub: firstS ? firstS.id : null };
+      }
+      render();
+    } catch (e) { /* تجاهل */ }
+    return r;
+  };
+
+  const initial = findSub(state.activeTab);
+  if (initial) sel = { group: initial.g.id, sub: initial.s.id };
+  render();
+  window.addEventListener('sb:login', () => { try { render(); } catch (e) { /* تجاهل */ } });
+  window.addEventListener('load', () => { try { render(); } catch (e) { /* تجاهل */ } });
+  window.navRender = render;
+})();
+</script>
 </body>
 </html>
