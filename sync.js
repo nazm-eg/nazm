@@ -18,6 +18,25 @@
   if (!configured || !window.supabase) { console.warn('Supabase غير مُعدّ — تم تعطيل بيانات العرض التجريبي.'); return; }
 
   const db = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+
+  /* ---------- عزل «وضع تجربة» عن السحابة ---------- */
+  // لو الجلسة وضع تجربة: أي استعلام بيرجع فاضي من غير أي اتصال، ومفيش مزامنة ولا اشتراك لحظي.
+  const demoActive = () => !!(state.session && state.session.demo);
+  function demoChain() {
+    const result = { data: [], error: null };
+    const empty = () => Promise.resolve({ data: null, error: null });
+    const api = {
+      select: () => api, insert: () => api, upsert: () => api, update: () => api, delete: () => api,
+      eq: () => api, neq: () => api, in: () => api, is: () => api, order: () => api, limit: () => api, range: () => api,
+      maybeSingle: empty, single: empty,
+      then: (res, rej) => Promise.resolve(result).then(res, rej)
+    };
+    return api;
+  }
+  const __dbFrom = db.from.bind(db);
+  db.from = (t) => (demoActive() ? demoChain() : __dbFrom(t));
+  const __dbRpc = db.rpc.bind(db);
+  db.rpc = (n, a) => (demoActive() ? Promise.resolve({ data: null, error: { message: 'وضع تجربة: بدون اتصال بالداتا بيز' } }) : __dbRpc(n, a));
   const SB = (window.SB = { db, snap: {}, busy: false, dirty: false, fails: 0 });
   const $ = (id) => document.getElementById(id);
   const val = (id) => ($(id)?.value || '').trim();
@@ -28,7 +47,8 @@
 
   /* ---------- مؤشر المزامنة ---------- */
   function setSync(st, detail) {
-    const L = { syncing: 'مزامنة سحابية: جاري المزامنة...', synced: 'مزامنة سحابية: متصل', error: 'مزامنة سحابية: تعذر الاتصال', offline: 'مزامنة سحابية: غير متصل (سيُرسل لاحقًا)' };
+    if (demoActive() && st !== 'demo') return;
+    const L = { syncing: 'مزامنة سحابية: جاري المزامنة...', synced: 'مزامنة سحابية: متصل', error: 'مزامنة سحابية: تعذر الاتصال', offline: 'مزامنة سحابية: غير متصل (سيُرسل لاحقًا)', demo: 'وضع تجربة: بيانات محلية (بدون مزامنة سحابية)' };
     const now = getCurrentFormattedDateTime();
     state.cloudSync.status = st;
     state.cloudSync.label = L[st];
@@ -56,6 +76,7 @@
   }
 
   async function loadData() {
+    if (demoActive()) return;
     const staff = state.session.mode === 'staff';
     let rows;
     if (staff) {
@@ -87,6 +108,7 @@
 
   /* ---------- الإرسال (فروقات فقط) ---------- */
   async function pushChanges() {
+    if (state.session && state.session.demo) { setSync('demo'); return true; }
     if (SB.busy) { SB.dirty = true; return false; }
     SB.busy = true;
     try {
@@ -142,6 +164,7 @@
   };
 
   window.triggerCloudSyncNow = async function () {
+    if (demoActive()) return showBanner('وضع تجربة: المزامنة السحابية متوقفة — البيانات محلية على الجهاز.');
     try {
       const synced = await pushChanges();
       if (!synced) {
@@ -251,7 +274,7 @@
     return true;
   }
 
-  window.handleStaffLogin = async function (event) {
+  window.__nazmCloudLogin = async function (event) {
     event.preventDefault();
     const u = val('staff-login-user'), p = $('staff-login-pass')?.value || '';
     if (!u || !p) return showBanner('أدخل اسم المستخدم وكلمة المرور.', 'error');
@@ -265,7 +288,10 @@
   };
 
   window.logoutToGate = async function () {
+    const wasDemo = !!(state.session && state.session.demo);
+    try { sessionStorage.removeItem('nazm_demo_user'); } catch (e) { /* تجاهل */ }
     state.session = gateSession();
+    if (wasDemo) { applySessionPermissions(); return; }
     if (SB.ch) { db.removeChannel(SB.ch); SB.ch = null; }
     await db.auth.signOut();
     try { await loadData(); } catch (e) { /* تجاهل */ }
@@ -362,9 +388,11 @@
   window.addEventListener('offline', () => setSync('offline'));
   window.addEventListener('load', async () => {
     try {
+      if (state.session && state.session.demo) { setSync('demo'); return; }
       setSync('syncing');
       const { data: { session } } = await db.auth.getSession();
       if (!(session && (await enterStaff()))) {
+        if (state.session && state.session.demo) { setSync('demo'); return; }
         if (session) await db.auth.signOut();
         state.session = gateSession();
         await loadData();

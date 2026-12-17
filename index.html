@@ -306,6 +306,13 @@
           </div>
 
           <div id="auth-panel-staff" class="authv2-panel hidden">
+            <div id="demo-mode-row" class="hidden" style="margin:12px 0 2px;padding:8px 10px;border:1px dashed #f59e0b;border-radius:12px;background:#fffbeb;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:#92400e;">
+                <input id="demo-mode-chk" type="checkbox" style="width:16px;height:16px;accent-color:#d97706;" />
+                <span>وضع تجربة (بيانات محلية) — دخول بحساب محلي بدون الداتا بيز</span>
+              </label>
+              <div style="margin-top:4px;font-size:11px;color:#b45309;">للتجربة والعرض فقط. البيانات على الجهاز، ومش بتتزامن مع السحابة.</div>
+            </div>
             <p class="authv2-hint">الدخول السحابي لحساب الموظف، والدور بيتحدد حسب الحساب المعتمد.</p>
             <form onsubmit="handleStaffLogin(event)" class="authv2-form">
               <div class="authv2-grid">
@@ -357,6 +364,7 @@
        2) الواجهة الرئيسية للنظام بعد تسجيل الدخول
   ========================================================== -->
   <div id="main-app-shell" class="hidden min-h-screen flex flex-col">
+    <div id="demo-mode-banner" class="hidden" style="background:#f59e0b;color:#1f2937;text-align:center;font-size:12px;font-weight:800;padding:5px 10px;">وضع تجربة — بيانات محلية، مش متصلة بالداتا بيز</div>
 
     <!-- الشريط العلوي -->
     <header class="bg-teal-950 text-white shadow-md no-print">
@@ -2478,6 +2486,80 @@
       ]
     };
 
+    // ===== وضع التجربة (بيانات محلية) =====
+    // نسخة من بيانات البداية، بتستخدم لو المستخدم دخل بـ«وضع تجربة» بدل الداتا بيز.
+    window.__NAZM_SEED = JSON.parse(JSON.stringify(state));
+    window.__nazmRestoreSeed = function () {
+      const snap = window.__NAZM_SEED;
+      if (!snap) return;
+      ['branches', 'facilities', 'departments', 'apps', 'assets', 'inventory', 'users', 'tickets', 'outages', 'notifications'].forEach(function (k) {
+        state[k] = JSON.parse(JSON.stringify(snap[k] || []));
+      });
+    };
+
+    // ===== دخول «وضع تجربة» (بيانات محلية) =====
+    // يشتغل حتى لو السحابة مش متاحة، ومحدود بالمفتاح DEMO_LOCAL_MODE في config.js.
+    const demoFlagOn = () => !!(window.APP_CONFIG && window.APP_CONFIG.DEMO_LOCAL_MODE === true);
+    window.__nazmDemoSignIn = function (u) {
+      window.__nazmRestoreSeed();
+      const perms = Array.isArray(u.permissions) ? u.permissions.slice() : [];
+      state.session = {
+        mode: 'staff', demo: true, userId: u.id, userName: u.name, phone: u.phone || '',
+        role: u.role || '', roleLabel: u.roleLabel || '',
+        facilityId: (u.facilityIds || [])[0] || '', facilityIds: (u.facilityIds || []).slice(),
+        branchIds: (u.branchIds || []).slice(), permissions: perms
+      };
+      state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
+      applySessionPermissions();
+      try {
+        state.cloudSync.status = 'demo';
+        state.cloudSync.label = 'وضع تجربة: بيانات محلية (بدون مزامنة سحابية)';
+        state.cloudSync.detail = 'وضع تجربة: البيانات محلية على الجهاز';
+      } catch (e) { /* تجاهل */ }
+      try { renderActivityAndSyncIndicators(); } catch (e) { /* تجاهل */ }
+      try { window.dispatchEvent(new Event('sb:login')); } catch (e) { /* تجاهل */ }
+      try { sessionStorage.setItem('nazm_demo_user', JSON.stringify({ username: u.username })); } catch (e) { /* تجاهل */ }
+      return true;
+    };
+    window.__nazmDemoLogin = function (username, password) {
+      if (!demoFlagOn()) return { ok: false, msg: 'وضع التجربة مقفول.' };
+      window.__nazmRestoreSeed();
+      const u = (state.users || []).find((x) => String(x.username || '').toLowerCase() === String(username || '').toLowerCase());
+      if (!u || String(u.password || '') !== String(password || '')) return { ok: false, msg: 'اسم المستخدم أو كلمة المرور غير صحيحة.' };
+      window.__nazmDemoSignIn(u);
+      return { ok: true, user: u };
+    };
+    window.__nazmDemoResume = function () {
+      if (!demoFlagOn()) return false;
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem('nazm_demo_user') || 'null'); } catch (e) { saved = null; }
+      if (!saved || !saved.username) return false;
+      window.__nazmRestoreSeed();
+      const u = (state.users || []).find((x) => String(x.username || '').toLowerCase() === String(saved.username).toLowerCase());
+      if (!u) { try { sessionStorage.removeItem('nazm_demo_user'); } catch (e) { /* تجاهل */ } return false; }
+      return window.__nazmDemoSignIn(u);
+    };
+    window.handleStaffLogin = async function (event) {
+      event.preventDefault();
+      const u = (document.getElementById('staff-login-user')?.value || '').trim();
+      const p = document.getElementById('staff-login-pass')?.value || '';
+      const chk = document.getElementById('demo-mode-chk');
+      const useDemo = demoFlagOn() && chk && chk.checked;
+      if (!u || !p) return showBanner('أدخل اسم المستخدم وكلمة المرور.', 'error');
+      if (useDemo) {
+        const r = window.__nazmDemoLogin(u, p);
+        showBanner(r.ok ? ('وضع تجربة — تم الدخول بحساب محلي: ' + (r.user.roleLabel || r.user.role)) : r.msg, r.ok ? 'success' : 'error');
+        const passEl = document.getElementById('staff-login-pass');
+        if (passEl) passEl.value = '';
+        return;
+      }
+      if (typeof window.__nazmCloudLogin === 'function') return window.__nazmCloudLogin(event);
+      showBanner('الدخول السحابي غير متاح حاليًا — استخدم «وضع تجربة» أو حاول تاني بعد شوية.', 'error');
+    };
+    document.addEventListener('DOMContentLoaded', function () {
+      if (demoFlagOn() && typeof window.__nazmDemoResume === 'function') window.__nazmDemoResume();
+    });
+
     // =========================================================
     // 2) دوال مساعدة عامة
     // =========================================================
@@ -2892,12 +2974,15 @@
         gateEl?.classList.remove('hidden');
         shellEl?.classList.add('hidden');
         notifWrapper?.classList.add('hidden');
+        document.getElementById('demo-mode-banner')?.classList.add('hidden');
         return;
       }
 
       gateEl?.classList.add('hidden');
       shellEl?.classList.remove('hidden');
       notifWrapper?.classList.remove('hidden');
+      const demoBar = document.getElementById('demo-mode-banner');
+      if (demoBar) demoBar.classList.toggle('hidden', !state.session.demo);
       try { window.scrollTo(0, 0); } catch (err) { /* تجاهل */ }
 
       if (roleBadge) roleBadge.textContent = state.session.roleLabel;
@@ -6041,6 +6126,15 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
+  <script>
+    // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.APP_CONFIG && window.APP_CONFIG.DEMO_LOCAL_MODE) {
+        var row = document.getElementById('demo-mode-row');
+        if (row) row.classList.remove('hidden');
+      }
+    });
+  </script>
   <script src="sync.js"></script>
   <script src="pwa.js"></script>
   <script>
