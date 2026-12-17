@@ -85,6 +85,16 @@
     .brand-entity{color:var(--brand-gold-soft)!important}
     .brand-logout-ghost{background:transparent!important;color:#fda4af!important;border:1px solid rgba(253,164,175,.55)!important;font-weight:800!important}
     .brand-logout-ghost:hover{background:#e11d48!important;color:#fff!important;border-color:#e11d48!important}
+    /* ترويسة الموبايل: الأزرار في سطر واحد بدون لف */
+    @media (max-width: 639px){
+      #cloud-sync-label{display:none}
+      [onclick="triggerCloudSyncNow()"]{padding-left:.5rem;padding-right:.5rem}
+      #session-role-badge{display:none}
+      #session-user-badge{max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+      .brand-logout-ghost{white-space:nowrap}
+    }
+    /* نماذج التسجيل والإضافة: عرض أقصى مرتب على الشاشات الكبيرة، وعرض كامل على الموبايل */
+    @media (min-width: 768px){ .nz-form-max{ max-width: 42rem; margin-left: auto; margin-right: auto; } }
     .brand-logo-slot{display:block;flex:0 0 auto;width:var(--brand-logo-header);height:var(--brand-logo-header);background-image:var(--brand-shield-url);background-image:image-set(url('nazm-shield-alpha-36.png') 1x,url('nazm-shield-alpha-72.png') 2x);background-size:contain;background-repeat:no-repeat;background-position:center}
     #brand-logo-header{align-self:flex-start;margin-top:-6px;margin-inline-end:-2px}
     .brand-logo-slot.is-login{width:var(--brand-logo-login);height:var(--brand-logo-login);background-image:var(--brand-logo-url)}
@@ -394,14 +404,29 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-2 text-xs w-full sm:w-auto justify-between sm:justify-end">
+          <span id="session-role-badge" class="px-3 py-1 rounded-full bg-teal-800 text-teal-100 font-bold"></span>
+          <span id="session-user-badge" class="px-3 py-1 rounded-full bg-white/10 text-white font-semibold"></span>
+
+          <!-- مؤشر المزامنة مع التسجيل السحابي -->
+          <button
+            type="button"
+            onclick="triggerCloudSyncNow()"
+            title="اضغط للمزامنة مع التسجيل السحابي"
+            class="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-teal-900/90 hover:bg-teal-800 border border-emerald-400/50 text-emerald-200 font-bold transition cursor-pointer"
+          >
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="cloud-sync-label">مزامنة سحابية: متصل</span>
+            <span id="cloud-sync-time" class="text-[10px] text-teal-200 hidden sm:inline"></span>
+          </button>
+
           <!-- أيقونة جرس الإشعارات الخاصة بكل مستخدم -->
           <div id="header-notif-wrapper" class="relative hidden">
             <button
               type="button"
               onclick="toggleHeaderNotifDropdown()"
               aria-label="الإشعارات"
-              class="relative p-2 rounded-xl bg-teal-900 hover:bg-teal-800 border border-teal-700 text-teal-100 transition cursor-pointer"
+              class="relative w-9 h-9 flex items-center justify-center rounded-xl bg-teal-900 hover:bg-teal-800 border border-teal-700 text-teal-100 transition cursor-pointer"
             >
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -419,27 +444,12 @@
             </div>
           </div>
 
-          <span id="session-role-badge" class="px-3 py-1 rounded-full bg-teal-800 text-teal-100 font-bold"></span>
-          <span id="session-user-badge" class="px-3 py-1 rounded-full bg-white/10 text-white font-semibold"></span>
-
-          <!-- مؤشر المزامنة مع التسجيل السحابي -->
-          <button
-            type="button"
-            onclick="triggerCloudSyncNow()"
-            title="اضغط للمزامنة مع التسجيل السحابي"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-900/90 hover:bg-teal-800 border border-emerald-400/50 text-emerald-200 font-bold transition cursor-pointer"
-          >
-            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="cloud-sync-label">مزامنة سحابية: متصل</span>
-            <span id="cloud-sync-time" class="text-[10px] text-teal-200 hidden sm:inline"></span>
-          </button>
-
           <button
             type="button"
             onclick="logoutToGate()"
-            class="brand-logout-ghost px-3 py-1.5 rounded-xl transition cursor-pointer"
+            class="brand-logout-ghost h-9 inline-flex items-center px-3 rounded-xl text-[11px] font-bold transition cursor-pointer"
           >
-            خروج / تبديل الدخول
+            خروج<span class="hidden sm:inline"> / تبديل الدخول</span>
           </button>
         </div>
       </div>
@@ -515,7 +525,7 @@
             <h2 id="rq-form-title" class="text-lg font-extrabold text-teal-950"></h2>
             <p id="rq-form-hint" class="text-xs text-slate-500 mt-1"></p>
           </div>
-          <form onsubmit="rqSubmit(event)" class="space-y-4 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <form onsubmit="rqSubmit(event)" class="nz-form-max space-y-4 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
             <div id="rq-fields" class="space-y-3"></div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">وصف الطلب *</label>
@@ -562,10 +572,11 @@
            نمط منفّذ التذكرة: مسؤول الدعم الفني بالمنشأة
            لا يظهر لأي دور آخر.
       ========================================================== -->
-      <section id="tech-shell" class="hidden space-y-4">
+      <section id="tech-shell" class="nz-form-max hidden space-y-4">
 
         <!-- 1) قائمة الطلبات -->
         <div id="tq-queue" class="space-y-3">
+          <button type="button" onclick="tqExit()" class="text-xs font-bold text-teal-800 cursor-pointer">← رجوع للقائمة الرئيسية</button>
           <div>
             <h2 class="text-lg font-extrabold text-teal-950">طلبات منشأتي</h2>
             <p id="tq-queue-sub" class="text-xs text-slate-500 mt-1"></p>
@@ -622,7 +633,7 @@
         <div id="tq-device-form" class="hidden space-y-3">
           <button type="button" onclick="tqShowDevices()" class="text-xs font-bold text-teal-800 cursor-pointer">← الأجهزة</button>
           <h2 id="tq-device-form-title" class="text-lg font-extrabold text-teal-950">تسجيل جهاز</h2>
-          <form onsubmit="tqDeviceSave(event)" class="space-y-3 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+          <form onsubmit="tqDeviceSave(event)" class="nz-form-max space-y-3 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
             <div><label class="block text-xs font-bold text-slate-700 mb-1">نوع الجهاز *</label>
               <input id="tq-df-type" required maxlength="100" placeholder="حاسب مكتبي / لاب توب / طابعة" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>
             <div><label class="block text-xs font-bold text-slate-700 mb-1">الشركة المصنعة</label>
@@ -1413,7 +1424,7 @@
             <button type="button" data-track="new_device_req" onclick="selectTrack('new_device_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب جهاز جديد</button>
           </div>
 
-          <form onsubmit="submitNewTicket(event)" class="space-y-4">
+          <form onsubmit="submitNewTicket(event)" class="nz-form-max space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">اسم المُبلّغ</label>
@@ -1581,7 +1592,7 @@
             <div><div class="font-extrabold text-sky-950 text-sm">تسجيل أصل تقني جديد</div><p class="text-xs text-sky-800">تسجيل الجهاز بمواصفاته وموقعه الفعلي داخل المنشأة</p></div>
             <button id="asset-add-toggle" type="button" onclick="toggleAssetAddForm()" class="hidden rounded-xl bg-sky-800 px-4 py-2 text-xs font-extrabold text-white">+ إضافة أصل</button>
           </div>
-          <form id="asset-add-form" onsubmit="addAssetRecord(event)" class="hidden space-y-4 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
+          <form id="asset-add-form" onsubmit="addAssetRecord(event)" class="nz-form-max hidden space-y-4 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
             <div class="font-extrabold text-slate-900">بيانات الجهاز الأساسية</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div><label class="mb-1 block text-xs font-bold text-slate-700">المنشأة *</label><select id="new-asset-facility" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"></select></div>
@@ -2120,7 +2131,7 @@
             </div>
           </div>
 
-          <form onsubmit="saveUserWithPermissions(event)" class="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <form onsubmit="saveUserWithPermissions(event)" class="nz-form-max space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <input id="usr-edit-id" type="hidden" />
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
@@ -2618,11 +2629,35 @@
       });
     };
 
+    // ===== حفظ وضع التجربة على الجهاز =====
+    // كل تعديل في وضع التجربة بيتحفظ في المتصفح، ويفضل بعد الـrefresh، ومن غير أي اتصال بالسحابة.
+    const DEMO_STORE_KEY = 'nz_demo_state_v1';
+    const DEMO_COLLECTIONS = ['branches', 'facilities', 'departments', 'apps', 'assets', 'inventory', 'users', 'tickets', 'outages', 'notifications'];
+    window.__nazmDemoSave = function () {
+      try {
+        const snap = {};
+        DEMO_COLLECTIONS.forEach(function (k) { snap[k] = state[k] || []; });
+        localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(snap));
+        return true;
+      } catch (e) { return false; }
+    };
+    window.__nazmDemoLoad = function () {
+      try {
+        const raw = localStorage.getItem(DEMO_STORE_KEY);
+        if (!raw) return false;
+        const snap = JSON.parse(raw);
+        DEMO_COLLECTIONS.forEach(function (k) { if (Array.isArray(snap[k])) state[k] = snap[k]; });
+        return true;
+      } catch (e) { return false; }
+    };
+    window.__nazmDemoReset = function () { try { localStorage.removeItem(DEMO_STORE_KEY); } catch (e) { /* تجاهل */ } };
+
     // ===== دخول «وضع تجربة» (بيانات محلية) =====
     // يشتغل حتى لو السحابة مش متاحة، ومحدود بالمفتاح DEMO_LOCAL_MODE في config.js.
     const demoFlagOn = () => !!(window.APP_CONFIG && window.APP_CONFIG.DEMO_LOCAL_MODE === true);
     window.__nazmDemoSignIn = function (u) {
       window.__nazmRestoreSeed();
+      try { window.__nazmDemoLoad(); } catch (e) { /* تجاهل */ }
       const perms = Array.isArray(u.permissions) ? u.permissions.slice() : [];
       state.session = {
         mode: 'staff', demo: true, userId: u.id, userName: u.name, phone: u.phone || '',
@@ -2684,6 +2719,17 @@
     // =========================================================
     // 2) دوال مساعدة عامة
     // =========================================================
+    // ===== حفظ موحّد: وضع التجربة يحفظ محليًا، والدخول الحقيقي يزامن سحابيًا =====
+    window.nazmPersist = function () {
+      try {
+        if (state.session && state.session.demo) {
+          if (window.__nazmDemoSave) window.__nazmDemoSave();
+          return;
+        }
+        if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync();
+      } catch (e) { /* تجاهل */ }
+    };
+
     function showBanner(msg, type = 'success') {
       const el = document.getElementById('global-toast');
       if (!el) return;
@@ -4502,7 +4548,9 @@
         if (w[1]) rects += '<rect x="' + x + '" y="0" width="' + w[0] + '" height="' + h + '" fill="#0f172a"/>';
         x += w[0];
       });
-      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px;display:block" role="img" aria-label="' + text + '">' + rects + '</svg>';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px;display:block" role="img" aria-label="' + text + '">' + rects + '</svg>';
+      if (o.maxWidth) return '<div style="max-width:' + Number(o.maxWidth) + 'px;margin:0 auto">' + svg + '</div>';
+      return svg;
     }
 
     function buildDeviceLabelHtml(a) {
@@ -6637,7 +6685,7 @@
             '<div><label class="block text-xs font-bold text-slate-700 mb-1">اختر الجهاز من قائمة أجهزة القسم</label>' +
             '<div id="rq-dev-list" class="space-y-2"></div></div>' +
             '<div id="rq-dev-card"></div>' +
-            '<div><label class="block text-xs font-bold text-slate-700 mb-1">اختصار: لو معاك رقم المسلسل أو الباركو��</label>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">اختصار: لو معاك رقم المسلسل أو الباركود</label>' +
             '<input id="rq-device" type="text" maxlength="120" oninput="rqDeviceLookup()" placeholder="S/N أو AST-..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
             '<p class="text-[11px] text-slate-400 mt-1">مش مطلوب — الاختيار من القائمة كفاية.</p></div>';
         }
@@ -7142,6 +7190,12 @@
         if (el) el.textContent = tqMyAssets().length ? (tqMyAssets().length + ' جهاز') : '';
       }
 
+      // الرجوع من مساحة الفني للقائمة الرئيسية (شريط التابات)
+      window.tqExit = function () {
+        if (typeof switchTab === 'function') switchTab('tickets');
+        window.scrollTo(0, 0);
+      };
+
       window.tqShowDevices = function () {
         const list = tqEl('tq-devices-list');
         const sub = tqEl('tq-devices-sub');
@@ -7184,7 +7238,7 @@
         const body = tqEl('tq-device-body');
         if (body) {
           body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'الرقم المسلسل' || r[0] === 'الباركود' ? 'dir="ltr"' : '') + '>' + (r[1] || '<span class="text-slate-400">غير مسجل</span>') + '</span></div>').join('') +
-            '<div class="pt-2 mt-1 border-t border-slate-100" dir="ltr">' + code128Svg(a.barcode, { height: 46 }) + '</div>';
+            '<div class="pt-3 mt-1 border-t border-slate-100" dir="ltr">' + code128Svg(a.barcode, { height: 46, maxWidth: 240 }) + '</div>';
         }
         tqShow('tq-device');
       };
@@ -7247,6 +7301,16 @@
             if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync();
             recordProgramActivity('تعديل بيانات الجهاز ' + editing.barcode);
             showBanner('تم حفظ بيانات الجهاز.');
+          } else if (state.session && state.session.demo) {
+            // وضع تجربة: التسجيل بيتم محليًا على الجهاز (مفيش داتا بيز)
+            let next = 1;
+            (state.assets || []).forEach((a) => { const m = String(a.barcode || '').match(/(\d+)$/); if (m) next = Math.max(next, Number(m[1]) + 1); });
+            const bc = 'AST-SUZ-D' + String(next).padStart(3, '0');
+            const asset = Object.assign({ barcode: bc, status: 'يعمل', createdAt: new Date().toISOString() }, payload);
+            state.assets.unshift(asset);
+            if (typeof window.__nazmDemoSave === 'function') window.__nazmDemoSave();
+            recordProgramActivity('تسجيل جهاز جديد (وضع تجربة): ' + payload.type + ' — ' + payload.serialNumber + ' — ' + bc);
+            showBanner('تم تسجيل الجهاز محليًا (وضع تجربة) — الباركود: ' + bc);
           } else {
             const res = await window.SB.db.rpc('hd_create_asset', { p_asset_data: Object.assign({ status: 'يعمل' }, payload) });
             if (res.error) throw res.error;
@@ -7271,21 +7335,25 @@
         const isTech = tqIsTech();
         shell.classList.toggle('hidden', !isTech);
         if (isTech) {
+          // شريط التابات يفضل ظاهر: مساحة الفني تبويب جواه ومش بديل عنه
           document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
-          const nav = document.getElementById('main-top-nav');
-          if (nav) nav.classList.add('hidden');
-          window.tqShowQueue();
+          if (typeof window.switchTab === 'function') window.switchTab('tq');
+          else window.tqShowQueue();
         }
       };
 
       const tqOrigSwitchTab = window.switchTab;
-      window.switchTab = function () {
+      window.switchTab = function (tab) {
         if (tqIsTech()) {
           const shell = tqEl('tech-shell');
-          if (shell) shell.classList.remove('hidden');
-          document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
-          window.tqShowQueue();
-          return;
+          const isQueue = !tab || tab === 'tq' || tab === 'queue';
+          if (isQueue) {
+            if (shell) shell.classList.remove('hidden');
+            document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
+            window.tqShowQueue();
+            return;
+          }
+          if (shell) shell.classList.add('hidden');
         }
         if (typeof tqOrigSwitchTab === 'function') return tqOrigSwitchTab.apply(this, arguments);
       };
@@ -11939,7 +12007,7 @@
     if (la === '' || lo === '') return showBanner('أدخل خط العرض وخط الطول، أو استخدم «التقط موقعي الحالي».', 'error');
     f.lat = Number(la); f.lon = Number(lo); f.radius = Number(ra) || 150;
     geoPersist();
-    if (window.markCloudSyncPendingAndSync && !(state.session && state.session.demo)) { try { window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
+    if (state.session && state.session.demo) { try { window.__nazmDemoSave && window.__nazmDemoSave(); } catch (e) { /* تجاهل */ } } else if (window.markCloudSyncPendingAndSync) { try { window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
     try { recordProgramActivity('تحديث إحداثيات المنشأة (' + f.name + ')'); } catch (e) { /* تجاهل */ }
     window.geoRenderFacilities();
     if ($('geo-fac-hint')) $('geo-fac-hint').textContent = 'تم الحفظ: ' + f.lat + ' / ' + f.lon + ' — نطاق ' + f.radius + ' متر.';
@@ -12133,7 +12201,7 @@
     };
     state.notifications.unshift(n);
     persistNotif(n);
-    if (!(state.session && state.session.demo)) { try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
+    if (state.session && state.session.demo) { try { window.__nazmDemoSave && window.__nazmDemoSave(); } catch (e) { /* تجاهل */ } } else { try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
     try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
     window.ntfRender();
     try {
@@ -12266,6 +12334,7 @@
   };
   const GROUPS = [
     { id: 'monitor', label: 'المتابعة', color: '#0f766e', subs: [
+      { id: 'tq', label: 'طلبات منشأتي', track: true, allow: () => (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state.session && normalizeRoleKey(state.session.role) === 'technician') && typeof window.tqShowQueue === 'function', run: () => switchTab('tq') },
       { id: 'dashboard', label: 'لوحة المتابعة', perm: 'dashboard', run: () => switchTab('dashboard') },
       { id: 'att', label: 'الحضور والمواقع', fn: 'attOpen', run: () => window.attOpen && window.attOpen() },
       { id: 'asg', label: 'التكليفات', fn: 'asgOpen', badge: 'asg-top-badge', run: () => window.asgOpen && window.asgOpen() }
@@ -12310,7 +12379,7 @@
   }
   const groupAllowed = (g) => g.subs.some(subAllowed);
   const findSub = (id) => {
-    for (const g of GROUPS) for (const s of g.subs) if (s.id === id && s.perm) return { g, s };
+    for (const g of GROUPS) for (const s of g.subs) if (s.id === id && (s.perm || s.track)) return { g, s };
     return null;
   };
 
