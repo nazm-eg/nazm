@@ -110,7 +110,7 @@
       --brand-bg:#f1f5f9; --brand-ink:#0f172a;
       --brand-logo-url:url('nazm-shield-alpha-512.png');
       --brand-shield-url:url('nazm-shield-alpha-72.png');
-      --brand-logo-header:36px; --brand-logo-login:220px; --brand-logo-print:72px;
+      --brand-logo-header:68px; --brand-logo-login:220px; --brand-logo-print:72px;
     }
     body{background:var(--brand-bg);color:var(--brand-ink)}
     header{background:var(--brand-navy)!important;color:#fff}
@@ -157,8 +157,9 @@
     }
     /* نماذج التسجيل والإضافة: عرض أقصى مرتب على الشاشات الكبيرة، وعرض كامل على الموبايل */
     @media (min-width: 768px){ .nz-form-max{ max-width: 42rem; margin-left: auto; margin-right: auto; } .nz-wide{ max-width: 64rem; margin-left: auto; margin-right: auto; } }
-    .brand-logo-slot{display:block;flex:0 0 auto;width:var(--brand-logo-header);height:var(--brand-logo-header);background-image:var(--brand-shield-url);background-image:image-set(url('nazm-shield-alpha-36.png') 1x,url('nazm-shield-alpha-72.png') 2x);background-size:contain;background-repeat:no-repeat;background-position:center}
-    #brand-logo-header{align-self:flex-start;margin-top:-6px;margin-inline-end:-2px}
+    .brand-logo-slot{display:block;flex:0 0 auto;width:var(--brand-logo-header);height:var(--brand-logo-header);background-image:var(--brand-shield-url);background-image:image-set(url('nazm-shield-alpha-72.png') 1x,url('nazm-shield-alpha-512.png') 2x);background-size:contain;background-repeat:no-repeat;background-position:center}
+    #brand-logo-header{align-self:center;margin-top:0;margin-inline-end:6px;flex:0 0 auto}
+    @media (max-width: 640px){ :root{ --brand-logo-header:40px } #brand-logo-header{margin-inline-end:4px} }
     .brand-logo-slot.is-login{width:var(--brand-logo-login);height:var(--brand-logo-login);background-image:var(--brand-logo-url)}
     .brand-logo-print{width:var(--brand-logo-print);height:var(--brand-logo-print);object-fit:contain;vertical-align:middle;margin-inline-start:0;flex:0 0 auto}
     /* شاشة افتتاحية */
@@ -2979,7 +2980,17 @@
           window.__nzPushLast = { at: stamp, ok: false, status: 0, reason: 'not_configured' };
           return window.__nzPushLast;
         }
-        const headers = { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY };
+        // لازم توكن جلسة المستخدم — الدالة بترفض مفتاح anon لوحده (401)
+        let accessToken = '';
+        try {
+          const sess = await window.SB?.db?.auth?.getSession?.();
+          accessToken = (sess && sess.data && sess.data.session && sess.data.session.access_token) || '';
+        } catch (e) { /* تجاهل */ }
+        if (!accessToken) {
+          window.__nzPushLast = { at: stamp, ok: false, status: 401, reason: 'no_session' };
+          return window.__nzPushLast;
+        }
+        const headers = { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + accessToken };
         const res = await fetch(cfg.SUPABASE_URL + '/functions/v1/send-push', { method: 'POST', headers: headers, body: JSON.stringify(payload) });
         let detail = '';
         try { detail = (await res.text()).slice(0, 300); } catch (e) { /* تجاهل */ }
@@ -14627,14 +14638,16 @@
   bar.id = 'nz-globalbar';
   bar.setAttribute('dir', 'rtl');
   bar.className = 'no-print';
-  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#ffffff;border-bottom:1px solid #e2e8f0;box-shadow:0 1px 3px rgba(15,23,42,.08)';
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#ffffff;border-bottom:1px solid #e2e8f0;min-height:56px;box-shadow:0 1px 3px rgba(15,23,42,.08)';
   bar.innerHTML =
-    '<button type="button" id="nz-home-btn" title="الداشبورد" aria-label="الداشبورد" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#0f766e;color:#fff;font-weight:800;font-size:13px;border:0;cursor:pointer">🏠 <span>الرئيسية</span></button>' +
-    '<div id="nz-bar-title" style="font-size:12px;font-weight:800;color:#0f172a;opacity:.75"></div>' +
-    '<button type="button" id="nz-back-btn" title="رجوع" aria-label="رجوع" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#fff;color:#0f172a;font-weight:800;font-size:13px;border:1px solid #cbd5e1;cursor:pointer">رجوع <span>←</span></button>';
+    '<div style="display:flex;align-items:center;gap:8px">' +
+      '<button type="button" id="nz-home-btn" title="الداشبورد" aria-label="الداشبورد" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:14px;background:#0f766e;color:#fff;font-weight:900;font-size:14px;border:1px solid #0f766e;cursor:pointer;box-shadow:0 1px 2px rgba(15,118,110,.35)">🏠 <span>الرئيسية</span></button>' +
+      '<button type="button" id="nz-back-btn" title="رجوع" aria-label="رجوع" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:14px;background:#ffffff;color:#0f172a;font-weight:800;font-size:14px;border:1.5px solid #94a3b8;cursor:pointer"><span>←</span> رجوع</button>' +
+    '</div>' +
+    '<div id="nz-bar-title" style="font-size:12px;font-weight:800;color:#334155;opacity:.8"></div>';
   document.body.appendChild(bar);
   const style = document.createElement('style');
-  style.textContent = '#main-top-nav{top:46px !important} body.nz-bar-on{padding-top:46px}';
+  style.textContent = '#main-top-nav{top:56px !important} body.nz-bar-on{padding-top:56px}';
   document.head.appendChild(style);
 
   function overlayOpen() {

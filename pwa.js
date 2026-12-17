@@ -91,16 +91,36 @@
   };
   const doNotif = async () => {
     try { await Notification.requestPermission(); } catch (e) { /* تجاهل */ }
-    if (window.Notification && Notification.permission === 'granted' && window.nazmSubscribePush) { try { await window.nazmSubscribePush(); } catch (e) { /* تجاهل */ } }
+    if (window.Notification && Notification.permission === 'granted' && window.nazmSubscribePush) {
+      try { reportPushResult(await window.nazmSubscribePush()); } catch (e) { showPushMessage('تعذر تفعيل الإشعارات: ' + String((e && e.message) || e), 'error'); }
+    } else if (window.Notification && Notification.permission === 'denied') {
+      showPushMessage('الإشعارات محظورة من المتصفح. لازم تسمح بيها من إعدادات الموقع.', 'error');
+    }
     refresh();
   };
 
   function refresh() {
-    if (!document.body || isDismissed()) { shown = false; apply(); return; }
+    const permNow = window.Notification ? Notification.permission : 'unsupported';
+    // لو الإشعارات مش مفعّلة، الزرار يفضل ظاهر حتى لو المستخدم أخفى الشريط قبل كده
+    if (!document.body || (isDismissed() && permNow === 'granted')) { shown = false; apply(); return; }
     const canInstall = !standalone && (!!deferred || /iphone|ipad|ipod/i.test(navigator.userAgent));
     if (canInstall) { act.textContent = '📲 تثبيت التطبيق'; act.onclick = doInstall; shown = true; apply(); return; }
-    const canNotif = window.Notification && Notification.permission === 'default' && typeof state !== 'undefined' && state.session.mode === 'staff';
-    if (canNotif) { act.textContent = '🔔 تفعيل التنبيهات'; act.onclick = doNotif; shown = true; apply(); return; }
+    const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
+    if (isStaff && window.Notification) {
+      if (permNow === 'granted') {
+        let saved = false;
+        try { saved = !!localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
+        act.textContent = saved ? '🔔 الإشعارات: مفعّلة' : '🔔 الإشعارات: مش مفعّلة — اضغط للتفعيل';
+        act.onclick = async () => { const r = await window.nazmSubscribePush(); reportPushResult(r); refresh(); };
+        shown = true; apply(); return;
+      }
+      if (permNow === 'default') { act.textContent = '🔔 تفعيل التنبيهات'; act.onclick = doNotif; shown = true; apply(); return; }
+      if (permNow === 'denied') {
+        act.textContent = '🔔 الإشعارات محظورة — من إعدادات المتصفح';
+        act.onclick = () => showPushMessage('الإشعارات محظورة. افتح إعدادات الموقع في المتصفح (السماح بالإشعارات) وبعدها اضغط هنا تاني.', 'error');
+        shown = true; apply(); return;
+      }
+    }
     shown = false; apply();
   }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });
@@ -130,6 +150,36 @@
       return !!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
     } catch (e) { return false; }
   }
+  // رسائل واضحة بدل السكوت: كل سبب فشل بيتحوّل لجملة عربية مفهومة
+  function showPushMessage(msg, tone) {
+    try {
+      if (typeof showBanner === 'function') return showBanner(msg, tone || 'error');
+    } catch (e) { /* تجاهل */ }
+    try { alert(msg); } catch (e) { /* تجاهل */ }
+  }
+  const PUSH_REASONS = {
+    not_configured: 'إعدادات الإشعارات ناقصة على السيرفر (مفتاح VAPID) — كلّم مسؤول النظام.',
+    unsupported: 'المتصفح ده مش بيدعم الإشعارات. افتح البرنامج من Chrome (مش من جوه واتساب أو فيسبوك).',
+    not_cloud_staff: 'الإشعارات للموظفين المسجّلين من قاعدة البيانات بس. سجّل دخول بحسابك.',
+    no_permission: 'المتصفح لسه ما أخدش إذن الإشعارات. اضغط «تفعيل التنبيهات» واسمح.',
+    bad_subscription: 'المتصفح رجّع اشتراك ناقص — جرّب تقفل الصفحة وتفتحها تاني.',
+  };
+  function pushReasonText(reason) {
+    const r = String(reason || '');
+    if (PUSH_REASONS[r]) return PUSH_REASONS[r];
+    if (r.indexOf('save_failed_') === 0) return 'السيرفر رفض حفظ الجهاز (كود ' + r.replace('save_failed_', '') + '). جرّب تاني، ولو اتكرر كلّم مسؤول النظام.';
+    return 'تعذر تفعيل الإشعارات: ' + (r || 'سبب غير معروف');
+  }
+  function reportPushResult(res) {
+    if (res && res.ok) {
+      showPushMessage('تم تفعيل الإشعارات على الجهاز ده ✓', 'ok');
+      return true;
+    }
+    showPushMessage(pushReasonText(res && res.reason), 'error');
+    return false;
+  }
+  window.nazmPushReasonText = pushReasonText;
+
   window.nazmSubscribePush = async function () {
     const cfg = pushCfg();
     if (!cfg.vapid || !cfg.url || !cfg.key) return { ok: false, reason: 'not_configured' };
@@ -175,10 +225,15 @@
   async function syncPushSilently() {
     if (!pushAllowed()) return;
     if (!(window.Notification && Notification.permission === 'granted')) return;
-    let saved = null;
-    try { saved = localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
-    if (saved) return;
-    await window.nazmSubscribePush();
+    // بنعيد التسجيل (upsert) كل ساعة على الأكثر بدل الاعتماد على علامة محلية بس،
+    // عشان لو الصف اتشال من الجدول الجهاز يسجّل نفسه تاني لوحده.
+    const LAST = 'nz_push_last_try_v1';
+    let last = 0;
+    try { last = Number(localStorage.getItem(LAST) || 0); } catch (e) { /* تجاهل */ }
+    if (Date.now() - last < 60 * 60 * 1000) return;
+    try { localStorage.setItem(LAST, String(Date.now())); } catch (e) { /* تجاهل */ }
+    const res = await window.nazmSubscribePush();
+    if (!res || !res.ok) showPushMessage(pushReasonText(res && res.reason), 'error');
   }
   addEventListener('sb:login', () => { setTimeout(syncPushSilently, 1500); });
   setTimeout(syncPushSilently, 2500);
