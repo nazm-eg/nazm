@@ -1862,6 +1862,9 @@
               <button type="button" data-report-subtab-btn="equipment" onclick="switchReportSubTab('equipment')" class="rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
                 تقرير طلبات الأجهزة والاحتياجات
               </button>
+              <button type="button" data-report-subtab-btn="staff" onclick="switchReportSubTab('staff')" class="rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
+                تقرير الموظفين ونسب الإنجاز
+              </button>
             </div>
           </div>
 
@@ -2147,6 +2150,37 @@
           <div class="rounded-xl border overflow-hidden"><div class="p-3 bg-slate-50 font-extrabold text-sm">ملخص الاحتياجات حسب الصنف والمنشأة</div><div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="bg-slate-100"><th class="p-3">المنشأة</th><th class="p-3">الصنف</th><th class="p-3">عدد الطلبات</th><th class="p-3">المطلوب</th><th class="p-3">المعتمد</th><th class="p-3">المصروف</th><th class="p-3">المتبقي</th><th class="p-3">رصيد المخزن المطابق</th></tr></thead><tbody id="rep-equip-summary-body"></tbody></table></div></div>
           <div class="rounded-xl border overflow-hidden"><div class="p-3 bg-slate-50 font-extrabold text-sm">تفاصيل الطلبات</div><div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="bg-slate-100"><th class="p-3">رقم الطلب</th><th class="p-3">التاريخ</th><th class="p-3">المنشأة</th><th class="p-3">مقدم الطلب</th><th class="p-3">الصنف المطلوب</th><th class="p-3">المطلوب</th><th class="p-3">المعتمد</th><th class="p-3">المصروف</th><th class="p-3">المتبقي</th><th class="p-3">الحالة</th><th class="p-3">المخزون</th></tr></thead><tbody id="rep-equip-detail-body"></tbody></table></div></div>
           <p class="text-[11px] text-slate-500">الطلبات القديمة التي لا تحتوي على سجل اعتماد وصرف موثق تظهر كطلبات تحتاج مراجعة، ولا تُعتبر مصروفة لمجرد أن حالتها القديمة «مغلق».</p>
+        </div>
+
+        <div data-report-subtab-panel="staff" class="hidden rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-teal-950">تقرير الموظفين ونسب الإنجاز</h3>
+              <p class="text-xs text-slate-500">لكل موظف: التذاكر المسندة له، اللي خلّصها، اللي لسه مفتوحة، نسبة الإنجاز، ومتوسط زمن الإغلاق — مقصور على منشآت حسابك.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="renderStaffReport()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">تحديث</button>
+              <button type="button" onclick="printStaffReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
+            <label class="text-xs font-bold">المنشأة<select id="rep-staff-facility" onchange="renderStaffReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="ALL">كل المنشآت المسموح بها</option></select></label>
+            <label class="text-xs font-bold">ترتيب حسب<select id="rep-staff-sort" onchange="renderStaffReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="pct">نسبة الإنجاز</option><option value="count">عدد التذاكر</option><option value="name">الاسم</option></select></label>
+            <div class="text-[11px] text-slate-500 self-end leading-5">الفترة بتتحدد من فلتر التاريخ اللي فوق قسم التقارير.</div>
+            <div class="text-[11px] text-slate-500 self-end leading-5" id="rep-staff-scope-note"></div>
+          </div>
+          <div id="rep-staff-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <p id="rep-staff-unlinked-note" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5"></p>
+          <div class="rounded-xl border overflow-hidden">
+            <div class="p-3 bg-slate-50 font-extrabold text-sm">نسب الإنجاز حسب الموظف</div>
+            <div class="overflow-x-auto"><table class="w-full text-right text-xs">
+              <thead><tr class="bg-slate-100">
+                <th class="p-3">الموظف</th><th class="p-3">المسند له</th><th class="p-3">أنجزها</th><th class="p-3">لسه مفتوحة</th>
+                <th class="p-3">نسبة الإنجاز</th><th class="p-3">متوسط زمن الإغلاق</th><th class="p-3">منها غير مربوط بحساب</th>
+              </tr></thead>
+              <tbody id="rep-staff-body"></tbody>
+            </table></div>
+          </div>
         </div>
       </section>
 
@@ -5754,6 +5788,7 @@
         if (state.activeReportSubTab === 'outages') renderOutageReport();
         if (state.activeReportSubTab === 'inventory') renderInventoryReport();
         if (state.activeReportSubTab === 'equipment') renderEquipmentDemandReport();
+        if (state.activeReportSubTab === 'staff') renderStaffReport();
       });
     }
 
@@ -6083,6 +6118,136 @@
       link.href=url;link.download='equipment-demand-report-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
       showBanner('تم تصدير تقرير طلبات الأجهزة والاحتياجات.');
     }
+    // ===== تقرير الموظفين ونسب الإنجاز =====
+    function nzParseTicketDate(v) {
+      const raw = String(v || '').trim().replace(' ', 'T');
+      if (!raw) return null;
+      const ms = Date.parse(raw);
+      return Number.isFinite(ms) ? ms : null;
+    }
+    function nzFmtDuration(mins) {
+      if (mins === null || mins === undefined || !Number.isFinite(mins) || mins < 0) return '—';
+      const m = Math.round(mins);
+      if (m < 60) return m + ' دقيقة';
+      const h = Math.floor(m / 60), rem = m % 60;
+      if (h < 24) return h + ' ساعة' + (rem ? ' و' + rem + ' دقيقة' : '');
+      const d = Math.floor(h / 24), hh = h % 24;
+      return d + ' يوم' + (hh ? ' و' + hh + ' ساعة' : '');
+    }
+    function nzTicketDone(t) {
+      const st = String(t.status || '');
+      return st === 'مغلق' || st.indexOf('تمت استعادة') > -1 || Boolean(String(t.resolvedAt || '').trim());
+    }
+    function getStaffPerformanceRows() {
+      const facFilter = document.getElementById('rep-staff-facility')?.value || 'ALL';
+      const sortBy = document.getElementById('rep-staff-sort')?.value || 'pct';
+      const tickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
+      const map = new Map();
+      let unlinkedTickets = 0, totalTickets = 0;
+      tickets.forEach((t) => {
+        if (facFilter !== 'ALL' && t.facilityId !== facFilter) return;
+        totalTickets += 1;
+        const hasUid = Boolean(String(t.assigneeUserId || '').trim());
+        if (!hasUid) unlinkedTickets += 1;
+        const name = String(t.assignee || '').trim() || 'غير مُسند لفني';
+        let row = map.get(name);
+        if (!row) { row = { name, assigned: 0, done: 0, open: 0, unlinked: 0, durSum: 0, durCount: 0 }; map.set(name, row); }
+        row.assigned += 1;
+        if (!hasUid) row.unlinked += 1;
+        if (nzTicketDone(t)) {
+          row.done += 1;
+          const a = nzParseTicketDate(t.createdAt), b = nzParseTicketDate(t.resolvedAt);
+          if (a && b && b >= a) { row.durSum += (b - a) / 60000; row.durCount += 1; }
+        } else {
+          row.open += 1;
+        }
+      });
+      const rows = Array.from(map.values()).map((r) => Object.assign({}, r, {
+        pct: r.assigned ? Math.round((r.done * 1000) / r.assigned) / 10 : 0,
+        avg: r.durCount ? r.durSum / r.durCount : null
+      }));
+      rows.sort((x, y) => {
+        if (sortBy === 'name') return x.name.localeCompare(y.name, 'ar');
+        if (sortBy === 'count') return y.assigned - x.assigned || y.pct - x.pct;
+        return y.pct - x.pct || y.assigned - x.assigned;
+      });
+      return { rows, unlinkedTickets, totalTickets };
+    }
+    function renderStaffReport() {
+      const sel = document.getElementById('rep-staff-facility');
+      if (sel && !sel.dataset.filled) {
+        const facs = (typeof nzScopedFacilities === 'function') ? nzScopedFacilities() : (state.facilities || []);
+        sel.innerHTML = '<option value="ALL">كل المنشآت المسموح بها</option>' + facs.map((f) => '<option value="' + escapeEquipmentHtml(f.id) + '">' + escapeEquipmentHtml(f.name) + '</option>').join('');
+        sel.dataset.filled = '1';
+      }
+      const scopeNote = document.getElementById('rep-staff-scope-note');
+      if (scopeNote) {
+        const n = (typeof nzScopedFacilities === 'function') ? nzScopedFacilities().length : 0;
+        scopeNote.textContent = 'النطاق: ' + n + ' منشأة تابعة لحسابك' + ((typeof hasPermission === 'function' && hasPermission('admin_panel')) ? ' (مدير النظام: كل المنشآت)' : '') + '.';
+      }
+      const data = getStaffPerformanceRows();
+      const kpis = document.getElementById('rep-staff-kpis');
+      const totAssigned = data.rows.reduce((a, r) => a + r.assigned, 0);
+      const totDone = data.rows.reduce((a, r) => a + r.done, 0);
+      const totOpen = data.rows.reduce((a, r) => a + r.open, 0);
+      const overall = totAssigned ? Math.round((totDone * 1000) / totAssigned) / 10 : 0;
+      if (kpis) {
+        kpis.innerHTML = [
+          ['عدد الموظفين', data.rows.length + ' موظف'],
+          ['إجمالي المسند', totAssigned + ' تذكرة'],
+          ['أنجزها / لسه مفتوحة', totDone + ' / ' + totOpen],
+          ['نسبة الإنجاز العامة', overall + '%']
+        ].map((x) => '<div class="rounded-xl border bg-slate-50 p-3"><div class="text-xs text-slate-500 font-bold">' + x[0] + '</div><div class="text-xl font-black text-teal-950 mt-1">' + x[1] + '</div></div>').join('');
+      }
+      const note = document.getElementById('rep-staff-unlinked-note');
+      if (note) {
+        if (data.totalTickets === 0) {
+          note.textContent = 'مفيش تذاكر في الفترة المحددة داخل نطاق حسابك.';
+        } else if (data.unlinkedTickets === 0) {
+          note.textContent = 'كل التذاكر (' + data.totalTickets + ') مربوطة بحسابات مستخدمين — الأرقام دقيقة على مستوى الحساب.';
+        } else {
+          note.textContent = data.unlinkedTickets + ' من ' + data.totalTickets + ' تذكرة مسجلة بالاسم فقط من غير ربط بحساب مستخدم، فالتجميع هنا بالاسم. ممكن يحصل اختلاف لو الاسم مكتوب بصيغتين، وأي تذكرة جديدة بتتسند من شاشة التذكرة بتتربط بالحساب تلقائيًا.';
+        }
+      }
+      const body = document.getElementById('rep-staff-body');
+      if (!body) return;
+      body.innerHTML = data.rows.length
+        ? data.rows.map((r) => {
+            const tone = r.pct >= 80 ? 'text-emerald-700' : (r.pct >= 50 ? 'text-amber-700' : 'text-rose-700');
+            const bar = Math.max(0, Math.min(100, r.pct));
+            return '<tr class="border-t border-slate-100">' +
+              '<td class="p-3 font-bold text-slate-900">' + escapeEquipmentHtml(r.name) + '</td>' +
+              '<td class="p-3">' + r.assigned + '</td>' +
+              '<td class="p-3 text-emerald-800 font-bold">' + r.done + '</td>' +
+              '<td class="p-3">' + r.open + '</td>' +
+              '<td class="p-3"><div class="flex items-center gap-2"><span class="font-black ' + tone + '">' + r.pct + '%</span>' +
+                '<span class="inline-block h-1.5 rounded-full bg-slate-200" style="width:70px"><span class="block h-1.5 rounded-full bg-teal-600" style="width:' + bar + '%"></span></span></div></td>' +
+              '<td class="p-3">' + nzFmtDuration(r.avg) + '</td>' +
+              '<td class="p-3 ' + (r.unlinked ? 'text-amber-800 font-bold' : 'text-slate-400') + '">' + r.unlinked + '</td>' +
+              '</tr>';
+          }).join('')
+        : '<tr><td colspan="7" class="p-4 text-center text-slate-500">لا توجد بيانات في الفترة المحددة.</td></tr>';
+    }
+    function printStaffReportPDF() {
+      const data = getStaffPerformanceRows();
+      const totAssigned = data.rows.reduce((a, r) => a + r.assigned, 0);
+      const totDone = data.rows.reduce((a, r) => a + r.done, 0);
+      const totOpen = data.rows.reduce((a, r) => a + r.open, 0);
+      const overall = totAssigned ? Math.round((totDone * 1000) / totAssigned) / 10 : 0;
+      const rowsHtml = data.rows.map((r) => '<tr><td>' + escapeEquipmentHtml(r.name) + '</td><td>' + r.assigned + '</td><td>' + r.done + '</td><td>' + r.open + '</td><td>' + r.pct + '%</td><td>' + nzFmtDuration(r.avg) + '</td><td>' + r.unlinked + '</td></tr>').join('');
+      const noteHtml = data.unlinkedTickets
+        ? '<div class="card">ملاحظة: ' + data.unlinkedTickets + ' من ' + data.totalTickets + ' تذكرة مسجلة بالاسم فقط من غير ربط بحساب مستخدم، فالتجميع في هذا التقرير بالاسم.</div>'
+        : '<div class="card">كل التذاكر مربوطة بحسابات مستخدمين.</div>';
+      openPrintableReportWindow('تقرير الموظفين ونسب الإنجاز',
+        '<div class="grid"><div class="card"><b>عدد الموظفين:</b> ' + data.rows.length + '</div>' +
+        '<div class="card"><b>إجمالي المسند:</b> ' + totAssigned + '</div>' +
+        '<div class="card"><b>أنجزها / مفتوحة:</b> ' + totDone + ' / ' + totOpen + '</div>' +
+        '<div class="card"><b>نسبة الإنجاز العامة:</b> ' + overall + '%</div></div>' +
+        noteHtml +
+        '<table><thead><tr><th>الموظف</th><th>المسند له</th><th>أنجزها</th><th>لسه مفتوحة</th><th>نسبة الإنجاز</th><th>متوسط زمن الإغلاق</th><th>غير مربوط بحساب</th></tr></thead><tbody>' +
+        (rowsHtml || '<tr><td colspan="7">لا توجد بيانات</td></tr>') + '</tbody></table>');
+    }
+
     function printEquipmentDemandReportPDF(){
       const rows=getEquipmentDemandRows(),totals=rows.reduce((a,r)=>{a.requested+=r.requested;a.approved+=r.approved;a.issued+=r.issued;a.remaining+=r.remaining;return a;},{requested:0,approved:0,issued:0,remaining:0});
       const html=rows.map(r=>'<tr><td>'+escapeEquipmentHtml(r.id)+'</td><td>'+escapeEquipmentHtml(r.facility)+'</td><td>'+escapeEquipmentHtml(r.item)+'</td><td>'+r.requested+'</td><td>'+r.approved+'</td><td>'+r.issued+'</td><td>'+r.remaining+'</td><td>'+escapeEquipmentHtml(r.statusLabel)+'</td><td>'+escapeEquipmentHtml(r.stock.label)+'</td></tr>').join('');
