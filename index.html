@@ -1447,7 +1447,7 @@
             <!-- مسار 1: عطل جهاز -->
             <div id="track-fields-hw_fault" class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">الجهاز المرتبط بالقسم</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الجهاز المرتبط بالبلاغ</label>
                 <select id="tkt-dept-asset" onchange="onDeptAssetSelected()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
               </div>
               <div>
@@ -3493,35 +3493,76 @@
       renderFacilityAppOutageBoxes();
     }
 
+    // أجهزة المنشأة كلها بتتعرض: الأول أجهزة القسم المختار، وبعدهم أجهزة المنشأة في أقسام تانية
+    // ومعاها اسم القسم، وأجهزة من غير قسم. الجهاز المسجّل مبقاش يتخفي لو قسمه مختلف أو فاضي.
+    function deviceOptionLabel(a) {
+      const name = [a.type, a.brand].filter(Boolean).join(' - ');
+      return (name || 'جهاز') + ' (' + a.barcode + ')';
+    }
+
+    function splitAssetsByDepartment(list, deptId) {
+      return {
+        same: list.filter((a) => a.departmentId && a.departmentId === deptId),
+        other: list.filter((a) => a.departmentId && a.departmentId !== deptId),
+        noDept: list.filter((a) => !a.departmentId)
+      };
+    }
+
+    function buildDeviceOptions(list, emptyLabel, manualLabel, noun) {
+      const total = list.same.length + list.other.length + list.noDept.length;
+      let html = '';
+      if (!total) {
+        html += '<option value="">' + emptyLabel + '</option>';
+      } else {
+        html += '<option value="">-- اختر ' + (noun || 'الجهاز') + ' (' + total + ') --</option>';
+        list.same.forEach((a) => { html += '<option value="' + a.barcode + '">' + deviceOptionLabel(a) + '</option>'; });
+        if (list.other.length) {
+          html += '<optgroup label="أجهزة المنشأة في أقسام تانية">';
+          list.other.forEach((a) => { html += '<option value="' + a.barcode + '">' + deviceOptionLabel(a) + ' — ' + getDepartmentName(a.departmentId) + '</option>'; });
+          html += '</optgroup>';
+        }
+        if (list.noDept.length) {
+          html += '<optgroup label="أجهزة من غير قسم">';
+          list.noDept.forEach((a) => { html += '<option value="' + a.barcode + '">' + deviceOptionLabel(a) + ' — من غير قسم</option>'; });
+          html += '</optgroup>';
+        }
+      }
+      html += '<option value="__manual__">' + manualLabel + '</option>';
+      return html;
+    }
+
     function populateDepartmentAssets() {
       const facId = document.getElementById('tkt-facility')?.value;
       const deptId = document.getElementById('tkt-department')?.value;
       const assetSelect = document.getElementById('tkt-dept-asset');
       const printerSelect = document.getElementById('tkt-dept-printer');
-
-      const matchingAssets = state.assets.filter(
-        (a) => a.facilityId === facId && a.departmentId === deptId
-      );
+      const facAssets = (state.assets || []).filter((a) => a.facilityId === facId);
 
       if (assetSelect) {
-        assetSelect.innerHTML = matchingAssets.length
-          ? `<option value="">-- اختر الجهاز (${matchingAssets.length}) --</option>` +
-            matchingAssets.map((a) => `<option value="${a.barcode}">${a.type} - ${a.brand} (${a.barcode})</option>`).join('')
-          : '<option value="">لا توجد أجهزة مسجلة بهذا القسم</option>';
+        assetSelect.innerHTML = facId
+          ? buildDeviceOptions(splitAssetsByDepartment(facAssets, deptId), 'لا توجد أجهزة مسجلة في المنشأة', 'الجهاز مش في القائمة — أدخل الباركود أو امسحه', 'الجهاز')
+          : '<option value="">اختر المنشأة الأول</option>';
       }
 
       if (printerSelect) {
-        const printers = matchingAssets.filter((a) => a.type.includes('طابعة'));
-        printerSelect.innerHTML = printers.length
-          ? printers.map((p) => `<option value="${p.barcode}">${p.brand} (${p.barcode})</option>`).join('')
-          : '<option value="">لا توجد طابعة مسجلة بالقسم</option>';
+        const printers = facAssets.filter((a) => String(a.type || '').includes('طابعة'));
+        printerSelect.innerHTML = facId
+          ? buildDeviceOptions(splitAssetsByDepartment(printers, deptId), 'لا توجد طابعة مسجلة في المنشأة', 'الطابعة مش في القائمة — اكتبها في وصف الطلب', 'الطابعة')
+          : '<option value="">اختر المنشأة الأول</option>';
       }
     }
 
     function onDeptAssetSelected() {
       const val = document.getElementById('tkt-dept-asset')?.value;
       const barcodeInput = document.getElementById('tkt-barcode-lookup');
-      if (barcodeInput && val) barcodeInput.value = val;
+      if (!barcodeInput) return;
+      if (val === '__manual__') {
+        barcodeInput.value = '';
+        barcodeInput.focus();
+        showBanner('اكتب باركود الجهاز أو امسحه بالكاميرا. لو الجهاز مش مسجّل خالص، اكتب نوعه وموديله في وصف البلاغ.');
+        return;
+      }
+      if (val) barcodeInput.value = val;
     }
 
     function calculateAppTicketDuration() {
