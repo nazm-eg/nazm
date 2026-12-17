@@ -89,7 +89,11 @@
     else alert('على الآيفون: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".');
     refresh();
   };
-  const doNotif = async () => { try { await Notification.requestPermission(); } catch (e) { /* تجاهل */ } refresh(); };
+  const doNotif = async () => {
+    try { await Notification.requestPermission(); } catch (e) { /* تجاهل */ }
+    if (window.Notification && Notification.permission === 'granted' && window.nazmSubscribePush) { try { await window.nazmSubscribePush(); } catch (e) { /* تجاهل */ } }
+    refresh();
+  };
 
   function refresh() {
     if (!document.body || isDismissed()) { shown = false; apply(); return; }
@@ -105,4 +109,72 @@
   addEventListener('resize', apply);
   document.addEventListener('visibilitychange', refresh);
   setTimeout(refresh, 300);
+
+  // ===== اشتراك إشعارات الموبايل (Web Push) =====
+  // الاشتراك بيتحفظ في جدول push_subscriptions، والإرسال من دالة send-push على Supabase.
+  const PUSH_FLAG = 'nz_push_endpoint_v1';
+  function b64ToU8(base64) {
+    const pad = '='.repeat((4 - (base64.length % 4)) % 4);
+    const s2 = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(s2);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function pushCfg() {
+    const c = window.APP_CONFIG || {};
+    return { url: c.SUPABASE_URL, key: c.SUPABASE_ANON_KEY, vapid: c.VAPID_PUBLIC_KEY };
+  }
+  function pushAllowed() {
+    try {
+      return !!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
+    } catch (e) { return false; }
+  }
+  window.nazmSubscribePush = async function () {
+    const cfg = pushCfg();
+    if (!cfg.vapid || !cfg.url || !cfg.key) return { ok: false, reason: 'not_configured' };
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return { ok: false, reason: 'unsupported' };
+    if (!pushAllowed()) return { ok: false, reason: 'not_cloud_staff' };
+    if (!(window.Notification && Notification.permission === 'granted')) return { ok: false, reason: 'no_permission' };
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(cfg.vapid) });
+      const raw = sub.toJSON();
+      if (!raw || !raw.keys) return { ok: false, reason: 'bad_subscription' };
+      const s3 = (typeof state !== 'undefined' && state.session) ? state.session : {};
+      const row = {
+        profile_id: String(s3.userId || ''),
+        username: String(s3.userName || ''),
+        facility_id: (s3.facilityIds && s3.facilityIds[0]) || null,
+        role: String(s3.role || ''),
+        endpoint: raw.endpoint,
+        p256dh: raw.keys.p256dh,
+        auth: raw.keys.auth,
+        user_agent: String(navigator.userAgent || '').slice(0, 250),
+        is_active: true,
+        last_seen: new Date().toISOString()
+      };
+      const res = await fetch(cfg.url + '/rest/v1/push_subscriptions?on_conflict=endpoint', {
+        method: 'POST',
+        headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([row])
+      });
+      if (res.ok) { try { localStorage.setItem(PUSH_FLAG, raw.endpoint); } catch (e) { /* تجاهل */ } return { ok: true }; }
+      return { ok: false, reason: 'save_failed_' + res.status };
+    } catch (e) {
+      return { ok: false, reason: String((e && e.message) || e) };
+    }
+  };
+  async function syncPushSilently() {
+    if (!pushAllowed()) return;
+    if (!(window.Notification && Notification.permission === 'granted')) return;
+    let saved = null;
+    try { saved = localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
+    if (saved) return;
+    await window.nazmSubscribePush();
+  }
+  addEventListener('sb:login', () => { setTimeout(syncPushSilently, 1500); });
+  setTimeout(syncPushSilently, 2500);
+
 })();
