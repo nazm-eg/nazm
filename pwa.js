@@ -155,9 +155,15 @@
         is_active: true,
         last_seen: new Date().toISOString()
       };
+      // توكن جلسة المستخدم (مش المفتاح العام) عشان سياسة RLS الخاصة بالحسابات المسجلة تقبل الصف
+      let token = cfg.key;
+      try {
+        const sess = await window.SB?.db?.auth?.getSession?.();
+        token = (sess && sess.data && sess.data.session && sess.data.session.access_token) || cfg.key;
+      } catch (e) { /* تجاهل */ }
       const res = await fetch(cfg.url + '/rest/v1/push_subscriptions?on_conflict=endpoint', {
         method: 'POST',
-        headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        headers: { apikey: cfg.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify([row])
       });
       if (res.ok) { try { localStorage.setItem(PUSH_FLAG, raw.endpoint); } catch (e) { /* تجاهل */ } return { ok: true }; }
