@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=106"></script>
+  <script src="./version.js?v=107"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -8902,7 +8902,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=106"></script>
+  <script src="./version.js?v=107"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8914,8 +8914,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=106"></script><script src="nz-print-kit.js?v=106"></script>
-<script src="nz-employee-report.js?v=106"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=107"></script><script src="nz-print-kit.js?v=107"></script>
+<script src="nz-employee-report.js?v=107"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -13317,6 +13317,75 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         return s;
       }
       function write(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (err) { /* تجاهل */ } }
+
+      // تحويل سجل التوقف الحقيقي (hd_records) لشكل الوحدة
+      function mapServer(id, data) {
+        const facId = data.facilityId || '';
+        const isoOf = (v) => { if (!v) return ''; const d2 = new Date(String(v).replace(' ', 'T')); return isNaN(d2) ? '' : d2.toISOString(); };
+        const started = isoOf(data.occurredAt) || new Date().toISOString();
+        const closed = isoOf(data.restoredAt);
+        const rep0 = (data.reportedBy && data.reportedBy.name) || 'غير محدد';
+        return {
+          id: id,
+          cause: data.cause || 'غير مصنف',
+          causeText: data.causeText || '',
+          scope: 'single',
+          note: data.note || '',
+          reason: data.reason || '',
+          appIds: Array.isArray(data.appIds) ? data.appIds : [],
+          startedAt: started,
+          reportedBy: { name: rep0, roleLabel: (data.reportedBy && data.reportedBy.roleLabel) || '', facilityId: facId },
+          entries: [{
+            facilityId: facId,
+            startedAt: started,
+            reportedAt: started,
+            reportedBy: { name: rep0, roleLabel: (data.reportedBy && data.reportedBy.roleLabel) || '' },
+            closedAt: closed,
+            closedBy: closed ? { name: (data.closedBy && data.closedBy.name) || 'غير محدد', roleLabel: '' } : null
+          }]
+        };
+      }
+
+      // دفع توقف من شكل الوحدة لسجل hd_records
+      window.nzPushOutage = async function (o) {
+        const db = window.SB && window.SB.db;
+        if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز.');
+        const en = (o.entries || [])[0] || {};
+        const dbTime = (iso) => iso ? new Date(iso).toISOString().slice(0, 19).replace('T', ' ') : '';
+        const patch = {
+          facilityId: en.facilityId || '',
+          appIds: o.appIds || [],
+          reason: o.reason || o.cause || 'غير مصنف',
+          cause: (o.cause && o.cause !== 'غير مصنف') ? o.cause : '',
+          causeText: o.causeText || '',
+          note: o.note || '',
+          occurredAt: dbTime(o.startedAt),
+          restoredAt: dbTime(en.closedAt),
+          status: en.closedAt ? 'مستعادة' : 'جاري التوقف',
+          durationMinutes: en.closedAt ? Math.max(1, Math.round((new Date(en.closedAt) - new Date(en.startedAt)) / 60000)) : 0
+        };
+        const cur = await db.from('hd_records').select('data').eq('collection', 'outages').eq('id', o.id).maybeSingle();
+        const base = (cur && cur.data && cur.data.data) || {};
+        const data = Object.assign({}, base, patch);
+        const r = await db.from('hd_records').upsert([{ collection: 'outages', id: o.id, data: data }], { onConflict: 'collection,id' });
+        if (r.error) throw new Error('مش قادر أحفظ التوقف على السيرفر: ' + r.error.message);
+        return true;
+      };
+
+      // تحميل التوقفات الحقيقية من السيرفر — لو فشل بنقول للمستخدم بالنص
+      window.dtLoadFromServer = async function () {
+        const db = window.SB && window.SB.db;
+        if (!db) { window.__dtLoadError = 'اتصال قاعدة البيانات غير جاهز.'; return false; }
+        const r = await db.from('hd_records').select('id,data').eq('collection', 'outages');
+        if (r.error) { window.__dtLoadError = 'فشل تحميل التوقفات من السيرفر: ' + r.error.message; return false; }
+        const rows = (r.data || []).map((x) => mapServer(x.id, x.data || {}));
+        const d = read();
+        d.outages = rows;
+        d.serverLoaded = true;
+        write(d);
+        window.__dtLoadError = '';
+        return true;
+      };
       function get(id) { return read().outages.find((o) => o.id === id) || null; }
       function nextId(d) {
         let max = 0;
@@ -13370,6 +13439,19 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         const box = document.getElementById('dt-hub-open');
         const btns = document.getElementById('dt-hub-btns');
         const list = document.getElementById('dt-hub-list');
+        const st = read();
+        if (window.__dtLoadError || !st.serverLoaded) {
+          const msg = window.__dtLoadError || 'البيانات مش محمّلة من السيرفر لسه.';
+          if (box) box.innerHTML = '<div class="rounded-2xl bg-rose-50 border border-rose-300 p-3 space-y-1">' +
+            '<div class="text-[11px] font-extrabold text-rose-900">التوقفات مش محمّلة من السيرفر</div>' +
+            '<div class="text-[10px] text-rose-800">' + e(msg) + '</div>' +
+            '<div class="text-[10px] text-rose-800">مش بنعرض أي بيانات محلية قديمة عشان ماتتخدش كأنها حقيقية.</div>' +
+            '<button type="button" onclick="window.dtRetryLoad && window.dtRetryLoad()" class="mt-1 px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">إعادة المحاولة</button>' +
+            '</div>';
+          if (list) list.innerHTML = '';
+          if (btns) btns.innerHTML = '';
+          return;
+        }
         const opens = openList();
         if (box) {
           box.innerHTML = opens.map((o) => {
@@ -13444,6 +13526,9 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         };
         d.outages.unshift(o);
         write(d);
+        if (typeof window.nzPushOutage === 'function') {
+          window.nzPushOutage(o).catch((err) => showBanner('التوقف اتسجل محليًا بس — ' + err.message, 'error'));
+        }
         showBanner(scope === 'all' ? 'اتسجّل توقف في كل المنشآت — أي منشأة متأثرة تسجّل تأثرها بساعاتها.' : 'اتسجّل التوقف.');
         dtShow('card', o.id);
         window.dtBadge && window.dtBadge();
@@ -13579,6 +13664,9 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         tEn.closedBy = { name: me().name, roleLabel: me().roleLabel, role: roleOf() };
         write(d);
         showBanner('اتقفل توقف ' + facName(fac) + ' — المدة ' + fmtDur(durMin(tEn)) + '.');
+        if (typeof window.nzPushOutage === 'function') {
+          window.nzPushOutage(t).catch((err) => showBanner('القفل اتحفظ محليًا بس — ' + err.message, 'error'));
+        }
         paintCard();
         window.dtBadge && window.dtBadge();
       };
@@ -13690,7 +13778,20 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         window.scrollTo(0, 0);
       }
       window.dtGo = function (v, id) { dtShow(v || 'hub', id); };
-      window.dtOpen = function () { dtShow('hub'); window.dtBadge && window.dtBadge(); };
+      window.dtOpen = function () {
+        dtShow('hub');
+        window.dtBadge && window.dtBadge();
+        if (typeof window.dtLoadFromServer === 'function') {
+          window.dtLoadFromServer().then(() => { dtShow('hub'); })
+            .catch((err) => { window.__dtLoadError = 'فشل تحميل التوقفات: ' + err.message; dtShow('hub'); });
+        }
+      };
+      window.dtRetryLoad = function () {
+        window.__dtLoadError = '';
+        if (typeof window.dtLoadFromServer === 'function') {
+          window.dtLoadFromServer().then(() => dtShow('hub')).catch((err) => { window.__dtLoadError = 'فشل تحميل التوقفات: ' + err.message; dtShow('hub'); });
+        }
+      };
       window.dtBack = function () {
         document.getElementById('dt-shell')?.classList.add('hidden');
         document.getElementById('main-top-nav')?.classList.remove('hidden');
