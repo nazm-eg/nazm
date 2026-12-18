@@ -1926,7 +1926,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
               <span id="rep-date-range-label" class="text-[11px] font-bold text-teal-900">الفترة: كل الأيام</span>
             </div>
             <div class="flex justify-end">
-              <button type="button" onclick="printFullReportPDF()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-extrabold cursor-pointer">
+              <button type="button" onclick="printFullReportPDF()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
                 طباعة التقرير المجمع (PDF)
               </button>
             </div>
@@ -17963,6 +17963,9 @@ window.nzActivatePendingProfile = async function (user) {
   body.nz-hdr-compact #header-actions-row > button[onclick="triggerCloudSyncNow()"],
   body.nz-hdr-compact #session-password-btn,
   body.nz-hdr-compact #session-role-badge{display:none !important}
+  /* زرار «طباعة التقرير المجمع» — كهرماني غامق ثابت (اللون المعتمد) */
+  button[onclick="printFullReportPDF()"]{background:#B45309 !important;color:#fff !important}
+  button[onclick="printFullReportPDF()"]:hover{background:#92400E !important}
 </style>
 <script id="nz-header-sticky-js">
 (function () {
