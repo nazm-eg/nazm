@@ -2909,12 +2909,56 @@
       if (n.outageId) return { type: 'outage', id: n.outageId };
       if (n.targetType === 'request' && n.targetId) return { type: 'request', id: n.targetId };
       if (n.requestId) return { type: 'request', id: n.requestId };
+      if (n.targetType === 'workorder' && n.targetId) return { type: 'workorder', id: n.targetId };
+      if (n.workOrderId) return { type: 'workorder', id: n.workOrderId };
       if (n.targetType === 'asset' && n.targetId) return { type: 'asset', id: n.targetId };
       if (n.assetId) return { type: 'asset', id: n.assetId };
       const m = String(n.text || '').match(/#(TKT-[A-Za-z0-9\-]+)/);
       if (m && Array.isArray(state.tickets) && state.tickets.some((t) => t.id === m[1])) return { type: 'ticket', id: m[1] };
       return null;
     }
+
+    // عنوان الإشعار اللي بيتعرض للمستخدم: اسم المنشأة كبير، ورقم التذكرة سطر صغير تحته
+    function notifDisplay(n) {
+      const facName = (fid) => {
+        try {
+          if (!fid) return '';
+          const nm = typeof getFacilityName === 'function' ? getFacilityName(fid) : '';
+          return nm && String(nm) !== String(fid) ? String(nm) : '';
+        } catch (e) { return ''; }
+      };
+      const tg = notifTargetOf(n);
+      let t = null;
+      if (tg && tg.type === 'ticket') t = (state.tickets || []).find((x) => String(x.id) === String(tg.id)) || null;
+      if (tg && tg.type === 'workorder') {
+        t = (state.tickets || []).find((x) => x.workOrder && String(x.workOrder.id) === String(tg.id)) || null;
+        if (t) {
+          const fac = facName(t.facilityId);
+          return { title: fac || (n.title || ''), sub: 'أمر شغل ' + tg.id + ' · تذكرة #' + t.id, target: tg };
+        }
+      }
+      if (t) {
+        const fac = facName(t.facilityId);
+        return { title: fac || (n.title || ''), sub: 'تذكرة #' + t.id + (t.summary ? ' · ' + t.summary : ''), target: tg };
+      }
+      if (tg && tg.type === 'outage') {
+        const o = (state.outages || []).find((x) => String(x.id) === String(tg.id) || String(x.outageId) === String(tg.id));
+        if (o) {
+          const fac = facName(o.facilityId);
+          return { title: fac || (n.title || ''), sub: 'عطل · ' + (o.appName || o.system || tg.id), target: tg };
+        }
+      }
+      if (tg && tg.type === 'request') {
+        const r = (state.storeRequests || state.requests || []).find((x) => String(x.id) === String(tg.id));
+        if (r) {
+          const fac = facName(r.facilityId);
+          return { title: fac || (n.title || ''), sub: 'طلب مخزن · ' + (r.itemName || r.itemCode || tg.id), target: tg };
+        }
+      }
+      const tt = String(n.title || n.text || '');
+      return { title: tt.split(' — ')[0], sub: '', target: tg };
+    }
+    window.notifDisplay = notifDisplay;
 
     // بلوك تفاصيل العنصر المرتبط بالإشعار (تذكرة / عطل / طلب / أصل) + الأزرار حسب الصلاحية
     function notifLinkedBlock(n) {
@@ -2939,6 +2983,8 @@
           row('الوقت', t.createdAt || '') +
           row('الحالة', t.status || '') +
           row('المسار', t.track || '') +
+          row('اتفتحت بمعرفة', t.openedBy || t.assignedTo || '') +
+          row('آخر تحديث', (Array.isArray(t.history) && t.history.length ? ((t.history[t.history.length - 1].action || '') + ' — ' + (t.history[t.history.length - 1].at || '')) : '')) +
           '<div class="flex flex-wrap items-center gap-2 pt-1">' + btns + '</div></div>';
       }
       if (tg.type === 'outage') {
@@ -2977,6 +3023,26 @@
           row('الحالة', r.status || '') +
           row('ملاحظة', r.note || '') +
           '<div class="flex flex-wrap items-center gap-2 pt-1">' + btns + '</div></div>';
+      }
+      if (tg.type === 'workorder') {
+        const t = (state.tickets || []).find((x) => x.workOrder && String(x.workOrder.id) === String(tg.id));
+        if (!t) return notFound('أمر الشغل');
+        const wo = t.workOrder;
+        const dev = [wo.device && wo.device.type, wo.device && wo.device.brand, wo.device && wo.device.model].filter(Boolean).join(' — ');
+        return '<div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-1">' + head('تفاصيل أمر الشغل ' + wo.id) +
+          row('التذكرة', t.id) +
+          row('العطل', wo.fault || t.summary || '') +
+          row('الجهاز', dev || 'بدون جهاز مسجل') +
+          row('المنشأة', (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : t.facilityId) || '') +
+          row('الشركة المنفذة', wo.companyName || '') +
+          row('الحالة', wo.status || 'جديد') +
+          row('أُرسل إلى', (wo.sentTo || []).join('، ') || 'مش موجّه لحد') +
+          row('وقت الإرسال', wo.sentAt || '') +
+          row('اتفتح', wo.openedBy ? (wo.openedBy + ' — ' + (wo.openedAt || '')) : 'لسه مااتفتحش') +
+          '<div class="flex flex-wrap items-center gap-2 pt-1">' +
+            '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.woOpen&&window.woOpen()" class="px-3 py-2 rounded-xl bg-indigo-700 text-white text-[11px] font-extrabold cursor-pointer">افتح أوامر التشغيل</button>' +
+            '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.openTicketFromNotif&&window.openTicketFromNotif(\'' + notifEsc(t.id) + '\')" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-[11px] font-extrabold cursor-pointer">افتح التذكرة</button>' +
+          '</div></div>';
       }
       if (tg.type === 'asset') {
         const a = (state.assets || []).find((x) => String(x.barcode) === String(tg.id) || String(x.id) === String(tg.id));
@@ -3051,13 +3117,15 @@
       if (n.createdAt) { try { when = new Date(n.createdAt).toLocaleString('ar-EG'); } catch (e) { /* تجاهل */ } }
       const sender = n.senderName || '';
       const aud = notifAudienceText(n.audience);
-      if (titleEl) titleEl.textContent = n.title || 'إشعار';
+      const disp = notifDisplay(n);
+      if (titleEl) titleEl.textContent = disp.title || n.title || 'إشعار';
       if (bodyEl) {
         bodyEl.innerHTML =
           '<div class="flex flex-wrap items-center gap-1.5">' +
             '<span class="px-2 py-0.5 rounded-full border ' + tone + ' text-[10px] font-bold">' + (NOTIF_PRIO_LABELS[prio] || 'عادي') + '</span>' +
             (aud ? '<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-bold">' + notifEsc(aud) + '</span>' : '') +
           '</div>' +
+          (disp.sub ? '<div class="text-[12px] font-bold text-teal-900">' + notifEsc(disp.sub) + '</div>' : '') +
           '<div class="text-[11px] text-slate-500">' + (sender ? 'من: ' + notifEsc(sender) + ' • ' : '') + notifEsc(when) + '</div>' +
           '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] leading-6 text-slate-800 whitespace-pre-line break-words">' + notifEsc(n.body || n.text || '') + '</div>' +
           notifLinkedBlock(n);
@@ -3202,17 +3270,19 @@
       if (dropListEl) {
         dropListEl.innerHTML = scoped.length
           ? scoped
-              .map(
-                (n) => `
+              .map((n) => {
+                const d = notifDisplay(n);
+                return `
                 <button type="button" onclick="window.notifOpen && window.notifOpen('${n.id}')" class="block w-full text-right p-3 text-xs cursor-pointer hover:brightness-[0.97] ${notifRead(n) ? 'bg-white text-slate-600' : (n.priority === 'urgent' ? 'bg-rose-50 text-rose-900 font-semibold' : n.priority === 'important' ? 'bg-amber-50 text-amber-900 font-semibold' : 'bg-teal-50/70 text-slate-900 font-semibold')}">
-                  <div>${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${n.text}</div>
+                  <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${d.title}</div>
+                  ${d.sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${d.sub}</div>` : ''}
                   <div class="flex items-center justify-between gap-2 mt-1">
                     <span class="text-[10px] text-slate-400">${n.time || ''}</span>
-                    <span class="text-[10px] font-bold text-teal-800">${notifTargetOf(n) ? 'فتح ›' : 'اقرأ ›'}</span>
+                    <span class="text-[10px] font-bold text-teal-800">${d.target ? 'فتح ›' : 'اقرأ ›'}</span>
                   </div>
                 </button>
-              `
-              )
+              `;
+              })
               .join('')
           : '<div class="p-4 text-center text-xs text-slate-400">لا توجد إشعارات جديدة</div>';
       }
@@ -3222,11 +3292,14 @@
         mainListEl.innerHTML = scoped.length
           ? scoped
               .map(
-                (n) => `
+                (n) => {
+                const d = notifDisplay(n);
+                return `
                 <div class="p-3 rounded-xl border ${notifRead(n) ? 'border-slate-200 bg-slate-50 text-slate-600' : (n.priority === 'urgent' ? 'border-rose-300 bg-rose-50 text-rose-950' : n.priority === 'important' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-teal-200 bg-teal-50/60 text-slate-900')} text-xs flex items-start justify-between gap-2">
                   <div class="cursor-pointer" onclick="window.notifOpen && window.notifOpen('${n.id}')">
-                    <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${n.text}</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}${notifTargetOf(n) ? ' • <span class="font-bold text-teal-800">افتح التذكرة ›</span>' : ' • <span class="font-bold text-teal-800">اقرأ الرسالة ›</span>'}</div>
+                    <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${d.title}</div>
+                    ${d.sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${d.sub}</div>` : ''}
+                    <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}${d.target ? ' • <span class="font-bold text-teal-800">افتح ›</span>' : ' • <span class="font-bold text-teal-800">اقرأ الرسالة ›</span>'}</div>
                   </div>
                   ${
                     !notifRead(n)
@@ -3234,8 +3307,8 @@
                       : ''
                   }
                 </div>
-              `
-              )
+              `;
+              })
               .join('')
           : '<div class="text-xs text-slate-400 text-center py-6">لا توجد إشعارات ضمن نطاق صلاحياتك حاليًا.</div>';
       }
@@ -14300,6 +14373,29 @@
     t.workOrder = wo;
     if (!Array.isArray(t.history)) t.history = [];
     t.history.push({ at: nowStr(), actor: meName(), action: 'إنشاء أمر الشغل ' + wo.id });
+    try {
+      const nid = 'N-' + Date.now();
+      const n = {
+        id: nid,
+        title: 'أمر شغل جديد ' + wo.id,
+        text: 'أمر شغل ' + wo.id + ' — ' + (wo.fault || '') + ' · ' + (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : ''),
+        body: 'أمر شغل ' + wo.id + ' — ' + (wo.fault || '') + ' · ' + (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : '') + (wo.sentTo && wo.sentTo.length ? ' · موجّه إلى: ' + wo.sentTo.join('، ') : ' · مش موجّه لحد'),
+        createdAt: new Date().toISOString(),
+        time: new Date().toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        read: false,
+        priority: wo.routed === false ? 'urgent' : 'important',
+        targetType: 'workorder',
+        targetId: wo.id,
+        workOrderId: wo.id,
+        ticketId: t.id,
+        facilityId: t.facilityId || null,
+        audience: { type: 'all' },
+        senderName: meName()
+      };
+      if (!Array.isArray(state.notifications)) state.notifications = [];
+      state.notifications.unshift(n);
+      try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
+    } catch (e) { /* تجاهل */ }
     activity('إنشاء أمر شغل ' + wo.id + ' للتذكرة #' + t.id);
     syncNow();
     return wo;
