@@ -1,0 +1,223 @@
+/* تقرير الموظف — شاشة عرض للفترة المختارة.
+   قواعد صارمة: مفيش رقم مخترع. البند اللي مالهوش سند بيظهر «ناقص بيانات» ومعاه السبب.
+   الأرقام اللي بتظهر هي وقائع من البلاغات (عدد، أزمنة) مش درجات. */
+(function () {
+  'use strict';
+  if (window.__nzEmpReport) return;
+  window.__nzEmpReport = true;
+
+  var R = window.NZReport;
+  var RULES = [
+    { key: 'tasks', title: 'إنجاز المهام', weight: 10, why: 'محتاج جدول التكليفات على السيرفر — التكليفات دلوقتي على جهاز كل واحد.' },
+    { key: 'help', title: 'مساعدة مستخدمي الأجهزة والأنظمة', weight: 10, why: 'محتاج تعريف متفق عليه لـ«عدم المساعدة».' },
+    { key: 'followup', title: 'الالتزام بالمتابعة الدورية للصيانة', weight: 10, why: 'محتاج تصنيف سبب العطل وخطة صيانة دورية.' },
+    { key: 'speed', title: 'سرعة الاستجابة لتعليمات الرئيس', weight: 5, why: 'محتاج حد زمني متفق عليه لمعنى «سرعة».' }
+  ];
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function iso(d) { return R.iso(d); }
+  function inRange(ts, from, to) {
+    if (!ts) return false;
+    var d = new Date(ts);
+    return !isNaN(d) && d >= from && d <= to;
+  }
+  function hoursBetween(a, b) {
+    var d = (new Date(b) - new Date(a)) / 3600000;
+    return isFinite(d) && d >= 0 ? d : null;
+  }
+
+  // وقائع البلاغات لموظف في فترة: مش درجات
+  function ticketFacts(userId, from, to) {
+    var tickets = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets : [];
+    var mine = tickets.filter(function (t) { return String(t.assignedTo || '') === String(userId); });
+    var inPeriod = mine.filter(function (t) { return inRange(t.createdAt || t.created_at, from, to); });
+    var closed = inPeriod.filter(function (t) { return t.status === 'closed' || t.resolvedAt; });
+    var firstResp = [], resolve = [];
+    inPeriod.forEach(function (t) {
+      var hist = Array.isArray(t.history) ? t.history : [];
+      var mineActs = hist.filter(function (h) { return String(h.by || h.userId || '') === String(userId) && h.at; });
+      if (mineActs.length && t.createdAt) {
+        var h = hoursBetween(t.createdAt, mineActs[0].at);
+        if (h !== null) firstResp.push(h);
+      }
+      if (t.resolvedAt && t.createdAt) {
+        var r = hoursBetween(t.createdAt, t.resolvedAt);
+        if (r !== null) resolve.push(r);
+      }
+    });
+    var avg = function (a) { return a.length ? Math.round((a.reduce(function (x, y) { return x + y; }, 0) / a.length) * 10) / 10 : null; };
+    return {
+      total: inPeriod.length, closed: closed.length,
+      avgFirstResponse: avg(firstResp), avgResolve: avg(resolve),
+      responded: firstResp.length
+    };
+  }
+
+  function card(title, value, sub, tone) {
+    var c = el('div', 'rounded-2xl border border-slate-200 bg-white p-4');
+    c.appendChild(el('div', 'text-[11px] font-bold text-slate-500', title));
+    c.appendChild(el('div', 'text-xl font-extrabold mt-1 ' + (tone || 'text-slate-900'), value));
+    if (sub) c.appendChild(el('div', 'text-[11px] text-slate-500 mt-1', sub));
+    return c;
+  }
+
+  function render() {
+    var body = document.getElementById('nzr-body');
+    if (!body) return;
+    body.innerHTML = '';
+    var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
+    var me = (typeof state !== 'undefined' && state.session) ? state.session : null;
+    var empId = document.getElementById('nzr-emp').value;
+    var kind = document.getElementById('nzr-period').value;
+    var fromV = document.getElementById('nzr-from').value;
+    var toV = document.getElementById('nzr-to').value;
+
+    var p;
+    try {
+      p = R.period(kind, new Date(), { from: fromV, to: toV });
+    } catch (e) {
+      body.appendChild(el('div', 'text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3', e.message));
+      return;
+    }
+
+    var emp = users.filter(function (u) { return String(u.id) === String(empId); })[0] || (me ? { id: me.userId, name: me.userName } : null);
+    var head = el('div', 'rounded-2xl bg-slate-900 text-white p-4');
+    head.appendChild(el('div', 'text-sm font-extrabold', emp ? emp.name : 'مفيش موظف محدد'));
+    head.appendChild(el('div', 'text-[11px] text-slate-300 mt-1', p.label + '  ·  من ' + iso(p.from) + ' إلى ' + iso(p.to)));
+    body.appendChild(head);
+
+    var facts = ticketFacts(emp ? emp.id : '', p.from, p.to);
+    var prevFacts = ticketFacts(emp ? emp.id : '', p.prev.from, p.prev.to);
+
+    var grid = el('div', 'grid grid-cols-2 gap-2 mt-3');
+    grid.appendChild(card('بلاغات مسندة في الفترة', String(facts.total), 'الفترة السابقة: ' + prevFacts.total));
+    grid.appendChild(card('بلاغات مقفولة', String(facts.closed), 'من ' + facts.total));
+    grid.appendChild(card('متوسط زمن أول رد', facts.avgFirstResponse === null ? 'ناقص بيانات' : facts.avgFirstResponse + ' ساعة',
+      facts.avgFirstResponse === null ? 'مفيش إجراء مسجل باسمه' : 'على ' + facts.responded + ' بلاغ', facts.avgFirstResponse === null ? 'text-slate-400' : 'text-teal-800'));
+    grid.appendChild(card('متوسط زمن الحل', facts.avgResolve === null ? 'ناقص بيانات' : facts.avgResolve + ' ساعة',
+      facts.avgResolve === null ? 'مفيش بلاغ مقفول' : 'على ' + facts.closed + ' بلاغ', facts.avgResolve === null ? 'text-slate-400' : 'text-teal-800'));
+    body.appendChild(grid);
+
+    // البنود الأربعة
+    var items = el('div', 'mt-3 rounded-2xl border border-slate-200 bg-white overflow-hidden');
+    items.appendChild(el('div', 'px-3 py-2 bg-slate-50 text-xs font-extrabold text-slate-700 border-b border-slate-200', 'بنود التقييم الأربعة (35 نقطة من 60)'));
+    RULES.forEach(function (r) {
+      var row = el('div', 'px-3 py-2 border-b border-slate-100 flex items-start justify-between gap-2');
+      var left = el('div');
+      left.appendChild(el('div', 'text-xs font-bold text-slate-900', r.title + ' — ' + r.weight + '%'));
+      left.appendChild(el('div', 'text-[11px] text-slate-500 mt-0.5', r.why));
+      row.appendChild(left);
+      var badge = el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200', 'ناقص بيانات');
+      row.appendChild(badge);
+      items.appendChild(row);
+    });
+    body.appendChild(items);
+
+    var note = el('div', 'mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] leading-relaxed text-amber-900 font-bold');
+    note.textContent = 'الأرقام فوق وقائع من البلاغات، مش درجات. مفيش درجة ولا مستوى لحد ما البنود الأربعة يبقى ليها سند — البند اللي مالهوش بيانات بيفضل «ناقص بيانات» ومش بيتحول لصفر.';
+    body.appendChild(note);
+  }
+
+  function open() {
+    var ov = document.getElementById('nzr-overlay');
+    if (ov) { ov.classList.remove('hidden'); render(); return; }
+    ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/60 p-2 sm:p-6 overflow-y-auto');
+    ov.id = 'nzr-overlay';
+    var box = el('div', 'mx-auto max-w-[640px] bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
+    var bar = el('div', 'flex items-center justify-between gap-2 mb-3');
+    bar.appendChild(el('div', 'text-base font-extrabold text-slate-900', 'تقرير موظف'));
+    var close = el('button', 'px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer', 'إغلاق');
+    close.onclick = function () { ov.classList.add('hidden'); };
+    bar.appendChild(close);
+    box.appendChild(bar);
+
+    var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
+    var me = (typeof state !== 'undefined' && state.session) ? state.session : null;
+    var sel = el('select', 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold mb-2');
+    sel.id = 'nzr-emp';
+    if (users.length) {
+      users.forEach(function (u) {
+        var o = el('option', '', u.name + ' (' + u.username + ')');
+        o.value = u.id;
+        sel.appendChild(o);
+      });
+    } else if (me) {
+      var o2 = el('option', '', me.userName || 'أنا');
+      o2.value = me.userId || '';
+      sel.appendChild(o2);
+    }
+    box.appendChild(sel);
+
+    var pr = el('select', 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold mb-2');
+    pr.id = 'nzr-period';
+    [['quarter', 'ربع سنوي'], ['half', 'نصف سنوي'], ['year', 'سنوي'], ['custom', 'فترة مخصصة']].forEach(function (x) {
+      var o = el('option', '', x[1]); o.value = x[0]; pr.appendChild(o);
+    });
+    pr.onchange = function () {
+      var c = document.getElementById('nzr-custom');
+      c.classList.toggle('hidden', pr.value !== 'custom');
+      render();
+    };
+    box.appendChild(pr);
+
+    var custom = el('div', 'grid grid-cols-2 gap-2 mb-2 hidden');
+    custom.id = 'nzr-custom';
+    var f1 = el('input', 'rounded-xl border border-slate-300 px-3 py-2 text-xs'); f1.type = 'date'; f1.id = 'nzr-from'; f1.onchange = render;
+    var f2 = el('input', 'rounded-xl border border-slate-300 px-3 py-2 text-xs'); f2.type = 'date'; f2.id = 'nzr-to'; f2.onchange = render;
+    custom.appendChild(f1); custom.appendChild(f2);
+    box.appendChild(custom);
+    sel.onchange = render;
+
+    var body = el('div', ''); body.id = 'nzr-body';
+    box.appendChild(body);
+
+    var exp = el('div', 'flex gap-2 mt-3');
+    var csvBtn = el('button', 'flex-1 px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer', 'تصدير Excel (.csv)');
+    csvBtn.onclick = function () {
+      var rows = [['البند', 'القيمة']];
+      Array.prototype.forEach.call(document.querySelectorAll('#nzr-body .grid > div'), function (c) {
+        var t = c.querySelector('div'), v = c.querySelectorAll('div')[1];
+        if (t && v) rows.push([t.textContent, v.textContent]);
+      });
+      rows.push(['ملاحظة', 'البنود الأربعة ناقصة بيانات لحد ما يبقى ليها سند']);
+      var blob = new Blob([R.csv(rows)], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'employee-report-' + iso(new Date()) + '.csv';
+      a.click();
+    };
+    var pdfBtn = el('button', 'flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold cursor-pointer', 'طباعة / PDF');
+    pdfBtn.onclick = function () {
+      var w = window.open('', '_blank');
+      var html = document.getElementById('nzr-body').innerHTML;
+      w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير موظف</title><style>body{font-family:system-ui,"Segoe UI",Tahoma;padding:24px;color:#0f172a} .rounded-2xl{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:8px 0}</style></head><body>' + html + '</body></html>');
+      w.document.close();
+      w.focus();
+      setTimeout(function () { try { w.print(); } catch (e) { /* تجاهل */ } }, 300);
+    };
+    exp.appendChild(csvBtn); exp.appendChild(pdfBtn);
+    box.appendChild(exp);
+
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    render();
+  }
+
+  function boot() {
+    if (document.getElementById('nzr-open')) return;
+    var b = el('button', 'fixed bottom-3 z-[75] px-3 py-2 rounded-full bg-slate-900 text-white text-[11px] font-extrabold shadow-lg cursor-pointer', 'تقرير موظف');
+    b.id = 'nzr-open';
+    b.style.insetInlineStart = '10px';
+    b.style.bottom = '46px';
+    b.onclick = open;
+    document.body.appendChild(b);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
