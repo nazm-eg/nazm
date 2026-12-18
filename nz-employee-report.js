@@ -175,7 +175,7 @@
   }
 
   function render() {
-    var body = document.getElementById('nzr-body'); if (!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff')) { body.innerHTML = ''; body.appendChild(el('div', 'rounded-2xl bg-amber-50 border border-amber-300 p-3 text-xs font-bold text-amber-900', 'الشاشة دي للموظفين — سجّل دخول الأول عشان تشوف تقريرك.')); return; }
+    var body = document.getElementById('nzr-body'); if (!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff')) { body.innerHTML = ''; body.appendChild(el('div', 'rounded-2xl bg-amber-50 border border-amber-300 p-3 text-xs font-bold text-amber-900', 'هذه الشاشة مخصصة للموظفين — سجّل الدخول أولاً لعرض تقريرك.')); return; }
     if (!body) return;
     body.innerHTML = '';
     var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
@@ -223,7 +223,7 @@
 
     if (!facts.total && !prevFacts.total) {
       var emptyMsg = el('div', 'mt-3 rounded-2xl bg-white border border-amber-300 p-4 text-xs font-bold text-amber-900 leading-relaxed');
-      emptyMsg.textContent = 'مالوش نشاط في الفترة دي (' + p.label + '). جرّب فترة أوسع، أو اختار موظف تاني من القايمة فوق.';
+      emptyMsg.textContent = 'لا يوجد نشاط في الفترة (' + p.label + '). جرّب فترة أوسع أو اختر موظفاً آخر من القائمة أعلاه.';
       body.appendChild(emptyMsg);
       return;
     }
