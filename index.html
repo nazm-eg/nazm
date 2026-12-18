@@ -3780,6 +3780,9 @@
       document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
         panel.classList.toggle('hidden', panel.getAttribute('data-tab-panel') !== tabName);
       });
+      if (tabName === 'assets') {
+        setTimeout(() => { try { if (window.nzRenderMovePending) window.nzRenderMovePending(); } catch (e) { /* تجاهل */ } }, 600);
+      }
       document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
         const active = btn.getAttribute('data-tab-btn') === tabName;
         btn.className = `tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer transition ${
@@ -4007,6 +4010,22 @@
     window.nzMoveReqPending = function () {
       const list = (state.tickets || []).filter((t) => t.track === 'asset_move' && t.moveRequest && t.moveRequest.decision === 'pending');
       return list;
+    };
+
+    window.nzRenderMovePending = function () {
+      const pend = document.getElementById('nz-move-pending');
+      if (!pend) return;
+      const reqs = window.nzMoveReqPending();
+      const canDecide = (state.session && state.session.mode === 'staff') && (hasPermission('admin_panel') || hasPermission('assets_manage') || state.session.role === 'it_manager');
+      if (!reqs.length || !canDecide) { pend.innerHTML = ''; return; }
+      pend.innerHTML = '<div style="border:1px solid #fcd34d;background:#fffbeb;border-radius:14px;padding:10px 12px">' +
+        '<div style="font-size:11.5px;font-weight:900;color:#92400e;margin-bottom:6px">طلبات نقل أجهزة بانتظار قرارك (' + reqs.length + ')</div>' +
+        reqs.map((t) => '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid #fde68a;padding:6px 0">' +
+          '<div style="font-size:11px;color:#0f172a;font-weight:700">' + e(t.id) + ' — ' + e(t.moveRequest.assetBarcode) + '<div style="font-size:10.5px;color:#64748b;font-weight:600">' + e(t.moveRequest.from || '-') + ' ← ' + e(t.moveRequest.to || '-') + ' • ' + e(t.requesterName || '') + '</div></div>' +
+          '<div style="display:flex;gap:6px">' +
+          '<button type="button" onclick="window.nzMoveDecide(\'' + e(t.id) + '\', true)" style="padding:5px 10px;border-radius:10px;background:#0f766e;color:#fff;border:0;font:800 11px Cairo,sans-serif;cursor:pointer">موافقة</button>' +
+          '<button type="button" onclick="window.nzMoveDecide(\'' + e(t.id) + '\', false)" style="padding:5px 10px;border-radius:10px;background:#fff;color:#b91c1c;border:1px solid #fecaca;font:800 11px Cairo,sans-serif;cursor:pointer">رفض</button>' +
+          '</div></div>').join('') + '</div>';
     };
 
     // نافذة نقل/تغيير مكان الأصل — بتسجّل الحدث في moves[] على الأصل
@@ -5797,6 +5816,7 @@
     function renderAssets() {
       const tbody = document.getElementById('assets-table-body');
       if (!tbody) return;
+      try { if (typeof window.nzRenderMovePending === 'function') window.nzRenderMovePending(); } catch (e) { /* تجاهل */ }
       try {
         const pend = document.getElementById('nz-move-pending');
         if (pend) {
