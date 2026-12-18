@@ -14911,10 +14911,10 @@
   window.nzBack = function () {
     // لو الشاشة الحالية لها زرار رجوع خاص بيها، زرار «رجوع» في الشريط العلوي بينفّذه
     // (نفس السلوك القديم، بس من غير زرار تاني ظاهر في الصفحة).
+    if (overlayOpen()) { window.nzCloseOverlays(); return; }
     var bbar = document.getElementById('nz-back-bar');
     var sb = (bbar && !bbar.classList.contains('hidden') && typeof window.nzScreenBack === 'function') ? window.nzScreenBack() : null;
     if (sb && typeof sb.click === 'function') { try { sb.click(); return; } catch (e) { /* تجاهل */ } }
-    if (overlayOpen()) { window.nzCloseOverlays(); return; }
     const active = (typeof state !== 'undefined' && state && state.activeTab) ? state.activeTab : 'dashboard';
     if (active && active !== 'dashboard') {
       try { if (typeof switchTab === 'function') switchTab('dashboard'); } catch (e) { /* تجاهل */ }
