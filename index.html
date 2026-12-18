@@ -2905,10 +2905,99 @@
       if (!n) return null;
       if (n.targetType === 'ticket' && n.targetId) return { type: 'ticket', id: n.targetId };
       if (n.ticketId) return { type: 'ticket', id: n.ticketId };
+      if (n.targetType === 'outage' && n.targetId) return { type: 'outage', id: n.targetId };
+      if (n.outageId) return { type: 'outage', id: n.outageId };
+      if (n.targetType === 'request' && n.targetId) return { type: 'request', id: n.targetId };
+      if (n.requestId) return { type: 'request', id: n.requestId };
+      if (n.targetType === 'asset' && n.targetId) return { type: 'asset', id: n.targetId };
+      if (n.assetId) return { type: 'asset', id: n.assetId };
       const m = String(n.text || '').match(/#(TKT-[A-Za-z0-9\-]+)/);
       if (m && Array.isArray(state.tickets) && state.tickets.some((t) => t.id === m[1])) return { type: 'ticket', id: m[1] };
       return null;
     }
+
+    // بلوك تفاصيل العنصر المرتبط بالإشعار (تذكرة / عطل / طلب / أصل) + الأزرار حسب الصلاحية
+    function notifLinkedBlock(n) {
+      const tg = notifTargetOf(n);
+      if (!tg) return '';
+      const row = (k, v) => (v ? '<div class="text-[11px] text-slate-600">' + k + ': <b>' + notifEsc(v) + '</b></div>' : '');
+      const head = (txt) => '<div class="font-extrabold text-[12px] text-teal-950">' + notifEsc(txt) + '</div>';
+      const notFound = (what) => '<div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[12px] font-bold text-amber-900">' + notifEsc(what) + ' ده مش موجود — يمكن اتحذف أو مش متاح لحسابك.</div>';
+
+      if (tg.type === 'ticket') {
+        const t = (state.tickets || []).find((x) => String(x.id) === String(tg.id));
+        if (!t) return notFound('التذكرة');
+        const perm = (k) => { try { return typeof hasPermission === 'function' && hasPermission(k); } catch (e) { return false; } };
+        const canClose = perm('tickets_manage') || perm('admin_panel');
+        let btns = '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.openTicketFromNotif&&window.openTicketFromNotif(\'' + notifEsc(t.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-800 text-white text-[11px] font-extrabold cursor-pointer">افتح التذكرة</button>';
+        if (canClose) btns += '<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold">الإغلاق من داخل التذكرة</span>';
+        return '<div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-1">' + head('تفاصيل التذكرة #' + t.id) +
+          row('المشكلة', t.summary || '') +
+          row('المنشأة', (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : t.facilityId) || '') +
+          row('القسم', t.department || '') +
+          row('فتحها', t.createdByName || t.requesterName || '') +
+          row('الوقت', t.createdAt || '') +
+          row('الحالة', t.status || '') +
+          row('المسار', t.track || '') +
+          '<div class="flex flex-wrap items-center gap-2 pt-1">' + btns + '</div></div>';
+      }
+      if (tg.type === 'outage') {
+        const o = (state.outages || []).find((x) => String(x.id) === String(tg.id) || String(x.outageId) === String(tg.id));
+        if (!o) return notFound('العطل');
+        return '<div class="rounded-xl border border-rose-200 bg-rose-50/60 p-3 space-y-1">' + head('تفاصيل العطل ' + tg.id) +
+          row('النظام/التطبيق', o.appName || o.system || '') +
+          row('المنشأة', (typeof getFacilityName === 'function' ? getFacilityName(o.facilityId) : o.facilityId) || '') +
+          row('النوع', o.type || o.category || '') +
+          row('بدأ', o.startedAt || o.createdAt || '') +
+          row('الحالة', o.status || '') +
+          row('ملاحظات', o.notes || o.description || '') +
+          '<div class="pt-1"><button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.switchTab&&window.switchTab(\'tickets\')" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">روح لحالات التوقف</button></div></div>';
+      }
+      if (tg.type === 'request') {
+        const r = (state.store_requests || []).find((x) => String(x.id) === String(tg.id));
+        if (!r) return notFound('الطلب');
+        const it = (state.inventory || []).find((x) => String(x.code) === String(r.itemId));
+        const roleKey = (() => { try { return (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : '') || ''; } catch (e) { return ''; } })();
+        const admin = (() => { try { return typeof hasPermission === 'function' && hasPermission('admin_panel'); } catch (e) { return false; } })();
+        const mine = String(r.createdBy || '') === String((state.session || {}).userId || '');
+        const canApp = !mine || admin ? (admin || roleKey === 'branch_supervisor') : false;
+        const canIss = (!mine || admin) && (admin || roleKey === 'storekeeper' || roleKey === 'facility_storekeeper');
+        let btns = '';
+        if (r.status === 'pending' && canApp) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDecide&&window.srDecide(\'' + notifEsc(r.id) + '\',true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
+          '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDecide&&window.srDecide(\'' + notifEsc(r.id) + '\',false)" class="px-3 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
+        if (r.status === 'approved' && canIss) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDispense&&window.srDispense(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
+        if (!btns) btns = '<span class="text-[10px] text-slate-500">مفيش إجراء متاح ليك على الطلب ده — عرض بس.</span>';
+        return '<div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-1">' + head('تفاصيل طلب المخزن ' + r.id) +
+          row('الصنف', (it && it.name) || r.itemName || r.itemId) +
+          row('الكمية', String(r.qtyRequested || '')) +
+          row('المعتمد', String(r.qtyApproved || '')) +
+          row('المنشأة', (typeof getFacilityName === 'function' ? getFacilityName(r.facilityId) : r.facilityId) || '') +
+          row('طلبه', r.createdByName || r.createdBy || '') +
+          row('الوقت', r.createdAt || '') +
+          row('الحالة', r.status || '') +
+          row('ملاحظة', r.note || '') +
+          '<div class="flex flex-wrap items-center gap-2 pt-1">' + btns + '</div></div>';
+      }
+      if (tg.type === 'asset') {
+        const a = (state.assets || []).find((x) => String(x.barcode) === String(tg.id) || String(x.id) === String(tg.id));
+        if (!a) return notFound('الأصل');
+        return '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">' + head('تفاصيل الأصل ' + (a.barcode || tg.id)) +
+          row('النوع', a.type || '') + row('الموديل', a.model || a.brand || '') +
+          row('المنشأة', (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : a.facilityId) || '') +
+          row('الحالة', a.status || '') + '</div>';
+      }
+      return '';
+    }
+    window.notifLinkedBlock = notifLinkedBlock;
+
+    // فتح تذكرة من نافذة الإشعار
+    window.openTicketFromNotif = function (id) {
+      try {
+        if (typeof switchTab === 'function') switchTab('tickets');
+        try { renderTicketsList(); } catch (e) { /* تجاهل */ }
+        setTimeout(() => { try { openTicketDetailsModal(id); } catch (e) { showBanner('التذكرة مش متاحة لحسابك.', 'error'); } }, 200);
+      } catch (e) { showBanner('مش قادر أفتح التذكرة.', 'error'); }
+    };
     window.notifTargetOf = notifTargetOf;
 
     // الضغط على الإشعار: يتعلّم مقروء + يفتح التذكرة بتاعته
@@ -2970,7 +3059,8 @@
             (aud ? '<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-bold">' + notifEsc(aud) + '</span>' : '') +
           '</div>' +
           '<div class="text-[11px] text-slate-500">' + (sender ? 'من: ' + notifEsc(sender) + ' • ' : '') + notifEsc(when) + '</div>' +
-          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] leading-6 text-slate-800 whitespace-pre-line break-words">' + notifEsc(n.body || n.text || '') + '</div>';
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] leading-6 text-slate-800 whitespace-pre-line break-words">' + notifEsc(n.body || n.text || '') + '</div>' +
+          notifLinkedBlock(n);
         bodyEl.scrollTop = 0;
       }
       modal.classList.remove('hidden');
