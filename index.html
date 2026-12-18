@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar-EG" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -1602,8 +1602,16 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
                 <option value="all">كل الحالات</option>
               </select>
               <span id="filter-ticket-dates" class="flex items-center gap-1">
-                <input id="filter-ticket-from" type="date" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-2 py-2 bg-white text-[11px]" title="من تاريخ" />
-                <input id="filter-ticket-to" type="date" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-2 py-2 bg-white text-[11px]" title="إلى تاريخ" />
+                <span class="flex flex-col gap-0.5">
+                  <span class="text-[9px] font-bold text-slate-500 px-1">من يوم</span>
+                  <input id="filter-ticket-from" type="date" lang="ar-EG" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-2 py-2 bg-white text-[11px]" title="من يوم" />
+                  <span id="filter-ticket-from-ar" class="text-[9px] font-bold text-teal-800 px-1"></span>
+                </span>
+                <span class="flex flex-col gap-0.5">
+                  <span class="text-[9px] font-bold text-slate-500 px-1">إلى يوم</span>
+                  <input id="filter-ticket-to" type="date" lang="ar-EG" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-2 py-2 bg-white text-[11px]" title="إلى يوم" />
+                  <span id="filter-ticket-to-ar" class="text-[9px] font-bold text-teal-800 px-1"></span>
+                </span>
               </span>
             </div>
           </div>
@@ -5271,8 +5279,19 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       const trackFilter = document.getElementById('filter-ticket-track')?.value || 'all';
       const statusFilter = document.getElementById('filter-ticket-status')?.value || 'all';
       const searchRaw = (document.getElementById('filter-ticket-search')?.value || '').trim();
+      const nzArDate = (iso) => {
+        try {
+          const d = new Date(String(iso) + 'T00:00:00');
+          if (isNaN(d.getTime())) return '';
+          return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+        } catch (e) { return ''; }
+      };
       const fromV = (document.getElementById('filter-ticket-from')?.value || '').trim();
       const toV = (document.getElementById('filter-ticket-to')?.value || '').trim();
+      const fromAr = document.getElementById('filter-ticket-from-ar');
+      const toAr = document.getElementById('filter-ticket-to-ar');
+      if (fromAr) fromAr.textContent = fromV ? nzArDate(fromV) : '';
+      if (toAr) toAr.textContent = toV ? nzArDate(toV) : '';
       const searchText = searchRaw.toLowerCase();
       const searchId = searchRaw
         .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
@@ -6402,7 +6421,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         const nzPB = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
         printWin.document.write(
           nzPB('<!DOCTYPE html>' +
-            '<html lang="ar" dir="rtl">' +
+            '<html lang="ar-EG" dir="rtl">' +
             '<head>' +
             '<meta charset="UTF-8" />' +
             '<title>طباعة ملصقات الباركود</title>' +
@@ -7622,7 +7641,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       bodyHtml = nzP(bodyHtml);
       printWin.document.write(
         '<!DOCTYPE html>' +
-          '<html lang="ar" dir="rtl">' +
+          '<html lang="ar-EG" dir="rtl">' +
           '<head>' +
           '<meta charset="UTF-8" />' +
           `<title>${reportTitle}</title>` +
@@ -9753,7 +9772,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         if (!a) return;
         const w = window.open('', '_blank', 'width=460,height=360');
         if (!w) { showBanner('يرجى السماح بفتح النوافذ المنبثقة لطباعة الملصق.', 'error'); return; }
-        w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>ملصق جهاز</title><style>' +
+        w.document.write('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>ملصق جهاز</title><style>' +
           '@page { size: 60mm 35mm; margin: 0; }' +
           "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; padding: 2mm; color: #0f172a; }" +
           '.lbl { width: 56mm; height: 31mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }' +
@@ -12862,7 +12881,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         if (!it) return;
         const w = window.open('', '_blank', 'width=460,height=360');
         if (!w) return showBanner('اسمح بفتح النوافذ المنبثقة لطباعة الملصق.', 'error');
-        w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>ملصق صنف</title><style>' +
+        w.document.write('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>ملصق صنف</title><style>' +
           '@page { size: 60mm 35mm; margin: 0; }' +
           "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; padding: 2mm; color: #0f172a; }" +
           '.lbl { width: 56mm; height: 31mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }' +
