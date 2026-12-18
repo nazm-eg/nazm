@@ -255,8 +255,18 @@
     ov.style.padding = '12px';
     // خلفية معتمة مضمونة (الكلاس bg-slate-950/60 مش موجود في CSS المولّد)
     ov.style.background = 'rgba(2,6,23,.72)';
-    // تحت الهيدر الثابت بالظبط + 12px
-    ov.style.paddingTop = 'calc(var(--nz-sticky-h, 112px) + 12px)';
+    // تحت الهيدر الثابت بالظبط + 12px — بنقيس ارتفاع الهيدر الفعلي وقت الفتح
+    // (الـvar --nz-sticky-h بيفضل 112px لو الحساب ما اتنفذش، والهيدر الحقيقي أطول فالعنوان كان بيتغطى)
+    var _hh = 0;
+    try {
+      var _v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nz-sticky-h'));
+      if (!isNaN(_v)) _hh = _v;
+      ['nz-globalbar', 'main-top-nav'].forEach(function (id) {
+        var e = document.getElementById(id);
+        if (e) { var r = e.getBoundingClientRect(); if (r.height > 0 && r.top < 40) _hh = Math.max(_hh, r.bottom); }
+      });
+    } catch (e) { /* تجاهل */ }
+    ov.style.paddingTop = Math.max(12, Math.round(_hh) + 12) + 'px';
     ov.setAttribute('dir', 'rtl');
     ov.id = 'nzr-overlay';
     var box = el('div', 'bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
