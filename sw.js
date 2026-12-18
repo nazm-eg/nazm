@@ -1,9 +1,9 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'helpdesk-v25.2.5';
+let V = 'helpdesk-v25.2.6';
 try { importScripts('./version.js'); if (self.NAZM_VERSION) V = 'helpdesk-' + self.NAZM_VERSION; } catch (e) { /* لو الملف مش موجود نكمل بالرقم الاحتياطي */ }
 const SHELL = [
   './', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest',
-  './vendor-html5-qrcode.js', './vendor-chart.js', './vendor-supabase.js',
+  './vendor-html5-qrcode.js', './vendor-chart.js', './vendor-supabase.js', './offline-auth.js',
   './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png'
 ];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
