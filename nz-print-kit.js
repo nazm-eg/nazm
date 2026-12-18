@@ -93,7 +93,7 @@
         return '<div>' + esc(s.label) + sub + '</div>';
       }).join('') + '</div>';
     }
-    return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><title>' + esc(o.title || 'تقرير') + '</title><style>' + css() + '</style></head><body>' +
+    return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><title>' + esc(o.title || 'تقرير') + '</title><style>' + css() + (o.css || '') + '</style></head><body>' +
       header(o) + (o.body || '') + sig + (o.meta ? '<div class="meta">' + esc(o.meta) + '</div>' : '') + footScript() + '</body></html>';
   }
 
