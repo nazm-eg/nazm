@@ -38,7 +38,7 @@
       '.hd .l1{font-size:10pt;font-weight:400;color:#334155}' +
       '.hd .l2{font-family:"Cairo",sans-serif;font-size:16pt;font-weight:700;margin-top:.8mm}' +
       '.hd .l3{font-family:"Cairo",sans-serif;font-size:12pt;font-weight:600;color:#0f766e;margin-top:.8mm}' +
-      '.hd .tt{font-family:"Cairo",sans-serif;font-size:15pt;font-weight:700;color:#0f172a;line-height:1.25}' +
+      '.hd .tt{font-family:"Cairo",sans-serif;font-size:15pt;font-weight:700;color:#0f172a;line-height:1.25;white-space:nowrap}' +
       '.hd .per{font-size:9.5pt;color:#475569;margin-top:1mm}' +
       'h2{font-family:"Almarai",sans-serif;font-size:11.5pt;font-weight:700;margin:0 0 1.8mm;break-after:avoid;page-break-after:avoid}' +
       'h2 span{display:inline-block;border-right:3.5pt solid #0f766e;padding-right:2.5mm}' +
@@ -63,7 +63,7 @@
   }
 
   function footScript() {
-    return '<script>(function(){function go(){var mm=25.4/96;var h=document.body.scrollHeight*mm;var n=Math.max(1,Math.ceil((h+2)/' + PAGE_MM + '));for(var i=1;i<=n;i++){var d=document.createElement("div");d.className="nzfoot";d.textContent="صفحة "+i+" من "+n;d.style.top=((i*' + PAGE_MM + ')-' + FOOT_MM + ')+"mm";document.body.appendChild(d);}window.__nzPrintReady=1;}if(document.fonts&&document.fonts.ready){document.fonts.ready.then(go);setTimeout(function(){if(!window.__nzPrintReady)go();},1500);}else{setTimeout(go,300);}})();<\/script>';
+    return '<script>(function(){function shrink(){var tt=document.querySelector(".hd .tt");if(!tt)return;var fs=15;while(tt.scrollWidth>tt.clientWidth+1&&fs>9){fs-=0.5;tt.style.fontSize=fs+"pt";}}function go(){shrink();var mm=25.4/96;var h=document.body.scrollHeight*mm;var n=Math.max(1,Math.ceil((h+2)/' + PAGE_MM + '));for(var i=1;i<=n;i++){var d=document.createElement("div");d.className="nzfoot";d.textContent="صفحة "+i+" من "+n;d.style.top=((i*' + PAGE_MM + ')-' + FOOT_MM + ')+"mm";document.body.appendChild(d);}window.__nzPrintReady=1;}if(document.fonts&&document.fonts.ready){document.fonts.ready.then(go);setTimeout(function(){if(!window.__nzPrintReady)go();},1500);}else{setTimeout(go,300);}})();<\/script>';
   }
 
   function header(o) {
