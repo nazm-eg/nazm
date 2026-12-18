@@ -65,7 +65,7 @@
   }
 
 
-  // ===== نسخة الطباعة الرسمية A4 =====
+  // ===== نسخة الطباعة الرسمية A4 — عدة الطباعة الموحّدة (هيدر معتمد + Noto للجداول + ترقيم) =====
   var AR_MONTH = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   function arDate(d) {
     if (!d) return '';
@@ -75,92 +75,74 @@
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
 
-  function printHTML(d) {
+  function empBodyHTML(d) {
     var rows = d.numbers.map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('');
     var items = d.items.map(function (it, i) {
-      return '<tr><td class="num">' + (i + 1) + '</td><td class="t">' + esc(it.title) + '</td><td class="c">' + esc(it.weight) + '</td><td class="c st">' + esc(it.status) + '</td></tr>';
+      return '<tr><td>' + esc(it.weight) + '</td><td class="t">' + esc(it.title) + '</td><td>' + (i + 1) + '</td><td>' + esc(it.status) + '</td></tr>';
     }).join('');
-    return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><title>تقرير أداء موظف — ' + esc(d.name) + '</title><style>' +
-      '@page{size:A4 portrait;margin:15mm}' +
-      '*{box-sizing:border-box}html,body{margin:0;padding:0}' +
-      ((window.NZ_PRINT_FONT ? "@font-face{font-family:'Cairo';src:url('" + window.NZ_PRINT_FONT + "') format('woff');font-weight:200 900;font-style:normal;font-display:block}" : '')) +
-      'body{font-family:\'Cairo\',\'Noto Sans Arabic\',\'Segoe UI\',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:11pt;line-height:1.42}' +
-      '.hd{display:flex;align-items:center;justify-content:space-between;gap:8mm;border-bottom:2.5pt solid #0f766e;padding-bottom:3mm;margin-bottom:4.5mm}' +
-      '.hd .org{display:flex;align-items:center;gap:4mm}.hd img{width:18mm;height:18mm;object-fit:contain}' +
-      '.hd .org div{font-size:10pt;font-weight:700;line-height:1.35}.hd .org small{display:block;font-size:9pt;font-weight:400;color:#475569}' +
-      '.hd .ttl{text-align:left}.hd .ttl h1{margin:0;font-size:18pt;font-weight:800}.hd .ttl p{margin:1mm 0 0;font-size:10pt;color:#334155;font-weight:600}' +
-      'h2{font-size:11.5pt;font-weight:800;margin:0 0 1.6mm;padding:0;color:#0f172a}h2 span{display:inline-block;border-right:3.5pt solid #0f766e;padding-right:2.5mm}' +
-      'table{width:100%;border-collapse:collapse;margin-bottom:4mm;page-break-inside:avoid}' +
-      'th,td{border:.75pt solid #94a3b8;padding:1.6mm 2.5mm;font-size:10.5pt;text-align:right;vertical-align:middle}' +
-      'table.info th{background:#f1f5f9;width:28%;font-weight:700}table.nums th{background:#f8fafc;font-weight:600;width:62%}table.nums td{font-weight:800;font-size:11pt}' +
-      'table.items thead th{background:#0f766e;color:#fff;font-weight:700;font-size:10.5pt;text-align:center}table.items thead th.t{text-align:right}' +
-      'table.items td.num,table.items td.c{text-align:center;width:14%}table.items td.t{font-weight:600}table.items td.st{font-weight:700;color:#475569}' +
-      '.note{border:.75pt solid #cbd5e1;background:#f8fafc;padding:2.4mm;font-size:9.5pt;line-height:1.4;margin-bottom:4mm;page-break-inside:avoid}.note b{display:block;margin-bottom:1.5mm;font-size:10.5pt}' +
-      '.sig{display:flex;justify-content:space-between;gap:8mm;margin-top:8mm;page-break-inside:avoid}' +
-      '.sig div{flex:1;border-top:.75pt solid #334155;padding-top:2.5mm;font-size:10.5pt;font-weight:700;text-align:center}' +
-      '.sig small{display:block;font-weight:400;color:#475569;font-size:9pt;margin-top:1mm}' +
-      '.meta{margin-top:4mm;font-size:8.5pt;color:#475569;text-align:center}' +
-      '</style></head><body>' +
-      '<div class="hd"><div class="org"><img src="' + esc(d.logo) + '" alt=""><div>' + esc(d.orgLine1) + '<small>' + esc(d.orgLine2) + '</small></div></div>' +
-      '<div class="ttl"><h1>تقرير أداء موظف</h1><p>' + esc(d.periodLine) + '</p></div></div>' +
-      '<h2><span>بيانات الموظف</span></h2><table class="info"><tbody>' +
+    return '<h2><span>بيانات الموظف</span></h2><table class="info"><tbody>' +
       '<tr><th>الاسم</th><td>' + esc(d.name) + '</td><th>المسمى الوظيفي</th><td>' + esc(d.role) + '</td></tr>' +
-      '<tr><th>المنشأة / الفرع</th><td>' + esc(d.facility) + '</td><th>الفترة</th><td>' + esc(d.periodShort) + '</td></tr>' +
+      '<tr><th>المنشأة / الفرع</th><td>' + esc(d.facility) + '</td><th>الفترة</th><td>' + esc(d.periodLine) + '</td></tr>' +
       '</tbody></table>' +
       '<h2><span>الأرقام</span></h2><table class="nums"><tbody>' + rows + '</tbody></table>' +
-      '<h2><span>بنود التقييم</span></h2><table class="items"><thead><tr><th>م</th><th class="t">البند</th><th>الوزن</th><th>التقدير / الحالة</th></tr></thead><tbody>' + items + '</tbody></table>' +
-      (d.note ? '<div class="note"><b>ملاحظات</b>' + esc(d.note) + '</div>' : '') +
-      '<div class="sig"><div>توقيع الموظف<small>' + esc(d.name) + '</small></div><div>توقيع المدير<small>' + esc(d.orgLine1) + ' — ' + esc(d.orgLine2) + '</small></div><div>التاريخ<small>' + esc(d.dateLine) + '</small></div></div>' +
-      '<div class="meta">طُبع في ' + esc(d.printedAt) + '</div></body></html>';
+      '<h2><span>بنود التقييم</span></h2><table><colgroup><col style="width:12%"><col style="width:58%"><col style="width:10%"><col style="width:20%"></colgroup>' +
+      '<thead><tr><th>الوزن</th><th class="t">البند</th><th>م</th><th>الحالة</th></tr></thead><tbody>' + items + '</tbody></table>';
   }
 
-  function ensurePrintFont() {
-    return new Promise(function (resolve) {
-      if (window.NZ_PRINT_FONT) return resolve();
-      var sc = document.createElement('script');
-      sc.src = 'nz-print-font.js?v=95';
-      sc.onload = function () { resolve(); };
-      sc.onerror = function () { resolve(); };
-      document.head.appendChild(sc);
-    });
+  function printPayload(d) {
+    return {
+      logo: d.logo,
+      title: 'تقرير أداء موظف',
+      subtitle: d.periodLine,
+      body: empBodyHTML(d),
+      sig: [
+        { label: 'توقيع الموظف', sub: d.name },
+        { label: 'توقيع المدير', sub: 'إدارة نظم المعلومات والتحول الرقمي — فرع السويس' },
+        { label: 'التاريخ', sub: d.dateLine }
+      ],
+      meta: 'طُبع في ' + d.printedAt
+    };
   }
 
-  function openPrintDoc() {
-    if (!window.NZ_PRINT_FONT) { ensurePrintFont().then(function () { openPrintDoc(); }); return; }
+  function printHTML(d) { return window.NZPrintKit ? window.NZPrintKit.build(printPayload(d)) : ''; }
+
+  function collectData() {
     var st = window.__nzEmpState || {};
     var emp = st.emp || null, p = st.p, facts = st.facts || {};
-    if (!p) return;
+    if (!p) return null;
     var roleLabel = emp ? String(emp.roleLabel || emp.role || '') : '';
     var facName = '';
     try { facName = getFacilityName((emp && emp.facilityId) || (state.session && state.session.facilityId)) || ''; } catch (e) { /* تجاهل */ }
     var total = Number(facts.total || 0), closed = Number(facts.closed || 0);
     var now = new Date();
-    var data = {
+    return {
       logo: (typeof window.orgLogoUrl === 'function') ? window.orgLogoUrl() : '',
-      orgLine1: 'الهيئة العامة للرعاية الصحية — فرع السويس',
-      orgLine2: 'إدارة نظم المعلومات والتحول الرقمي',
       periodLine: (p.label || '') + '  ·  من ' + arDate(p.from) + ' إلى ' + arDate(p.to),
       periodShort: p.label || '',
-      name: emp ? (emp.name + (emp.username ? ' (' + emp.username + ')' : '')) : '—',
-      role: roleLabel || '—',
-      facility: facName || '—',
+      name: emp ? (emp.name + (emp.username ? ' (' + emp.username + ')' : '')) : 'غير محدد',
+      role: roleLabel || 'غير محدد',
+      facility: facName || 'غير محدد',
       numbers: [
         ['البلاغات المسندة في الفترة', String(total)],
         ['البلاغات المقفولة', String(closed)],
-        ['نسبة الإنجاز', total ? Math.round(closed * 100 / total) + '%' : '—'],
+        ['نسبة الإنجاز', total ? Math.round(closed * 100 / total) + '%' : 'غير محدد'],
         ['متوسط زمن الحل', facts.avgResolve === null || facts.avgResolve === undefined ? 'غير محدد' : facts.avgResolve + ' ساعة (على ' + closed + ' بلاغ)'],
         ['متوسط زمن أول رد', facts.avgFirstResponse === null || facts.avgFirstResponse === undefined ? 'غير محدد' : facts.avgFirstResponse + ' ساعة (على ' + facts.responded + ' بلاغ)']
       ],
       items: RULES.map(function (r) { return { title: r.title, weight: r.weight + '%', status: 'غير محدد' }; }),
-      note: '',
       dateLine: arDate(now),
       printedAt: arDate(now) + ' — ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
     };
-    var html = printHTML(data);
-    window.__nzEmpPrintHTML = html;
+  }
+
+  function openPrintDoc() {
+    var data = collectData();
+    if (!data) return;
+    window.__nzEmpPrintHTML = printHTML(data);
+    if (window.NZPrintKit) { window.NZPrintKit.open(printPayload(data)); return; }
     var w = window.open('', '_blank');
     if (!w) return;
-    w.document.open(); w.document.write(html); w.document.close(); w.focus();
+    w.document.open(); w.document.write(window.__nzEmpPrintHTML); w.document.close(); w.focus();
     setTimeout(function () { try { w.print(); } catch (e) { /* تجاهل */ } }, 500);
   }
   window.nzEmpPrintHTML = printHTML;
