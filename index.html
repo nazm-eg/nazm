@@ -501,6 +501,8 @@
             <span id="cloud-sync-label">مزامنة سحابية: متصل</span>
             <span id="cloud-sync-time" class="text-[10px] text-teal-200 hidden sm:inline"></span>
           </button>
+          <button type="button" id="cloud-sync-retry" onclick="if(window.nzSyncRetryNow)window.nzSyncRetryNow();else if(typeof triggerCloudSyncNow==='function')triggerCloudSyncNow();" class="hidden h-9 inline-flex items-center gap-1 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold cursor-pointer" title="فيه تغييرات لسه ماوصلتش للسيرفر — اضغط للمحاولة الآن">محاولة الآن</button>
+          <div id="cloud-sync-pending" class="hidden text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 rounded-lg px-2 py-1 max-w-[280px] truncate"></div>
 
           <!-- أيقونة جرس الإشعارات الخاصة بكل مستخدم -->
           <div id="header-notif-wrapper" class="relative hidden">
@@ -2809,6 +2811,19 @@
       if (syncLabelEl) syncLabelEl.textContent = state.cloudSync?.label || 'مزامنة سحابية: متصل';
       if (syncTimeEl) syncTimeEl.textContent = state.cloudSync?.lastSyncedAt ? `(${state.cloudSync.lastSyncedAt})` : '';
       if (syncDetailEl) syncDetailEl.textContent = state.cloudSync?.detail || 'متزامن';
+      try {
+        const pendEl = document.getElementById('cloud-sync-pending');
+        const retryEl = document.getElementById('cloud-sync-retry');
+        const pend = (typeof window.nzSyncPending === 'function') ? window.nzSyncPending() : null;
+        const keys = pend ? Object.keys(pend) : [];
+        const total = keys.reduce((a2, k) => a2 + pend[k].up + pend[k].del, 0);
+        if (pendEl) {
+          pendEl.classList.toggle('hidden', !total);
+          pendEl.textContent = total ? ('فيه تغييرات معلقة: ' + total + ' — ' + keys.map((k) => k + ' ' + (pend[k].up + pend[k].del)).join('، ')) : '';
+          pendEl.title = pendEl.textContent;
+        }
+        if (retryEl) retryEl.classList.toggle('hidden', !total);
+      } catch (e) { console.error('[nz] pending indicator', e); }
       if (syncDotEl) {
         syncDotEl.className = `w-2 h-2 rounded-full ${
           state.cloudSync?.status === 'syncing' ? 'bg-amber-300 animate-ping' : 'bg-emerald-400 animate-pulse'
