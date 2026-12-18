@@ -2772,42 +2772,65 @@
     function showBanner(msg, type = 'success') {
       const el = document.getElementById('global-toast');
       if (!el) return;
-      el.textContent = msg;
-      el.className = `px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-center ${
-        type === 'error' ? 'bg-rose-700 text-white' : 'bg-teal-900 text-white border border-teal-500'
-      }`;
-      el.style.width = 'min(92vw, 560px)';
-      el.style.maxWidth = '92vw';
-      el.style.whiteSpace = 'normal';
-      el.style.wordBreak = 'break-word';
-      el.style.lineHeight = '1.6';
-      el.style.textAlign = 'center';
-      el.style.boxSizing = 'border-box';
-      el.style.marginLeft = 'auto';
-      el.style.marginRight = 'auto';
+      const isErr = (type === 'error');
+      // لون مميز تمامًا عن بالِت البرنامج (الأخضر/الكحلي/الأحمر): ذهبي عسلي للنص العادي، وكحلي غامق للأخطاء
+      const BG = isErr ? '#172554' : '#FEF3C7';
+      const FG = isErr ? '#FFFFFF' : '#172554';
+      const BD = '#C9971C';
+      const small = (window.innerWidth || 1024) < 430;
+      el.innerHTML = '';
+      const txt = document.createElement('span');
+      txt.textContent = msg;
+      txt.style.cssText = 'flex:1 1 auto;min-width:0;text-align:center;';
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'إغلاق التنبيه');
+      x.textContent = '×';
+      x.style.cssText = 'flex:0 0 auto;width:24px;height:24px;line-height:1;border-radius:999px;border:1px solid rgba(23,37,84,.35);background:rgba(255,255,255,.85);color:#172554;font:800 16px/1 Cairo,sans-serif;cursor:pointer;padding:0;';
+      x.onclick = () => { el.style.display = 'none'; el.classList.add('hidden'); };
+      el.appendChild(txt);
+      el.appendChild(x);
+      el.className = 'no-print';
+      el.style.cssText = [
+        'box-sizing:border-box',
+        'display:flex',
+        'align-items:center',
+        'gap:8px',
+        'justify-content:center',
+        'width:min(94vw,560px)',
+        'max-width:94vw',
+        'margin:10px auto 0',
+        'padding:' + (small ? '9px 10px' : '11px 14px'),
+        'border-radius:14px',
+        'border:2px solid ' + BD,
+        'background:' + BG,
+        'color:' + FG,
+        'font-size:' + (small ? '13px' : '14px'),
+        'font-weight:800',
+        'line-height:1.55',
+        'text-align:center',
+        'white-space:normal',
+        'word-break:break-word',
+        'box-shadow:0 8px 20px rgba(23,37,84,.18)',
+        'pointer-events:auto',
+        'position:relative',
+        'z-index:50'
+      ].join(';') + ';';
       const hdr = document.querySelector('header');
       if (hdr && hdr.parentElement) {
-        // تحت الهيدر مباشرة ووسط الشاشة، وبدون أي تداخل مع الشعار أو التبويبات
+        // تحت الهيدر مباشرة وجوه المحتوى (مش طافي فوق أي زرار)
         hdr.insertAdjacentElement('afterend', el);
-        el.style.position = 'relative';
-        el.style.top = 'auto';
-        el.style.left = 'auto';
-        el.style.transform = 'none';
-        el.style.marginTop = '10px';
-        el.style.marginBottom = '0';
-        el.style.zIndex = '50';
-        el.style.pointerEvents = 'none';
       } else {
         el.style.position = 'fixed';
         el.style.top = '72px';
         el.style.left = '50%';
         el.style.transform = 'translateX(-50%)';
         el.style.zIndex = '9999';
-        el.style.pointerEvents = 'none';
       }
       el.classList.remove('hidden');
+      el.style.display = 'flex';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; el.classList.add('hidden'); }, 4500);
     }
 
     function getCurrentFormattedDateTime() {
