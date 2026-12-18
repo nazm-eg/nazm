@@ -67,7 +67,7 @@
   }
 
   function render() {
-    var body = document.getElementById('nzr-body');
+    var body = document.getElementById('nzr-body'); if (!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff')) { body.innerHTML = ''; body.appendChild(el('div', 'rounded-2xl bg-amber-50 border border-amber-300 p-3 text-xs font-bold text-amber-900', 'الشاشة دي للموظفين — سجّل دخول الأول عشان تشوف تقريرك.')); return; }
     if (!body) return;
     body.innerHTML = '';
     var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
