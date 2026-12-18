@@ -1223,7 +1223,7 @@
 
       <section id="db-shell" class="nz-wide hidden space-y-4">
         <div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-bold text-amber-900">
-          معاينة: اللوحة والتقارير بتقرأ من بيانات الجهاز نفسه (localStorage) — مش من قاعدة البيانات.
+          البلاغات والمخزون والتوقفات من قاعدة البيانات. التكليفات والحضور لسه من غير جدول على السيرفر — أقسامهم بتظهر فاضية لحد ما الجدول يتعمل.
         </div>
 
         <div id="db-dash" class="hidden space-y-3">
@@ -12488,7 +12488,9 @@
       }
 
       function dtAll() {
-        const v = jread(K_DT);
+        // التوقفات من السيرفر (مجموعة outages) — والجهاز في وضع التجربة بس
+        const __demo = (typeof state !== 'undefined' && state.session && state.session.demo);
+        const v = __demo ? jread(K_DT) : { outages: (typeof state !== 'undefined' && Array.isArray(state.outages)) ? state.outages : [] };
         const list = (v && Array.isArray(v.outages)) ? v.outages : [];
         return list.map((o) => {
           const entries = (o.entries || []).map((en) => {
@@ -12565,6 +12567,8 @@
       }
 
       function asgAll() {
+        // مفيش جدول تكليفات على السيرفر بعد — بنقرا من الجهاز في وضع التجربة بس
+        if (!(typeof state !== 'undefined' && state.session && state.session.demo)) return [];
         const v = jread(K_ASG);
         const list = (v && Array.isArray(v.assignments)) ? v.assignments : [];
         const today = ymd(new Date());
@@ -12633,6 +12637,8 @@
         return map;
       }
       function activityRows() {
+        // الحضور والمسحات لسه على الجهاز — بنقرا منه في وضع التجربة بس
+        if (!(typeof state !== 'undefined' && state.session && state.session.demo)) return [];
         const v = jread(K_ATT);
         const scans = (v && Array.isArray(v.scans)) ? v.scans : [];
         const errands = (v && Array.isArray(v.errands)) ? v.errands : [];
