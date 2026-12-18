@@ -87,7 +87,7 @@
       'body{font-family:\'Cairo\',\'Noto Sans Arabic\',\'Segoe UI\',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:11pt;line-height:1.42}' +
       '.hd{display:flex;align-items:center;justify-content:space-between;gap:8mm;border-bottom:2.5pt solid #0f766e;padding-bottom:3mm;margin-bottom:4.5mm}' +
       '.hd .org{display:flex;align-items:center;gap:4mm}.hd img{width:18mm;height:18mm;object-fit:contain}' +
-      '.hd .org div{font-size:11pt;font-weight:700;line-height:1.35}.hd .org small{display:block;font-size:9pt;font-weight:400;color:#475569}' +
+      '.hd .org div{font-size:10pt;font-weight:700;line-height:1.35}.hd .org small{display:block;font-size:9pt;font-weight:400;color:#475569}' +
       '.hd .ttl{text-align:left}.hd .ttl h1{margin:0;font-size:18pt;font-weight:800}.hd .ttl p{margin:1mm 0 0;font-size:10pt;color:#334155;font-weight:600}' +
       'h2{font-size:11.5pt;font-weight:800;margin:0 0 1.6mm;padding:0;color:#0f172a}h2 span{display:inline-block;border-right:3.5pt solid #0f766e;padding-right:2.5mm}' +
       'table{width:100%;border-collapse:collapse;margin-bottom:4mm;page-break-inside:avoid}' +
@@ -137,8 +137,8 @@
     var now = new Date();
     var data = {
       logo: (typeof window.orgLogoUrl === 'function') ? window.orgLogoUrl() : '',
-      orgLine1: 'إدارة نظم المعلومات والتحول الرقمي',
-      orgLine2: 'فرع السويس',
+      orgLine1: 'الهيئة العامة للرعاية الصحية — فرع السويس',
+      orgLine2: 'إدارة نظم المعلومات والتحول الرقمي',
       periodLine: (p.label || '') + '  ·  من ' + arDate(p.from) + ' إلى ' + arDate(p.to),
       periodShort: p.label || '',
       name: emp ? (emp.name + (emp.username ? ' (' + emp.username + ')' : '')) : '—',
