@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=98"></script>
+  <script src="./version.js?v=99"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -8830,7 +8830,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=98"></script>
+  <script src="./version.js?v=99"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8842,7 +8842,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=98"></script><script src="nz-employee-report.js?v=98"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=99"></script><script src="nz-print-kit.js?v=99"></script>
+<script src="nz-employee-report.js?v=99"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -13511,23 +13512,33 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 
       window.dtPrintReport = function () {
         const d = reportData();
-        const facRows = d.facs.map((f) => '<tr><td>' + e(facName(f.fac)) + '</td><td>' + hoursText(f.min) + '</td><td>' + f.n + '</td></tr>').join('');
-        const outRows = d.all.map((o) => '<tr><td>' + e(o.id) + '</td><td>' + e(causeLabel(o)) + '</td><td>' + e(scopeLabel(o)) + '</td><td>' + fmtAt(o.startedAt) + '</td><td>' + (o.entries || []).map((en) => e(facName(en.facilityId)) + ': ' + hoursText(durMin(en)) + (en.closedBy ? (' — ' + e(en.closedBy.name)) : ' — مفتوح')).join('<br>') + '</td><td>' + hoursText(totalMin(o.entries)) + '</td></tr>').join('');
-        const w = window.open('', '_blank');
-        if (!w) return showBanner('المتصفح منع فتح نافذة الطباعة.', 'error');
-        const html = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير حالات التوقف</title>' +
-          '<style>body{font-family:Tahoma,Arial,sans-serif;padding:16px;color:#0f172a}.logo{width:72px;height:72px;object-fit:contain;vertical-align:middle;margin-inline-start:0}.org-top{display:flex;align-items:center;gap:10px}.org{font-size:13px;font-weight:800;color:#0f766e;margin:0 0 2px}.org-sub{font-size:11px;font-weight:700;color:#334155;margin:0 0 2px}h1{font-size:16px;margin:0 0 4px}.sub{font-size:11px;color:#475569;margin-bottom:10px}h2{font-size:13px;margin:14px 0 6px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:right}th{background:#f1f5f9}</style></head><body>' +
-          '<div class="org-top"><img class="logo" src="' + window.orgLogoUrl() + '" alt="" /><div><div class="org">منظومة إدارة نظم المعلومات والتحول الرقمي — الأصول والدعم الفني</div>' +
-          '<div class="org-sub">الهيئة العامة للرعاية الصحية — فرع السويس</div></div></div>' +
-          '<h1>تقرير حالات التوقف</h1>' +
-          '<div class="sub">الإجمالي = مجموع ساعات كل منشأة اتأثرت — إجمالي ' + hoursText(d.total) + ' • ' + d.all.length + ' توقف • ' + d.facs.length + ' منشأة</div>' +
-          '<h2>ساعات كل منشأة</h2><table><thead><tr><th>المنشأة</th><th>المدة</th><th>عدد التوقفات</th></tr></thead><tbody>' + facRows + '</tbody></table>' +
-          '<h2>التوقفات</h2><table><thead><tr><th>الكود</th><th>السبب</th><th>النطاق</th><th>البداية</th><th>ساعات المنشآت</th><th>المجموع</th></tr></thead><tbody>' + outRows + '</tbody></table>' +
-          '</body></html>';
-        w.document.write(html);
-        w.document.close();
-        w.focus();
-        setTimeout(() => { try { w.print(); } catch (err) { /* تجاهل */ } }, 400);
+        const AR_MONTH = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+        const now = new Date();
+        const arDate = now.getDate() + ' ' + AR_MONTH[now.getMonth()] + ' ' + now.getFullYear();
+        const facRows = d.facs.map((f) => '<tr><td class="t">' + e(facName(f.fac)) + '</td><td class="nw">' + hoursText(f.min) + '</td><td>' + f.n + '</td></tr>').join('');
+        const outRows = d.all.map((o) => '<tr><td class="nw">' + e(o.id) + '</td><td class="t">' + e(causeLabel(o)) + '</td><td>' + e(scopeLabel(o)) + '</td><td class="nw">' + fmtAt(o.startedAt) + '</td><td class="t">' + ((o.entries || []).map((en) => e(facName(en.facilityId)) + ': ' + hoursText(durMin(en)) + (en.closedBy ? (' — ' + e(en.closedBy.name)) : ' — مفتوح')).join('<br>') || 'غير محدد') + '</td><td class="nw">' + hoursText(totalMin(o.entries)) + '</td></tr>').join('');
+        const body =
+          '<h2><span>ملخص الفترة</span></h2><table class="info"><tbody>' +
+          '<tr><th>عدد التوقفات</th><td>' + d.all.length + '</td><th>المنشآت المتأثرة</th><td>' + d.facs.length + '</td></tr>' +
+          '<tr><th>إجمالي الساعات</th><td>' + hoursText(d.total) + '</td><th>ساعات المنشآت</th><td>' + d.facs.length + ' منشأة</td></tr>' +
+          '</tbody></table>' +
+          '<h2><span>ساعات كل منشأة</span></h2><table><colgroup><col style="width:56%"><col style="width:26%"><col style="width:18%"></colgroup>' +
+          '<thead><tr><th class="t">المنشأة</th><th>المدة</th><th>عدد التوقفات</th></tr></thead><tbody>' + facRows + '</tbody></table>' +
+          '<h2><span>تفصيل التوقفات</span></h2><table class="det"><colgroup><col style="width:12%"><col style="width:20%"><col style="width:10%"><col style="width:15%"><col style="width:28%"><col style="width:15%"></colgroup>' +
+          '<thead><tr><th>الكود</th><th class="t">السبب</th><th>النطاق</th><th>البداية</th><th class="t">ساعات المنشآت</th><th>المجموع</th></tr></thead><tbody>' + outRows + '</tbody></table>';
+        if (!window.NZPrintKit) return showBanner('عدة الطباعة لم تُحمَّل — أعد تحميل الصفحة.', 'error');
+        window.NZPrintKit.open({
+          logo: window.orgLogoUrl(),
+          title: 'تقرير التحول الرقمي',
+          subtitle: 'حالات التوقف · ' + d.all.length + ' توقف · ' + d.facs.length + ' منشأة · الإجمالي ' + hoursText(d.total),
+          body: body,
+          sig: [
+            { label: 'إعداد', sub: 'التحول الرقمي' },
+            { label: 'اعتماد', sub: 'إدارة نظم المعلومات والتحول الرقمي — فرع السويس' },
+            { label: 'التاريخ', sub: arDate }
+          ],
+          meta: 'طُبع في ' + arDate
+        });
       };
 
       window.dtBadge = function () {
