@@ -2299,7 +2299,7 @@
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
-    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير إدارة الدعم الفني'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
+    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير نظم المعلومات بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
     const ROLE_ALIASES = {
