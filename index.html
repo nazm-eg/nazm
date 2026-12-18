@@ -47,7 +47,8 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=1.7"></script>
+  <script src="./version.js?v=1.9"></script>
+  <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -8995,7 +8996,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=1.7"></script>
+  <script src="./version.js?v=1.9"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
 <script>
 // شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
