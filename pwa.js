@@ -90,15 +90,16 @@
   act.type = 'button';
   act.style.cssText = 'padding:5px 10px;border-radius:999px;background:#0f766e;color:#fff;font:700 11px Cairo,sans-serif;border:0;cursor:pointer;white-space:nowrap;max-width:calc(100vw - 70px);overflow:hidden;text-overflow:ellipsis';
 
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.setAttribute('aria-label', 'إخفاء');
-  closeBtn.textContent = '×';
-  closeBtn.style.cssText = 'width:22px;height:22px;flex:0 0 22px;border-radius:999px;background:#fff;color:#0f766e;border:1px solid #cbd5e1;font:800 13px/1 Cairo,sans-serif;cursor:pointer';
-  closeBtn.onclick = () => { try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) { /* تجاهل */ } shown = false; apply(); };
+  // مفيش زرار إغلاق: الشريط بيختفي لوحده بعد 6 ثواني، والضغط عليه يقفله فورًا
+  let hideTimer = null;
+  bar.style.cursor = 'pointer';
+  bar.onclick = (ev) => {
+    if (ev && ev.target && ev.target !== bar) return; // الضغط على زرار التثبيت نفسه يكمّل التثبيت
+    shown = false;
+    apply();
+  };
 
   bar.appendChild(act);
-  bar.appendChild(closeBtn);
 
   // الزر دايمًا جوه المحتوى تحت شريط التابات — مش طافي فوق أي كارت
   function apply() {
@@ -117,6 +118,10 @@
     bar.style.borderBottom = '1px solid #99f6e4';
     bar.style.justifyContent = 'center';
     bar.style.display = shown ? 'flex' : 'none';
+    if (shown) {
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => { shown = false; try { apply(); } catch (e) { /* تجاهل */ } }, 6000);
+    } else if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
   }
 
   const doInstall = async () => {
