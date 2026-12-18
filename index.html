@@ -4219,20 +4219,71 @@
       outageBanner.classList.remove('hidden');
     }
 
-    function closeNormalTicket(ticketId) {
+    // الإغلاق مرفوض من غير حل مكتوب — اسم اللي قفل والحل الاتنين لازم يتسجلوا
+    function closeNormalTicket(ticketId, solution) {
       const t = state.tickets.find((x) => x.id === ticketId);
-      if (!t) return;
+      if (!t) return false;
+      const sol = String(solution == null ? '' : solution).trim();
+      if (sol.length < 5) {
+        showBanner('مش هينفع تقفل التذكرة من غير ما تكتب الحل اللي اتعمل (٥ حروف على الأقل).', 'error');
+        return false;
+      }
       const nowStr = getCurrentFormattedDateTime();
       t.status = 'مغلق';
+      t.solution = sol;
       t.resolver = state.session.userName;
       t.resolverUserId = state.session.userId || '';
       t.resolvedAt = nowStr;
-      t.history.push({ at: nowStr, actor: state.session.userName, action: 'إغلاق البلاغ بعد المعالجة' });
+      t.history.push({ at: nowStr, actor: state.session.userName, action: 'إغلاق البلاغ بعد المعالجة — الحل: ' + sol });
       renderTicketsList();
       renderDashboard();
       recordProgramActivity(`إغلاق البلاغ #${t.id}`);
-      showBanner(`تم إغلاق التذكرة #${t.id}`);
+      try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+      showBanner(`تم إغلاق التذكرة #${t.id} — الحل: ${sol}`);
+      return true;
     }
+    window.closeNormalTicket = closeNormalTicket;
+
+    // نافذة طلب الحل قبل الإغلاق
+    window.askCloseTicket = function (ticketId) {
+      const t = (state.tickets || []).find((x) => x.id === ticketId);
+      if (!t) return showBanner('التذكرة مش موجودة.', 'error');
+      let m = document.getElementById('nz-close-ticket-modal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'nz-close-ticket-modal';
+        m.className = 'hidden fixed inset-0 z-[80] bg-slate-950/75 flex items-center justify-center p-3';
+        m.setAttribute('dir', 'rtl');
+        m.innerHTML =
+          '<div class="w-full max-w-md rounded-2xl bg-white shadow-2xl p-4 space-y-3">' +
+            '<div class="font-extrabold text-sm text-teal-950" id="nz-close-title">إغلاق التذكرة</div>' +
+            '<div class="text-[11px] text-slate-600">اكتب الحل اللي اتعمل فعلًا. الحل واسم اللي قفل بيتسجلوا في التذكرة، والإغلاق مرفوض لو الحل فاضي.</div>' +
+            '<textarea id="nz-close-solution" rows="4" maxlength="600" placeholder="مثال: تم استبدال كابل الشبكة وإعادة تشغيل السويتش — الجهاز شغال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px]" ></textarea>' +
+            '<div class="flex items-center gap-2 justify-end">' +
+              '<button type="button" id="nz-close-cancel" class="px-3 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold text-slate-700 cursor-pointer">إلغاء</button>' +
+              '<button type="button" id="nz-close-confirm" class="px-4 py-2 rounded-xl bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">تأكيد الإغلاق</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(m);
+        m.addEventListener('click', (ev) => { if (ev.target === m) m.classList.add('hidden'); });
+        m.querySelector('#nz-close-cancel').addEventListener('click', () => m.classList.add('hidden'));
+      }
+      const ttl = m.querySelector('#nz-close-title');
+      if (ttl) ttl.textContent = 'إغلاق التذكرة #' + t.id;
+      const ta = m.querySelector('#nz-close-solution');
+      if (ta) ta.value = t.solution || '';
+      const btn = m.querySelector('#nz-close-confirm');
+      if (btn) {
+        btn.onclick = () => {
+          const val = (ta && ta.value || '').trim();
+          if (val.length < 5) { showBanner('اكتب الحل اللي اتعمل الأول (٥ حروف على الأقل).', 'error'); return; }
+          const ok = closeNormalTicket(t.id, val);
+          if (ok) m.classList.add('hidden');
+        };
+      }
+      m.classList.remove('hidden');
+      setTimeout(() => { try { ta && ta.focus(); } catch (e) { /* تجاهل */ } }, 100);
+    };
 
     function renderTicketsList() {
       const container = document.getElementById('tickets-list-container');
@@ -4312,7 +4363,7 @@
                 }
                 ${
                   t.track !== 'app_issue' && t.track !== 'new_device_req' && !isClosed && hasPermission('tickets_manage')
-                    ? `<button type="button" onclick="closeNormalTicket('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">إغلاق البلاغ</button>`
+                    ? `<button type="button" onclick="window.askCloseTicket && window.askCloseTicket('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">إغلاق البلاغ</button>`
                     : ''
                 }
                 <button type="button" onclick="printTicketById('${t.id}')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 cursor-pointer">طباعة</button>
