@@ -34,13 +34,19 @@
   // وقائع البلاغات لموظف في فترة: مش درجات
   function ticketFacts(userId, from, to) {
     var tickets = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets : [];
-    var mine = tickets.filter(function (t) { return String(t.assignedTo || '') === String(userId); });
+    // الميدان الفعلي في البرنامج: assigneeUserId
+    var mine = tickets.filter(function (t) {
+      return String(t.assigneeUserId || t.assignedTo || '') === String(userId);
+    });
     var inPeriod = mine.filter(function (t) { return inRange(t.createdAt || t.created_at, from, to); });
-    var closed = inPeriod.filter(function (t) { return t.status === 'closed' || t.resolvedAt; });
+    var closed = inPeriod.filter(function (t) {
+      var st = String(t.status || '');
+      return st === 'closed' || /مغلق/.test(st) || !!t.resolvedAt;
+    });
     var firstResp = [], resolve = [];
     inPeriod.forEach(function (t) {
       var hist = Array.isArray(t.history) ? t.history : [];
-      var mineActs = hist.filter(function (h) { return String(h.by || h.userId || '') === String(userId) && h.at; });
+      var mineActs = hist.filter(function (h) { return String(h.by || h.byUserId || h.actorId || h.userId || '') === String(userId) && h.at; });
       if (mineActs.length && t.createdAt) {
         var h = hoursBetween(t.createdAt, mineActs[0].at);
         if (h !== null) firstResp.push(h);
@@ -186,7 +192,7 @@
       var bestN = -1;
       users.forEach(function (u) {
         var n = (state.tickets || []).filter(function (t) {
-          return String(t.assignedTo || '') === String(u.id) && inRange(t.createdAt || t.created_at, p0.from, p0.to);
+          return String(t.assigneeUserId || t.assignedTo || '') === String(u.id) && inRange(t.createdAt || t.created_at, p0.from, p0.to);
         }).length;
         if (n > bestN) { bestN = n; bestId = u.id; }
       });
