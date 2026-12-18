@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=1.6"></script>
+  <script src="./version.js?v=1.7"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -1873,7 +1873,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       <!-- =========================================================
            تبويب 6: التقارير والرسوم البيانية وتصدير Excel / PDF
       ========================================================== -->
-      <section data-tab-panel="reports" class="hidden space-y-5">
+      <section data-tab-panel="reports" class="hidden space-y-4">
         <!-- شريط التبويبات الفرعية للتقارير وفلتر الفترة الزمنية للطباعة -->
         <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -8902,7 +8902,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=1.6"></script>
+  <script src="./version.js?v=1.7"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
 <script>
 // شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
@@ -8931,8 +8931,8 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=1.6"></script><script src="nz-print-kit.js?v=1.6"></script>
-<script src="nz-employee-report.js?v=1.6"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.7"></script>
+<script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -15945,7 +15945,8 @@ window.nzAbout = function () {
     ] },
     { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
       { id: 'reports', label: 'التقارير', perm: 'reports', run: () => { if (window.dbOpen && window.dbGo) { window.dbOpen(); window.dbGo('reports'); } else { switchTab('reports'); } } },
-      { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', run: () => window.dbOpen && window.dbOpen() }
+      { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', run: () => window.dbOpen && window.dbOpen() },
+      { id: 'stats', label: 'الإحصاءات والرسوم', perm: 'reports', run: () => switchTab('reports') }
     ] },
     { id: 'admin', label: 'الإدارة', color: '#475569', subs: [
       { id: 'admin', label: 'لوحة التحكم والصلاحيات', perm: 'admin', run: () => switchTab('admin') },
