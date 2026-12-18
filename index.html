@@ -15246,17 +15246,22 @@ window.nzAbout = function () {
 
       function repEval() {
         const rows = evalRows();
-        const screen = wrap('ترتيب الموظفين', rows.length ? rows.map((r) => line(e(r.name), 'بلاغات ' + r.tickets + ' (' + n1(r.tPart) + ') + تكليفات ' + r.asConf + '/' + r.asTotal + (r.pen ? ' − خصم ' + n1(r.pen) : ''), r.score + '/100')).join('') : '<div class="text-[11px] text-slate-500">مفيش بيانات تقييم.</div>') +
+        const partialOf = (r) => (r.asTotal === 0) ? 'غير مكتمل — مفيش تكليفات مسجلة' : ((r.tickets === 0) ? 'غير مكتمل — مفيش بلاغات مقفولة' : '');
+        const partialCount = rows.filter((r) => partialOf(r)).length;
+        const warn = partialCount
+          ? '<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-extrabold text-amber-900 leading-relaxed">' + partialCount + ' من ' + rows.length + ' موظف تقييمهم غير مكتمل (ناقص بلاغات أو تكليفات) — الدرجة تحت محسوبة على المكوّن المتاح بس، مش تقييم نهائي.</div>'
+          : '';
+        const screen = warn + wrap('ترتيب الموظفين', rows.length ? rows.map((r) => line(e(r.name) + (partialOf(r) ? ' — ' + partialOf(r) : ''), 'بلاغات ' + r.tickets + ' (' + n1(r.tPart) + ') + تكليفات ' + r.asConf + '/' + r.asTotal + (r.pen ? ' − خصم ' + n1(r.pen) : ''), partialOf(r) ? '—' : r.score + '/100')).join('') : '<div class="text-[11px] text-slate-500">مفيش بيانات تقييم.</div>') +
           '<div class="text-[10px] text-slate-500 px-1">التقييم = بلاغات مقفولة (5 لكل بلاغ بحد أقصى 50) + نسبة التكليفات المؤكدة × 50 − 5 لكل تسليم بعد الموعد − 10 لكل تكليف فات موعده ولسه مفتوح.</div>';
-        const print = ptable(['الموظف', 'بلاغات', 'مكوّن البلاغات', 'تكليفات مؤكدة', 'مكوّن التكليفات', 'خصم', 'التقييم'], rows.map((r) => trow([e(r.name), r.tickets, n1(r.tPart), r.asConf + '/' + r.asTotal, r.aPart == null ? '—' : n1(r.aPart), n1(r.pen), r.score])));
-        return { title: 'تقرير التقييم', sub: rows.length + ' موظف', screen, print };
+        const print = ptable(['الموظف', 'بلاغات', 'مكوّن البلاغات', 'تكليفات مؤكدة', 'مكوّن التكليفات', 'خصم', 'التقييم'], rows.map((r) => trow([e(r.name), r.tickets, n1(r.tPart), r.asConf + '/' + r.asTotal, r.aPart == null ? '—' : n1(r.aPart), n1(r.pen), partialOf(r) ? 'غير مكتمل' : r.score])));
+        return { title: 'تقرير التقييم', sub: rows.length + ' موظف • ' + partialCount + ' تقييم غير مكتمل', screen, print };
       }
 
       function repActivity() {
         const rows = activityRows();
         const screen = wrap('نشاط الموظفين', rows.length ? rows.map((r) => line(e(r.name), e(facName(r.facilityId)) + ' • أول مسح ' + (r.first || '—') + ' • آخر مسح ' + (r.last || '—') + (r.errands ? ' • مأموريات ' + r.errands : ''), r.scans + ' مسحة')).join('') : '<div class="text-[11px] text-slate-500">مفيش مسحات مسجلة.</div>');
         const print = ptable(['الموظف', 'المنشأة', 'عدد المسحات', 'أول مسح', 'آخر مسح', 'مأموريات'], rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.first || '—', r.last || '—', r.errands])));
-        return { title: 'سجل نشاط الموظف', sub: rows.length + ' موظف', screen, print };
+        return { title: 'سجل نشاط الموظف', sub: rows.length ? (rows.length + ' موظف') : 'لا يوجد أي مسح مسجل بعد', screen, print };
       }
 
 
