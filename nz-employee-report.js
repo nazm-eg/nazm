@@ -83,7 +83,8 @@
     return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><title>تقرير أداء موظف — ' + esc(d.name) + '</title><style>' +
       '@page{size:A4 portrait;margin:15mm}' +
       '*{box-sizing:border-box}html,body{margin:0;padding:0}' +
-      'body{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:11pt;line-height:1.42}' +
+      ((window.NZ_PRINT_FONT ? "@font-face{font-family:'Cairo';src:url('" + window.NZ_PRINT_FONT + "') format('woff');font-weight:200 900;font-style:normal;font-display:block}" : '')) +
+      'body{font-family:\'Cairo\',\'Noto Sans Arabic\',\'Segoe UI\',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:11pt;line-height:1.42}' +
       '.hd{display:flex;align-items:center;justify-content:space-between;gap:8mm;border-bottom:2.5pt solid #0f766e;padding-bottom:3mm;margin-bottom:4.5mm}' +
       '.hd .org{display:flex;align-items:center;gap:4mm}.hd img{width:18mm;height:18mm;object-fit:contain}' +
       '.hd .org div{font-size:11pt;font-weight:700;line-height:1.35}.hd .org small{display:block;font-size:9pt;font-weight:400;color:#475569}' +
@@ -113,7 +114,19 @@
       '<div class="meta">طُبع في ' + esc(d.printedAt) + '</div></body></html>';
   }
 
+  function ensurePrintFont() {
+    return new Promise(function (resolve) {
+      if (window.NZ_PRINT_FONT) return resolve();
+      var sc = document.createElement('script');
+      sc.src = 'nz-print-font.js?v=95';
+      sc.onload = function () { resolve(); };
+      sc.onerror = function () { resolve(); };
+      document.head.appendChild(sc);
+    });
+  }
+
   function openPrintDoc() {
+    if (!window.NZ_PRINT_FONT) { ensurePrintFont().then(function () { openPrintDoc(); }); return; }
     var st = window.__nzEmpState || {};
     var emp = st.emp || null, p = st.p, facts = st.facts || {};
     if (!p) return;
