@@ -148,11 +148,11 @@
         ['البلاغات المسندة في الفترة', String(total)],
         ['البلاغات المقفولة', String(closed)],
         ['نسبة الإنجاز', total ? Math.round(closed * 100 / total) + '%' : '—'],
-        ['متوسط زمن الحل', facts.avgResolve === null || facts.avgResolve === undefined ? 'ناقص بيانات' : facts.avgResolve + ' ساعة (على ' + closed + ' بلاغ)'],
-        ['متوسط زمن أول رد', facts.avgFirstResponse === null || facts.avgFirstResponse === undefined ? 'ناقص بيانات' : facts.avgFirstResponse + ' ساعة (على ' + facts.responded + ' بلاغ)']
+        ['متوسط زمن الحل', facts.avgResolve === null || facts.avgResolve === undefined ? 'غير محدد' : facts.avgResolve + ' ساعة (على ' + closed + ' بلاغ)'],
+        ['متوسط زمن أول رد', facts.avgFirstResponse === null || facts.avgFirstResponse === undefined ? 'غير محدد' : facts.avgFirstResponse + ' ساعة (على ' + facts.responded + ' بلاغ)']
       ],
-      items: RULES.map(function (r) { return { title: r.title, weight: r.weight + '%', status: 'ناقص بيانات' }; }),
-      note: 'الأرقام أعلاه وقائع من البلاغات، مش درجات. النسبة المكتوبة جنب كل بند هي وزن البند من إجمالي التقييم (مش درجة الموظف). البند اللي مالهوش سند بيفضل «ناقص بيانات» ومش بيتحول لصفر.',
+      items: RULES.map(function (r) { return { title: r.title, weight: r.weight + '%', status: 'غير محدد' }; }),
+      note: '',
       dateLine: arDate(now),
       printedAt: arDate(now) + ' — ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
     };
