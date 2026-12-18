@@ -157,11 +157,27 @@
   function open() {
     var ov = document.getElementById('nzr-overlay');
     if (ov) { ov.classList.remove('hidden'); render(); return; }
-    ov = el('div', 'bg-slate-950/60 p-2 sm:p-6 overflow-y-auto'); ov.style.position = 'fixed'; ov.style.inset = '0'; ov.style.zIndex = '200'; ov.style.overflowX = 'hidden'; ov.setAttribute('dir', 'rtl');
+    ov = el('div', 'bg-slate-950/60 overflow-y-auto'); ov.style.position = 'fixed'; ov.style.inset = '0';
+    // عرض كامل للشاشة + توسيط، ومن غير أي شريط من الخلفية يبان على الجنب
+    ov.style.width = '100vw';
+    ov.style.maxWidth = '100vw';
+    ov.style.zIndex = '200';
+    ov.style.overflowX = 'hidden';
+    ov.style.boxSizing = 'border-box';
+    ov.style.display = 'flex';
+    ov.style.justifyContent = 'center';
+    ov.style.alignItems = 'flex-start';
+    ov.style.padding = '12px';
+    // تحت الهيدر الثابت بالظبط + 12px
+    ov.style.paddingTop = 'calc(var(--nz-sticky-h, 112px) + 12px)';
+    ov.setAttribute('dir', 'rtl');
     ov.id = 'nzr-overlay';
-    var box = el('div', 'mx-auto bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
-    box.style.maxWidth = '640px';
+    var box = el('div', 'bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
+    box.style.maxWidth = '720px';
     box.style.width = '100%';
+    box.style.flex = '0 1 720px';
+    box.style.minWidth = '0';
+    box.style.margin = '0 auto';
     box.style.boxSizing = 'border-box';
     box.style.overflowX = 'hidden';
     var bar = el('div', 'flex items-center justify-between gap-2 mb-3');
