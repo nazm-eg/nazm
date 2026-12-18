@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=105"></script>
+  <script src="./version.js?v=106"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -8473,9 +8473,12 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       });
 
       // الأسباب
+      const causeOf = (o) => (o.cause && o.cause !== 'غير مصنف')
+        ? (o.cause === 'سبب حر' && o.causeText ? o.cause + ': ' + o.causeText : o.cause)
+        : (o.reason || 'غير مصنف');
       const causeMap = new Map();
       filtered.forEach((o) => {
-        const k = o.reason || 'غير محدد';
+        const k = causeOf(o);
         const p = causeMap.get(k) || { n: 0, min: 0 };
         p.n += 1; p.min += mins(o);
         causeMap.set(k, p);
@@ -8513,7 +8516,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         const isRestored = Boolean(o.restoredAt) || o.status === 'مستعادة';
         const appNames = (o.appIds || []).map((id) => (state.apps.find((a) => a.id === id) || {}).name || id).join('، ');
         const dt = (v) => { const t = String(v || '').trim(); if (!t) return '—'; const p = t.split(' '); return nzE(p[0]) + (p[1] ? '<br>' + nzE(p[1]) : ''); };
-        return '<tr><td>' + (detailIdx++) + '</td><td class="t">' + nzE(getFacilityName(o.facilityId)) + '</td><td class="t">' + nzE(appNames || 'غير محدد') + '</td><td class="t">' + nzE(o.reason || 'غير محدد') + '</td><td class="nw">' + dt(o.occurredAt) + '</td><td class="nw">' + dt(o.restoredAt) + '</td><td>' + nzDurAr(mins(o)) + '</td><td>' + (isRestored ? 'مستعادة' : 'قائمة') + '</td></tr>';
+        return '<tr><td>' + (detailIdx++) + '</td><td class="t">' + nzE(getFacilityName(o.facilityId)) + '</td><td class="t">' + nzE(appNames || 'غير محدد') + '</td><td class="t">' + nzE(causeOf(o)) + '</td><td class="nw">' + dt(o.occurredAt) + '</td><td class="nw">' + dt(o.restoredAt) + '</td><td>' + nzDurAr(mins(o)) + '</td><td>' + (isRestored ? 'مستعادة' : 'قائمة') + '</td></tr>';
       }).join('');
       const detailTotals = '<tr class="tot"><td colspan="2" class="t">الإجمالي</td><td colspan="4">' + filtered.length + ' توقف</td><td>' + nzDurAr(totalMins) + '</td><td>—</td></tr>';
 
@@ -8899,7 +8902,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=105"></script>
+  <script src="./version.js?v=106"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8911,8 +8914,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=105"></script><script src="nz-print-kit.js?v=105"></script>
-<script src="nz-employee-report.js?v=105"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=106"></script><script src="nz-print-kit.js?v=106"></script>
+<script src="nz-employee-report.js?v=106"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -13503,6 +13506,19 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         box.innerHTML = h;
       }
 
+      window.nzSaveOutageCause = async function (id, patch) {
+        const db = window.SB && window.SB.db;
+        const rec = (typeof state !== 'undefined' && Array.isArray(state.outages)) ? state.outages.find((o) => o.id === id) : null;
+        if (rec) Object.assign(rec, patch);
+        if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز — التصنيف مااتحفظش على السيرفر.');
+        const cur = await db.from('hd_records').select('data').eq('collection', 'outages').eq('id', id).maybeSingle();
+        const base = (cur && cur.data && cur.data.data) || rec || {};
+        const data = Object.assign({}, base, patch);
+        const r = await db.from('hd_records').upsert([{ collection: 'outages', id: id, data: data }], { onConflict: 'collection,id' });
+        if (r.error) throw new Error('مش قادر أحفظ التصنيف على السيرفر: ' + r.error.message);
+        return true;
+      };
+
       window.dtClassify = function (id) {
         const d = read();
         const o = d.outages.find((x) => x.id === id);
@@ -13518,8 +13534,17 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         o.diagnosedBy = { name: me().name, roleLabel: me().roleLabel, facilityId: myFacility() };
         if (note) o.note = (o.note ? o.note + ' — ' : '') + note;
         write(d);
-        showBanner('اتصنّف السبب: ' + causeLabel(o));
         paintCard();
+        const patch = { cause: o.cause, causeText: o.causeText, diagnosedAt: o.diagnosedAt, diagnosedBy: o.diagnosedBy, note: o.note };
+        if (typeof window.nzSaveOutageCause === 'function') {
+          window.nzSaveOutageCause(id, patch).then(() => {
+            showBanner('اتصنّف السبب واتحفظ على السيرفر: ' + causeLabel(o));
+          }).catch((err) => {
+            showBanner('التصنيف اتحفظ محليًا بس — ' + err.message, 'error');
+          });
+        } else {
+          showBanner('اتصنّف السبب محليًا: ' + causeLabel(o));
+        }
       };
 
       window.dtAttach = function (id) {
