@@ -5335,6 +5335,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
           itemName: it.name || u.code,
           quantity: u.qty,
           movementType: 'issue',
+          unitPrice: (typeof window.tpPrice === 'function') ? window.tpPrice(u.code) : 0,
           quantityBefore: before,
           quantityAfter: after,
           performedAt: new Date().toISOString(),
@@ -10954,11 +10955,16 @@ window.nzAbout = function () {
 
       // الأصناف بقت في الداتابيز (state.inventory) — الكتالوج المحلي fallback بس
       const itemOf = (data, code) => (data.items || []).find((i) => i.code === code)
-        || ((Array.isArray(state.inventory) ? state.inventory : []).filter((i) => String(i.code) === String(code)).map((i) => ({ code: i.code, name: i.name || i.code, unit: i.unit || 'قطعة', stock: Number(i.qty) || 0, price: 0 }))[0])
+        || ((Array.isArray(state.inventory) ? state.inventory : []).filter((i) => String(i.code) === String(code)).map((i) => ({ code: i.code, name: i.name || i.code, unit: i.unit || 'قطعة', stock: Number(i.qty) || 0, price: (i.price != null && i.price !== '') ? Number(i.price) : null }))[0])
         || { code, name: code, unit: '', stock: 0, price: 0 };
       const tpPrice = (it) => {
         if (it && it.price != null && it.price !== '') return Number(it.price) || 0;
-        const c = CATALOG.find((x) => x.code === (it && it.code));
+        const code = it && it.code;
+        if (code) {
+          const inv = (Array.isArray(state.inventory) ? state.inventory : []).find((i) => String(i.code) === String(code));
+          if (inv && inv.price != null && inv.price !== '') return Number(inv.price) || 0;
+        }
+        const c = CATALOG.find((x) => x.code === code);
         return c && c.price ? c.price : 0;
       };
       const tpMoney = (n) => (Math.round(Number(n) || 0)).toLocaleString('en-US') + ' ج.م';
@@ -11496,6 +11502,7 @@ window.nzAbout = function () {
         r.dispBy = actorName();
         r.dispAt = fmtAt(new Date());
         r.dispQty = qty;
+        r.unitPrice = tpPrice(it);
         r.dispFrom = fromFacility ? ('facility:' + fac) : 'main';
         if (it) {
           if (fromFacility) {
@@ -12745,6 +12752,7 @@ window.nzAbout = function () {
           itemName: invItem.name || code,
           quantity: qty,
           movementType: 'issue',
+          unitPrice: tpPrice(invItem),
           quantityBefore: before,
           quantityAfter: before - qty,
           performedAt: new Date().toISOString(),
@@ -12994,6 +13002,9 @@ window.nzAbout = function () {
             '<div class="font-mono text-xs font-bold text-slate-800" dir="ltr">' + esc(it.code) + '</div>' +
             '<div class="text-[10px] text-slate-500">الباركود هو الكود نفسه — بيتطبع على ملصق ويتقرأ بالكاميرا وقت الصرف.</div>' +
             '<div class="text-[11px] text-slate-700">المتاح في المخزن: <b>' + it.stock + ' ' + esc(it.unit) + '</b></div>' +
+            (Number(it.price) > 0
+              ? '<div class="text-[11px] text-slate-700">سعر الوحدة: <b>' + Number(it.price).toLocaleString('en-US') + ' ج.م</b></div>'
+              : '<div class="rounded-xl bg-rose-50 border border-rose-200 px-2 py-1.5 text-[10px] font-extrabold text-rose-800">من غير سعر — تكلفة صرفه هتتحسب صفر لحد ما تحدد سعره من «تعديل الصنف».</div>') +
             '<button type="button" onclick="window.scPrintItemLabel && window.scPrintItemLabel(\'' + it.code + '\')" class="w-full px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة ملصق الصنف</button>' +
             '<button type="button" onclick="window.scItemEdit && window.scItemEdit(\'' + it.code + '\')" class="w-full px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-[11px] font-extrabold cursor-pointer">تعديل الصنف</button>' +
             '<button type="button" onclick="window.scGo && window.scGo(\'in\')" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-[11px] font-extrabold cursor-pointer">سجّل وارد للصنف</button>' +
@@ -13044,6 +13055,9 @@ window.nzAbout = function () {
               '<div><label class="block text-[11px] font-bold text-slate-700">الرصيد الابتدائي</label>' +
                 '<input id="sc-f-qty" type="number" min="0" value="' + (editing ? (Number(it.stock) || 0) : (formQty || 0)) + '" ' + (editing ? 'readonly' : 'oninput="window.scItemField && window.scItemField(\'qty\', this.value)"') + ' class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]' + (editing ? ' bg-slate-100' : '') + '" /></div>' +
             '</div>' +
+            '<label class="block text-[11px] font-bold text-slate-700">سعر الوحدة (جنيه) — اختياري</label>' +
+            '<input id="sc-f-price" type="number" min="0" step="0.01" value="' + (editing && it.price != null ? Number(it.price) : '') + '" placeholder="0" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]" />' +
+            '<p class="text-[10px] text-slate-500">السعر بيتسجل على الصنف وبيتثبت مع كل صرف — تغييره بعدين مش بيغيّر تكلفة الصرف القديم.</p>' +
             '<label class="block text-[11px] font-bold text-slate-700">طبيعة الصنف</label>' +
             '<select id="sc-f-nature" onchange="window.scItemNature && window.scItemNature(this.value)" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]">' + nats + '</select>' +
             '<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 space-y-1">' +
@@ -13067,6 +13081,8 @@ window.nzAbout = function () {
         const kind = document.getElementById('sc-f-kind')?.value || 'ink';
         const nat = document.getElementById('sc-f-nature')?.value || 'device';
         const unit = (document.getElementById('sc-f-unit')?.value || '').trim() || 'قطعة';
+        const priceRaw = (document.getElementById('sc-f-price')?.value || '').trim();
+        const priceVal = priceRaw === '' ? null : Math.max(0, Number(priceRaw) || 0);
         if (!name) return showBanner('اكتب اسم الصنف.', 'error');
         const models = onDeviceKind(nat) ? formModels.slice() : [];
         const types = onDeviceKind(nat) ? formTypes.slice() : [];
@@ -13086,13 +13102,28 @@ window.nzAbout = function () {
           if (typeof window.stUpdateItem === 'function') window.stUpdateItem(code, { name: name, unit: unit });
           setNature(code, nat);
           await saveModels(code);
-          showBanner('تم تعديل ' + name + ' — الكود زي ما هو: ' + code + '.');
+          let priceErr = '';
+          try {
+            const invItem = (state.inventory || []).find((i) => String(i.code) === String(code));
+            if (invItem && typeof window.nzSaveInventoryItem === 'function') {
+              const merged = Object.assign({}, invItem, { name: name, unit: unit });
+              if (priceVal != null) merged.price = priceVal;
+              await window.nzSaveInventoryItem(merged);
+              const idx = (state.inventory || []).findIndex((i) => String(i.code) === String(code));
+              if (idx >= 0) state.inventory[idx] = merged;
+            }
+          } catch (e2) { priceErr = (e2 && e2.message) || String(e2); }
+          showBanner(priceErr
+            ? ('تم تعديل ' + name + ' محليًا — لكن حفظ السعر على السيرفر فشل: ' + priceErr)
+            : ('تم تعديل ' + name + ' — الكود زي ما هو: ' + code + (priceVal != null ? (' • سعر الوحدة ' + priceVal + ' ج.م') : '') + '.'),
+            priceErr ? 'error' : 'ok');
         } else {
           code = nextCode(kind);
           const brand = (document.getElementById('sc-f-brand')?.value || '').trim() || 'عام';
           const initQty = Math.max(0, Number(document.getElementById('sc-f-qty')?.value || 0) || 0);
           const category = kind === 'ink' ? 'أحبار' : (kind === 'part' ? 'قطع غيار' : 'مستلزمات');
           const item = { code: code, category: category, name: name, brand: brand, qty: initQty, minQty: 3, unit: unit };
+          if (priceVal != null) item.price = priceVal;
           let persisted = false;
           let dbError = '';
           try {
@@ -15213,22 +15244,43 @@ window.nzAbout = function () {
 
       function repCost() {
         const issued = tpRowsAll().filter((r) => r.status === 'dispensed');
+        const unitOf = (r) => {
+          if (r.unitPrice != null && r.unitPrice !== '') return Number(r.unitPrice) || 0;
+          return tpUnitPrice(r.itemCode);
+        };
+        const pricedOk = (r) => unitOf(r) > 0;
         const byFac = {};
         issued.forEach((r) => {
           const f = r.facilityId || '—';
-          byFac[f] = byFac[f] || { n: 0, cost: 0 };
+          byFac[f] = byFac[f] || { n: 0, cost: 0, unpriced: 0 };
           byFac[f].n += 1;
-          byFac[f].cost += (Number(r.dispQty || r.qty) || 0) * tpUnitPrice(r.itemCode);
+          if (!pricedOk(r)) byFac[f].unpriced += 1;
+          byFac[f].cost += (Number(r.dispQty || r.qty) || 0) * unitOf(r);
         });
         const keys = Object.keys(byFac).sort((a, b) => byFac[b].cost - byFac[a].cost);
         const total = keys.reduce((a, k) => a + byFac[k].cost, 0);
-        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('إجمالي التكلفة', tpMoneyR(total)) + kpi('عمليات صرف', issued.length) + '</div>' +
-          wrap('التكلفة لكل منشأة', keys.length ? keys.map((k) => line(e(facName(k)), byFac[k].n + ' عملية صرف', tpMoneyR(byFac[k].cost))).join('') : '<div class="text-[11px] text-slate-500">مفيش صرف مرتبط ببلاغات.</div>') +
-          wrap('الصرف على البلاغات (' + issued.length + ')', issued.length ? issued.slice().reverse().slice(0, 30).map((r) => line(tpItemName(r.itemCode) + ' × ' + (r.dispQty || r.qty), 'بلاغ #' + e(r.ticketId) + ' • ' + e(facName(r.facilityId)) + ' • ' + fmtAt(r.dispAt || r.at), tpMoneyR((r.dispQty || r.qty) * tpUnitPrice(r.itemCode)))).join('') : '<div class="text-[11px] text-slate-500">مفيش.</div>');
-        const print = ptable(['المنشأة', 'عدد عمليات الصرف', 'التكلفة'], keys.map((k) => trow([e(facName(k)), byFac[k].n, tpMoneyR(byFac[k].cost)]))) +
-          '<h2>تفاصيل الصرف على البلاغات</h2>' + ptable(['الصنف', 'الكمية', 'البلاغ', 'المنشأة', 'التاريخ', 'التكلفة'],
-            issued.map((r) => trow([e(tpItemName(r.itemCode)), (r.dispQty || r.qty), e(r.ticketId || '—'), e(facName(r.facilityId)), fmtAt(r.dispAt || r.at), tpMoneyR((r.dispQty || r.qty) * tpUnitPrice(r.itemCode))])));
-        return { title: 'تقرير تكلفة الصرف لكل منشأة', sub: 'الإجمالي ' + tpMoneyR(total) + ' • ' + issued.length + ' عملية صرف', screen, print };
+        const unpricedRows = issued.filter((r) => !pricedOk(r));
+        const unpricedInv = (Array.isArray(state.inventory) ? state.inventory : []).filter((i) => !(i.price != null && i.price !== '' && Number(i.price) > 0));
+        const warn = (unpricedInv.length || unpricedRows.length)
+          ? '<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-extrabold text-amber-900 leading-relaxed">' +
+            'فيه أصناف من غير سعر — التكلفة دي أقل من الحقيقة.' +
+            (unpricedInv.length ? (' أصناف في المخزن من غير سعر: ' + unpricedInv.length + '.') : '') +
+            (unpricedRows.length ? (' عمليات صرف محسوبة صفر: ' + unpricedRows.length + '.') : '') +
+            ' حدّد سعر الوحدة من شاشة الصنف في المخزن.</div>'
+          : '';
+        const unpricedBox = unpricedInv.length
+          ? wrap('أصناف من غير سعر (' + unpricedInv.length + ')', unpricedInv.map((i) => line(e(i.name || i.code), 'الكود ' + e(i.code) + (Number(i.qty) ? (' • رصيد ' + i.qty) : ''), 'من غير سعر')).join(''))
+          : '';
+        const screen = warn + '<div class="grid grid-cols-2 gap-2">' + kpi('إجمالي التكلفة', tpMoneyR(total)) + kpi('عمليات صرف', issued.length) + '</div>' +
+          wrap('التكلفة لكل منشأة', keys.length ? keys.map((k) => line(e(facName(k)), byFac[k].n + ' عملية صرف' + (byFac[k].unpriced ? (' • ' + byFac[k].unpriced + ' من غير سعر') : ''), tpMoneyR(byFac[k].cost))).join('') : '<div class="text-[11px] text-slate-500">مفيش صرف مرتبط ببلاغات.</div>') +
+          unpricedBox +
+          wrap('الصرف على البلاغات (' + issued.length + ')', issued.length ? issued.slice().reverse().slice(0, 30).map((r) => line(tpItemName(r.itemCode) + ' × ' + (r.dispQty || r.qty), 'بلاغ #' + e(r.ticketId) + ' • ' + e(facName(r.facilityId)) + ' • ' + fmtAt(r.dispAt || r.at), pricedOk(r) ? tpMoneyR((r.dispQty || r.qty) * unitOf(r)) : 'من غير سعر')).join('') : '<div class="text-[11px] text-slate-500">مفيش.</div>');
+        const print = ptable(['المنشأة', 'عدد عمليات الصرف', 'عمليات من غير سعر', 'التكلفة'], keys.map((k) => trow([e(facName(k)), byFac[k].n, byFac[k].unpriced, tpMoneyR(byFac[k].cost)]))) +
+          (unpricedInv.length ? ('<h2><span>أصناف من غير سعر (' + unpricedInv.length + ')</span></h2>' + ptable(['الكود', 'الصنف', 'الرصيد'],
+            unpricedInv.map((i) => trow([e(i.code), e(i.name || ''), Number(i.qty) || 0])))) : '') +
+          '<h2>تفاصيل الصرف على البلاغات</h2>' + ptable(['الصنف', 'الكمية', 'البلاغ', 'المنشأة', 'التاريخ', 'سعر الوحدة', 'التكلفة'],
+            issued.map((r) => trow([e(tpItemName(r.itemCode)), (r.dispQty || r.qty), e(r.ticketId || '—'), e(facName(r.facilityId)), fmtAt(r.dispAt || r.at), pricedOk(r) ? tpMoneyR(unitOf(r)) : 'من غير سعر', pricedOk(r) ? tpMoneyR((r.dispQty || r.qty) * unitOf(r)) : '0 ج.م'])));
+        return { title: 'تقرير تكلفة الصرف لكل منشأة', sub: 'الإجمالي ' + tpMoneyR(total) + ' • ' + issued.length + ' عملية صرف' + (unpricedInv.length ? (' • ' + unpricedInv.length + ' صنف من غير سعر') : ''), screen, print };
       }
 
       function repDemand() {
@@ -17503,6 +17555,7 @@ window.nzAbout = function () {
       itemName: it.name || r.itemName,
       quantity: qty,
       movementType: 'issue',
+      unitPrice: Number(it.price) || 0,
       quantityBefore: stock,
       quantityAfter: stock - qty,
       performedAt: new Date().toISOString(),
