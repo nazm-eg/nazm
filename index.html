@@ -4839,7 +4839,7 @@
       const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
       const hasDevice = Boolean(String(idn.barcode || idn.type || idn.serial || idn.model || '').trim());
       const wo = t.workOrder || null;
-      const infoRows = [
+      const infoRows = (typeof window.nzWoFields === 'function') ? window.nzWoFields(t) : [
         ['رقم أمر الشغل', wo ? wo.id : `WO-${t.id}`],
         ['حالة أمر الشغل', wo ? (wo.status || 'جديد') : 'جديد'],
         ['تاريخ إصدار الأمر', wo ? (wo.createdAt || '-') : getCurrentFormattedDateTime()],
@@ -14319,8 +14319,9 @@
   const S = () => ((typeof state !== 'undefined' && state && state.session) ? state.session : {});
   const meName = () => S().userName || S().name || 'النظام';
   const nowStr = () => (typeof getCurrentFormattedDateTime === 'function' ? getCurrentFormattedDateTime() : new Date().toISOString());
-  const WO_STATUSES = ['جديد', 'مُستلَم', 'مُوزَّع', 'مُنجَز', 'مُلغى'];
+  const WO_STATUSES = ['مسودة', 'جديد', 'مُستلَم', 'مُوزَّع', 'مُنجَز', 'مُلغى'];
   const STATUS_CLS = {
+    'مسودة': 'bg-slate-100 text-slate-700 border-slate-300',
     'جديد': 'bg-amber-100 text-amber-900 border-amber-300',
     'مُستلَم': 'bg-sky-100 text-sky-900 border-sky-300',
     'مُوزَّع': 'bg-indigo-100 text-indigo-900 border-indigo-300',
@@ -14361,52 +14362,18 @@
       assignedAt: '',
       history: [{ at: nowStr(), actor: meName(), action: 'إنشاء أمر الشغل من التذكرة #' + t.id }]
     };
-    // توجيه أمر الشغل: مين مسؤول أوامر الشغل — ولو مفيش حد، الأمر يبقى «مش موجّه»
-    const recips = (state.users || []).filter((u) => {
-      const perms = Array.isArray(u.permissions) ? u.permissions : [];
-      const rk = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(u.role) : String(u.role || '')) || '';
-      return perms.indexOf('work_orders_receive') > -1 || rk === 'it_manager' || rk === 'admin';
-    });
-    wo.sentTo = recips.map((u) => u.name || u.username || '').filter(Boolean);
-    wo.sentAt = nowStr();
-    wo.routed = wo.sentTo.length > 0;
+    // أمر الشغل بيتعمل «مسودة» الأول: مفيش توجيه ولا إشعار لحد ما المستخدم يدوس «إرسال» من المعاينة
+    wo.status = 'مسودة';
+    wo.sentTo = [];
+    wo.sentAt = '';
+    wo.routed = null;
     wo.openedBy = ''; wo.openedAt = '';
-    wo.notice = wo.routed
-      ? 'تم إنشاء أمر الشغل ' + wo.id + ' وإرساله إلى: ' + wo.sentTo.join('، ') + ' — الساعة ' + wo.sentAt
-      : 'أمر الشغل ' + wo.id + ' اتعمل بس مش موجّه لحد — مفيش مسؤول أوامر شغل مربوط بالمنشأة، لازم ربط مسؤول بالأمر عشان يوصله.';
+    wo.notice = '';
     t.workOrder = wo;
     if (!Array.isArray(t.history)) t.history = [];
-    t.history.push({
-      at: nowStr(), actor: meName(),
-      action: wo.routed
-        ? 'إنشاء أمر الشغل ' + wo.id + ' وإرساله إلى: ' + wo.sentTo.join('، ') + ' — الساعة ' + wo.sentAt
-        : 'إنشاء أمر الشغل ' + wo.id + ' — غير موجّه لأي مسؤول (مفيش مسؤول أوامر شغل مربوط بالمنشأة)'
-    });
+    t.history.push({ at: nowStr(), actor: meName(), action: 'إنشاء مسودة أمر الشغل ' + wo.id + ' (لسه مااتبعتش)' });
     if (!Array.isArray(wo.history)) wo.history = [];
-    wo.history.push({ at: wo.sentAt, actor: meName(), action: wo.notice });
-    try {
-      const nid = 'N-' + Date.now();
-      const n = {
-        id: nid,
-        title: 'أمر شغل جديد ' + wo.id,
-        text: 'أمر شغل ' + wo.id + ' — ' + (wo.fault || '') + ' · ' + (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : ''),
-        body: 'أمر شغل ' + wo.id + ' — ' + (wo.fault || '') + ' · ' + (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : '') + (wo.sentTo && wo.sentTo.length ? ' · موجّه إلى: ' + wo.sentTo.join('، ') : ' · مش موجّه لحد'),
-        createdAt: new Date().toISOString(),
-        time: new Date().toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-        read: false,
-        priority: wo.routed === false ? 'urgent' : 'important',
-        targetType: 'workorder',
-        targetId: wo.id,
-        workOrderId: wo.id,
-        ticketId: t.id,
-        facilityId: t.facilityId || null,
-        audience: { type: 'all' },
-        senderName: meName()
-      };
-      if (!Array.isArray(state.notifications)) state.notifications = [];
-      state.notifications.unshift(n);
-      try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
-    } catch (e) { /* تجاهل */ }
+    wo.history.push({ at: nowStr(), actor: meName(), action: 'إنشاء مسودة — في انتظار المراجعة والإرسال' });
     activity('إنشاء أمر شغل ' + wo.id + ' للتذكرة #' + t.id);
     syncNow();
     return wo;
@@ -14417,6 +14384,7 @@
     const t = findTicket(ticketId);
     if (!t || !t.workOrder) return;
     const wo = t.workOrder;
+    if ((wo.status || '') === 'مسودة') return;
     if (wo.openedAt || !canReceive()) return;
     wo.openedBy = meName();
     wo.openedAt = nowStr();
@@ -14427,39 +14395,212 @@
 
   // إعادة إرسال: بيعيد حساب المسؤولين ويحدّث وقت الإرسال
   window.nzWoResend = function (ticketId) {
+    return window.nzWoDispatch(ticketId);
+  };
+
+  // ===== حقول أمر الشغل — مصدر واحد للمعاينة والمطبوع =====
+  window.nzWoFields = function (t) {
+    if (!t) return [];
+    const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
+    const wo = t.workOrder || null;
+    return [
+      ['رقم أمر الشغل', wo ? wo.id : ('WO-' + t.id)],
+      ['حالة أمر الشغل', wo ? (wo.status || 'جديد') : 'جديد'],
+      ['تاريخ إصدار الأمر', wo ? (wo.createdAt || '-') : getCurrentFormattedDateTime()],
+      ['الشركة المنفذة', (wo ? (wo.companyName || 'فريق الدعم الفني الداخلي') : 'فريق الدعم الفني الداخلي')
+        + (wo && wo.companyContact ? ' — ' + wo.companyContact : '')
+        + (wo && wo.companyPhone ? ' — تليفون: ' + wo.companyPhone : '')],
+      ['تاريخ تسجيل الطلب', t.createdAt || '-'],
+      ['المنشأة', getFacilityName(t.facilityId)],
+      ['القسم / الإدارة', getDepartmentName(t.departmentId)],
+      ['مُقدّم الطلب', t.requesterName || '-'],
+      ['هاتف المُبلّغ', t.requesterPhone || '-'],
+      ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
+      ['مُستلِم أمر الشغل', wo && wo.receivedBy ? (wo.receivedBy + (wo.receivedAt ? ' • ' + wo.receivedAt : '')) : 'لم يُستلَم بعد'],
+      ['أُرسل إلى', wo && Array.isArray(wo.sentTo) && wo.sentTo.length ? (wo.sentTo.join('، ') + (wo.sentAt ? ' — ' + wo.sentAt : '')) : 'مش موجّه لحد'],
+      ['نوع الطلب', TRACK_LABELS[t.track] || t.track || '-'],
+      ['حالة التذكرة', t.status || '-'],
+      ['نوع الجهاز', idn.type || '-'],
+      ['الماركة / الموديل', [idn.brand, idn.model].filter(Boolean).join(' — ') || '-'],
+      ['الرقم المسلسل', idn.serial || '-'],
+      ['باركود الأصل', idn.barcode || '-'],
+      ['مكان الجهاز', (typeof assetLocationText === 'function' ? assetLocationText(idn) : '') || '-']
+    ];
+  };
+
+  function woPreviewClose() {
+    const el = document.getElementById('wo-preview');
+    if (el) el.remove();
+  }
+  window.nzWoClosePreview = woPreviewClose;
+
+  function woPreviewShell() {
+    let el = document.getElementById('wo-preview');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'wo-preview';
+      el.className = 'fixed inset-0 z-[90] bg-slate-900/50 overflow-y-auto p-3';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  // ===== المعاينة الكاملة قبل الإرسال =====
+  window.nzWoPreview = function (ticketId) {
     const t = findTicket(ticketId);
-    if (!t || !t.workOrder) return;
-    const wo = t.workOrder;
-    const recips = (state.users || []).filter((u) => {
+    if (!t) { showBanner('تعذر العثور على التذكرة المطلوبة.', 'error'); return; }
+    const wo = t.workOrder || window.nzEnsureWorkOrder(ticketId);
+    if (!wo) return;
+    const rows = window.nzWoFields(t);
+    const isDraft = (wo.status || '') === 'مسودة';
+    const el = woPreviewShell();
+    el.innerHTML = '<div class="max-w-[860px] mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200">' +
+      '<div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">' +
+        '<div>' +
+          '<div class="font-extrabold text-teal-950">معاينة أمر الشغل <bdi dir="ltr">' + esc(wo.id) + '</bdi></div>' +
+          '<div class="text-[11px] text-slate-500">راجع كل البيانات. «إرسال» هو اللي يبعت الأمر للمسؤولين ويعمل الإشعار — قبل كده الأمر مسودة ومحدش شايفه.</div>' +
+        '</div>' +
+        '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (STATUS_CLS[wo.status] || STATUS_CLS['جديد']) + '">' + esc(wo.status || 'جديد') + '</span>' +
+      '</div>' +
+      '<div class="p-4 space-y-1.5 max-h-[60vh] overflow-y-auto">' +
+        rows.map(function (r) {
+          return '<div class="flex gap-2 text-[12px] border-b border-slate-100 pb-1">' +
+            '<span class="w-[40%] shrink-0 font-bold text-slate-600">' + esc(r[0]) + '</span>' +
+            '<span class="flex-1 text-slate-900 break-words">' + esc(r[1]) + '</span></div>';
+        }).join('') +
+        '<div class="text-[12px] pt-2"><b>العطل / الشكوى:</b> ' + esc(wo.fault || t.summary || '-') + '</div>' +
+        '<div class="text-[12px]"><b>وصف الإصلاح المنفذ:</b> ' + esc(wo.repairDescription || t.solution || '— لسه ما اتكتبش') + '</div>' +
+        (isDraft ? '<div class="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-2 text-[11px] font-bold text-amber-900">مسودة — مش متبعتة لأي مسؤول. اضغط «إرسال» لما تكون متأكد.</div>' : '') +
+      '</div>' +
+      '<div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">' +
+        '<button type="button" onclick="window.nzWoClosePreview&&window.nzWoClosePreview()" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">إغلاق</button>' +
+        '<button type="button" onclick="window.nzWoEdit&&window.nzWoEdit(\'' + esc(t.id) + '\')" class="px-4 py-2 rounded-xl border border-indigo-600 text-indigo-800 text-xs font-extrabold cursor-pointer">تعديل</button>' +
+        '<button type="button" onclick="window.nzWoDispatch&&window.nzWoDispatch(\'' + esc(t.id) + '\')" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">إرسال</button>' +
+      '</div>' +
+      '<div class="px-4 pb-3 flex flex-wrap items-center justify-end gap-2">' +
+        (isDraft ? '' : '<button type="button" onclick="window.nzWoPrint(\'' + esc(t.id) + '\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة</button>') +
+      '</div>' +
+    '</div>';
+  };
+
+  // ===== تعديل المسودة / إعادة التعديل =====
+  window.nzWoEdit = function (ticketId) {
+    const t = findTicket(ticketId);
+    const wo = t && t.workOrder;
+    if (!wo) return;
+    const el = woPreviewShell();
+    el.innerHTML = '<div class="max-w-[720px] mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200">' +
+      '<div class="px-4 py-3 border-b border-slate-200">' +
+        '<div class="font-extrabold text-teal-950">تعديل أمر الشغل <bdi dir="ltr">' + esc(wo.id) + '</bdi></div>' +
+        '<div class="text-[11px] text-slate-500">البيانات زي ما هي — عدّل اللي تحبه واحفظ، وترجع للمعاينة تلقائيًا.</div>' +
+      '</div>' +
+      '<div class="p-4 space-y-3">' +
+        '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">العطل / الشكوى</span>' +
+          '<textarea id="wo-edit-fault" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">' + esc(wo.fault || t.summary || '') + '</textarea></label>' +
+        '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">وصف الإصلاح المنفذ</span>' +
+          '<textarea id="wo-edit-repair" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">' + esc(wo.repairDescription || t.solution || '') + '</textarea></label>' +
+        '<label class="block"><span class="block text-xs font-bold text-slate-700 mb-1">الشركة المنفذة</span>' +
+          '<select id="wo-edit-company" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">' + window.nzCompanyOptions(wo) + '</select></label>' +
+      '</div>' +
+      '<div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">' +
+        '<button type="button" onclick="window.nzWoPreview&&window.nzWoPreview(\'' + esc(t.id) + '\')" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">رجوع للمعاينة</button>' +
+        '<button type="button" onclick="window.nzWoEditSave&&window.nzWoEditSave(\'' + esc(t.id) + '\')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">حفظ التعديل</button>' +
+      '</div></div>';
+  };
+
+  window.nzWoEditSave = function (ticketId) {
+    const t = findTicket(ticketId);
+    const wo = t && t.workOrder;
+    if (!wo) return;
+    const f = document.getElementById('wo-edit-fault');
+    const r = document.getElementById('wo-edit-repair');
+    const sel = document.getElementById('wo-edit-company');
+    if (f) wo.fault = String(f.value || '').trim();
+    if (r) wo.repairDescription = String(r.value || '').trim();
+    if (sel) {
+      const v = String(sel.value || '');
+      if (v === '__new') { window.coOpen && window.coOpen(); showBanner('أضف الشركة الأول وبعدها اختارها من القائمة.', 'info'); return; }
+      if (v === '__legacy') { /* زي ما هي */ }
+      else if (v) {
+        const c = coFind(v);
+        if (c) { wo.companyId = c.id; wo.companyName = c.name || ''; wo.companyPhone = c.phone || ''; wo.companyContact = c.contactName || ''; }
+      } else {
+        wo.companyId = ''; wo.companyName = CO_INTERNAL; wo.companyPhone = ''; wo.companyContact = '';
+      }
+    }
+    if (!Array.isArray(wo.history)) wo.history = [];
+    wo.history.push({ at: nowStr(), actor: meName(), action: 'تعديل أمر الشغل' });
+    if (!Array.isArray(t.history)) t.history = [];
+    t.history.push({ at: nowStr(), actor: meName(), action: 'تعديل أمر الشغل ' + wo.id });
+    syncNow();
+    window.nzWoPreview(ticketId);
+  };
+
+  // ===== الإرسال: هو اللي بيوجّه ويعمل الإشعار ويطلع رسالة التأكيد =====
+  window.nzWoDispatch = function (ticketId) {
+    const t = findTicket(ticketId);
+    if (!t) return;
+    const wo = t.workOrder || window.nzEnsureWorkOrder(ticketId);
+    if (!wo) return;
+    const recips = (state.users || []).filter(function (u) {
       const perms = Array.isArray(u.permissions) ? u.permissions : [];
       const rk = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(u.role) : String(u.role || '')) || '';
       return perms.indexOf('work_orders_receive') > -1 || rk === 'it_manager' || rk === 'admin';
     });
-    wo.sentTo = recips.map((u) => u.name || u.username || '').filter(Boolean);
+    wo.sentTo = recips.map(function (u) { return u.name || u.username || ''; }).filter(Boolean);
     wo.sentAt = nowStr();
     wo.routed = wo.sentTo.length > 0;
+    if ((wo.status || '') === 'مسودة') wo.status = 'جديد';
+    wo.notice = wo.routed
+      ? 'تم إرسال أمر الشغل ' + wo.id + ' إلى: ' + wo.sentTo.join('، ') + ' — الساعة ' + wo.sentAt
+      : 'أمر الشغل ' + wo.id + ' اتعمل بس مش موجّه لحد — مفيش مسؤول أوامر شغل مربوط بالمنشأة، اربط مسؤول بالأمر عشان يوصله.';
     if (!Array.isArray(wo.history)) wo.history = [];
-    wo.history.push({ at: wo.sentAt, actor: meName(), action: 'إعادة إرسال أمر الشغل' });
+    wo.history.push({ at: wo.sentAt, actor: meName(), action: wo.notice });
+    if (!Array.isArray(t.history)) t.history = [];
+    t.history.push({ at: wo.sentAt, actor: meName(), action: wo.notice });
+    // إشعار المسؤولين — مربوط بأمر الشغل نفسه
+    try {
+      const nid = 'N-' + Date.now();
+      const facName = (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : '') || '';
+      const n = {
+        id: nid,
+        kind: 'broadcast',
+        title: facName || ('أمر شغل جديد ' + wo.id),
+        text: 'أمر شغل ' + wo.id + ' — ' + (wo.fault || '') + ' · ' + facName,
+        body: 'أمر شغل ' + wo.id + ' — ' + (wo.fault || '') + ' · ' + facName + (wo.sentTo.length ? ' · موجّه إلى: ' + wo.sentTo.join('، ') : ' · مش موجّه لحد'),
+        createdAt: new Date().toISOString(),
+        time: new Date().toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        read: false,
+        priority: wo.routed ? 'important' : 'urgent',
+        targetType: 'workorder',
+        targetId: wo.id,
+        workOrderId: wo.id,
+        ticketId: t.id,
+        facilityId: t.facilityId || null,
+        audience: { id: 'all', type: 'all' },
+        senderId: (state.session && state.session.userId) || '',
+        senderName: meName()
+      };
+      if (!Array.isArray(state.notifications)) state.notifications = [];
+      state.notifications.unshift(n);
+      try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
+    } catch (e) { /* تجاهل */ }
+    activity('إرسال أمر شغل ' + wo.id + ' للتذكرة #' + t.id);
     syncNow();
-    showBanner(wo.routed ? 'تم إعادة إرسال أمر الشغل إلى: ' + wo.sentTo.join('، ') : 'الأمر مش موجّه لحد — مفيش مسؤول أوامر شغل مربوط بالمنشأة.', wo.routed ? 'success' : 'error');
-    try { window.woRender(); } catch (e) { /* تجاهل */ }
+    woPreviewClose();
+    showBanner(wo.notice, wo.routed ? 'success' : 'error');
+    try { window.woRender && window.woRender(); } catch (e) { /* تجاهل */ }
+    try { window.refreshOpenViews && window.refreshOpenViews(ticketId); } catch (e) { /* تجاهل */ }
+    return wo;
   };
 
+  // الطباعة: المسودة تفتح المعاينة الأول، والبعت خلاص بيطبع
   window.nzWoPrint = function (ticketId) {
     const t0 = findTicket(ticketId);
     const existed = !!(t0 && t0.workOrder);
     const wo = window.nzEnsureWorkOrder(ticketId);
     if (!wo) return;
-    if (!existed) {
-      // أول إنشاء: الرسالة الأول، وبعدها الطباعة — عشان ما تتوهش في نافذة الطباعة
-      showBanner(wo.notice, wo.routed ? 'success' : 'error');
-      try { window.woRender && window.woRender(); } catch (e) { /* تجاهل */ }
-      try { window.refreshOpenViews && window.refreshOpenViews(ticketId); } catch (e) { /* تجاهل */ }
-      setTimeout(function () {
-        if (typeof printWorkOrderById === 'function') printWorkOrderById(ticketId);
-      }, 1400);
-      return;
-    }
+    if (!existed || (wo.status || '') === 'مسودة') { window.nzWoPreview(ticketId); return; }
     if (typeof printWorkOrderById === 'function') printWorkOrderById(ticketId);
   };
 
@@ -14545,7 +14686,7 @@
       return '<div class="p-3 rounded-xl border-2 border-teal-300 bg-teal-50/60 flex flex-wrap items-center justify-between gap-2">' +
         '<div><div class="font-extrabold text-teal-950">أمر الشغل</div>' +
         '<div class="text-[11px] text-teal-900">لسه ماتعملش للتذكرة دي. أمر الشغل هو الورقة اللي بتتسلم للفني أو الشركة، وفيها بيانات الجهاز والعطل. الشركة المنفذة بتتحدد بعد ما أمر الشغل يتعمل.</div></div>' +
-        '<button type="button" onclick="nzWoPrint(\'' + t.id + '\')" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">إنشاء أمر شغل وطباعته</button>' +
+        '<button type="button" onclick="nzWoPrint(\'' + t.id + '\')" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">إنشاء أمر شغل (معاينة الأول)</button>' +
         '</div>';
     }
     const canRecv = canReceive();
@@ -14581,6 +14722,8 @@
     const rows = [];
     (state.tickets || []).forEach((t) => {
       if (!t.workOrder) return;
+      // المسودة مش بتظهر لحد غير اللي عملها — مش للمسؤول ومش لباقي الفروع
+      if ((t.workOrder.status || '') === 'مسودة' && t.workOrder.createdBy !== meName()) return;
       if (!adminish && mine.length && mine.indexOf(t.facilityId) < 0) return;
       if (isClosedTicket(t) && t.workOrder.status !== 'مُنجَز' && t.workOrder.status !== 'مُلغى') {
         t.workOrder.status = 'مُنجَز';
@@ -14692,10 +14835,14 @@
             '<div id="wo-company-info-' + t.id + '" class="mt-1 text-[11px] font-normal text-slate-600"></div>' +
           '</label>' +
           '<button type="button" onclick="nzWoAssign(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800 cursor-pointer">حفظ</button>' +
-          (canRecv && wo.status === 'جديد' ? '<button type="button" onclick="nzWoReceive(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold hover:bg-sky-800 cursor-pointer">استلام الأمر</button>' : '') +
+          (canRecv && (wo.status === 'جديد') ? '<button type="button" onclick="nzWoReceive(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold hover:bg-sky-800 cursor-pointer">استلام الأمر</button>' : '') +
           (wo.status !== 'مُنجَز' ? '<button type="button" onclick="nzWoComplete(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 cursor-pointer">تسجيل الإنجاز</button>' : '') +
-          '<button type="button" onclick="nzWoPrint(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">طباعة أمر الشغل</button>' +
-          '<button type="button" onclick="window.nzWoResend && window.nzWoResend(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl border border-amber-600 text-amber-800 text-xs font-extrabold hover:bg-amber-50 cursor-pointer">إعادة إرسال</button>' +
+          ((wo.status || '') === 'مسودة'
+            ? '<button type="button" onclick="window.nzWoPreview && window.nzWoPreview(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 cursor-pointer">معاينة وإرسال</button>' +
+              '<button type="button" onclick="window.nzWoEdit && window.nzWoEdit(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl border border-indigo-600 text-indigo-800 text-xs font-extrabold hover:bg-indigo-50 cursor-pointer">تعديل</button>'
+            : '<button type="button" onclick="nzWoPrint(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">طباعة أمر الشغل</button>' +
+              '<button type="button" onclick="window.nzWoEdit && window.nzWoEdit(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl border border-indigo-600 text-indigo-800 text-xs font-extrabold hover:bg-indigo-50 cursor-pointer">إعادة تعديل</button>' +
+              '<button type="button" onclick="window.nzWoResend && window.nzWoResend(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl border border-amber-600 text-amber-800 text-xs font-extrabold hover:bg-amber-50 cursor-pointer">إعادة إرسال</button>') +
           '<button type="button" onclick="woBack(); openTicketDetailsModal(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">فتح التذكرة</button>' +
         '</div>' +
       '</div>';
