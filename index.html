@@ -2279,16 +2279,30 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base sm:text-lg font-extrabold text-teal-950">أنظمة الهيئة (HIS / EM / PACS / LDM)</h2>
-            <span class="text-[11px] text-slate-500">أي نظام جديد يتضاف من هنا — من غير تعديل كود.</span>
+            <span class="text-[11px] text-slate-500">قائمة الأنظمة — إضافة وتعديل وإيقاف من غير تعديل كود.</span>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-bold text-amber-900 leading-relaxed">
+            إيقاف أو مسح نظام لا يمسح الطلبات القديمة المرتبطة به — كل طلب محفوظ باسم النظام وقت رفعه، ويفضل ظاهرًا في التقارير.
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input id="nz-app-name" type="text" maxlength="80" placeholder="اسم النظام" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
             <input id="nz-app-code" type="text" maxlength="20" dir="ltr" placeholder="APP-EM" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
-            <button type="button" onclick="nzAppSave()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">حفظ النظام</button>
+            <button type="button" onclick="nzAppSave()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">إضافة نظام</button>
+          </div>
+          <div id="nz-app-edit-panel" class="hidden rounded-xl border border-teal-300 bg-teal-50/50 p-3 space-y-2">
+            <div class="text-[11px] font-extrabold text-teal-950">تعديل نظام — الكود الحالي: <span id="nz-app-edit-old" dir="ltr" class="font-mono"></span></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="nz-app-edit-name" type="text" maxlength="80" placeholder="اسم النظام" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+              <input id="nz-app-edit-code" type="text" maxlength="20" dir="ltr" placeholder="APP-XX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="nzAppEditSave()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">حفظ التعديل</button>
+              <button type="button" onclick="nzAppEditCancel()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer">إلغاء</button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-right">
-              <thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">الكود</th><th class="p-3">النظام</th><th class="p-3">الحالة</th><th class="p-3">إجراء</th></tr></thead>
+              <thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">الكود</th><th class="p-3">النظام</th><th class="p-3">الحالة</th><th class="p-3">إجراءات</th></tr></thead>
               <tbody id="nz-apps-body" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
@@ -4925,6 +4939,10 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 
       let sysAcct = null;
       if (track === 'sysacct_req') {
+        if (!window.nzSysAcctCan || !window.nzSysAcctCan('request')) {
+          showBanner('رفع طلبات حسابات الأنظمة متاح لصاحب صلاحية «رفع طلبات حسابات الأنظمة» — كلم مدير النظام.', 'error');
+          return;
+        }
         const sAction = document.getElementById('tkt-sys-action')?.value || 'create';
         const sSystem = document.getElementById('tkt-sys-system')?.value || '';
         const sEmp = document.getElementById('tkt-sys-emp')?.value.trim() || '';
@@ -15281,6 +15299,60 @@ window.nzAbout = function () {
         const avg = doneDur.length ? (doneDur.reduce((x, y) => x + y, 0) / doneDur.length) : null;
         const avgText = avg === null ? 'غير متاح' : (avg * 60 < 60 ? Math.max(1, Math.round(avg * 60)) + ' دقيقة' : (avg < 24 ? (Math.round(avg * 10) / 10) + ' ساعة' : (Math.round((avg / 24) * 10) / 10) + ' يوم'));
         const stText = (t) => stOf(t) === 'done' ? 'اتنفّذ' : stOf(t) === 'in_progress' ? 'قيد التنفيذ' : stOf(t) === 'rejected' ? 'مرفوض' : 'مرفوع';
+        // ===== حسابات المستخدمين لكل نظام (الحساب = موظف على نظام، بمفتاح الرقم القومي) =====
+        const acctEvents = {};
+        rows.filter((t) => stOf(t) === 'done').forEach((t) => {
+          const sa = t.sysAcct || {};
+          const sysId = String(sa.systemId || '—');
+          const who = String(sa.nationalId || sa.empName || '').trim();
+          if (!who) return;
+          if (!acctEvents[sysId]) acctEvents[sysId] = { name: sa.systemName || sysId, ev: [] };
+          acctEvents[sysId].ev.push({ who: who, act: sa.action || 'create', ts: Date.parse(String(t.executedAt || t.submittedAt || t.createdAt || '').replace(' ', 'T')) || 0 });
+        });
+        const acctRows = [];
+        const seenSys = {};
+        const sysCatalog = [];
+        try { (state.apps || []).forEach((a) => { if (a && a.id) sysCatalog.push({ id: String(a.id), name: a.name || a.id }); }); } catch (err) { /* تجاهل */ }
+        sysCatalog.concat(Object.keys(acctEvents).map((k) => ({ id: k, name: acctEvents[k].name }))).forEach((sys) => {
+          if (seenSys[sys.id]) return;
+          seenSys[sys.id] = true;
+          const box = acctEvents[sys.id] || { name: sys.name, ev: [] };
+          const stateOf = {};
+          box.ev.slice().sort((a, b) => a.ts - b.ts).forEach((ev) => {
+            if (ev.act === 'suspend') stateOf[ev.who] = 'suspended';
+            else if (ev.act === 'create') stateOf[ev.who] = 'active';
+            else if (!stateOf[ev.who]) stateOf[ev.who] = 'active';
+          });
+          const ids = Object.keys(stateOf);
+          const activeN = ids.filter((w) => stateOf[w] === 'active').length;
+          const suspN = ids.filter((w) => stateOf[w] === 'suspended').length;
+          acctRows.push({ id: sys.id, name: sys.name, active: activeN, suspended: suspN, total: ids.length, ids: ids });
+        });
+        acctRows.sort((a, b) => b.total - a.total || String(a.id).localeCompare(String(b.id)));
+        const acctTotActive = acctRows.reduce((x, y) => x + y.active, 0);
+        const acctTotSusp = acctRows.reduce((x, y) => x + y.suspended, 0);
+        const acctTotAll = acctTotActive + acctTotSusp;
+        const acctUniq = {};
+        acctRows.forEach((r2) => r2.ids.forEach((w) => { acctUniq[w] = true; }));
+        const acctUniqN = Object.keys(acctUniq).length;
+        const acctHead = '<thead class="bg-slate-50 text-slate-600"><tr><th class="p-2.5 text-right">النظام</th>' +
+          '<th class="p-2.5 text-center">حسابات نشطة</th><th class="p-2.5 text-center">حسابات موقوفة</th><th class="p-2.5 text-center">الإجمالي</th></tr></thead>';
+        const acctBody = acctRows.map((r2) =>
+          '<tr><td class="p-2.5 font-bold text-slate-800">' + e(r2.name) + ' <span class="text-[10px] text-slate-400 font-mono" dir="ltr">' + e(r2.id) + '</span></td>' +
+          '<td class="p-2.5 text-center font-extrabold text-emerald-700">' + r2.active + '</td>' +
+          '<td class="p-2.5 text-center font-extrabold text-rose-700">' + r2.suspended + '</td>' +
+          '<td class="p-2.5 text-center font-extrabold text-teal-950">' + r2.total + '</td></tr>').join('');
+        const acctTable = '<div class="overflow-x-auto rounded-2xl bg-white border border-slate-200">' +
+          '<table class="w-full text-xs text-right">' + acctHead + '<tbody class="divide-y divide-slate-100">' + acctBody +
+          '<tr class="bg-teal-50 text-teal-950 font-extrabold"><td class="p-2.5">الإجمالي</td>' +
+          '<td class="p-2.5 text-center">' + acctTotActive + '</td><td class="p-2.5 text-center">' + acctTotSusp + '</td><td class="p-2.5 text-center">' + acctTotAll + '</td></tr>' +
+          '<tr class="bg-slate-50 text-slate-700 font-bold"><td class="p-2.5">إجمالي الحسابات الفريدة</td><td class="p-2.5 text-center" colspan="3">' + acctUniqN + '</td></tr>' +
+          '</tbody></table></div>';
+        const acctNote = '<div class="text-[10px] text-slate-500 leading-relaxed">الحساب = موظف على نظام، ومفتاحه الرقم القومي. الموظف اللي على أكثر من نظام بيتعد في كل نظام، وعشان كده «إجمالي الحسابات الفريدة» ممكن يقل عن الإجمالي.</div>';
+        const acctPrint = ptable(['النظام', 'حسابات نشطة', 'حسابات موقوفة', 'الإجمالي'],
+          acctRows.map((r2) => trow([e(r2.name), String(r2.active), String(r2.suspended), String(r2.total)]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + acctTotActive + '</b>', '<b>' + acctTotSusp + '</b>', '<b>' + acctTotAll + '</b>']),
+              trow(['<b>إجمالي الحسابات الفريدة</b>', '<b>' + acctUniqN + '</b>', '', ''])]));
         const rangeBar = '<div class="rounded-2xl bg-white border border-slate-200 p-3 flex flex-wrap items-end gap-2">' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label><input id="sysacct-from" type="date" value="' + (rng.from || '') + '" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" /></div>' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">إلى تاريخ</label><input id="sysacct-to" type="date" value="' + (rng.to || '') + '" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" /></div>' +
@@ -15290,6 +15362,7 @@ window.nzAbout = function () {
         const screen = rangeBar +
           '<div class="grid grid-cols-3 gap-2">' + kpi('إجمالي الطلبات', rows.length) + kpi('مفتوحة', open.length) + kpi('اتنفذت', done.length) + '</div>' +
           '<div class="grid grid-cols-3 gap-2">' + kpi('مرفوضة', rejected.length) + kpi('متوسط زمن التنفيذ', avgText) + kpi('أنظمة', Object.keys(bySystem).length) + '</div>' +
+          wrap('حسابات المستخدمين لكل نظام', acctTable + acctNote) +
           wrap('لكل نظام', Object.keys(bySystem).length ? Object.keys(bySystem).map((k) => line(e(k), bySystem[k] + ' طلب')).join('') : '<div class="text-[11px] text-slate-500">لا توجد طلبات في هذه الفترة.</div>') +
           wrap('لكل منشأة', Object.keys(byFac).length ? Object.keys(byFac).map((k) => line(e(facName(k)), byFac[k] + ' طلب')).join('') : '<div class="text-[11px] text-slate-500">لا يوجد.</div>') +
           wrap('لكل نوع عملية', Object.keys(byAction).length ? Object.keys(byAction).map((k) => line(e(ACT[k] || k), byAction[k] + ' طلب')).join('') : '<div class="text-[11px] text-slate-500">لا يوجد.</div>') +
@@ -15298,11 +15371,12 @@ window.nzAbout = function () {
             e(((t.sysAcct && t.sysAcct.systemName) || '—') + ' • ' + facName(t.facilityId) + ' • ' + fmtAt(t.submittedAt || t.createdAt)),
             stText(t)
           )).join('') : '<div class="text-[11px] text-slate-500">لا يوجد طلبات.</div>');
-        const print = ptable(['الرقم', 'الموظف', 'النظام', 'العملية', 'المنشأة', 'الحالة', 'تاريخ الرفع', 'تاريخ التنفيذ'],
+        const printAcct = acctPrint;
+        const print = printAcct + ptable(['الرقم', 'الموظف', 'النظام', 'العملية', 'المنشأة', 'الحالة', 'تاريخ الرفع', 'تاريخ التنفيذ'],
           rows.map((t) => trow([e(t.id), e((t.sysAcct && t.sysAcct.empName) || '—'), e((t.sysAcct && t.sysAcct.systemName) || '—'),
             e(ACT[(t.sysAcct && t.sysAcct.action) || 'create'] || '—'), e(facName(t.facilityId)), e(stText(t)),
             fmtAt(t.submittedAt || t.createdAt), t.executedAt ? fmtAt(t.executedAt) : '—'])));
-        return { title: 'تقرير حسابات الأنظمة', sub: 'إجمالي ' + rows.length + ' • مفتوحة ' + open.length + ' • اتنفذت ' + done.length + ' • مرفوضة ' + rejected.length + ' • متوسط التنفيذ ' + avgText, screen, print };
+        return { title: 'تقرير حسابات الأنظمة', sub: 'إجمالي الطلبات ' + rows.length + ' • مفتوحة ' + open.length + ' • اتنفذت ' + done.length + ' • مرفوضة ' + rejected.length + ' • متوسط التنفيذ ' + avgText + ' • حسابات نشطة ' + acctTotActive + ' • موقوفة ' + acctTotSusp + ' • فريدة ' + acctUniqN, screen, print };
       }
 
       const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, cost: repCost, demand: repDemand, sysacct: repSysacct };
@@ -18156,7 +18230,7 @@ window.nzActivatePendingProfile = async function (user) {
       var apps = [];
       try { apps = (state.apps || []); } catch (e) { apps = []; }
       var cur = sel.value;
-      sel.innerHTML = '<option value="">— اختر النظام —</option>' + apps.map(function (a) {
+      sel.innerHTML = '<option value="">— اختر النظام —</option>' + apps.filter(function (a) { return !(a && a.active === false); }).map(function (a) {
         return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>';
       }).join('');
       if (cur) sel.value = cur;
@@ -18232,7 +18306,7 @@ window.nzActivatePendingProfile = async function (user) {
   };
 
   window.nzSysAcctTake = function (id) {
-    if (!window.nzSysAcctCan('execute')) return banner('الاستلام متاح لمسؤول التحول الرقمي.', 'error');
+    if (!window.nzSysAcctCan('execute')) return banner('الاستلام متاح لصاحب صلاحية «تنفيذ طلبات حسابات الأنظمة».', 'error');
     var t = ticketById(id);
     if (!t) return;
     var at = nowStr(); var w = who();
@@ -18246,7 +18320,7 @@ window.nzActivatePendingProfile = async function (user) {
   };
 
   window.nzSysAcctDone = function (id) {
-    if (!window.nzSysAcctCan('execute')) return banner('الإغلاق متاح لمسؤول التحول الرقمي.', 'error');
+    if (!window.nzSysAcctCan('execute')) return banner('الإغلاق متاح لصاحب صلاحية «تنفيذ طلبات حسابات الأنظمة».', 'error');
     var t = ticketById(id);
     if (!t) return;
     var at = nowStr(); var w = who();
@@ -18287,7 +18361,7 @@ window.nzActivatePendingProfile = async function (user) {
   };
 
   window.nzSysAcctReject = function (id) {
-    if (!window.nzSysAcctCan('execute')) return banner('الرفض متاح لمسؤول التحول الرقمي.', 'error');
+    if (!window.nzSysAcctCan('execute')) return banner('الرفض متاح لصاحب صلاحية «تنفيذ طلبات حسابات الأنظمة».', 'error');
     var t = ticketById(id);
     if (!t) return;
     var reason = '';
@@ -18311,49 +18385,171 @@ window.nzActivatePendingProfile = async function (user) {
   };
 
   /* ===== إدارة قائمة الأنظمة (collection: apps) ===== */
+  function nzAppsList() { try { return (state.apps || []).slice(); } catch (e) { return []; } }
+  function nzAppActive(a) { return !(a && a.active === false); }
+  function nzAppLinked(a) {
+    try {
+      return (state.tickets || []).filter(function (t) {
+        return t && t.sysAcct && String(t.sysAcct.systemId) === String(a.id);
+      }).length;
+    } catch (e) { return 0; }
+  }
+  function nzAppDb() { try { return (window.SB && window.SB.db) || null; } catch (e) { return null; } }
+  function nzAppCanManage() { return hasPerm('apps_manage') || hasPerm('admin_panel'); }
+  function nzAppSaveRow(row) {
+    var db = nzAppDb();
+    if (!db) return Promise.resolve({ error: { message: 'لا يوجد اتصال بقاعدة البيانات' } });
+    return db.from('hd_records').upsert([{ collection: 'apps', id: row.id, data: row }], { onConflict: 'collection,id' });
+  }
+  function nzAppDeleteRow(id) {
+    var db = nzAppDb();
+    if (!db) return Promise.resolve({ error: { message: 'لا يوجد اتصال بقاعدة البيانات' } });
+    return db.from('hd_records').delete().eq('collection', 'apps').eq('id', id);
+  }
+  function nzAppSetLocal(row) {
+    var apps = nzAppsList();
+    var i = apps.findIndex(function (x) { return String(x.id) === String(row.id); });
+    if (i >= 0) apps[i] = row; else apps.push(row);
+    try { state.apps = apps; } catch (e) { /* تجاهل */ }
+  }
+
   window.renderAppsAdmin = function () {
     var tb = document.getElementById('nz-apps-body');
     if (!tb) return;
-    var apps = [];
-    try { apps = (state.apps || []); } catch (e) { apps = []; }
+    var apps = nzAppsList().slice().sort(function (x, y) { return String(x.id).localeCompare(String(y.id)); });
     tb.innerHTML = apps.length ? apps.map(function (a) {
-      return '<tr><td class="p-3 font-bold" dir="ltr">' + esc(a.id) + '</td><td class="p-3">' + esc(a.name) + '</td><td class="p-3">' + esc(a.status || 'يعمل بكفاءة') + '</td>' +
-        '<td class="p-3"><button type="button" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 font-bold cursor-pointer" onclick="window.nzAppEdit(\'' + esc(a.id) + '\')">تعديل</button></td></tr>';
+      var on = nzAppActive(a);
+      var linked = nzAppLinked(a);
+      var pill = on ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200';
+      var btn = 'px-2.5 py-1 rounded-lg border font-bold cursor-pointer';
+      return '<tr>' +
+        '<td class="p-3 font-bold font-mono" dir="ltr">' + esc(a.id) + '</td>' +
+        '<td class="p-3"><div class="font-bold text-slate-800">' + esc(a.name || '') + '</div>' +
+          (linked ? '<div class="text-[10px] text-slate-500 mt-0.5">' + linked + ' طلب مرتبط</div>' : '') + '</td>' +
+        '<td class="p-3"><span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ' + pill + '">' + (on ? 'يعمل' : 'موقوف') + '</span></td>' +
+        '<td class="p-3"><div class="flex flex-wrap gap-1">' +
+          '<button type="button" class="' + btn + ' bg-teal-50 text-teal-900 border-teal-200" onclick="window.nzAppEdit(\'' + esc(a.id) + '\')">تعديل</button>' +
+          '<button type="button" class="' + btn + ' ' + (on ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200') + '" onclick="window.nzAppToggle(\'' + esc(a.id) + '\')">' + (on ? 'إيقاف' : 'تشغيل') + '</button>' +
+          '<button type="button" class="' + btn + ' bg-rose-50 text-rose-700 border-rose-200" onclick="window.nzAppDelete(\'' + esc(a.id) + '\')">مسح</button>' +
+        '</div></td></tr>';
     }).join('') : '<tr><td colspan="4" class="p-3 text-slate-500">لا يوجد أنظمة مسجلة.</td></tr>';
   };
 
+  var nzAppEditId = '';
   window.nzAppEdit = function (id) {
-    var a = null;
-    try { a = (state.apps || []).find(function (x) { return String(x.id) === String(id); }); } catch (e) { a = null; }
+    var a = nzAppsList().find(function (x) { return String(x.id) === String(id); });
     if (!a) return;
-    var n = document.getElementById('nz-app-name'); var c = document.getElementById('nz-app-code');
+    nzAppEditId = String(a.id);
+    var n = document.getElementById('nz-app-edit-name');
+    var c = document.getElementById('nz-app-edit-code');
+    var o = document.getElementById('nz-app-edit-old');
+    var p = document.getElementById('nz-app-edit-panel');
     if (n) n.value = a.name || '';
     if (c) c.value = a.id || '';
+    if (o) o.textContent = a.id || '';
+    if (p) { p.classList.remove('hidden'); try { p.scrollIntoView({ block: 'nearest' }); } catch (e) { /* تجاهل */ } }
+    if (n) { try { n.focus(); } catch (e) { /* تجاهل */ } }
+  };
+  window.nzAppEditCancel = function () {
+    nzAppEditId = '';
+    var p = document.getElementById('nz-app-edit-panel');
+    if (p) p.classList.add('hidden');
+  };
+  window.nzAppEditSave = function () {
+    if (!nzAppCanManage()) return banner('تعديل الأنظمة متاح لصاحب صلاحية إدارة الأنظمة.', 'error');
+    var oldId = nzAppEditId;
+    if (!oldId) return;
+    var a = nzAppsList().find(function (x) { return String(x.id) === String(oldId); });
+    if (!a) return;
+    var nEl = document.getElementById('nz-app-edit-name');
+    var cEl = document.getElementById('nz-app-edit-code');
+    var name = ((nEl && nEl.value) || '').trim();
+    var code = ((cEl && cEl.value) || '').trim().toUpperCase();
+    if (!name) return banner('اكتب اسم النظام.', 'error');
+    if (!code) return banner('اكتب كود النظام.', 'error');
+    var clash = nzAppsList().find(function (x) { return String(x.id) === code && String(x.id) !== oldId; });
+    if (clash) return banner('الكود ' + code + ' مستخدم بالفعل لنظام آخر.', 'error');
+    var on = nzAppActive(a);
+    var row = { id: code, name: name, status: on ? 'يعمل بكفاءة' : 'موقوف', active: on };
+    nzAppSaveRow(row).then(function (r) {
+      if (r && r.error) return banner('السيرفر رفض التعديل: ' + r.error.message, 'error');
+      var done = function () {
+        var apps = nzAppsList().filter(function (x) { return String(x.id) !== oldId; });
+        var i = apps.findIndex(function (x) { return String(x.id) === code; });
+        if (i >= 0) apps[i] = row; else apps.push(row);
+        try { state.apps = apps; } catch (e) { /* تجاهل */ }
+        persist();
+        window.renderAppsAdmin();
+        window.nzSysAcctPopulate();
+        window.nzAppEditCancel();
+        banner('تم تحديث النظام: ' + name + ' (' + code + ')');
+      };
+      if (String(code) !== String(oldId)) {
+        nzAppDeleteRow(oldId).then(function (d) {
+          if (d && d.error) banner('تم حفظ الكود الجديد — لكن مسح الكود القديم رفضه السيرفر: ' + d.error.message, 'error');
+          done();
+        });
+      } else { done(); }
+    });
+  };
+
+  window.nzAppToggle = function (id) {
+    if (!nzAppCanManage()) return banner('إيقاف الأنظمة متاح لصاحب صلاحية إدارة الأنظمة.', 'error');
+    var a = nzAppsList().find(function (x) { return String(x.id) === String(id); });
+    if (!a) return;
+    var on = !nzAppActive(a);
+    var row = { id: a.id, name: a.name, status: on ? 'يعمل بكفاءة' : 'موقوف', active: on };
+    nzAppSaveRow(row).then(function (r) {
+      if (r && r.error) return banner('السيرفر رفض التغيير: ' + r.error.message, 'error');
+      nzAppSetLocal(row);
+      persist();
+      window.renderAppsAdmin();
+      window.nzSysAcctPopulate();
+      banner(on ? ('تم تشغيل النظام: ' + a.name) : ('تم إيقاف النظام: ' + a.name + ' — الطلبات القديمة محفوظة زي ما هي.'));
+    });
+  };
+
+  window.nzAppDelete = function (id) {
+    if (!nzAppCanManage()) return banner('مسح الأنظمة متاح لصاحب صلاحية إدارة الأنظمة.', 'error');
+    var a = nzAppsList().find(function (x) { return String(x.id) === String(id); });
+    if (!a) return;
+    var linked = nzAppLinked(a);
+    var msg = 'مسح النظام «' + (a.name || a.id) + '» (' + a.id + ') من القائمة؟\n\n' +
+      'الطلبات القديمة المرتبطة به مش هتتأثر — محفوظة باسم النظام وقت رفعها (' + linked + ' طلب)، وبتفضل ظاهرة في التقارير.\n' +
+      'النظام هيتشال من فورم رفع الطلبات الجديدة بس.';
+    var ok = false;
+    try { ok = window.confirm(msg); } catch (e) { ok = false; }
+    if (!ok) return;
+    nzAppDeleteRow(a.id).then(function (r) {
+      if (r && r.error) return banner('السيرفر رفض المسح: ' + r.error.message, 'error');
+      try { state.apps = nzAppsList().filter(function (x) { return String(x.id) !== String(a.id); }); } catch (e) { /* تجاهل */ }
+      persist();
+      window.renderAppsAdmin();
+      window.nzSysAcctPopulate();
+      banner('تم مسح النظام من القائمة — الطلبات القديمة محفوظة.');
+    });
   };
 
   window.nzAppSave = function () {
-    if (!hasPerm('apps_manage') && !hasPerm('admin_panel')) return banner('إضافة الأنظمة متاحة لصاحب صلاحية إدارة الأنظمة.', 'error');
-    var nEl = document.getElementById('nz-app-name'); var cEl = document.getElementById('nz-app-code');
-    var name = (nEl && nEl.value || '').trim();
-    var code = (cEl && cEl.value || '').trim().toUpperCase();
+    if (!nzAppCanManage()) return banner('إضافة الأنظمة متاحة لصاحب صلاحية إدارة الأنظمة.', 'error');
+    var nEl = document.getElementById('nz-app-name');
+    var cEl = document.getElementById('nz-app-code');
+    var name = ((nEl && nEl.value) || '').trim();
+    var code = ((cEl && cEl.value) || '').trim().toUpperCase();
     if (!name) return banner('اكتب اسم النظام.', 'error');
     if (!code) code = 'APP-' + Date.now().toString(36).toUpperCase().slice(-5);
-    var apps = [];
-    try { apps = (state.apps || []); } catch (e) { apps = []; }
-    var existing = apps.find(function (x) { return String(x.id) === code; });
-    if (existing) { existing.name = name; existing.status = existing.status || 'يعمل بكفاءة'; }
-    else apps.push({ id: code, name: name, status: 'يعمل بكفاءة' });
-    try { state.apps = apps; } catch (e) { /* تجاهل */ }
-    try {
-      var db = window.SB && window.SB.db;
-      if (db) db.from('hd_records').upsert([{ collection: 'apps', id: code, data: { id: code, name: name, status: 'يعمل بكفاءة' } }], { onConflict: 'collection,id' }).then(function (r) {
-        if (r && r.error) banner('تم الحفظ محليًا — السيرفر رفض: ' + r.error.message, 'error');
-      });
-    } catch (e) { /* تجاهل */ }
-    persist();
-    window.renderAppsAdmin();
-    if (nEl) nEl.value = ''; if (cEl) cEl.value = '';
-    banner('تم حفظ النظام: ' + name);
+    if (nzAppsList().some(function (x) { return String(x.id) === code; })) return banner('الكود ' + code + ' موجود بالفعل — استخدم «تعديل» لتغيير اسمه.', 'error');
+    var row = { id: code, name: name, status: 'يعمل بكفاءة', active: true };
+    nzAppSaveRow(row).then(function (r) {
+      if (r && r.error) return banner('السيرفر رفض الحفظ: ' + r.error.message, 'error');
+      nzAppSetLocal(row);
+      persist();
+      window.renderAppsAdmin();
+      window.nzSysAcctPopulate();
+      if (nEl) nEl.value = '';
+      if (cEl) cEl.value = '';
+      banner('تمت إضافة النظام: ' + name + ' (' + code + ')');
+    });
   };
 
   document.addEventListener('DOMContentLoaded', function () {
