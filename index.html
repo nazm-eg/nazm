@@ -6150,7 +6150,7 @@
       if (!Number.isFinite(v)) return '<span class="text-slate-400">—</span>';
       if (v === 0) return '<span class="text-slate-500">مطابق</span>';
       const cls = v > 0 ? 'text-emerald-700' : 'text-rose-700';
-      return '<span class="' + cls + '">' + (v > 0 ? '+' : '') + escapeEquipmentHtml(String(v)) + '</span>';
+      return '<span class="' + cls + '" dir="ltr" style="unicode-bidi:isolate">' + (v > 0 ? '+' : '') + escapeEquipmentHtml(String(v)) + '</span>';
     }
     function nzStocktakeRecalc(inp) {
       const book = Number(inp.getAttribute('data-book')) || 0;
