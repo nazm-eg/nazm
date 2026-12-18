@@ -2121,7 +2121,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
-                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة الدعم الفني</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option></select>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة الدعم الفني</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option><option value="lab_radiology_manager">مسؤول المعمل والأشعة</option></select>
               </div>
               <div id="usr-facilities-assignment-box" class="space-y-2 sm:col-span-1 lg:col-span-3"></div>
             </div>
@@ -2307,7 +2307,7 @@
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
-    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير نظم المعلومات بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
+    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير نظم المعلومات بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'},{role:'lab_radiology_manager',label:'مسؤول المعمل والأشعة'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
     const ROLE_ALIASES = {
@@ -2335,7 +2335,13 @@
       'مسؤول الدعم الفني': 'technician',
       'مسئول الدعم الفني': 'technician',
       'مهندس الدعم الفني': 'technician',
-      'مهندس دعم فني': 'technician'
+      'مهندس دعم فني': 'technician',
+      'مسؤول المعمل والأشعة': 'lab_radiology_manager',
+      'مسئول المعمل والأشعة': 'lab_radiology_manager',
+      'مسؤول المعامل والأشعة': 'lab_radiology_manager',
+      'مسؤول المعمل والاشعة': 'lab_radiology_manager',
+      'مسؤول الأشعة': 'lab_radiology_manager',
+      'مسؤول المعمل': 'lab_radiology_manager'
     };
     const normalizeArabicRole = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
     const ROLE_ALIASES_NORM = Object.fromEntries(Object.entries(ROLE_ALIASES).map(([k, v]) => [normalizeArabicRole(k), v]));
@@ -2874,7 +2880,7 @@
 
     function getScopedFacilityId() {
       if (state.session.mode === 'guest') return state.session.facilityId;
-      if (state.session.role === 'facility_manager') return state.session.facilityIds[0] || '';
+      if (state.session.role === 'facility_manager' || state.session.role === 'lab_radiology_manager') return state.session.facilityIds[0] || '';
       return '';
     }
 
@@ -3564,7 +3570,7 @@
       const tabPermissions = {
         dashboard: state.session.mode === 'staff' && hasPermission('dashboard_view'),
         tickets: true,
-        assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager'),
+        assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager' || state.session.role === 'lab_radiology_manager'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
         inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
         reports: state.session.mode === 'staff' && hasPermission('reports_view'),
@@ -3651,7 +3657,7 @@
       const allowedMap = {
         dashboard: state.session.mode === 'staff' && hasPermission('dashboard_view'),
         tickets: true,
-        assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager'),
+        assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager' || state.session.role === 'lab_radiology_manager'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
         inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
         reports: state.session.mode === 'staff' && hasPermission('reports_view'),
@@ -7190,6 +7196,20 @@
     function onUserRoleChanged(selectedFacIds = null) {
       const role = document.getElementById('usr-role')?.value || '';
       renderUserFacilitiesAssignmentUI(role, Array.isArray(selectedFacIds) ? selectedFacIds : getSelectedFacilityIds());
+      // دور «مسؤول المعمل والأشعة»: صلاحيات مبدئية معقولة لو المستخدم لسه ماختارش حاجة
+      try {
+        if (role === 'lab_radiology_manager') {
+          const box = document.getElementById('usr-permissions-checkboxes');
+          const chks = box ? Array.from(box.querySelectorAll('.usr-perm-chk')) : [];
+          if (chks.length && !chks.some((c) => c.checked)) {
+            ['dashboard_view', 'tickets_manage', 'assets_manage'].forEach((k) => {
+              const c = box.querySelector('.usr-perm-chk[value="' + k + '"]');
+              if (c) c.checked = true;
+            });
+            if (typeof onPermissionCheckboxChanged === 'function') onPermissionCheckboxChanged();
+          }
+        }
+      } catch (e) { /* تجاهل */ }
     }
 
     function syncAutoRoleFromDom(selectedFacIds = null) {
@@ -7242,9 +7262,9 @@
         return;
       }
 
-      if (role === 'facility_manager' || role === 'facility_storekeeper' || role === 'digital_transformation_facility') {
+      if (role === 'facility_manager' || role === 'facility_storekeeper' || role === 'digital_transformation_facility' || role === 'lab_radiology_manager') {
         const chosen = selectedFacIds[0] || state.facilities[0]?.id || '';
-        const who = role === 'facility_storekeeper' ? 'أمين مخزن المنشأة' : (role === 'digital_transformation_facility' ? 'مسؤول التحول الرقمي بالمنشأة' : 'مدير المنشأة');
+        const who = role === 'facility_storekeeper' ? 'أمين مخزن المنشأة' : (role === 'digital_transformation_facility' ? 'مسؤول التحول الرقمي بالمنشأة' : (role === 'lab_radiology_manager' ? 'مسؤول المعمل والأشعة' : 'مدير المنشأة'));
         container.innerHTML = `
           <label class="block text-xs font-extrabold text-teal-950">المنشأة المخصصة لـ${who} (منشأة واحدة فقط):</label>
           <select id="usr-single-facility" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
@@ -11732,7 +11752,8 @@
       const RETURN_ROLES = {
         digital_transformation: 'مسؤول التحول الرقمي',
         it_manager: 'مدير نظم المعلومات بالمنشأة',
-        facility_manager: 'مدير المنشأة'
+        facility_manager: 'مدير المنشأة',
+        lab_radiology_manager: 'مسؤول المعمل والأشعة'
       };
       const e = (v) => (typeof esc === 'function' ? esc(v) : String(v == null ? '' : v));
       const facName = (id) => (typeof getFacilityName === 'function' ? getFacilityName(id) : (id || ''));
@@ -13112,6 +13133,7 @@
         admin: ['tickets', 'downtime', 'stock', 'asg', 'eval', 'activity'],
         it_manager: ['tickets', 'downtime', 'asg', 'eval', 'stock', 'activity'],
         facility_manager: ['tickets', 'downtime', 'asg', 'eval', 'activity'],
+        lab_radiology_manager: ['tickets', 'downtime', 'activity'],
         digital_transformation: ['tickets', 'downtime', 'asg', 'eval', 'stock'],
         storekeeper: ['stock', 'tickets', 'asg'],
         technician: ['tickets', 'asg', 'eval', 'activity'],
@@ -13791,7 +13813,8 @@
     ['it_manager', 'إدارة الدعم الفني'],
     ['branch_supervisor', 'المشرف العام'],
     ['digital_transformation', 'التحول الرقمي بالفرع'],
-    ['digital_transformation_facility', 'التحول الرقمي بالمنشآت']
+    ['digital_transformation_facility', 'التحول الرقمي بالمنشآت'],
+    ['lab_radiology_manager', 'مسؤولو المعامل والأشعة']
   ];
   const PRIO = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
   const roleKey = () => (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : state.session.role) || state.session.role;
@@ -14078,7 +14101,7 @@
   const permMap = () => ({
     dashboard: state.session.mode === 'staff' && hasPermission('dashboard_view'),
     tickets: true,
-    assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager'),
+    assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager' || state.session.role === 'lab_radiology_manager'),
     apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
     inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
     reports: state.session.mode === 'staff' && hasPermission('reports_view'),
