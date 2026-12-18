@@ -77,6 +77,7 @@
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const DISMISS_KEY = 'nz_hintbar_dismissed_v1';
   const isDismissed = () => { try { return Number(localStorage.getItem(DISMISS_KEY) || 0) > Date.now(); } catch (e) { return false; } };
+  const markSeen = () => { try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 30 * 24 * 3600 * 1000)); } catch (e) { /* تجاهل */ } shown = false; apply(); };
   let shown = false;
 
   const bar = document.createElement('div');
@@ -87,13 +88,13 @@
 
   const act = document.createElement('button');
   act.type = 'button';
-  act.style.cssText = 'padding:7px 12px;border-radius:999px;background:#0f766e;color:#fff;font:700 12px Cairo,sans-serif;border:0;box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap;max-width:calc(100vw - 60px);overflow:hidden;text-overflow:ellipsis';
+  act.style.cssText = 'padding:5px 10px;border-radius:999px;background:#0f766e;color:#fff;font:700 11px Cairo,sans-serif;border:0;cursor:pointer;white-space:nowrap;max-width:calc(100vw - 70px);overflow:hidden;text-overflow:ellipsis';
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.setAttribute('aria-label', 'إخفاء');
   closeBtn.textContent = '×';
-  closeBtn.style.cssText = 'width:26px;height:26px;flex:0 0 26px;border-radius:999px;background:#fff;color:#0f766e;border:1px solid #cbd5e1;font:800 15px/1 Cairo,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.15);cursor:pointer';
+  closeBtn.style.cssText = 'width:22px;height:22px;flex:0 0 22px;border-radius:999px;background:#fff;color:#0f766e;border:1px solid #cbd5e1;font:800 13px/1 Cairo,sans-serif;cursor:pointer';
   closeBtn.onclick = () => { try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) { /* تجاهل */ } shown = false; apply(); };
 
   bar.appendChild(act);
@@ -101,24 +102,31 @@
 
   // الزر دايمًا جوه المحتوى تحت شريط التابات — مش طافي فوق أي كارت
   function apply() {
-    const nav = document.getElementById('main-top-nav');
-    if (nav && nav.parentElement) {
-      if (bar.previousElementSibling !== nav) nav.insertAdjacentElement('afterend', bar);
+    // شريط رقيق جوه المحتوى (مش طافي ومش لاصق) — بيمشي مع الصفحة وما يغطيش أي كارت
+    const host = document.querySelector('[data-tab-panel]');
+    if (host && host.parentElement) {
+      if (bar.nextElementSibling !== host) host.parentElement.insertBefore(bar, host);
     } else if (bar.parentElement !== document.body) {
       document.body.appendChild(bar);
     }
     bar.style.position = 'static';
     bar.style.bottom = bar.style.left = '';
-    bar.style.margin = '4px 10px 0';
+    bar.style.margin = '0';
+    bar.style.padding = '4px 10px';
+    bar.style.background = '#f0fdfa';
+    bar.style.borderBottom = '1px solid #99f6e4';
+    bar.style.justifyContent = 'center';
     bar.style.display = shown ? 'flex' : 'none';
   }
 
   const doInstall = async () => {
+    markSeen();
     if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; }
     else alert('على الآيفون: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".');
     refresh();
   };
   const doNotif = async () => {
+    markSeen();
     try { await Notification.requestPermission(); } catch (e) { /* تجاهل */ }
     if (window.Notification && Notification.permission === 'granted' && window.nazmSubscribePush) {
       try { reportPushResult(await window.nazmSubscribePush()); } catch (e) { showPushMessage('تعذر تفعيل الإشعارات: ' + String((e && e.message) || e), 'error'); }
