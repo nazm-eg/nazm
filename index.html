@@ -6053,7 +6053,7 @@
       const sel = document.getElementById('stocktake-facility');
       if (!sel) return;
       const current = sel.value;
-      const list = (state.facilities || []).filter((f) => inSessionFacilities(f.id));
+      const list = isInventoryAdmin() ? (state.facilities || []) : (state.facilities || []).filter((f) => inSessionFacilities(f.id));
       sel.innerHTML = '<option value="">اختر المنشأة</option>' + list
         .map((f) => '<option value="' + nzStocktakeAttr(f.id) + '">' + nzStocktakeAttr(f.name || f.id) + '</option>')
         .join('');
