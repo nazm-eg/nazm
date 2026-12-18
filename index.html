@@ -4721,7 +4721,8 @@
         recordProgramActivity(decisionLabels[decision] + ' لطلب الاحتياج #' + ticketId);
       } catch (error) {
         console.error('decide equipment request:', error);
-        showBanner('تعذر حفظ القرار: ' + (error.message || error), 'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'اعتماد طلب جهاز'); }
+        else { showBanner('تعذر حفظ القرار: ' + (error.message || error), 'error'); }
         if (button) button.disabled = false;
       }
     }
@@ -4764,7 +4765,8 @@
         recordProgramActivity('صرف ' + quantity + ' من طلب الاحتياج #' + ticketId);
       } catch (error) {
         console.error('disburse equipment request:', error);
-        showBanner('تعذر تنفيذ الصرف: ' + (error.message || error) + ' — أعد المحاولة بنفس الصنف والكمية.', 'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'صرف طلب جهاز'); }
+        else { showBanner('تعذر تنفيذ الصرف: ' + (error.message || error) + ' — أعد المحاولة بنفس الصنف والكمية.', 'error'); }
         if (button) button.disabled = false;
       }
     }
@@ -5014,7 +5016,8 @@
       const { data, error } = await window.SB.db.rpc('hd_support_team_roster');
       if (error) {
         select.innerHTML = '<option value="">خدمة قائمة الفنيين غير مفعلة على قاعدة البيانات بعد</option>';
-        showBanner('قائمة الفنيين تحتاج تفعيل دالة الصلاحيات على قاعدة البيانات أولًا.', 'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'قائمة الفنيين'); }
+        else { showBanner('قائمة الفنيين تحتاج تفعيل دالة الصلاحيات على قاعدة البيانات أولًا.', 'error'); }
         return;
       }
       const eligible = (Array.isArray(data) ? data : []).filter((u) => Array.isArray(u.facility_ids) && u.facility_ids.includes(ticket.facilityId));
@@ -5045,7 +5048,8 @@
       });
       if (error) {
         if (button) button.disabled = false;
-        showBanner('تعذر إسناد التذكرة: ' + error.message, 'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'إسناد التذكرة'); }
+        else { showBanner('تعذر إسناد التذكرة: ' + error.message, 'error'); }
         return;
       }
       try {
@@ -5222,7 +5226,8 @@
         window.nzShowAssetAdded(Object.assign({}, payload, { barcode: (data && data.barcode) || '' }), () => toggleAssetAddForm(true));
       } catch (error) {
         console.error('add asset:', error);
-        showBanner('تعذر تسجيل الأصل: ' + (error.message || error), 'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'تسجيل الأصل'); }
+        else { showBanner('تعذر تسجيل الأصل: ' + (error.message || error), 'error'); }
       } finally { if (submit) submit.disabled = false; }
     }
 
@@ -5625,7 +5630,8 @@
         showBanner('تمت إضافة الصنف (' + name + ') بكود ' + code + ' وتسجيل رصيده الافتتاحي.');
       } catch (error) {
         console.error('create inventory item:', error);
-        showBanner('تعذر إضافة الصنف: ' + (error.message || error), 'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'إضافة صنف للمخزن'); }
+        else { showBanner('تعذر إضافة الصنف: ' + (error.message || error), 'error'); }
       } finally {
         if (button) button.disabled = false;
       }
@@ -5792,7 +5798,8 @@
         showBanner('تم حفظ التعديل الإداري وتسجيل بياناته في سجل المراجعة.');
         recordProgramActivity('تعديل إداري لصنف المخزن '+code);
       } catch(e) {
-        showBanner('تعذر حفظ التعديل الإداري: '+(e.message||e),'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(e)) { window.nzRpcWarn(e, 'التعديل الإداري للصنف'); }
+        else { showBanner('تعذر حفظ التعديل الإداري: '+(e.message||e),'error'); }
       } finally { if(button) button.disabled=false; }
     }
     async function submitInventoryReceipt(event) {
@@ -5823,7 +5830,8 @@
         showBanner(data?.replayed?'تم التعرف على حركة الوارد السابقة دون تكرار.':'تم تسجيل الوارد وزيادة رصيد الصنف بنجاح.');
         recordProgramActivity('تسجيل وارد مخزن للصنف '+code+' بكمية '+qty);
       } catch(e) {
-        showBanner('تعذر تسجيل الوارد: '+(e.message||e),'error');
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(e)) { window.nzRpcWarn(e, 'تسجيل الوارد'); }
+        else { showBanner('تعذر تسجيل الوارد: '+(e.message||e),'error'); }
       } finally { if(button) button.disabled=false; }
     }
     async function submitInventoryAdjustmentRequest(event) {
@@ -5883,7 +5891,10 @@
         await loadInventoryWorkflowPanels(true);
         showBanner(decision==='approve'?'تمت الموافقة وتطبيق التعديل وتسجيل حركة المراجعة.':'تم رفض طلب التعديل وتسجيل السبب.');
         recordProgramActivity((decision==='approve'?'الموافقة على':'رفض')+' طلب تعديل مخزن '+requestId);
-      } catch(e) { showBanner('تعذر مراجعة الطلب: '+(e.message||e),'error'); }
+      } catch(e) {
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(e)) { window.nzRpcWarn(e, 'مراجعة طلب التسوية'); }
+        else { showBanner('تعذر مراجعة الطلب: '+(e.message||e),'error'); }
+      }
     }
     async function loadInventoryWorkflowPanels(force) {
       const db=window.SB?.db;
@@ -11530,7 +11541,11 @@
         const saveModels = async (c) => {
           const res = await setCompatModels(c, models, types);
           if (res && res.persisted === false) {
-            showBanner('اتحفظ محليًا على الجهاز بس — الربط في الداتابيز محتاج صلاحية مدير النظام.', 'error');
+            if (window.nzIsAuthBlocked && window.nzIsAuthBlocked({ message: res.error })) {
+              window.nzRpcWarn({ message: res.error }, 'ربط الأصناف بالموديلات');
+            } else {
+              showBanner('اتحفظ محليًا على الجهاز بس — الربط في الداتابيز محتاج صلاحية مدير النظام.', 'error');
+            }
           }
           return res;
         };
@@ -15616,6 +15631,38 @@
   }
   var n=0; var t=setInterval(function(){ if(merge()||++n>60) clearInterval(t); },200);
   window.nzBarMerge=merge;
+})();
+</script>
+
+<script>
+/* ===== تشخيص أخطاء الدوال على السيرفر =====
+   الدوال (RPC) على Supabase ممنوعة على مفتاح البرنامج (anon) وبتحتاج جلسة Supabase Auth.
+   من غير الجلسة بترجع 42501 "permission denied for function" أو 401.
+   الدالة دي بتترجم الخطأ لرسالة صريحة للمستخدم بدل «تعذر ...» المبهمة. */
+(function () {
+  window.nzIsAuthBlocked = function (err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || err || '');
+    return code === '42501' || code === '401' || code === 'PGRST301' ||
+      /permission denied for function/i.test(msg) ||
+      /Unauthenticated or inactive user/i.test(msg) ||
+      /Not authorized to issue stock/i.test(msg) ||
+      /Only the system administrator may decide/i.test(msg) ||
+      /JWT/i.test(msg);
+  };
+  window.nzRpcErrText = function (err, what) {
+    const label = what ? ('«' + what + '»') : 'العملية';
+    if (window.nzIsAuthBlocked(err)) {
+      return label + ' مش متاحة دلوقتي: الدالة على السيرفر مرفوضة لمفتاح البرنامج (permission denied for function — 42501)، ' +
+        'لأنها محتاجة تحقق هوية بجلسة Supabase Auth. مفيش أي تغيير اتحفظ على السيرفر.';
+    }
+    return 'تعذر تنفيذ ' + label + ': ' + ((err && err.message) ? err.message : String(err || 'خطأ غير معروف'));
+  };
+  window.nzRpcWarn = function (err, what) {
+    if (typeof showBanner === 'function') showBanner(window.nzRpcErrText(err, what), 'error');
+    try { console.error('[nz rpc]', what, err); } catch (e) { /* تجاهل */ }
+  };
 })();
 </script>
 </body>
