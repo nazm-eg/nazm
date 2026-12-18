@@ -3042,6 +3042,25 @@
       } catch (e) { return false; }
     }
     window.openTicketFromUrl = openTicketFromUrl;
+    // رابط إشعار الموبايل: ?notif=<id> يفتح نص الإشعار نفسه مش الرئيسية
+    (function watchNotifDeepLink() {
+      const nid = new URLSearchParams(location.search).get('notif');
+      if (!nid) return;
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        const list = Array.isArray(state.notifications) ? state.notifications : [];
+        if (list.length) {
+          clearInterval(timer);
+          const found = list.some((x) => String(x.id) === String(nid));
+          if (found) { try { window.notifOpen(nid); } catch (e) { /* تجاهل */ } }
+          else { try { showBanner('الإشعار ده مش موجود — يمكن اتحذف.', 'error'); } catch (e) { /* تجاهل */ } }
+          try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* تجاهل */ }
+          return;
+        }
+        if (tries > 40) { clearInterval(timer); try { showBanner('الإشعار ده مش موجود — يمكن اتحذف.', 'error'); } catch (e) { /* تجاهل */ } }
+      }, 500);
+    })();
     (function watchTicketDeepLink() {
       if (!new URLSearchParams(location.search).get('ticket')) return;
       let tries = 0;
@@ -13653,7 +13672,7 @@
       push = await (window.nazmPushNotify ? window.nazmPushNotify({
         title: title,
         body: body,
-        url: './',
+        url: './?notif=' + encodeURIComponent(n.id),
         tag: n.id,
         facility_id: kind === 'facility' ? target : null
       }) : Promise.resolve(null));
@@ -13670,7 +13689,7 @@
     if ($('ntf-body')) $('ntf-body').value = '';
     if (window.ntfSyncSend) window.ntfSyncSend();
     if (window.Notification && Notification.permission === 'granted' && navigator.serviceWorker) {
-      navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body: body, icon: './nazm-icon-192.png', dir: 'rtl', lang: 'ar' })).catch(() => {});
+      navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body: body, icon: './nazm-icon-192.png', dir: 'rtl', lang: 'ar', data: { url: './?notif=' + encodeURIComponent(n.id) } })).catch(() => {});
     }
   };
 
