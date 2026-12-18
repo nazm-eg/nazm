@@ -319,6 +319,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 #nav-subs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;overflow-x:visible !important;min-height:0 !important}
 #nav-groups>button,#nav-subs>button{width:100% !important;min-width:0 !important;justify-content:center !important;white-space:normal !important;text-align:center !important;line-height:1.2 !important;padding-left:6px !important;padding-right:6px !important}
 #nav-subs>button{min-height:36px !important}
+#nav-subs[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
 /* شريط آخر تسجيل التقني: مرفوض في الواجهة */
 #activity-sync-status-strip{display:none !important}
 @media (max-width:640px){
@@ -16388,7 +16389,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     el.innerHTML =
       '<div class="sticky top-0 z-10 bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2">' +
         '<button type="button" onclick="srBack()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-extrabold text-slate-800 cursor-pointer"><span class="inline-flex items-center justify-center w-[22px] h-[22px] rounded-full bg-teal-100 text-teal-700 font-black">←</span>رجوع</button>' +
-        '<div class="text-center"><div class="font-extrabold text-teal-950">طلبات المخزن</div><div id="sr-sub" class="text-[10px] text-slate-500"></div></div>' +
+        '<div class="flex items-center justify-center gap-1.5 min-w-0"><span class="font-extrabold text-teal-950 text-[13px] whitespace-nowrap">طلبات المخزن</span><span id="sr-sub" class="text-[10px] text-slate-500 truncate"></span></div>' +
         '<div class="w-16"></div>' +
       '</div>' +
       '<div class="p-3 max-w-[900px] mx-auto space-y-3">' +
@@ -17221,6 +17222,22 @@ window.nzActivatePendingProfile = async function (user) {
   } catch (e) { console.error('[nz] activate', e); return false; }
 };
 
+</script>
+<script>
+(function(){
+  function fixCols(){
+    var el=document.getElementById('nav-subs');
+    if(!el) return;
+    var n=el.children.length;
+    el.setAttribute('data-cols', n===4 ? '2' : '3');
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    fixCols();
+    var el=document.getElementById('nav-subs');
+    if(el && window.MutationObserver){ new MutationObserver(fixCols).observe(el,{childList:true}); }
+  });
+  window.nzFixNavCols=fixCols;
+})();
 </script>
 </body>
 </html>
