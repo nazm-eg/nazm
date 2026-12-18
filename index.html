@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=100"></script>
+  <script src="./version.js?v=101"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -8470,12 +8470,14 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       const facRows = facs.map((f) => '<tr><td class="t">' + nzE(f.name) + '</td><td>' + f.n + '</td></tr>').join('');
       const facTotals = '<tr class="tot"><td class="t">الإجمالي</td><td>' + sumN(facs) + '</td></tr>';
 
+      let detailIdx = 1;
       const detailRows = filtered.map((o) => {
         const isRestored = Boolean(o.restoredAt) || o.status === 'مستعادة';
         const appNames = (o.appIds || []).map((id) => (state.apps.find((a) => a.id === id) || {}).name || id).join('، ');
-        return '<tr><td class="nw">' + nzE(o.id) + '</td><td class="t">' + nzE(getFacilityName(o.facilityId)) + '</td><td class="t">' + nzE(appNames || 'غير محدد') + '</td><td class="t">' + nzE(o.reason || 'غير محدد') + '</td><td class="nw">' + nzE(o.occurredAt || '—') + '</td><td class="nw">' + nzE(o.restoredAt || '—') + '</td><td class="nw">' + nzDurAr(mins(o)) + '</td><td>' + (isRestored ? 'مستعادة' : 'قائمة') + '</td></tr>';
+        const dt = (v) => { const t = String(v || '').trim(); if (!t) return '—'; const p = t.split(' '); return nzE(p[0]) + (p[1] ? '<br>' + nzE(p[1]) : ''); };
+        return '<tr><td>' + (detailIdx++) + '</td><td class="t">' + nzE(getFacilityName(o.facilityId)) + '</td><td class="t">' + nzE(appNames || 'غير محدد') + '</td><td class="t">' + nzE(o.reason || 'غير محدد') + '</td><td class="nw">' + dt(o.occurredAt) + '</td><td class="nw">' + dt(o.restoredAt) + '</td><td>' + nzDurAr(mins(o)) + '</td><td>' + (isRestored ? 'مستعادة' : 'قائمة') + '</td></tr>';
       }).join('');
-      const detailTotals = '<tr class="tot"><td class="t">الإجمالي</td><td colspan="5">' + filtered.length + ' توقف</td><td class="nw">' + nzDurAr(totalMins) + '</td><td>—</td></tr>';
+      const detailTotals = '<tr class="tot"><td colspan="2" class="t">الإجمالي</td><td colspan="4">' + filtered.length + ' توقف</td><td>' + nzDurAr(totalMins) + '</td><td>—</td></tr>';
 
       const body =
         '<h2><span>ملخص الفترة</span></h2><table class="info"><tbody>' +
@@ -8488,13 +8490,13 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         '<thead><tr><th class="t">السبب</th><th>العدد</th><th>إجمالي المدة</th><th>النسبة</th></tr></thead><tbody>' + causeRows + causeTotals + '</tbody></table>' +
         '<h2><span>التوقفات حسب المنشأة</span></h2><table><colgroup><col style="width:70%"><col style="width:30%"></colgroup>' +
         '<thead><tr><th class="t">المنشأة</th><th>عدد التوقفات</th></tr></thead><tbody>' + facRows + facTotals + '</tbody></table>' +
-        '<h2><span>تفصيل التوقفات</span></h2><table class="det"><colgroup><col style="width:12%"><col style="width:16%"><col style="width:15%"><col style="width:18%"><col style="width:13%"><col style="width:13%"><col style="width:8%"><col style="width:5%"></colgroup>' +
-        '<thead><tr><th>الكود</th><th class="t">المنشأة</th><th class="t">النظام</th><th class="t">السبب</th><th>البداية</th><th>الاستعادة</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>' + (detailRows || '<tr><td colspan="8">لا توجد حالات توقف مطابقة</td></tr>') + (filtered.length ? detailTotals : '') + '</tbody></table>';
+        '<h2><span>تفصيل التوقفات</span></h2><table class="det"><colgroup><col style="width:4%"><col style="width:15%"><col style="width:13%"><col style="width:17%"><col style="width:14.5%"><col style="width:14.5%"><col style="width:13%"><col style="width:9%"></colgroup>' +
+        '<thead><tr><th>م</th><th class="t">المنشأة</th><th class="t">النظام</th><th class="t">السبب</th><th>من</th><th>إلى</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>' + (detailRows || '<tr><td colspan="8">لا توجد حالات توقف مطابقة</td></tr>') + (filtered.length ? detailTotals : '') + '</tbody></table>';
 
       window.NZPrintKit.open({
         logo: window.orgLogoUrl(),
         title: 'تقرير توقف الأنظمة',
-        subtitle: 'الفترة: ' + getReportDateRangeText(),
+        subtitle: getReportDateRangeText(),
         body: body,
         sig: [
           { label: 'إعداد', sub: 'التحول الرقمي' },
@@ -8859,7 +8861,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=100"></script>
+  <script src="./version.js?v=101"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8871,8 +8873,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=100"></script><script src="nz-print-kit.js?v=100"></script>
-<script src="nz-employee-report.js?v=100"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=101"></script><script src="nz-print-kit.js?v=101"></script>
+<script src="nz-employee-report.js?v=101"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
