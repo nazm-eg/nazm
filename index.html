@@ -10875,7 +10875,9 @@
       };
       window.scOutSubmit = async function () {
         const st = pick.out;
-        const code = st.item || (document.getElementById('sc-out-item') || {}).value;
+        // الصنف من القائمة المختارة نفسها — مش من حالة المنتقي
+        const selEl = document.getElementById('sc-out-item');
+        const code = (selEl && selEl.value) ? selEl.value : '';
         const qty = parseInt(document.getElementById('sc-out-qty')?.value || '0', 10) || 0;
         const receiver = (document.getElementById('sc-out-receiver')?.value || '').trim();
         const reason = (document.getElementById('sc-out-reason')?.value || '').trim();
