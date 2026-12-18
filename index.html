@@ -2776,19 +2776,35 @@
       el.className = `px-4 py-3 rounded-2xl shadow-xl text-sm font-bold text-center ${
         type === 'error' ? 'bg-rose-700 text-white' : 'bg-teal-900 text-white border border-teal-500'
       }`;
-      el.style.position = 'fixed';
-      el.style.top = '72px';
-      el.style.left = '50%';
-      el.style.transform = 'translateX(-50%)';
       el.style.width = 'min(92vw, 560px)';
       el.style.maxWidth = '92vw';
-      el.style.zIndex = '9999';
       el.style.whiteSpace = 'normal';
       el.style.wordBreak = 'break-word';
       el.style.lineHeight = '1.6';
       el.style.textAlign = 'center';
-      el.style.pointerEvents = 'none';
       el.style.boxSizing = 'border-box';
+      el.style.marginLeft = 'auto';
+      el.style.marginRight = 'auto';
+      const hdr = document.querySelector('header');
+      if (hdr && hdr.parentElement) {
+        // تحت الهيدر مباشرة ووسط الشاشة، وبدون أي تداخل مع الشعار أو التبويبات
+        hdr.insertAdjacentElement('afterend', el);
+        el.style.position = 'relative';
+        el.style.top = 'auto';
+        el.style.left = 'auto';
+        el.style.transform = 'none';
+        el.style.marginTop = '10px';
+        el.style.marginBottom = '0';
+        el.style.zIndex = '50';
+        el.style.pointerEvents = 'none';
+      } else {
+        el.style.position = 'fixed';
+        el.style.top = '72px';
+        el.style.left = '50%';
+        el.style.transform = 'translateX(-50%)';
+        el.style.zIndex = '9999';
+        el.style.pointerEvents = 'none';
+      }
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
