@@ -12506,6 +12506,7 @@ window.nzAbout = function () {
         if (!invItem) return showBanner('الصنف ' + code + ' مش موجود في مخزن السيرفر.', 'error');
         const before = Number(invItem.qty) || 0;
         const updated = Object.assign({}, invItem, { qty: before + qty });
+        if (price > 0) updated.price = price;
         const mvId = 'IN-' + Date.now();
         const mv = {
           id: mvId,
