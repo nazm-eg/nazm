@@ -5011,6 +5011,7 @@
             <select id="ticket-assignee-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
               <option value="">جاري تحميل قائمة الفنيين...</option>
             </select>
+            <div class="text-[11px] font-bold text-indigo-800">اختار الفني وبعدها اضغط «حفظ التكليف».</div>
             <button type="button" onclick="saveTicketAssignment('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">حفظ التكليف</button>
           </div>` : '';
       const equipHtml = t.track === 'new_device_req' ? renderEquipmentRequestWorkflowPanel(t) : '';
