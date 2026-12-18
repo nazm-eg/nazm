@@ -7812,58 +7812,32 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     }
 
     function openPrintableReportWindow(reportTitle, bodyHtml, extraCss) {
+      const nzP = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
+      const title = nzP(reportTitle);
+      const body = nzP(bodyHtml);
+      const stampMeta = 'تاريخ الطباعة: ' + new Date().toLocaleString('ar-EG') + ' • المستخدم: ' + ((state.session && state.session.userName) || 'النظام');
+      if (window.NZPrintKit) {
+        window.NZPrintKit.open({
+          title: title,
+          subtitle: getReportDateRangeText(),
+          body: body,
+          css: extraCss || '',
+          meta: stampMeta
+        });
+        return;
+      }
       const printWin = window.open('', '_blank', 'width=900,height=680');
       if (!printWin) {
         showBanner('يرجى السماح بفتح النوافذ المنبثقة لطباعة التقرير.', 'error');
         return;
       }
-      const nzP = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
-      reportTitle = nzP(reportTitle);
-      bodyHtml = nzP(bodyHtml);
       printWin.document.write(
-        '<!DOCTYPE html>' +
-          '<html lang="ar-EG" dir="rtl">' +
-          '<head>' +
-          '<meta charset="UTF-8" />' +
-          `<title>${reportTitle}</title>` +
-          '<style>' +
-          '@page { size: A4; margin: 10mm; }' +
-          "html, body { margin: 0; padding: 0; }" +
-          "body { font-family: 'Cairo', Arial, sans-serif; color: #0f172a; font-size: 14px; line-height: 1.5; }" +
-          '@media screen { body { margin: 16px; max-width: 190mm; } }' +
-          'h1 { font-size: 21px; margin: 0 0 6px; color: #042f2e; }' +
-          '.meta { font-size: 12px; color: #475569; margin-bottom: 12px; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; }' +
-          '.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }' +
-          '.card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; background: #f8fafc; font-size: 14px; break-inside: avoid; page-break-inside: avoid; }' +
-          'table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 14px; table-layout: auto; }' +
-          'th, td { border: 1px solid #cbd5e1; padding: 9px 11px; text-align: right; }' +
-          'th { background: #e2e8f0; }' +
-          'thead { display: table-header-group; }' +
-          'tr { break-inside: avoid; page-break-inside: avoid; }' +
-          '.org { font-size: 15px; font-weight: 800; color: #0f766e; margin: 0 0 2px; }' +
-          '.org-sub { font-size: 12.5px; font-weight: 700; color: #334155; margin: 0 0 2px; }' +
-          '.logo { width: 58px; height: 58px; object-fit: contain; vertical-align: middle; margin-inline-start: 8px; }' +
-          '.org-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }' +
-          /* شيم صغير لكلاسات Tailwind المستخدمة جوه التقارير، لأن نافذة الطباعة مافيهاش Tailwind */
-          '.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}' +
-          '.w-full{width:100%}.h-2{height:.5rem}.h-full{height:100%}.overflow-hidden{overflow:hidden}.shrink-0{flex-shrink:0}' +
-          '.bg-white{background:#fff}.bg-slate-200{background:#e2e8f0}.border{border:1px solid #e2e8f0}.border-slate-200{border-color:#e2e8f0}' +
-          '.rounded-xl{border-radius:.75rem}.rounded-full{border-radius:9999px}.p-2{padding:.5rem}.space-y-1>*+*{margin-top:.3rem}' +
-          '.text-\[11px\]{font-size:11px}.font-bold{font-weight:700}.text-slate-800{color:#1e293b}.text-teal-900{color:#134e4a}' +
-          '.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-          (extraCss || '') +
-          '</style>' +
-          '</head>' +
-          '<body>' +
-          '<div class="org-top"><img class="logo" src="' + window.orgLogoUrl() + '" alt="" />' +
-          '<div><div class="org">منظومة إدارة نظم المعلومات والتحول الرقمي — الأصول والدعم الفني</div>' +
-          '<div class="org-sub">الهيئة العامة للرعاية الصحية — فرع السويس</div></div></div>' +
-          `<h1>${reportTitle}</h1>` +
-          `<div class="meta">الهيئة العامة للرعاية الصحية (فرع السويس) • الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • تصميم منير سيد</div>` +
-          bodyHtml +
-          '<script>window.onload = function(){ window.print(); };<\/script>' +
-          '</body>' +
-          '</html>'
+        '<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>' + title + '</title>' +
+          '<style>@page{size:A4;margin:10mm}body{font-family:Cairo,Arial,sans-serif;color:#0f172a;font-size:14px}' +
+          'table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:9px 11px;text-align:right}' +
+          (extraCss || '') + '</style></head><body>' +
+          '<h1>' + title + '</h1><div>' + stampMeta + '</div>' + body +
+          '<script>window.onload = function(){ window.print(); };<\/script></body></html>'
       );
       printWin.document.close();
     }
@@ -9050,7 +9024,7 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.7"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
@@ -11903,14 +11877,21 @@ window.nzAbout = function () {
 
       // ===== الطباعة وحفظ PDF =====
       function printDoc(title, inner) {
+        const signCss = '.p-sign{display:flex;justify-content:space-between;gap:8mm;margin-top:9mm;page-break-inside:avoid}' +
+          '.p-sign>div{flex:1;border-top:.75pt solid #334155;padding-top:2.5mm;font-size:10pt;font-weight:700;text-align:center}';
+        if (window.NZPrintKit) {
+          window.NZPrintKit.open({
+            title: title,
+            subtitle: '',
+            body: inner,
+            css: signCss,
+            meta: 'تاريخ الطباعة: ' + fmtAt(new Date()) + ' • المستخدم: ' + ((state.session && state.session.userName) || 'النظام')
+          });
+          return;
+        }
         const box = document.getElementById('st-print');
         if (!box) return;
-        box.innerHTML = '<div class="p-doc"><div class="p-head"><div class="p-head-top">' +
-          '<img class="brand-logo-print" src="' + window.orgLogoUrl() + '" alt="" />' +
-          '<div><div class="p-org">منظومة إدارة نظم المعلومات والتحول الرقمي — الأصول والدعم الفني</div>' +
-          '<div class="p-org-sub">الهيئة العامة للرعاية الصحية — فرع السويس</div></div></div>' +
-          '<div class="p-title">' + title + '</div></div>' + inner +
-          '<div class="p-foot">اتطبع من منظومة إدارة نظم المعلومات والتحول الرقمي — الأصول والدعم الفني — ' + fmtAt(new Date()) + '</div></div>';
+        box.innerHTML = '<div class="p-doc"><div class="p-head"><div class="p-title">' + title + '</div></div>' + inner + '</div>';
         document.body.classList.add('st-print-mode');
         const clear = () => { document.body.classList.remove('st-print-mode'); window.removeEventListener('afterprint', clear); };
         window.addEventListener('afterprint', clear);
@@ -15330,18 +15311,19 @@ window.nzAbout = function () {
         const acctUniq = {};
         acctRows.forEach((r2) => r2.ids.forEach((w) => { acctUniq[w] = true; }));
         const acctUniqN = Object.keys(acctUniq).length;
-        const acctHead = '<thead class="bg-slate-50 text-slate-600"><tr><th class="p-2.5 text-right">النظام</th>' +
-          '<th class="p-2.5 text-center">حسابات نشطة</th><th class="p-2.5 text-center">حسابات موقوفة</th><th class="p-2.5 text-center">الإجمالي</th></tr></thead>';
+        const acctHead = '<thead class="bg-slate-50 text-slate-600 text-[10px]"><tr><th class="p-2 text-right w-[52%]">النظام</th>' +
+          '<th class="p-2 text-center">نشطة</th><th class="p-2 text-center">موقوفة</th><th class="p-2 text-center">الإجمالي</th></tr></thead>';
         const acctBody = acctRows.map((r2) =>
-          '<tr><td class="p-2.5 font-bold text-slate-800">' + e(r2.name) + ' <span class="text-[10px] text-slate-400 font-mono" dir="ltr">' + e(r2.id) + '</span></td>' +
-          '<td class="p-2.5 text-center font-extrabold text-emerald-700">' + r2.active + '</td>' +
-          '<td class="p-2.5 text-center font-extrabold text-rose-700">' + r2.suspended + '</td>' +
-          '<td class="p-2.5 text-center font-extrabold text-teal-950">' + r2.total + '</td></tr>').join('');
-        const acctTable = '<div class="overflow-x-auto rounded-2xl bg-white border border-slate-200">' +
-          '<table class="w-full text-xs text-right">' + acctHead + '<tbody class="divide-y divide-slate-100">' + acctBody +
-          '<tr class="bg-teal-50 text-teal-950 font-extrabold"><td class="p-2.5">الإجمالي</td>' +
-          '<td class="p-2.5 text-center">' + acctTotActive + '</td><td class="p-2.5 text-center">' + acctTotSusp + '</td><td class="p-2.5 text-center">' + acctTotAll + '</td></tr>' +
-          '<tr class="bg-slate-50 text-slate-700 font-bold"><td class="p-2.5">إجمالي الحسابات الفريدة</td><td class="p-2.5 text-center" colspan="3">' + acctUniqN + '</td></tr>' +
+          '<tr><td class="p-2"><div class="font-bold text-slate-800 text-[11px] leading-tight">' + e(r2.name) + '</div>' +
+          '<div class="text-[9px] text-slate-400 font-mono" dir="ltr">' + e(r2.id) + '</div></td>' +
+          '<td class="p-2 text-center font-extrabold text-emerald-700">' + r2.active + '</td>' +
+          '<td class="p-2 text-center font-extrabold text-rose-700">' + r2.suspended + '</td>' +
+          '<td class="p-2 text-center font-extrabold text-teal-950">' + r2.total + '</td></tr>').join('');
+        const acctTable = '<div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">' +
+          '<table class="w-full table-fixed text-xs text-right">' + acctHead + '<tbody class="divide-y divide-slate-100">' + acctBody +
+          '<tr class="bg-teal-50 text-teal-950 font-extrabold text-[11px]"><td class="p-2">الإجمالي</td>' +
+          '<td class="p-2 text-center">' + acctTotActive + '</td><td class="p-2 text-center">' + acctTotSusp + '</td><td class="p-2 text-center">' + acctTotAll + '</td></tr>' +
+          '<tr class="bg-slate-50 text-slate-700 font-bold text-[11px]"><td class="p-2" colspan="3">إجمالي الحسابات الفريدة</td><td class="p-2 text-center">' + acctUniqN + '</td></tr>' +
           '</tbody></table></div>';
         const acctNote = '<div class="text-[10px] text-slate-500 leading-relaxed">الحساب = موظف على نظام، ومفتاحه الرقم القومي. الموظف اللي على أكثر من نظام بيتعد في كل نظام، وعشان كده «إجمالي الحسابات الفريدة» ممكن يقل عن الإجمالي.</div>';
         const acctPrint = ptable(['النظام', 'حسابات نشطة', 'حسابات موقوفة', 'الإجمالي'],
