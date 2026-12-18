@@ -10873,7 +10873,7 @@
         });
         write(d);
       };
-      window.scOutSubmit = function () {
+      window.scOutSubmit = async function () {
         const st = pick.out;
         const code = st.item || (document.getElementById('sc-out-item') || {}).value;
         const qty = parseInt(document.getElementById('sc-out-qty')?.value || '0', 10) || 0;
@@ -10897,20 +10897,43 @@
         if (qty < 1) return showBanner('الكمية لازم تكون 1 على الأقل.', 'error');
         if (!receiver) return showBanner('اكتب اسم اللي استلم.', 'error');
         if (qty > stockOf(code)) return showBanner('المتاح في المخزن أقل من الكمية.', 'error');
-        const d = read();
-        d.outs.push({
-          id: 'OUT-' + Date.now(), at: fmtAt(new Date()), code: code, qty: qty, to: mode,
-          facilityId: facilityId, barcode: dev ? dev.barcode : '', receiver: receiver, reason: reason,
-          by: (state.session || {}).userName || ''
-        });
-        write(d);
-        if (typeof window.stAdjustStock === 'function') window.stAdjustStock(code, -qty);
+        // الرصيد والحركة على السيرفر — مفيش «تم» إلا بعد نجاح الكتابة
+        const invItem = (state.inventory || []).find((i) => i.code === code);
+        if (!invItem) return showBanner('الصنف ' + code + ' مش موجود في مخزن السيرفر.', 'error');
+        const before = Number(invItem.qty) || 0;
+        if (before < qty) return showBanner('المتاح على السيرفر (' + before + ') أقل من الكمية المطلوبة.', 'error');
+        const updated = Object.assign({}, invItem, { qty: before - qty });
+        const mvId = 'OUT-' + Date.now();
+        const mv = {
+          id: mvId,
+          idempotencyKey: mvId,
+          itemCode: code,
+          itemId: invItem.id || code,
+          itemName: invItem.name || code,
+          quantity: qty,
+          movementType: 'issue',
+          quantityBefore: before,
+          quantityAfter: before - qty,
+          performedAt: new Date().toISOString(),
+          performedBy: (state.session || {}).userId || '',
+          performedByName: (state.session || {}).userName || '',
+          facilityId: facilityId || invItem.facilityId || null,
+          requestId: null,
+          notes: (reason || '') + (dev ? (' · جهاز ' + dev.barcode) : '') + (receiver ? (' · استلم: ' + receiver) : '')
+        };
+        if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
+        try {
+          await window.nzSaveInventoryItem(updated);
+          if (typeof window.nzSaveMovement === 'function') await window.nzSaveMovement(mv);
+        } catch (err) { return showBanner(err.message, 'error'); }
+        const oIdx = (state.inventory || []).findIndex((i) => i.code === code);
+        if (oIdx >= 0) state.inventory[oIdx] = updated;
         st.qty = '1'; st.receiver = ''; st.barcode = '';
         const q = document.getElementById('sc-out-qty'); if (q) q.value = '1';
         const rc = document.getElementById('sc-out-receiver'); if (rc) rc.value = '';
         const rs = document.getElementById('sc-out-reason'); if (rs) rs.value = '';
         paintOut();
-        showBanner('تم الصرف: ' + qty + ' ' + itemOf(code).unit + (dev ? ' على الجهاز ' + dev.barcode : ' لـ ' + facName(facilityId)) + ' — المتاح بقى ' + stockOf(code) + '.');
+        showBanner('تم الصرف على السيرفر: ' + qty + ' ' + (invItem.unit || 'قطعة') + (dev ? ' على الجهاز ' + dev.barcode : ' لـ ' + facName(facilityId)) + ' — المتاح بقى ' + stockOf(code) + '.');
       };
 
       // ===== تركيب =====
@@ -10946,7 +10969,7 @@
             '<div class="text-[10px] text-slate-500 shrink-0">' + String(m.at).slice(0, 10) + '</div></div>';
         }).join('') : '<p class="text-[11px] text-slate-400">لسه مفيش تركيبات.</p>';
       }
-      window.scInstallSubmit = function () {
+      window.scInstallSubmit = async function () {
         const st = pick.install;
         const dev = st.barcode ? deviceOf(st.barcode) : null;
         const itemEl = document.getElementById('sc-install-item');
@@ -10966,17 +10989,42 @@
           counter = Number(cEl.value);
           if (isNaN(counter) || counter < 0) return showBanner('قراءة العدّاد لازم تكون رقم.', 'error');
         }
-        const d = read();
-        d.installs.push({
-          id: 'INS-' + Date.now(), at: date + ' ' + fmtAt(new Date()).slice(11), code: code, qty: qty,
-          barcode: dev.barcode, by: (state.session || {}).userName || '', ticket: ticket, counter: counter
-        });
-        write(d);
+        // الرصيد والحركة على السيرفر — التركيب بيخصم من المخزن
+        const invItem = (state.inventory || []).find((i) => i.code === code);
+        if (!invItem) return showBanner('الصنف ' + code + ' مش موجود في مخزن السيرفر.', 'error');
+        const before = Number(invItem.qty) || 0;
+        if (before < qty) return showBanner('المتاح على السيرفر (' + before + ') أقل من الكمية المطلوبة.', 'error');
+        const updated = Object.assign({}, invItem, { qty: before - qty });
+        const mvId = 'INS-' + Date.now();
+        const mv = {
+          id: mvId,
+          idempotencyKey: mvId,
+          itemCode: code,
+          itemId: invItem.id || code,
+          itemName: invItem.name || code,
+          quantity: qty,
+          movementType: 'install',
+          quantityBefore: before,
+          quantityAfter: before - qty,
+          performedAt: new Date().toISOString(),
+          performedBy: (state.session || {}).userId || '',
+          performedByName: (state.session || {}).userName || '',
+          facilityId: invItem.facilityId || null,
+          requestId: ticket || null,
+          notes: 'تركيب على الجهاز ' + dev.barcode + (counter !== null ? (' · عدّاد ' + counter) : '')
+        };
+        if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
+        try {
+          await window.nzSaveInventoryItem(updated);
+          if (typeof window.nzSaveMovement === 'function') await window.nzSaveMovement(mv);
+        } catch (err) { return showBanner(err.message, 'error'); }
+        const iIdx = (state.inventory || []).findIndex((i) => i.code === code);
+        if (iIdx >= 0) state.inventory[iIdx] = updated;
         const q = document.getElementById('sc-inst-qty'); if (q) q.value = '1';
         const t = document.getElementById('sc-inst-ticket'); if (t) t.value = '';
         st.qty = '1';
         paintInstall();
-        showBanner('تم تسجيل التركيب على ' + dev.barcode + '.');
+        showBanner('تم تسجيل التركيب على السيرفر: ' + qty + ' على ' + dev.barcode + '.');
       };
 
       // ===== تركيبات من غير صرف =====
