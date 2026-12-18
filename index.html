@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=107"></script>
+  <script src="./version.js?v=1.0"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -533,7 +533,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
             <div class="text-[11px] text-teal-100 font-bold">إدارة نظم المعلومات والتحول الرقمي</div>
             <div id="brand-entity-line" class="text-[11px] text-teal-200 brand-entity">الهيئة العامة للرعاية الصحية — فرع السويس</div>
             <div class="flex flex-wrap items-center gap-2 mt-1">
-              <span id="app-version-badge" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600">الإصدار <span id="app-version-text">v16</span></span>
+              <button type="button" id="app-version-badge" onclick="window.nzAbout&&window.nzAbout()" title="حول" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600 cursor-pointer">الإصدار <span id="app-version-text">v1.0</span></button>
             <script>try{var __av=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null)||(window.APP_CONFIG&&window.APP_CONFIG.APP_VERSION);if(__av){var __avEl=document.getElementById('app-version-text');if(__avEl)__avEl.textContent=__av;}}catch(e){}</script>
               <span class="text-[10px] text-teal-300 font-bold">تصميم منير سيد</span>
             </div>
@@ -7740,7 +7740,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
           '<div><div class="org">منظومة إدارة نظم المعلومات والتحول الرقمي — الأصول والدعم الفني</div>' +
           '<div class="org-sub">الهيئة العامة للرعاية الصحية — فرع السويس</div></div></div>' +
           `<h1>${reportTitle}</h1>` +
-          `<div class="meta">الهيئة العامة للرعاية الصحية (فرع السويس) • الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • الإصدار ${(typeof NAZM_VERSION !== 'undefined' ? NAZM_VERSION : 'v16')} • تصميم منير سيد</div>` +
+          `<div class="meta">الهيئة العامة للرعاية الصحية (فرع السويس) • الفترة: ${getReportDateRangeText()} • تاريخ الطباعة: ${new Date().toLocaleString('ar-EG')} • المستخدم: ${state.session.userName || 'النظام'} • تصميم منير سيد</div>` +
           bodyHtml +
           '<script>window.onload = function(){ window.print(); };<\/script>' +
           '</body>' +
@@ -8902,8 +8902,25 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=107"></script>
+  <script src="./version.js?v=1.0"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
+<script>
+// شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
+window.nzAbout = function () {
+  var old = document.getElementById('nz-about'); if (old) { old.remove(); return; }
+  var v = (typeof NAZM_VERSION !== 'undefined' ? NAZM_VERSION : '');
+  var bd = (typeof NAZM_BUILD !== 'undefined' ? NAZM_BUILD : '');
+  var d = document.createElement('div');
+  d.id = 'nz-about';
+  d.setAttribute('dir', 'rtl');
+  d.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(2,6,23,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+    '<div style="font-weight:900;font-size:16px;margin-bottom:8px">حول نُظُم</div>' +
+    '<div style="font-size:13px;color:#334155;line-height:1.9">الإصدار: <b>' + v + '</b><br>البناء: <b>' + (bd || '—') + '</b><br>إدارة نظم المعلومات والتحول الرقمي<br>فرع السويس</div>' +
+    '<button type="button" onclick="document.getElementById(\'nz-about\').remove()" style="margin-top:14px;width:100%;padding:10px;border-radius:12px;background:#0f766e;color:#fff;font-weight:900;border:0;cursor:pointer">إغلاق</button></div>';
+  document.body.appendChild(d);
+};
+</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
     document.addEventListener('DOMContentLoaded', function () {
@@ -8914,8 +8931,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=107"></script><script src="nz-print-kit.js?v=107"></script>
-<script src="nz-employee-report.js?v=107"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=1.0"></script><script src="nz-print-kit.js?v=1.0"></script>
+<script src="nz-employee-report.js?v=1.0"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -15143,6 +15160,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         if (v === 'report') paintReport(curRep);
         window.scrollTo(0, 0);
       }
+      window.dbShow = dbShow;
       window.dbGo = function (v) { dbShow(v || 'dash'); };
       window.dbOpen = function () { dbShow('dash'); };
       window.dbBack = function () {
