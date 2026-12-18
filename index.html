@@ -13974,7 +13974,7 @@
         const lowCount = (st.low || []).length;
         const outageOpen = Number(d.open || 0);
 
-        let h = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
+        let h = '<div class="nz-kpi">' +
           nzDashCard(createdToday, 'بلاغات اليوم', 'gold', '📝') +
           nzDashCard(openCount, 'مفتوحة', 'red', '📂') +
           nzDashCard(closedToday, 'مغلقة اليوم', 'green', '✅') +
@@ -14335,6 +14335,11 @@
       };
     })();
     </script>
+  <style>
+    .nz-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .nz-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .nz-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  </style>
   <script id="brand-splash-js">
     (function () {
       var s = document.getElementById('brand-splash');
