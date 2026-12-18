@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CFG = window.APP_CONFIG || {};
-  const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', companies: 'id', store_requests: 'id', store_movements: 'id', tickets: 'id', outages: 'id', notifications: 'id' };
+  const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', companies: 'id', store_requests: 'id', store_movements: 'id', tickets: 'id', outages: 'id', notifications: 'id', presence: 'id' };
   const NEWEST_FIRST = ['tickets', 'outages', 'notifications'];
   const GUEST_INSERT = ['tickets', 'outages', 'notifications'];
   const BASE = ['branches', 'facilities', 'departments', 'apps'];
@@ -12,7 +12,7 @@
   window.newRecordSuffix = () => Date.now().toString(36).slice(-6).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
 
 // امسح بيانات العرض التجريبي مبكرًا حتى لا تظهر حتى لو تعذر الاتصال بالسحابة.
-  ['assets', 'inventory', 'tickets', 'outages', 'notifications', 'users'].forEach((k) => { state[k] = []; });
+  ['assets', 'inventory', 'tickets', 'outages', 'notifications', 'users', 'presence'].forEach((k) => { state[k] = []; });
 
   const configured = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/YOUR-/.test(CFG.SUPABASE_URL + CFG.SUPABASE_ANON_KEY);
   if (!configured || !window.supabase) { console.warn('Supabase غير مُعدّ — تم تعطيل بيانات العرض التجريبي.'); return; }
@@ -37,7 +37,7 @@
   db.from = (t) => (demoActive() ? demoChain() : __dbFrom(t));
   const __dbRpc = db.rpc.bind(db);
   db.rpc = (n, a) => (demoActive() ? Promise.resolve({ data: null, error: { message: 'العملية دي محتاجة الداتا بيز — مش متاحة في وضع التجربة' } }) : __dbRpc(n, a));
-  const SB = (window.SB = { db, snap: {}, busy: false, dirty: false, fails: 0 });
+  const SB = (window.SB = { db, snap: {}, busy: false, dirty: false, fails: 0, presenceReady: true });
   const $ = (id) => document.getElementById(id);
   const val = (id) => ($(id)?.value || '').trim();
   const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -75,7 +75,7 @@
   /* ---------- مؤشر المزامنة ---------- */
   function setSync(st, detail) {
     if (demoActive() && st !== 'demo') return;
-    const L = { syncing: 'مزامنة سحابية: جاري المزامنة...', synced: 'مزامنة سحابية: متصل', error: 'مزامنة سحابية: تعذر الاتصال', offline: 'مزامنة سحابية: غير متصل (سيُرسل لاحقًا)', demo: 'وضع تجربة: بيانات محلية (بدون مزامنة سحابية)' };
+    const L = { syncing: 'مزامنة سحابية: جاري المزامنة...', synced: 'مزامنة سحابية: متصل', error: 'مزامنة سحابية: تعذر الاتصال', blocked: 'مزامنة سحابية: تغيير مش مرفوع (صلاحيات)', offline: 'مزامنة سحابية: غير متصل (سيُرسل لاحقًا)', demo: 'وضع تجربة: بيانات محلية (بدون مزامنة سحابية)' };
     const now = getCurrentFormattedDateTime();
     state.cloudSync.status = st;
     state.cloudSync.label = L[st];
@@ -177,6 +177,21 @@
             up.forEach((r) => old.set(r.id, r.s)); // تعديلات الزائر غير المسموحة تُهمل
             continue;
           }
+          if (k === 'presence') {
+            // مؤشر «متصل الآن» ما يعطّلش حفظ باقي البيانات لو صلاحيته مش مفعّلة.
+            try {
+              for (const part of chunks(up, 300)) {
+                const { error } = await db.from('hd_records').upsert(part.map(({ collection, id, data }) => ({ collection, id, data })), { onConflict: 'collection,id' });
+                if (error) throw error;
+                part.forEach((r) => old.set(r.id, r.s));
+              }
+              window.__nzPresenceBlocked = null;
+            } catch (e2) {
+              window.__nzPresenceBlocked = String((e2 && e2.message) || e2 || '');
+              console.warn('[nz] presence push failed', window.__nzPresenceBlocked);
+            }
+            continue;
+          }
           for (const part of chunks(up, 300)) {
             const { error } = await db.from('hd_records').upsert(part.map(({ collection, id, data }) => ({ collection, id, data })), { onConflict: 'collection,id' });
             if (error) throw error;
@@ -194,6 +209,17 @@
     } catch (e) {
       console.error('sync error', e);
       SB.fails++;
+      const rawErr = String((e && (e.message || e.details || e.hint)) || e || '');
+      const permBlocked = /42501|permission denied|row-level security|violates row-level/i.test(rawErr);
+      if (permBlocked) {
+        // فشل صلاحيات ≠ مشكلة شبكة: الحفظ اترفض من السيرفر، والوضع يفضل سحابة والتغيير يفضل معلّم «مش مرفوع».
+        let pendN = 0;
+        try { const pd = window.nzSyncPending(); pendN = Object.keys(pd).reduce((a, k) => a + pd[k].up + pd[k].del, 0); } catch (e2) { pendN = 0; }
+        setSync('blocked', 'تعذّر الحفظ على السيرفر — صلاحية الحساب مش كافية (' + (rawErr || 'permission denied') + '). ' + (pendN || 0) + ' تغيير لسه مش مرفوع، وهيتعاد تلقائيًا كل دقيقة.');
+        clearTimeout(SB.retry);
+        SB.retry = setTimeout(pushChanges, 60000);
+        return false;
+      }
       setSync(navigator.onLine ? 'error' : 'offline', navigator.onLine ? 'تعذر رفع التغييرات للسيرفر — هيعيد المحاولة تلقائيًا' : 'غير متصل — التغييرات محفوظة وهتترفع لما النت يرجع');
       clearTimeout(SB.retry);
       SB.retry = setTimeout(pushChanges, Math.min(60000, 4000 * 2 ** SB.fails));
