@@ -1756,6 +1756,23 @@
             <div id="inventory-adjustment-history-list" class="space-y-2 text-xs"></div>
           </div>
 
+          <div id="inventory-stocktake-box" class="rounded-xl border border-sky-200 bg-sky-50/40 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-sky-950">الجرد الثلاثي للمخزن</div>
+                <p class="text-[11px] text-sky-900">أمين المخزن يعدّد ويحفظ ← المشرف العام يراجع ويعدّل ويعتمد ← مدير النظام يعتمد نهائيًا. الأرصدة ما تتغيرش إلا بعد الاعتماد النهائي.</p>
+              </div>
+            </div>
+            <div id="stocktake-create-row" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select id="stocktake-facility" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">اختر المنشأة</option></select>
+              <input id="stocktake-store" type="text" maxlength="120" placeholder="اسم المخزن (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input id="stocktake-note" type="text" maxlength="300" placeholder="ملاحظة المحضر (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <button type="button" id="stocktake-create-btn" onclick="createStocktake()" class="rounded-xl bg-sky-700 px-4 py-2 text-xs font-extrabold text-white">بدء محضر جرد جديد</button>
+            </div>
+            <div id="stocktake-list" class="space-y-2 text-xs"></div>
+            <div id="stocktake-sheet" class="hidden space-y-3"></div>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-right text-xs border-collapse">
               <thead>
@@ -5727,6 +5744,7 @@
         : '<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد أصناف في المخزن.</td></tr>';
       populateInventoryWorkflowItemOptions();
       loadInventoryWorkflowPanels();
+      loadStocktakes();
     }
 
     function renderAppsAndOutages() {
@@ -5994,6 +6012,313 @@
         ? '<div class="flex gap-2 mt-2"><button type="button" onclick="reviewInventoryAdjustment(\''+x.id+'\',\'approve\')" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-white font-bold">موافقة وتطبيق</button><button type="button" onclick="reviewInventoryAdjustment(\''+x.id+'\',\'reject\')" class="rounded-lg bg-rose-700 px-3 py-1.5 text-white font-bold">رفض</button></div>'
         : '';
       return '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-1"><div class="flex flex-wrap justify-between gap-2"><b>'+escapeEquipmentHtml(x.item_code+' — '+x.item_name)+'</b><span class="font-bold">'+status+'</span></div><div class="text-slate-600">السبب: '+escapeEquipmentHtml(x.reason)+'</div><div class="flex flex-wrap gap-1">'+changes+'</div><div class="text-[11px] text-slate-500">تاريخ الطلب: '+escapeEquipmentHtml(x.requested_at)+' '+(x.reviewed_at?'• تاريخ القرار: '+escapeEquipmentHtml(x.reviewed_at):'')+'</div>'+(x.review_note?'<div class="text-slate-600">ملاحظة المدير: '+escapeEquipmentHtml(x.review_note)+'</div>':'')+actions+'</div>';
+    }
+
+
+    // =========================================================
+    // 6.9) الجرد الثلاثي للمخزن (stocktakes / stocktake_lines)
+    // =========================================================
+    function nzStocktakeAttr(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function nzStocktakeStatusLabel(s) {
+      return ({
+        counting: 'جارٍ العدّ',
+        submitted: 'بانتظار مراجعة المشرف العام',
+        reviewed: 'مراجَع — بانتظار الاعتماد النهائي',
+        approved: 'معتمد وتم تطبيق التسوية',
+        returned: 'مُرجَع لأمين المخزن'
+      })[s] || s;
+    }
+    function nzStocktakeStatusClass(s) {
+      return ({
+        counting: 'bg-amber-100 text-amber-900',
+        submitted: 'bg-sky-100 text-sky-900',
+        reviewed: 'bg-indigo-100 text-indigo-900',
+        approved: 'bg-emerald-100 text-emerald-900',
+        returned: 'bg-rose-100 text-rose-900'
+      })[s] || 'bg-slate-100 text-slate-800';
+    }
+    function nzStocktakeDate(v) {
+      if (!v) return '—';
+      try { return new Date(v).toLocaleString('ar-EG'); } catch (e) { return String(v); }
+    }
+    function nzIsStocktakeSupervisor() {
+      return state.session.mode === 'staff' &&
+        (state.session.role === 'branch_supervisor' || hasPermission('admin_panel'));
+    }
+    function nzPopulateStocktakeFacilities() {
+      const sel = document.getElementById('stocktake-facility');
+      if (!sel) return;
+      const current = sel.value;
+      const list = (state.facilities || []).filter((f) => inSessionFacilities(f.id));
+      sel.innerHTML = '<option value="">اختر المنشأة</option>' + list
+        .map((f) => '<option value="' + nzStocktakeAttr(f.id) + '">' + nzStocktakeAttr(f.name || f.id) + '</option>')
+        .join('');
+      if (current) sel.value = current;
+    }
+    async function loadStocktakes(force) {
+      const db = window.SB && window.SB.db;
+      const list = document.getElementById('stocktake-list');
+      if (!db || state.session.mode !== 'staff' || !list) return;
+      nzPopulateStocktakeFacilities();
+      const createRow = document.getElementById('stocktake-create-row');
+      const canCreate = isInventoryStorekeeper() || isInventoryAdmin();
+      if (createRow) createRow.classList.toggle('hidden', !canCreate);
+      try {
+        const res = await db.from('stocktakes').select('*').order('created_at', { ascending: false }).limit(50);
+        if (res.error) throw res.error;
+        const data = res.data || [];
+        window.__stocktakesCache = data;
+        list.innerHTML = data.length
+          ? data.map((st) => renderStocktakeCard(st)).join('')
+          : '<div class="text-slate-500">مفيش محاضر جرد مسجلة لحد الآن.</div>';
+      } catch (e) {
+        console.error('stocktakes load:', e);
+        list.textContent = 'تعذر تحميل محاضر الجرد: ' + (e.message || e);
+      }
+    }
+    function renderStocktakeCard(st) {
+      const canCount = (st.status === 'counting' || st.status === 'returned') && (isInventoryStorekeeper() || isInventoryAdmin());
+      const canReview = st.status === 'submitted' && nzIsStocktakeSupervisor();
+      const canFinal = st.status === 'reviewed' && isInventoryAdmin();
+      const openLabel = (canCount ? 'عدّ وحفظ' : (canReview ? 'مراجعة واعتماد' : (canFinal ? 'اعتماد نهائي' : 'عرض المحضر')));
+      const actions = ['<button type="button" onclick="openStocktake(\'' + st.id + '\')" class="rounded-lg bg-slate-800 px-3 py-1.5 text-white font-bold">' + openLabel + '</button>'];
+      const meta = [];
+      meta.push('أُنشئ بواسطة: ' + escapeEquipmentHtml(st.created_by_name || '—') + ' • ' + escapeEquipmentHtml(nzStocktakeDate(st.created_at)));
+      if (st.submitted_by_name) meta.push('رفعه: ' + escapeEquipmentHtml(st.submitted_by_name) + ' • ' + escapeEquipmentHtml(nzStocktakeDate(st.submitted_at)));
+      if (st.reviewed_by_name) meta.push('راجعه: ' + escapeEquipmentHtml(st.reviewed_by_name) + ' • ' + escapeEquipmentHtml(nzStocktakeDate(st.reviewed_at)));
+      if (st.approved_by_name) meta.push('اعتمده نهائيًا: ' + escapeEquipmentHtml(st.approved_by_name) + ' • ' + escapeEquipmentHtml(nzStocktakeDate(st.approved_at)));
+      return '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-1">'
+        + '<div class="flex flex-wrap items-center justify-between gap-2"><b>' + escapeEquipmentHtml(st.code) + ' — ' + escapeEquipmentHtml(st.facility_name || st.facility_id) + '</b>'
+        + '<span class="px-2.5 py-0.5 rounded-full font-bold ' + nzStocktakeStatusClass(st.status) + '">' + nzStocktakeStatusLabel(st.status) + '</span></div>'
+        + meta.map((m) => '<div class="text-slate-600">' + m + '</div>').join('')
+        + (st.review_note ? '<div class="text-rose-700">ملاحظة الإرجاع: ' + escapeEquipmentHtml(st.review_note) + '</div>' : '')
+        + (st.note ? '<div class="text-slate-500">ملاحظة المحضر: ' + escapeEquipmentHtml(st.note) + '</div>' : '')
+        + '<div class="flex flex-wrap gap-2 pt-1">' + actions.join('') + '</div></div>';
+    }
+    async function createStocktake() {
+      const db = window.SB && window.SB.db;
+      if (!db) return;
+      if (!(isInventoryStorekeeper() || isInventoryAdmin())) return showBanner('بدء محضر جرد متاح لأمين المخزن أو مدير النظام.','error');
+      const facilityId = document.getElementById('stocktake-facility') ? document.getElementById('stocktake-facility').value : '';
+      if (!facilityId) return showBanner('اختر المنشأة اللي هيتعمل فيها الجرد.','error');
+      const storeEl = document.getElementById('stocktake-store');
+      const noteEl = document.getElementById('stocktake-note');
+      const btn = document.getElementById('stocktake-create-btn');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await db.rpc('hd_stocktake_create', {
+          p_facility_id: facilityId,
+          p_note: noteEl && noteEl.value.trim() ? noteEl.value.trim() : null,
+          p_store_name: storeEl && storeEl.value.trim() ? storeEl.value.trim() : null
+        });
+        if (res.error) throw res.error;
+        if (storeEl) storeEl.value = '';
+        if (noteEl) noteEl.value = '';
+        showBanner('تم إنشاء محضر الجرد ونسخ الأرصدة الدفترية للأصناف.');
+        recordProgramActivity('إنشاء محضر جرد للمنشأة ' + getFacilityName(facilityId));
+        await loadStocktakes(true);
+        if (res.data) await openStocktake(res.data);
+      } catch (e) {
+        showBanner('تعذر إنشاء محضر الجرد: ' + (e.message || e), 'error');
+      } finally { if (btn) btn.disabled = false; }
+    }
+    async function openStocktake(id) {
+      const db = window.SB && window.SB.db;
+      const sheet = document.getElementById('stocktake-sheet');
+      const st = (window.__stocktakesCache || []).find((x) => x.id === id);
+      if (!db || !sheet || !st) return;
+      sheet.classList.remove('hidden');
+      sheet.innerHTML = '<div class="text-slate-500">جارٍ تحميل أصناف المحضر…</div>';
+      try {
+        const res = await db.from('stocktake_lines').select('*').eq('stocktake_id', id).order('item_code', { ascending: true });
+        if (res.error) throw res.error;
+        window.__openStocktakeId = id;
+        window.__stocktakeLinesCache = res.data || [];
+        sheet.innerHTML = renderStocktakeSheet(st, res.data || []);
+        sheet.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        sheet.textContent = 'تعذر تحميل أصناف المحضر: ' + (e.message || e);
+      }
+    }
+    function nzStocktakeDiffHtml(diff) {
+      if (diff === null || diff === undefined) return '<span class="text-slate-400">—</span>';
+      const v = Number(diff);
+      if (!Number.isFinite(v)) return '<span class="text-slate-400">—</span>';
+      if (v === 0) return '<span class="text-slate-500">مطابق</span>';
+      const cls = v > 0 ? 'text-emerald-700' : 'text-rose-700';
+      return '<span class="' + cls + '">' + (v > 0 ? '+' : '') + escapeEquipmentHtml(String(v)) + '</span>';
+    }
+    function nzStocktakeRecalc(inp) {
+      const book = Number(inp.getAttribute('data-book')) || 0;
+      const cell = document.getElementById('nz-diff-' + inp.getAttribute('data-line-id'));
+      if (!cell) return;
+      const raw = String(inp.value).trim();
+      if (raw === '') { cell.innerHTML = nzStocktakeDiffHtml(null); return; }
+      const v = Number(raw);
+      cell.innerHTML = nzStocktakeDiffHtml(Number.isFinite(v) ? v - book : null);
+    }
+    function nzStocktakeCollectLines() {
+      const out = [];
+      document.querySelectorAll('#stocktake-sheet input[data-line-id]').forEach((inp) => {
+        const id = inp.getAttribute('data-line-id');
+        const noteEl = document.querySelector('#stocktake-sheet input[data-note-id="' + id + '"]');
+        out.push({ line_id: id, counted_qty: String(inp.value).trim(), note: noteEl ? noteEl.value : '' });
+      });
+      return out;
+    }
+    function renderStocktakeSheet(st, lines) {
+      const canCount = (st.status === 'counting' || st.status === 'returned') && (isInventoryStorekeeper() || isInventoryAdmin());
+      const canReview = st.status === 'submitted' && nzIsStocktakeSupervisor();
+      const canFinal = st.status === 'reviewed' && isInventoryAdmin();
+      const editable = canCount || canReview;
+      const countedN = lines.filter((l) => l.counted_qty !== null && l.counted_qty !== undefined).length;
+      let netDiff = 0;
+      lines.forEach((l) => {
+        if (l.counted_qty === null || l.counted_qty === undefined) return;
+        netDiff += (Number(l.counted_qty) || 0) - (Number(l.book_qty) || 0);
+      });
+      const rows = lines.map((l) => {
+        const book = Number(l.book_qty) || 0;
+        const counted = (l.counted_qty === null || l.counted_qty === undefined) ? '' : String(Number(l.counted_qty));
+        const diff = counted === '' ? null : Number(counted) - book;
+        return '<tr class="hover:bg-slate-50">'
+          + '<td class="p-2 font-mono font-bold text-teal-900">' + escapeEquipmentHtml(l.item_code) + '</td>'
+          + '<td class="p-2">' + escapeEquipmentHtml(l.item_name || '') + '</td>'
+          + '<td class="p-2 font-bold">' + escapeEquipmentHtml(String(book)) + '</td>'
+          + '<td class="p-2"><input type="number" min="0" step="0.01" inputmode="decimal" data-line-id="' + l.id + '" data-book="' + book + '" value="' + nzStocktakeAttr(counted) + '" ' + (editable ? '' : 'disabled ') + 'oninput="nzStocktakeRecalc(this)" class="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs" /></td>'
+          + '<td class="p-2 font-extrabold" id="nz-diff-' + l.id + '">' + nzStocktakeDiffHtml(diff) + '</td>'
+          + '<td class="p-2"><input type="text" maxlength="200" data-note-id="' + l.id + '" value="' + nzStocktakeAttr(l.line_note || '') + '" ' + (editable ? '' : 'disabled ') + 'placeholder="ملاحظة" class="w-40 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs" /></td>'
+          + '</tr>';
+      }).join('');
+      const bar = [];
+      if (canCount) {
+        bar.push('<button type="button" onclick="nzStocktakeSave()" class="rounded-xl bg-amber-700 px-4 py-2 text-xs font-extrabold text-white">حفظ المحضر</button>');
+        bar.push('<button type="button" onclick="nzStocktakeSubmit()" class="rounded-xl bg-sky-700 px-4 py-2 text-xs font-extrabold text-white">رفع للمشرف العام</button>');
+      }
+      if (canReview) {
+        bar.push('<button type="button" onclick="nzStocktakeReview(\'approve\')" class="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-extrabold text-white">اعتماد المشرف العام</button>');
+        bar.push('<button type="button" onclick="nzStocktakeReview(\'return\')" class="rounded-xl bg-rose-700 px-4 py-2 text-xs font-extrabold text-white">إرجاع لأمين المخزن</button>');
+      }
+      if (canFinal) {
+        bar.push('<button type="button" onclick="nzStocktakeApprove(\'approve\')" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white">اعتماد نهائي وتطبيق التسوية</button>');
+        bar.push('<button type="button" onclick="nzStocktakeApprove(\'return\')" class="rounded-xl bg-rose-700 px-4 py-2 text-xs font-extrabold text-white">إرجاع لأمين المخزن</button>');
+      }
+      bar.push('<button type="button" onclick="document.getElementById(\'stocktake-sheet\').classList.add(\'hidden\')" class="rounded-xl bg-slate-200 px-4 py-2 text-xs font-extrabold text-slate-800">إغلاق</button>');
+      const hint = canCount ? 'عدّل الكمية الفعلية لكل صنف ثم احفظ، ولما تخلص ارفع المحضر للمشرف العام.'
+        : (canReview ? 'راجع الكميات وعدّل لو محتاج، بعدين اعتمد أو ارجع المحضر لأمين المخزن.'
+        : (canFinal ? 'الاعتماد النهائي هو اللي بيطبّق التسوية على الأرصدة ويسجل حركة adjustment في المخزن.'
+        : 'المحضر للعرض فقط في المرحلة الحالية.'));
+      return '<div class="rounded-xl border border-sky-300 bg-white p-3 space-y-3">'
+        + '<div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-extrabold text-slate-900">محضر ' + escapeEquipmentHtml(st.code) + ' — ' + escapeEquipmentHtml(st.facility_name || st.facility_id) + '</div>'
+        + '<div class="text-[11px] text-slate-500">' + escapeEquipmentHtml(st.store_name || '') + '</div></div>'
+        + '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ' + nzStocktakeStatusClass(st.status) + '">' + nzStocktakeStatusLabel(st.status) + '</span></div>'
+        + '<div class="text-[11px] text-slate-600">عدد الأصناف: ' + escapeEquipmentHtml(String(lines.length)) + ' • المعدود: ' + escapeEquipmentHtml(String(countedN)) + ' • صافي الفرق: ' + nzStocktakeDiffHtml(netDiff) + '</div>'
+        + '<div class="text-[11px] text-sky-900">' + hint + '</div>'
+        + '<div class="overflow-x-auto"><table class="w-full text-right text-xs border-collapse"><thead><tr class="bg-slate-100 text-slate-700 border-b border-slate-200">'
+        + '<th class="p-2">كود الصنف</th><th class="p-2">اسم الصنف</th><th class="p-2">الرصيد الدفتري</th><th class="p-2">الكمية الفعلية</th><th class="p-2">الفرق</th><th class="p-2">ملاحظة</th>'
+        + '</tr></thead><tbody class="divide-y divide-slate-100">' + rows + '</tbody></table></div>'
+        + '<div class="flex flex-wrap gap-2">' + bar.join('') + '</div></div>';
+    }
+    async function nzStocktakeSave() {
+      const db = window.SB && window.SB.db;
+      const id = window.__openStocktakeId;
+      if (!db || !id) return;
+      try {
+        const res = await db.rpc('hd_stocktake_save', { p_id: id, p_lines: nzStocktakeCollectLines(), p_note: null });
+        if (res.error) throw res.error;
+        showBanner('تم حفظ محضر الجرد. الأرصدة ما اتغيرتش، والتغيير بيتم بعد الاعتماد النهائي.');
+        recordProgramActivity('حفظ محضر جرد ' + id);
+        await loadStocktakes(true);
+        await openStocktake(id);
+      } catch (e) {
+        showBanner('تعذر حفظ المحضر: ' + (e.message || e), 'error');
+      }
+    }
+    async function nzStocktakeSubmit() {
+      const db = window.SB && window.SB.db;
+      const id = window.__openStocktakeId;
+      if (!db || !id) return;
+      try {
+        const save = await db.rpc('hd_stocktake_save', { p_id: id, p_lines: nzStocktakeCollectLines(), p_note: null });
+        if (save.error) throw save.error;
+        const res = await db.rpc('hd_stocktake_submit', { p_id: id });
+        if (res.error) throw res.error;
+        showBanner('تم رفع المحضر للمشرف العام للمراجعة.');
+        recordProgramActivity('رفع محضر جرد للمراجعة ' + id);
+        await loadStocktakes(true);
+        await openStocktake(id);
+      } catch (e) {
+        showBanner('تعذر رفع المحضر: ' + (e.message || e), 'error');
+      }
+    }
+    async function nzStocktakeReview(decision) {
+      const db = window.SB && window.SB.db;
+      const id = window.__openStocktakeId;
+      if (!db || !id) return;
+      let note = '';
+      if (decision === 'return') {
+        note = prompt('سبب إرجاع المحضر لأمين المخزن:') || '';
+        if (!note.trim()) return showBanner('لازم تكتب سبب الإرجاع.','error');
+      } else {
+        note = prompt('ملاحظة اعتماد المشرف العام (اختياري):') || '';
+      }
+      try {
+        const res = await db.rpc('hd_stocktake_review', { p_id: id, p_decision: decision, p_lines: nzStocktakeCollectLines(), p_note: note || null });
+        if (res.error) throw res.error;
+        showBanner(decision === 'return' ? 'تم إرجاع المحضر لأمين المخزن مع سبب الإرجاع.' : 'اعتمد المشرف العام المحضر، وباقي الاعتماد النهائي من مدير النظام.');
+        recordProgramActivity((decision === 'return' ? 'إرجاع' : 'اعتماد المشرف العام لمحضر') + ' جرد ' + id);
+        await loadStocktakes(true);
+        await openStocktake(id);
+      } catch (e) {
+        showBanner('تعذر مراجعة المحضر: ' + (e.message || e), 'error');
+      }
+    }
+    async function nzStocktakeApprove(decision) {
+      const db = window.SB && window.SB.db;
+      const id = window.__openStocktakeId;
+      if (!db || !id) return;
+      let note = '';
+      if (decision === 'return') {
+        note = prompt('سبب إرجاع المحضر لأمين المخزن:') || '';
+        if (!note.trim()) return showBanner('لازم تكتب سبب الإرجاع.','error');
+      } else {
+        note = prompt('ملاحظة الاعتماد النهائي (اختياري):') || '';
+      }
+      try {
+        const res = await db.rpc('hd_stocktake_approve', { p_id: id, p_decision: decision, p_note: note || null });
+        if (res.error) throw res.error;
+        const adjusted = res.data && res.data.lines_adjusted !== undefined ? res.data.lines_adjusted : 0;
+        if (decision === 'return') {
+          showBanner('تم إرجاع المحضر لأمين المخزن.');
+        } else {
+          showBanner('تم الاعتماد النهائي وتطبيق التسوية على ' + adjusted + ' صنف، واتسجلت حركات adjustment في المخزن.');
+          await nzRefreshInventoryAfterStocktake((window.__stocktakeLinesCache || []).map((l) => l.item_id));
+        }
+        recordProgramActivity((decision === 'return' ? 'إرجاع' : 'اعتماد نهائي لمحضر') + ' جرد ' + id);
+        await loadStocktakes(true);
+        await openStocktake(id);
+      } catch (e) {
+        showBanner('تعذر الاعتماد النهائي: ' + (e.message || e), 'error');
+      }
+    }
+    async function nzRefreshInventoryAfterStocktake(itemIds) {
+      const db = window.SB && window.SB.db;
+      if (!db) return;
+      for (const id of (itemIds || [])) {
+        try {
+          const res = await db.from('hd_records').select('data').eq('collection','inventory').eq('id', id).maybeSingle();
+          if (res.error || !res.data) continue;
+          const item = res.data.data;
+          const idx = state.inventory.findIndex((x) => x.id === id || x.code === item.code);
+          if (idx >= 0) state.inventory[idx] = item; else state.inventory.push(item);
+          if (window.SB && window.SB.snap && window.SB.snap.inventory) window.SB.snap.inventory.set(String(id), JSON.stringify(item));
+        } catch (e) { console.error('refresh inventory after stocktake', id, e); }
+      }
+      renderInventory(); renderReports(); renderDashboard();
     }
 
     // =========================================================
