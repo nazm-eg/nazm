@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=93"></script>
+  <script src="./version.js?v=94"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -144,6 +144,7 @@
     .nz-back .nz-back-arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#ccfbf1;color:#0f766e;font-weight:900;font-size:15px;line-height:1;flex:0 0 auto}
 
     /* الشريطين اللاصقين فوق: نمنع أي عنوان إنه يتغطى عند التمرير لأي قسم (الارتفاع بيتحسب بالجافاسكريبت) */
+    @media print{#nz-globalbar,#main-top-nav,#global-toast,#nzr-open,#nz-presence-wrapper,#header-notif-wrapper,.no-print{display:none !important}body{background:#fff !important}}
     html{scroll-padding-top:var(--nz-sticky-h,112px)}
     [data-tab-panel] section, [data-tab-panel] > div, [data-report-subtab-panel] > div{scroll-margin-top:var(--nz-sticky-h,112px)}
     /* شريط الرجوع الثابت: مكان واحد لكل الشاشات تحت التابات */
@@ -3833,7 +3834,18 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 
     function nzPresenceStart() {
       if (window.__nzPresenceStarted) return;
-      if (!nzPresenceSession()) return;
+      if (!nzPresenceSession()) {
+        // طبقة المزامنة ممكن تكون لسه مش جاهزة لحظة الدخول — نعيد المحاولة بدل ما المستخدم يفضل مخفي
+        const s0 = state.session || {};
+        if (!window.__nzPresenceRetry && s0.mode === 'staff' && !s0.demo) {
+          window.__nzPresenceRetry = setInterval(() => {
+            if (window.__nzPresenceStarted) { clearInterval(window.__nzPresenceRetry); window.__nzPresenceRetry = null; return; }
+            if (typeof nzPresenceStart === 'function') nzPresenceStart();
+          }, 5000);
+        }
+        return;
+      }
+      if (window.__nzPresenceRetry) { clearInterval(window.__nzPresenceRetry); window.__nzPresenceRetry = null; }
       window.__nzPresenceStarted = true;
       nzPresenceHeartbeat();
       nzPresenceRefresh();
@@ -8818,7 +8830,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=93"></script>
+  <script src="./version.js?v=94"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8830,7 +8842,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=92"></script><script src="nz-employee-report.js?v=92"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=94"></script><script src="nz-employee-report.js?v=94"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
