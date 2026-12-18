@@ -3874,7 +3874,7 @@
       const demoBar = document.getElementById('demo-mode-banner');
       if (demoBar) demoBar.classList.toggle('hidden', !state.session.demo);
       const presWrap = document.getElementById('nz-presence-wrapper');
-      if (presWrap) presWrap.classList.toggle('hidden', !(state.session.mode === 'staff' && !state.session.demo));
+      if (presWrap) presWrap.classList.toggle('hidden', !(state.session.mode === 'staff' && !state.session.demo && window.SB && window.SB.presenceReady));
       try { if (window.nzPresenceStart) window.nzPresenceStart(); } catch (e) { /* تجاهل */ }
       try { window.scrollTo(0, 0); } catch (err) { /* تجاهل */ }
 
