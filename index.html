@@ -2955,6 +2955,12 @@
     window.nzUpdateStickyOffset = nzUpdateStickyOffset;
     window.addEventListener('resize', () => setTimeout(nzUpdateStickyOffset, 120));
     window.addEventListener('load', nzUpdateStickyOffset);
+    try {
+      if (window.ResizeObserver) {
+        const navObs = document.getElementById('main-top-nav');
+        if (navObs) new ResizeObserver(() => nzUpdateStickyOffset()).observe(navObs);
+      }
+    } catch (e) { /* تجاهل */ }
 
     function getFacilityName(id) {
       return state.facilities.find((f) => f.id === id)?.name || id || 'غير محدد';
