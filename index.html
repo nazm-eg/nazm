@@ -3556,26 +3556,47 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       return s;
     }
 
-    function nzPresenceOwnRow() {
+    // مفتاح الجهاز: كل جهاز/تاب له صف حضور لوحده، عشان جهازين لنفس المستخدم يتحسبوا اتنين
+    function nzDeviceId() {
+      try {
+        let d = localStorage.getItem('nz_device_id_v1');
+        if (!d) {
+          d = (window.crypto && window.crypto.randomUUID)
+            ? window.crypto.randomUUID()
+            : ('dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+          localStorage.setItem('nz_device_id_v1', d);
+        }
+        return d;
+      } catch (e) { return 'dev-temp'; }
+    }
+
+    function nzPresenceRowId() {
       const s = nzPresenceSession();
       if (!s) return null;
+      return 'presence-' + String(s.userId) + '-' + nzDeviceId();
+    }
+
+    function nzPresenceOwnRow() {
+      const id = nzPresenceRowId();
+      if (!id) return null;
       if (!Array.isArray(state.presence)) state.presence = [];
-      return state.presence.find((r) => String(r.id) === String(s.userId)) || null;
+      return state.presence.find((r) => String(r.id) === String(id)) || null;
     }
 
     function nzPresenceOnlineList() {
       const now = Date.now();
       const seen = new Map();
-      const add = (d) => {
+      const add = (rowId, d) => {
         if (!d || !d.userId || !d.lastSeenAt) return;
         const t = Date.parse(d.lastSeenAt);
         if (!isFinite(t) || now - t > NZ_PRESENCE_ONLINE_MS) return;
-        const prev = seen.get(String(d.userId));
-        if (!prev || Date.parse(prev.lastSeenAt) < t) seen.set(String(d.userId), d);
+        const key = String(rowId || d.deviceId || d.userId);
+        const prev = seen.get(key);
+        if (!prev || Date.parse(prev.lastSeenAt) < t) seen.set(key, d);
       };
-      ((window.__nzPresenceRows || [])).forEach((r) => add(r && r.data));
+      ((window.__nzPresenceRows || [])).forEach((r) => add(r && r.id, r && r.data));
       const own = nzPresenceOwnRow();
-      if (own) add(own);
+      if (own) add(own.id, own);
       return Array.from(seen.values()).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
     }
 
@@ -3656,6 +3677,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     function nzPresenceHeartbeat() {
       const s = nzPresenceSession();
       if (!s) return;
+      const rowId = nzPresenceRowId();
+      if (!rowId) return;
       if (!Array.isArray(state.presence)) state.presence = [];
       const nowIso = new Date().toISOString();
       let facName = s.facilityId || '';
@@ -3663,7 +3686,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       const row = nzPresenceOwnRow();
       if (!row) {
         state.presence.push({
-          id: String(s.userId), userId: String(s.userId), name: s.userName || '',
+          id: rowId, userId: String(s.userId), deviceId: nzDeviceId(), name: s.userName || '',
           role: s.role || '', roleLabel: s.roleLabel || '',
           facilityId: s.facilityId || '', facilityName: facName,
           loginAt: nowIso, lastSeenAt: nowIso
@@ -3677,8 +3700,33 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         row.lastSeenAt = nowIso;
         if (!row.loginAt) row.loginAt = nowIso;
       }
-      try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+      const mine = nzPresenceOwnRow();
+      nzPresencePush(mine);
       nzRenderPresence();
+    }
+
+    // كتابة صف الحضور للسيرفر فورًا (مش مستنية دورة المزامنة)
+    async function nzPresencePush(row) {
+      const s = nzPresenceSession();
+      const dbc = window.SB && window.SB.db;
+      if (!s || !dbc || !row) return;
+      try {
+        const { error } = await dbc.from('hd_records').upsert(
+          { collection: 'presence', id: String(row.id), data: row },
+          { onConflict: 'collection,id' }
+        );
+        window.__nzPresenceBlocked = error ? String(error.message || error) : null;
+      } catch (e) {
+        window.__nzPresenceBlocked = String((e && e.message) || e);
+      }
+    }
+
+    // قفل الجهاز: الصف يتعلّم إنه خرج فورًا بدل ما يستنى مهلة الدقيقتين
+    function nzPresenceMarkOffline() {
+      const row = nzPresenceOwnRow();
+      if (!row) return;
+      row.lastSeenAt = new Date(Date.now() - 10 * 60000).toISOString();
+      nzPresencePush(row);
     }
 
     async function nzPresenceRefresh() {
@@ -3706,6 +3754,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) { nzPresenceHeartbeat(); nzPresenceRefresh(); }
       });
+      window.addEventListener('pagehide', nzPresenceMarkOffline);
+      window.addEventListener('beforeunload', nzPresenceMarkOffline);
       window.addEventListener('resize', nzPositionPresencePanel);
     }
     window.nzPresenceStart = nzPresenceStart;
