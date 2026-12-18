@@ -15279,7 +15279,7 @@ window.nzAbout = function () {
         };
         const doneDur = done.map(durHours).filter((v) => v !== null);
         const avg = doneDur.length ? (doneDur.reduce((x, y) => x + y, 0) / doneDur.length) : null;
-        const avgText = avg === null ? 'غير متاح' : (avg < 24 ? (Math.round(avg * 10) / 10) + ' ساعة' : (Math.round((avg / 24) * 10) / 10) + ' يوم');
+        const avgText = avg === null ? 'غير متاح' : (avg * 60 < 60 ? Math.max(1, Math.round(avg * 60)) + ' دقيقة' : (avg < 24 ? (Math.round(avg * 10) / 10) + ' ساعة' : (Math.round((avg / 24) * 10) / 10) + ' يوم'));
         const stText = (t) => stOf(t) === 'done' ? 'اتنفّذ' : stOf(t) === 'in_progress' ? 'قيد التنفيذ' : stOf(t) === 'rejected' ? 'مرفوض' : 'مرفوع';
         const rangeBar = '<div class="rounded-2xl bg-white border border-slate-200 p-3 flex flex-wrap items-end gap-2">' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label><input id="sysacct-from" type="date" value="' + (rng.from || '') + '" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" /></div>' +
@@ -15290,7 +15290,7 @@ window.nzAbout = function () {
         const screen = rangeBar +
           '<div class="grid grid-cols-3 gap-2">' + kpi('إجمالي الطلبات', rows.length) + kpi('مفتوحة', open.length) + kpi('اتنفذت', done.length) + '</div>' +
           '<div class="grid grid-cols-3 gap-2">' + kpi('مرفوضة', rejected.length) + kpi('متوسط زمن التنفيذ', avgText) + kpi('أنظمة', Object.keys(bySystem).length) + '</div>' +
-          wrap('لكل نظام', Object.keys(bySystem).length ? Object.keys(bySystem).map((k) => line(e(k), bySystem[k] + ' طلب')).join('') : '<div class="text-[11px] text-slate-500">لا يوجد طلبات في الفترة دي.</div>') +
+          wrap('لكل نظام', Object.keys(bySystem).length ? Object.keys(bySystem).map((k) => line(e(k), bySystem[k] + ' طلب')).join('') : '<div class="text-[11px] text-slate-500">لا توجد طلبات في هذه الفترة.</div>') +
           wrap('لكل منشأة', Object.keys(byFac).length ? Object.keys(byFac).map((k) => line(e(facName(k)), byFac[k] + ' طلب')).join('') : '<div class="text-[11px] text-slate-500">لا يوجد.</div>') +
           wrap('لكل نوع عملية', Object.keys(byAction).length ? Object.keys(byAction).map((k) => line(e(ACT[k] || k), byAction[k] + ' طلب')).join('') : '<div class="text-[11px] text-slate-500">لا يوجد.</div>') +
           wrap('الطلبات (' + rows.length + ')', rows.length ? rows.slice(0, 60).map((t) => line(
