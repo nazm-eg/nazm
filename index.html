@@ -4013,8 +4013,16 @@
     };
 
     window.nzRenderMovePending = function () {
-      const pend = document.getElementById('nz-move-pending');
-      if (!pend) return;
+      let pend = document.getElementById('nz-move-pending');
+      if (!pend) {
+        const tb0 = document.getElementById('assets-table-body');
+        const host0 = tb0 ? tb0.closest('div.overflow-x-auto') : null;
+        pend = document.createElement('div');
+        pend.id = 'nz-move-pending';
+        pend.style.marginBottom = '10px';
+        if (host0 && host0.parentElement) host0.parentElement.insertBefore(pend, host0);
+        else { const panel0 = document.querySelector('[data-tab-panel="assets"]'); if (!panel0) return; panel0.appendChild(pend); }
+      }
       const reqs = window.nzMoveReqPending();
       const canDecide = (state.session && state.session.mode === 'staff') && (hasPermission('admin_panel') || hasPermission('assets_manage') || state.session.role === 'it_manager');
       if (!reqs.length || !canDecide) { pend.innerHTML = ''; return; }
