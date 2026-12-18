@@ -9209,6 +9209,18 @@
       // تسجيل حركة مخزون على السيرفر
       window.nzSaveMovement = async function (mv) {
         const db = window.SB && window.SB.db;
+        // الأنواع المسموحة بس — أي نوع تاني يترفض
+        const ALLOWED = ['receipt', 'issue', 'install'];
+        if (!mv || ALLOWED.indexOf(mv.movementType) < 0) {
+          const msg = 'نوع حركة غير مسموح: ' + (mv && mv.movementType) + ' — المسموح: receipt / issue / install.';
+          if (typeof showBanner === 'function') showBanner(msg, 'error');
+          throw new Error(msg);
+        }
+        if (!mv.idempotencyKey) {
+          const msg = 'الحركة من غير idempotencyKey — مرفوضة.';
+          if (typeof showBanner === 'function') showBanner(msg, 'error');
+          throw new Error(msg);
+        }
         if (!db) return false;
         const r = await db.from('hd_records').upsert(
           [{ collection: 'inventory_movements', id: mv.id, data: mv }], { onConflict: 'collection,id' });
@@ -10656,7 +10668,24 @@
         if (!invItem) return showBanner('الصنف ' + code + ' مش موجود في مخزن السيرفر.', 'error');
         const before = Number(invItem.qty) || 0;
         const updated = Object.assign({}, invItem, { qty: before + qty });
-        const mv = { id: 'IN-' + Date.now(), kind: 'in', at: date, code: code, qty: qty, before: before, after: before + qty, supplier: supplier, price: price, by: (state.session || {}).userName || '' };
+        const mvId = 'IN-' + Date.now();
+        const mv = {
+          id: mvId,
+          idempotencyKey: mvId,
+          itemCode: code,
+          itemId: invItem.id || code,
+          itemName: invItem.name || code,
+          quantity: qty,
+          movementType: 'receipt',
+          quantityBefore: before,
+          quantityAfter: before + qty,
+          performedAt: new Date().toISOString(),
+          performedBy: (state.session || {}).userId || '',
+          performedByName: (state.session || {}).userName || '',
+          facilityId: invItem.facilityId || null,
+          requestId: null,
+          notes: supplier ? ('وارد من ' + supplier) : ''
+        };
         if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
         let saved = false;
         try { await window.nzSaveInventoryItem(updated); saved = true; }
