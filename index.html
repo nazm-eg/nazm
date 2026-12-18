@@ -14851,7 +14851,7 @@
     window.srRender();
   };
 
-  window.srDispense = function (id) {
+  window.srDispense = async function (id) {
     if (!canManage()) return showBanner('الصرف بصلاحية أمين المخزن أو مدير النظام.', 'error');
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
@@ -14862,25 +14862,42 @@
     const qty = Number(r.qtyApproved || r.qtyRequested || 0);
     const stock = Number(it.qty || 0);
     if (qty > stock) return showBanner('الرصيد مش كافي — المتاح ' + stock + ' والمطلوب ' + qty + '.', 'error');
+    // الرصيد والحركة على السيرفر — نفس نمط شاشة الصرف، مفيش «تم» غير بعد نجاح الكتابة
+    const updatedItem = Object.assign({}, it, { qty: stock - qty });
+    const mvId = 'OUT-' + Date.now();
+    const mv = {
+      id: mvId,
+      idempotencyKey: mvId,
+      itemCode: r.itemId,
+      itemId: it.id || r.itemId,
+      itemName: it.name || r.itemName,
+      quantity: qty,
+      movementType: 'issue',
+      quantityBefore: stock,
+      quantityAfter: stock - qty,
+      performedAt: new Date().toISOString(),
+      performedBy: (S().userId || ''),
+      performedByName: meName(),
+      facilityId: r.facilityId || null,
+      requestId: r.id,
+      notes: 'صرف طلب مخزن' + (r.ticketId ? ' · تذكرة ' + r.ticketId : '')
+    };
+    if (typeof window.nzSaveInventoryItem !== 'function' || typeof window.nzSaveMovement !== 'function') {
+      return showBanner('مسار الحفظ على السيرفر مش جاهز — الرصيد ماتغيرش.', 'error');
+    }
+    try {
+      await window.nzSaveInventoryItem(updatedItem);
+    } catch (err) { return showBanner(err.message, 'error'); }
+    const mvOk = await window.nzSaveMovement(mv);
+    if (!mvOk) return showBanner('الرصيد اتخصم لكن حركة الصرف ماتسجلتش على السيرفر — بلّغ مدير النظام.', 'error');
     it.qty = stock - qty;
     r.status = 'dispensed';
     r.dispensedBy = meName();
     r.dispensedAt = nowStr();
-    moves().push({
-      id: 'MV-' + Date.now().toString(36).toUpperCase(),
-      type: 'صرف',
-      requestId: r.id,
-      itemId: r.itemId,
-      itemName: r.itemName,
-      qty: qty,
-      facilityId: r.facilityId || '',
-      ticketId: r.ticketId || '',
-      at: nowStr(),
-      by: meName()
-    });
+    r.dispenseMovementId = mvId;
     activity('صرف من المخزن: ' + r.itemName + ' × ' + qty);
     syncNow();
-    showBanner('تم الصرف — خصم واحد بس من رصيد ' + r.itemName + '.');
+    showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + (stock - qty) + '.');
     window.srRender();
   };
 
