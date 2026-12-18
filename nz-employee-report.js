@@ -94,6 +94,13 @@
     var facts = ticketFacts(emp ? emp.id : '', p.from, p.to);
     var prevFacts = ticketFacts(emp ? emp.id : '', p.prev.from, p.prev.to);
 
+    if (!facts.total && !prevFacts.total) {
+      var emptyMsg = el('div', 'mt-3 rounded-2xl bg-white border border-amber-300 p-4 text-xs font-bold text-amber-900 leading-relaxed');
+      emptyMsg.textContent = 'مالوش نشاط في الفترة دي (' + p.label + '). جرّب فترة أوسع، أو اختار موظف تاني من القايمة فوق.';
+      body.appendChild(emptyMsg);
+      return;
+    }
+
     var grid = el('div', 'grid grid-cols-2 gap-2 mt-3');
     grid.appendChild(card('بلاغات مسندة في الفترة', String(facts.total), 'الفترة السابقة: ' + prevFacts.total));
     grid.appendChild(card('بلاغات مقفولة', String(facts.closed), 'من ' + facts.total));
@@ -105,11 +112,11 @@
 
     // البنود الأربعة
     var items = el('div', 'mt-3 rounded-2xl border border-slate-200 bg-white overflow-hidden');
-    items.appendChild(el('div', 'px-3 py-2 bg-slate-50 text-xs font-extrabold text-slate-700 border-b border-slate-200', 'بنود التقييم الأربعة (35 نقطة من 60)'));
+    items.appendChild(el('div', 'px-3 py-2 bg-slate-50 text-xs font-extrabold text-slate-700 border-b border-slate-200', 'بنود التقييم الأربعة — 35 نقطة من إجمالي 60 (النسب دي أوزان البنود، مش درجات)'));
     RULES.forEach(function (r) {
       var row = el('div', 'px-3 py-2 border-b border-slate-100 flex items-start justify-between gap-2');
       var left = el('div');
-      left.appendChild(el('div', 'text-xs font-bold text-slate-900', r.title + ' — ' + r.weight + '%'));
+      left.appendChild(el('div', 'text-xs font-bold text-slate-900', r.title + ' — وزن البند ' + r.weight + '% من التقييم'));
       left.appendChild(el('div', 'text-[11px] text-slate-500 mt-0.5', r.why));
       row.appendChild(left);
       var badge = el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200', 'ناقص بيانات');
@@ -119,16 +126,20 @@
     body.appendChild(items);
 
     var note = el('div', 'mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] leading-relaxed text-amber-900 font-bold');
-    note.textContent = 'الأرقام فوق وقائع من البلاغات، مش درجات. مفيش درجة ولا مستوى لحد ما البنود الأربعة يبقى ليها سند — البند اللي مالهوش بيانات بيفضل «ناقص بيانات» ومش بيتحول لصفر.';
+    note.textContent = 'الأرقام فوق وقائع من البلاغات، مش درجات. النسبة المكتوبة جنب كل بند هي وزن البند من إجمالي التقييم (مش درجة الموظف). البند اللي مالهوش سند بيفضل «ناقص بيانات» ومش بيتحول لصفر.';
     body.appendChild(note);
   }
 
   function open() {
     var ov = document.getElementById('nzr-overlay');
     if (ov) { ov.classList.remove('hidden'); render(); return; }
-    ov = el('div', 'bg-slate-950/60 p-2 sm:p-6 overflow-y-auto'); ov.style.position = 'fixed'; ov.style.inset = '0'; ov.style.zIndex = '200';
+    ov = el('div', 'bg-slate-950/60 p-2 sm:p-6 overflow-y-auto'); ov.style.position = 'fixed'; ov.style.inset = '0'; ov.style.zIndex = '200'; ov.style.overflowX = 'hidden'; ov.setAttribute('dir', 'rtl');
     ov.id = 'nzr-overlay';
-    var box = el('div', 'mx-auto max-w-[640px] bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
+    var box = el('div', 'mx-auto bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
+    box.style.maxWidth = '640px';
+    box.style.width = '100%';
+    box.style.boxSizing = 'border-box';
+    box.style.overflowX = 'hidden';
     var bar = el('div', 'flex items-center justify-between gap-2 mb-3');
     bar.appendChild(el('div', 'text-base font-extrabold text-slate-900', 'تقرير موظف'));
     var close = el('button', 'px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer', 'إغلاق');
@@ -146,6 +157,7 @@
       return RATED_ROLES.indexOf(r) > -1 || RATED_LABELS.indexOf(lb) > -1;
     });
     var me = (typeof state !== 'undefined' && state.session) ? state.session : null;
+    box.appendChild(el('div', 'text-[11px] font-extrabold text-slate-700 mb-1', 'الموظف'));
     var sel = el('select', 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold mb-2');
     sel.id = 'nzr-emp';
     if (users.length) {
@@ -159,8 +171,22 @@
       o2.value = me.userId || '';
       sel.appendChild(o2);
     }
+    // الافتراضي: موظف عنده نشاط فعلي في الفترة الحالية، مش أول اسم في القايمة
+    try {
+      var p0 = R.period('quarter', new Date());
+      var bestId = '';
+      var bestN = -1;
+      users.forEach(function (u) {
+        var n = (state.tickets || []).filter(function (t) {
+          return String(t.assignedTo || '') === String(u.id) && inRange(t.createdAt || t.created_at, p0.from, p0.to);
+        }).length;
+        if (n > bestN) { bestN = n; bestId = u.id; }
+      });
+      if (bestN > 0 && bestId) sel.value = bestId;
+    } catch (e) { /* تجاهل */ }
     box.appendChild(sel);
 
+    box.appendChild(el('div', 'text-[11px] font-extrabold text-slate-700 mb-1', 'الفترة'));
     var pr = el('select', 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold mb-2');
     pr.id = 'nzr-period';
     [['quarter', 'ربع سنوي'], ['half', 'نصف سنوي'], ['year', 'سنوي'], ['custom', 'فترة مخصصة']].forEach(function (x) {
