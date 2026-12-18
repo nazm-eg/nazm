@@ -2300,12 +2300,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
               <button type="button" onclick="nzAppEditCancel()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer">إلغاء</button>
             </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-right">
-              <thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">الكود</th><th class="p-3">النظام</th><th class="p-3">الحالة</th><th class="p-3">إجراءات</th></tr></thead>
-              <tbody id="nz-apps-body" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
+          <div id="nz-apps-body" class="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white"></div>
         </div>
         <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -18417,22 +18412,27 @@ window.nzActivatePendingProfile = async function (user) {
     var tb = document.getElementById('nz-apps-body');
     if (!tb) return;
     var apps = nzAppsList().slice().sort(function (x, y) { return String(x.id).localeCompare(String(y.id)); });
-    tb.innerHTML = apps.length ? apps.map(function (a) {
+    if (!apps.length) { tb.innerHTML = '<div class="p-3 text-slate-500 text-xs">لا يوجد أنظمة مسجلة.</div>'; return; }
+    var btn = 'px-2.5 py-1 rounded-lg border font-bold cursor-pointer text-[11px]';
+    tb.innerHTML = apps.map(function (a) {
       var on = nzAppActive(a);
       var linked = nzAppLinked(a);
       var pill = on ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200';
-      var btn = 'px-2.5 py-1 rounded-lg border font-bold cursor-pointer';
-      return '<tr>' +
-        '<td class="p-3 font-bold font-mono" dir="ltr">' + esc(a.id) + '</td>' +
-        '<td class="p-3"><div class="font-bold text-slate-800">' + esc(a.name || '') + '</div>' +
-          (linked ? '<div class="text-[10px] text-slate-500 mt-0.5">' + linked + ' طلب مرتبط</div>' : '') + '</td>' +
-        '<td class="p-3"><span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ' + pill + '">' + (on ? 'يعمل' : 'موقوف') + '</span></td>' +
-        '<td class="p-3"><div class="flex flex-wrap gap-1">' +
+      return '<div class="p-3 space-y-2">' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<div class="min-w-0">' +
+            '<div class="font-extrabold text-slate-800 text-[13px] leading-snug">' + esc(a.name || '') + '</div>' +
+            '<div class="text-[10px] text-slate-500 font-mono mt-0.5" dir="ltr">' + esc(a.id) + '</div>' +
+            (linked ? '<div class="text-[10px] text-slate-500 mt-0.5">' + linked + ' طلب مرتبط</div>' : '') +
+          '</div>' +
+          '<span class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-extrabold ' + pill + '">' + (on ? 'يعمل' : 'موقوف') + '</span>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-1.5">' +
           '<button type="button" class="' + btn + ' bg-teal-50 text-teal-900 border-teal-200" onclick="window.nzAppEdit(\'' + esc(a.id) + '\')">تعديل</button>' +
           '<button type="button" class="' + btn + ' ' + (on ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200') + '" onclick="window.nzAppToggle(\'' + esc(a.id) + '\')">' + (on ? 'إيقاف' : 'تشغيل') + '</button>' +
           '<button type="button" class="' + btn + ' bg-rose-50 text-rose-700 border-rose-200" onclick="window.nzAppDelete(\'' + esc(a.id) + '\')">مسح</button>' +
-        '</div></td></tr>';
-    }).join('') : '<tr><td colspan="4" class="p-3 text-slate-500">لا يوجد أنظمة مسجلة.</td></tr>';
+        '</div></div>';
+    }).join('');
   };
 
   var nzAppEditId = '';
@@ -18560,7 +18560,11 @@ window.nzActivatePendingProfile = async function (user) {
   window.addEventListener('load', function () { window.nzSysAcctPopulate(); window.renderAppsAdmin(); });
   setInterval(function () {
     var tb = document.getElementById('nz-apps-body');
-    if (tb && tb.offsetParent && !tb.children.length) window.renderAppsAdmin();
+    if (tb && tb.offsetParent) {
+      var n = 0;
+      try { n = (state.apps || []).length; } catch (e) { n = 0; }
+      if (tb.children.length !== n) window.renderAppsAdmin();
+    }
     var sel = document.getElementById('tkt-sys-system');
     if (sel && !sel.options.length && document.getElementById('track-fields-sysacct_req') && !document.getElementById('track-fields-sysacct_req').classList.contains('hidden')) window.nzSysAcctPopulate();
   }, 3000);
