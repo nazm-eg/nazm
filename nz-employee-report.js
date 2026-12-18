@@ -126,7 +126,7 @@
   function open() {
     var ov = document.getElementById('nzr-overlay');
     if (ov) { ov.classList.remove('hidden'); render(); return; }
-    ov = el('div', 'fixed inset-0 z-[90] bg-slate-950/60 p-2 sm:p-6 overflow-y-auto');
+    ov = el('div', 'bg-slate-950/60 p-2 sm:p-6 overflow-y-auto'); ov.style.position = 'fixed'; ov.style.inset = '0'; ov.style.zIndex = '200';
     ov.id = 'nzr-overlay';
     var box = el('div', 'mx-auto max-w-[640px] bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
     var bar = el('div', 'flex items-center justify-between gap-2 mb-3');
@@ -210,7 +210,7 @@
 
   function boot() {
     if (document.getElementById('nzr-open')) return;
-    var b = el('button', 'fixed bottom-3 z-[75] px-3 py-2 rounded-full bg-slate-900 text-white text-[11px] font-extrabold shadow-lg cursor-pointer', 'تقرير موظف');
+    var b = el('button', 'px-3 py-2 rounded-full bg-slate-900 text-white text-[11px] font-extrabold shadow-lg cursor-pointer', 'تقرير موظف'); b.style.position = 'fixed'; b.style.zIndex = '150';
     b.id = 'nzr-open';
     b.style.insetInlineStart = '10px';
     b.style.bottom = '46px';
