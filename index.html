@@ -10600,23 +10600,47 @@
         const base = prefix === 'install' ? items().filter((i) => onDevice(i.code)) : items();
         let list = base;
         let note = '';
-        if (!dev) note = prefix === 'install'
-          ? 'اختار الجهاز الأول عشان الأصناف تتصفى على اللي يركب عليه. أصناف المنشأة (ورق ومستلزمات) مش بتتركب على أجهزة.'
-          : 'اختار الصنف الأول — طبيعته بتحدد المسار.';
-        else if (model && !st.showAll) {
+        const NO_LINK = 'لا يوجد ربط الأصناف لهذا الجهاز بالمخزون — الرجوع للمخزن لربط الأصناف';
+        if (prefix === 'install') {
+          // التركيب: مفيش «إظهار كل الأصناف». يا إما الأصناف المربوطة بالموديل، يا إما رسالة واضحة.
+          if (!dev) {
+            note = 'اختار الجهاز الأول عشان الأصناف تتصفى على اللي يركب عليه. أصناف المنشأة (ورق ومستلزمات) مش بتتركب على أجهزة.';
+          } else if (!model) {
+            st.item = '';
+            host.innerHTML = '<div class="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">' +
+              '<div class="text-[11px] font-extrabold text-amber-900">' + esc(NO_LINK) + '</div>' +
+              '<div class="text-[10px] text-amber-800">الجهاز ' + esc(dev.barcode) + ' من غير موديل مسجل، فمفيش أصناف مربوطة بيه.</div>' +
+              '<button type="button" onclick="window.scGo && window.scGo(\'link\')" class="w-full px-3 py-2 rounded-xl bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer">ربط الأصناف بالموديلات</button>' +
+              '</div>';
+            return;
+          } else {
+            list = base.filter((i) => compatOf(i.code).indexOf(model) >= 0);
+            if (!list.length) {
+              st.item = '';
+              host.innerHTML = '<div class="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">' +
+                '<div class="text-[11px] font-extrabold text-amber-900">' + esc(NO_LINK) + '</div>' +
+                '<div class="text-[10px] text-amber-800">موديل الجهاز: ' + esc(model) + ' — مفيش صنف واحد مربوط بيه.</div>' +
+                '<button type="button" onclick="window.scGo && window.scGo(\'link\')" class="w-full px-3 py-2 rounded-xl bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer">ربط الأصناف بالموديلات</button>' +
+                '</div>';
+              return;
+            }
+          }
+        } else if (!dev) {
+          note = 'اختار الصنف الأول — طبيعته بتحدد المسار.';
+        } else if (model && !st.showAll) {
           list = base.filter((i) => compatOf(i.code).indexOf(model) >= 0);
           if (!list.length) note = 'مفيش أصناف مربوطة بموديل «' + esc(model) + '» — اربطها من «ربط الأصناف بالموديلات».';
         } else if (!model) note = 'الجهاز من غير موديل مسجل، فبيظهر كل الأصناف اللي بتتركب على أجهزة.';
         if (st.item && !list.some((i) => i.code === st.item)) st.item = '';
         host.innerHTML = '<div class="flex items-center justify-between gap-2 mt-1">' +
             '<label class="block text-[11px] font-bold text-slate-700">الصنف</label>' +
-            '<label class="flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer"><input id="sc-' + prefix + '-all" type="checkbox"' + (st.showAll ? ' checked' : '') + ' onchange="window.scPickAll && window.scPickAll(\'' + prefix + '\', this.checked)" />إظهار كل الأصناف</label>' +
+            (prefix === 'out' ? '<label class="flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer"><input id="sc-out-all" type="checkbox"' + (st.showAll ? ' checked' : '') + ' onchange="window.scPickAll && window.scPickAll(\'out\', this.checked)" />إظهار كل الأصناف</label>' : '') +
           '</div>' +
           '<select id="sc-' + prefix + '-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">' +
             (list.length ? list.map((i) => '<option value="' + esc(i.code) + '"' + (i.code === st.item ? ' selected' : '') + '>' + esc(i.name) + ' (' + esc(i.unit) + ') — المتاح: ' + i.stock + '</option>').join('') : '<option value="">— مفيش أصناف —</option>') +
           '</select>' +
           (note ? '<p class="text-[10px] text-amber-800 font-bold mt-1">' + note + '</p>' : '') +
-          (dev && model && !st.showAll ? '<p class="text-[10px] text-slate-500 mt-1">بيظهر ' + list.length + ' صنف يركب على موديل ' + esc(model) + '.</p>' : '');
+          (dev && model ? '<p class="text-[10px] text-slate-500 mt-1">بيظهر ' + list.length + ' صنف مربوط بموديل ' + esc(model) + '.</p>' : '');
       }
       function repaint(prefix) { if (prefix === 'out') paintOut(); else paintInstall(); }
       window.scPickBarcode = function (prefix) {
@@ -10983,7 +11007,7 @@
         if (!code) return showBanner('اختار الصنف.', 'error');
         if (!onDevice(code)) return showBanner('الصنف ده للمنشأة — بيتصرف للمنشأة ومش بيتركب على جهاز.', 'error');
         const model = modelOf(dev);
-        if (model && !st.showAll && compatOf(code).indexOf(model) < 0) return showBanner('الصنف ده مش مربوط بموديل الجهاز.', 'error');
+        if (!model || compatOf(code).indexOf(model) < 0) return showBanner('لا يوجد ربط الأصناف لهذا الجهاز بالمخزون — الرجوع للمخزن لربط الأصناف.', 'error');
         if (qty < 1) return showBanner('الكمية لازم تكون 1 على الأقل.', 'error');
         let counter = null;
         const cEl = document.getElementById('sc-inst-counter');
@@ -11079,15 +11103,27 @@
         paintLink();
         showBanner('طبيعة ' + itemOf(code).name + ' بقت: ' + (NATURE_LABEL[v] || v) + '.');
       };
-      window.scLinkSave = function (code) {
+      window.scLinkSave = async function (code) {
         const boxes = Array.prototype.slice.call(document.querySelectorAll('input[data-code="' + code + '"]'));
         const picked = boxes.filter((b) => b.checked).map((b) => b.value);
+        const types = compatTypesOf(code).slice();
         const d = read();
         d.compat = d.compat || {};
         d.compat[code] = picked;
         write(d);
+        let persisted = false;
+        let err = '';
+        try {
+          const res = await setCompatModels(code, picked, types);
+          persisted = !!(res && res.persisted);
+          if (!persisted) err = (res && res.error) || '';
+        } catch (e) { err = (e && e.message) || String(e); }
         paintLink();
-        showBanner(picked.length ? 'تم ربط ' + itemOf(code).name + ' بـ ' + picked.length + ' موديل.' : 'الصنف بقى من غير موديل — هيظهر تحذير لحد ما يتربط.');
+        if (persisted) {
+          showBanner(picked.length ? 'تم ربط ' + itemOf(code).name + ' بـ ' + picked.length + ' موديل — اتحفظ على السيرفر.' : 'الصنف بقى من غير موديل على السيرفر — هيظهر تحذير لحد ما يتربط.');
+        } else {
+          showBanner('الربط اتحفظ على الجهاز بس، مش على السيرفر' + (err ? ': ' + err : '.') , 'error');
+        }
       };
 
       // ===== إضافة وتعديل صنف: الكود والباركود بيتولدوا لوحدهم =====
