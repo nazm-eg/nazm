@@ -3274,7 +3274,7 @@
         if (isAdmin) return true;
         if (n.userId && n.userId === state.session.userId) return true;
         if (n.targetRole === 'all' || n.targetRole === state.session.role) {
-          if (!n.facilityId || state.session.facilityIds.includes(n.facilityId)) return true;
+          if (!n.facilityId || (state.session.facilityIds || []).includes(n.facilityId)) return true;
         }
         return false;
       });
@@ -4249,7 +4249,7 @@
       const matchFacility = (t) => {
         if (state.session.mode === 'guest') return t.facilityId === currentFacId;
         if (hasPermission('admin_panel')) return !currentFacId || t.facilityId === currentFacId;
-        return state.session.facilityIds.includes(t.facilityId);
+        return (state.session.facilityIds || []).includes(t.facilityId);
       };
 
       const openAppTickets = state.tickets.filter(
@@ -4421,7 +4421,7 @@
       const filtered = state.tickets.filter((t) => {
         if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
         if (state.session.mode === 'staff' && state.session.role === 'storekeeper' && t.track !== 'new_device_req') return false;
-        if (state.session.mode === 'staff' && !hasPermission('admin_panel') && state.session.role !== 'storekeeper' && !state.session.facilityIds.includes(t.facilityId)) return false;
+        if (state.session.mode === 'staff' && !hasPermission('admin_panel') && state.session.role !== 'storekeeper' && !(state.session.facilityIds || []).includes(t.facilityId)) return false;
         if (trackFilter !== 'all' && t.track !== trackFilter) return false;
         const isClosed = t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم');
         if (statusFilter === 'open' && isClosed) return false;
@@ -15671,6 +15671,17 @@
 
 <script>
 /* قناع الرقم القومي: أي حد مالوش صلاحية إدارة المستخدمين يشوف آخر ٤ أرقام بس */
+/* أي استثناء غير ملتقط: يتسجل في الكونسول، والمستخدم يشوف رسالة مفهومة مش نص الخطأ الخام */
+(function () {
+  window.addEventListener('error', function (ev) {
+    try { console.error('[nz] uncaught', ev && (ev.error || ev.message)); } catch (e) {}
+    try { if (typeof showBanner === 'function') showBanner('حصل خطأ غير متوقع — العملية ما اكتملتش. جرّب تاني، ولو تكرر بلّغ الدعم الفني.', 'error'); } catch (e) {}
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    try { console.error('[nz] unhandled rejection', ev && ev.reason); } catch (e) {}
+  });
+})();
+
 window.nzMaskNationalId = function (v) {
   const d = String(v == null ? '' : v).replace(/\D/g, '');
   if (!d) return '';
