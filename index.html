@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=99"></script>
+  <script src="./version.js?v=100"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -8404,76 +8404,105 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       );
     }
 
+    // مدة بالعربي الفصيح: «192 ساعة و36 دقيقة» / «21 دقيقة»
+    function nzDurAr(mins) {
+      const m = Math.max(0, Math.round(Number(mins) || 0));
+      if (m < 60) return m + ' دقيقة';
+      const h = Math.floor(m / 60), r = m % 60;
+      return h + ' ساعة' + (r ? ' و' + r + ' دقيقة' : '');
+    }
+
     function printOutageReportPDF() {
+      const nzE = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+      if (!window.NZPrintKit) { showBanner('عدة الطباعة لم تُحمَّل — أعد تحميل الصفحة.', 'error'); return; }
+      const AR_MONTH = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+      const now = new Date();
+      const arDate = now.getDate() + ' ' + AR_MONTH[now.getMonth()] + ' ' + now.getFullYear();
       const filtered = getFilteredOutagesForReport();
-      const totalMins = filtered.reduce((acc, o) => acc + (Number(o.durationMinutes) || 0), 0);
+      const mins = (o) => Number(o.durationMinutes) || 0;
+      const totalMins = filtered.reduce((acc, o) => acc + mins(o), 0);
+
+      // الأنظمة
       const appStats = computeOutagesPerAppStats(filtered);
-      const outageChartHtml = getChartVisualPrintHtml('chart-outage-report-duration');
+      const lastByApp = new Map();
+      filtered.forEach((o) => {
+        const ids = Array.isArray(o.appIds) && o.appIds.length ? o.appIds : ['GENERAL'];
+        ids.forEach((id) => {
+          const prev = lastByApp.get(id) || '';
+          const cur = String(o.occurredAt || '');
+          if (cur > prev) lastByApp.set(id, cur);
+        });
+      });
 
-      const appSummaryHtml = appStats.length
-        ? `
-          <table>
-            <thead>
-              <tr>
-                <th>التطبيق / النظام</th>
-                <th>عدد حالات التوقف</th>
-                <th>إجمالي مدة التوقف</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${appStats
-                .map(
-                  (s) => `
-                  <tr>
-                    <td><b>${s.appName}</b></td>
-                    <td>${s.count}</td>
-                    <td>${formatMinutesDuration(s.totalMinutes)}</td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        `
-        : '';
+      // الأسباب
+      const causeMap = new Map();
+      filtered.forEach((o) => {
+        const k = o.reason || 'غير محدد';
+        const p = causeMap.get(k) || { n: 0, min: 0 };
+        p.n += 1; p.min += mins(o);
+        causeMap.set(k, p);
+      });
+      const causes = Array.from(causeMap, ([name, v]) => ({ name, n: v.n, min: v.min })).sort((a, b) => b.min - a.min);
 
-      const rowsHtml = filtered
-        .map((o) => {
-          const isRestored = Boolean(o.restoredAt) || o.status === 'مستعادة';
-          const appNames = (o.appIds || []).map((id) => state.apps.find((a) => a.id === id)?.name || id).join('، ');
-          return `<tr>
-            <td>${o.id}</td>
-            <td>${getFacilityName(o.facilityId)}</td>
-            <td>${appNames || '-'}</td>
-            <td>${o.reason || '-'}</td>
-            <td>${o.occurredAt || '-'}</td>
-            <td>${o.restoredAt || 'لم تُسجّل بعد'}</td>
-            <td>${o.durationMinutes || 0}</td>
-            <td>${isRestored ? 'تمت الاستعادة' : 'جاري التوقف'}</td>
-          </tr>`;
-        })
-        .join('');
+      // المنشآت
+      const facMap = new Map();
+      filtered.forEach((o) => {
+        const k = getFacilityName(o.facilityId);
+        const p = facMap.get(k) || { n: 0, min: 0 };
+        p.n += 1; p.min += mins(o);
+        facMap.set(k, p);
+      });
+      const facs = Array.from(facMap, ([name, v]) => ({ name, n: v.n, min: v.min })).sort((a, b) => b.n - a.n);
 
-      openPrintableReportWindow(
-        `تقرير توقف الأنظمة والتطبيقات (مُفلتر — ${getReportDateRangeText()})`,
-        `
-        <div class="grid">
-          <div class="card"><b>إجمالي حالات التوقف المطابقة:</b> ${filtered.length}</div>
-          <div class="card"><b>إجمالي مدة التوقف:</b> ${formatMinutesDuration(totalMins)}</div>
-        </div>
-        ${outageChartHtml ? `<div class="card" style="margin-bottom:14px;"><b>الرسم البياني لإجمالي دقائق التوقف لكل تطبيق:</b><div style="margin-top:8px;">${outageChartHtml}</div></div>` : ''}
-        ${appSummaryHtml}
-        <table>
-          <thead>
-            <tr>
-              <th>الكود</th><th>المنشأة</th><th>التطبيق</th><th>السبب</th>
-              <th>البداية</th><th>الاستعادة</th><th>المدة (د)</th><th>الحالة</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml || '<tr><td colspan="8">لا توجد حالات توقف مطابقة</td></tr>'}</tbody>
-        </table>
-        `
-      );
+      const sumN = (arr) => arr.reduce((a, x) => a + x.n, 0);
+      const sumMin = (arr) => arr.reduce((a, x) => a + x.min, 0);
+      const pct = (v) => (totalMins ? Math.round((v / totalMins) * 100) : 0) + '%';
+
+      const appRows = appStats.map((s) => {
+        const last = lastByApp.get(s.appId) || '';
+        return '<tr><td class="t">' + nzE(s.appName) + '</td><td>' + s.count + '</td><td class="nw">' + nzDurAr(s.totalMinutes) + '</td><td class="nw">' + (last ? nzE(last) : '—') + '</td><td>مستعادة</td></tr>';
+      }).join('');
+      const appTotals = '<tr class="tot"><td class="t">الإجمالي</td><td>' + sumN(appStats.map((s) => ({ n: s.count }))) + '</td><td class="nw">' + nzDurAr(sumMin(appStats.map((s) => ({ min: s.totalMinutes })))) + '</td><td>—</td><td>—</td></tr>';
+
+      const causeRows = causes.map((c) => '<tr><td class="t">' + nzE(c.name) + '</td><td>' + c.n + '</td><td class="nw">' + nzDurAr(c.min) + '</td><td>' + pct(c.min) + '</td></tr>').join('');
+      const causeTotals = '<tr class="tot"><td class="t">الإجمالي</td><td>' + sumN(causes) + '</td><td class="nw">' + nzDurAr(sumMin(causes)) + '</td><td>100%</td></tr>';
+
+      const facRows = facs.map((f) => '<tr><td class="t">' + nzE(f.name) + '</td><td>' + f.n + '</td></tr>').join('');
+      const facTotals = '<tr class="tot"><td class="t">الإجمالي</td><td>' + sumN(facs) + '</td></tr>';
+
+      const detailRows = filtered.map((o) => {
+        const isRestored = Boolean(o.restoredAt) || o.status === 'مستعادة';
+        const appNames = (o.appIds || []).map((id) => (state.apps.find((a) => a.id === id) || {}).name || id).join('، ');
+        return '<tr><td class="nw">' + nzE(o.id) + '</td><td class="t">' + nzE(getFacilityName(o.facilityId)) + '</td><td class="t">' + nzE(appNames || 'غير محدد') + '</td><td class="t">' + nzE(o.reason || 'غير محدد') + '</td><td class="nw">' + nzE(o.occurredAt || '—') + '</td><td class="nw">' + nzE(o.restoredAt || '—') + '</td><td class="nw">' + nzDurAr(mins(o)) + '</td><td>' + (isRestored ? 'مستعادة' : 'قائمة') + '</td></tr>';
+      }).join('');
+      const detailTotals = '<tr class="tot"><td class="t">الإجمالي</td><td colspan="5">' + filtered.length + ' توقف</td><td class="nw">' + nzDurAr(totalMins) + '</td><td>—</td></tr>';
+
+      const body =
+        '<h2><span>ملخص الفترة</span></h2><table class="info"><tbody>' +
+        '<tr><th>عدد التوقفات</th><td>' + filtered.length + '</td><th>المنشآت المتأثرة</th><td>' + facs.length + '</td></tr>' +
+        '<tr><th>إجمالي مدة التوقف</th><td>' + nzDurAr(totalMins) + '</td><th>الأنظمة المتأثرة</th><td>' + appStats.length + '</td></tr>' +
+        '</tbody></table>' +
+        '<h2><span>الأنظمة المتأثرة</span></h2><table><colgroup><col style="width:32%"><col style="width:11%"><col style="width:24%"><col style="width:19%"><col style="width:14%"></colgroup>' +
+        '<thead><tr><th class="t">النظام / التطبيق</th><th>مرات التوقف</th><th>إجمالي المدة</th><th>آخر توقف</th><th>الحالة</th></tr></thead><tbody>' + appRows + appTotals + '</tbody></table>' +
+        '<h2><span>التوزيع حسب السبب</span></h2><table><colgroup><col style="width:52%"><col style="width:12%"><col style="width:24%"><col style="width:12%"></colgroup>' +
+        '<thead><tr><th class="t">السبب</th><th>العدد</th><th>إجمالي المدة</th><th>النسبة</th></tr></thead><tbody>' + causeRows + causeTotals + '</tbody></table>' +
+        '<h2><span>التوقفات حسب المنشأة</span></h2><table><colgroup><col style="width:70%"><col style="width:30%"></colgroup>' +
+        '<thead><tr><th class="t">المنشأة</th><th>عدد التوقفات</th></tr></thead><tbody>' + facRows + facTotals + '</tbody></table>' +
+        '<h2><span>تفصيل التوقفات</span></h2><table class="det"><colgroup><col style="width:12%"><col style="width:16%"><col style="width:15%"><col style="width:18%"><col style="width:13%"><col style="width:13%"><col style="width:8%"><col style="width:5%"></colgroup>' +
+        '<thead><tr><th>الكود</th><th class="t">المنشأة</th><th class="t">النظام</th><th class="t">السبب</th><th>البداية</th><th>الاستعادة</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>' + (detailRows || '<tr><td colspan="8">لا توجد حالات توقف مطابقة</td></tr>') + (filtered.length ? detailTotals : '') + '</tbody></table>';
+
+      window.NZPrintKit.open({
+        logo: window.orgLogoUrl(),
+        title: 'تقرير توقف الأنظمة',
+        subtitle: 'الفترة: ' + getReportDateRangeText(),
+        body: body,
+        sig: [
+          { label: 'إعداد', sub: 'التحول الرقمي' },
+          { label: 'اعتماد', sub: 'إدارة نظم المعلومات والتحول الرقمي — فرع السويس' },
+          { label: 'التاريخ', sub: arDate }
+        ],
+        meta: 'طُبع في ' + arDate
+      });
     }
 
     function exportOutagesReportExcel() {
@@ -8830,7 +8859,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=99"></script>
+  <script src="./version.js?v=100"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8842,8 +8871,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=99"></script><script src="nz-print-kit.js?v=99"></script>
-<script src="nz-employee-report.js?v=99"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=100"></script><script src="nz-print-kit.js?v=100"></script>
+<script src="nz-employee-report.js?v=100"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
