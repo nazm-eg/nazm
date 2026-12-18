@@ -1497,6 +1497,8 @@
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الرقم القومي</label>
                 <input id="tkt-user-nid" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقم" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+                <label class="block text-xs font-bold text-slate-700 mb-1 mt-2">رقم الموبايل (اختياري)</label>
+                <input id="tkt-user-phone" type="tel" inputmode="tel" maxlength="20" placeholder="01xxxxxxxxx" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
                 <p class="text-[10px] text-slate-500 mt-1">بيتحفظ في الطلب بس، وبيظهر مقنّع لأي حد مالوش صلاحية إدارة المستخدمين.</p>
               </div>
             </div>
@@ -4047,7 +4049,8 @@
         if (!uName || !uRole) { showBanner('اكتب اسم المستخدم المطلوب واختار الوظيفة.', 'error'); return; }
         if (uAction === 'add' && uNid.length !== 14) { showBanner('الرقم القومي لازم يكون 14 رقم.', 'error'); return; }
         const uRoleLabel = (ROLE_DEFS.find((r) => r.role === uRole) || {}).label || uRole;
-        userRequest = { action: uAction, name: uName, role: uRole, roleLabel: uRoleLabel, nationalId: uNid };
+        const uPhone = (document.getElementById('tkt-user-phone')?.value || '').trim();
+        userRequest = { action: uAction, name: uName, role: uRole, roleLabel: uRoleLabel, nationalId: uNid, phone: uPhone };
       }
 
       const newId = `TKT-${new Date().getFullYear()}-${newRecordSuffix()}`;
@@ -15840,6 +15843,10 @@ window.nzUserReqExecute = async function (ticketId) {
       const res = await db.functions.invoke('admin-create-user', { body: { username: username, password: pwd, profileData: profileData } });
       if (res.error) throw new Error(res.error.message || 'فشل إنشاء المستخدم');
       if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.message) || 'رد غير متوقع من دالة إنشاء المستخدم');
+      try {
+        const fix = await db.from('hd_profiles').update({ data: Object.assign({}, profileData) }).eq('id', res.data.user_id);
+        if (fix.error) console.error('[nz] post-create profile', fix.error);
+      } catch (e2) { console.error('[nz] post-create', e2); }
       window.nzShowPasswordOnce(pwd, u.name + ' — اسم الدخول: ' + username);
       t.userRequest.username = username;
     }
@@ -15890,6 +15897,49 @@ window.nzForcePasswordChange = function () {
       } catch (e) { showBanner('تعذر تغيير كلمة السر: ' + (e.message || e), 'error'); }
     };
   });
+};
+
+</script>
+
+<script>
+window.nzAdminWhatsApp = function () {
+  const v = (state.settings && state.settings.adminWhatsApp) || '+201022709864';
+  return String(v).replace(/[^0-9+]/g, '');
+};
+window.nzSetAdminWhatsApp = async function () {
+  const cur = window.nzAdminWhatsApp();
+  const v = prompt('رقم واتساب الإدارة (بصيغة دولية، مثال +2010...)', cur);
+  if (!v) return;
+  const clean = String(v).replace(/[^0-9+]/g, '');
+  if (clean.length < 8) return showBanner('الرقم غير صالح.', 'error');
+  state.settings = Object.assign({}, state.settings || {}, { adminWhatsApp: clean });
+  try {
+    const db = window.SB && window.SB.db;
+    if (db) await db.from('hd_records').upsert([{ collection: 'settings', id: 'app', data: state.settings }], { onConflict: 'collection,id' });
+    showBanner('تم حفظ رقم واتساب الإدارة: ' + clean);
+  } catch (e) { showBanner('تعذر حفظ الرقم: ' + (e.message || e), 'error'); }
+};
+window.nzShowPasswordOnce = function (pwd, who, phone) {
+  let el = document.getElementById('nz-pwd-once');
+  if (!el) { el = document.createElement('div'); el.id = 'nz-pwd-once'; el.className = 'fixed inset-0 z-[95] bg-slate-900/60 flex items-center justify-center p-4'; document.body.appendChild(el); }
+  let target = String(phone || '').replace(/[^0-9]/g, '');
+  if (!target) {
+    const t = (state.tickets || []).filter((x) => x.track === 'user_req' && x.userRequest && x.userRequest.phone).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+    target = t ? String(t.userRequest.phone).replace(/[^0-9]/g, '') : '';
+  }
+  if (!target) target = window.nzAdminWhatsApp().replace(/[^0-9]/g, '');
+  const link = 'https://wa.me/' + target + '?text=' + encodeURIComponent('بيانات دخولك على نظام نُظُم\nاسم المستخدم: ' + (who || '') + '\nكلمة السر المؤقتة: ' + pwd + '\nرابط البرنامج: https://nazm-eg.github.io/nazm/\nلازم تغيّر كلمة السر أول دخول.');
+  el.innerHTML = '<div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-3">' +
+    '<div class="font-extrabold text-teal-950">بيانات الدخول — تظهر مرة واحدة</div>' +
+    '<div class="text-[12px] text-slate-700">' + who + '</div>' +
+    '<div class="text-[12px] font-bold text-rose-800">هتظهر مرة واحدة بس. انسخها أو ابعتها على واتساب. مش هتظهر تاني.</div>' +
+    '<input id="nz-pwd-once-val" readonly dir="ltr" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-center font-mono text-base" value="' + pwd + '" />' +
+    '<div class="text-[11px] text-slate-500">الرقم المستخدم: <bdi dir="ltr">' + target + '</bdi> · <button type="button" onclick="window.nzSetAdminWhatsApp&&window.nzSetAdminWhatsApp()" class="underline">تعديل رقم الإدارة</button></div>' +
+    '<div class="flex flex-wrap gap-2 justify-end">' +
+    '<button type="button" onclick="const i=document.getElementById(\'nz-pwd-once-val\');i.select();document.execCommand(\'copy\');this.textContent=\'اتنسخت\'" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">نسخ</button>' +
+    '<a href="' + link + '" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">إرسال على واتساب</a>' +
+    '<button type="button" onclick="document.getElementById(\'nz-pwd-once\').remove()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold">إغلاق</button>' +
+    '</div></div>';
 };
 
 </script>
