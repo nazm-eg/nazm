@@ -5049,12 +5049,14 @@
         : '';
       // خط أكبر للتذكرة المطبوعة، مع هوامش أضيق وشعار أصغر عشان تفضل في صفحة A4 واحدة
       const ticketCss =
-        'body { font-size: 14px; margin: 0; }' +
-        'h1 { font-size: 21px; margin: 0 0 6px; }' +
+        '@page { size: A4 portrait; margin: 9mm; }' +
+        'body { font-size: 12px; margin: 0; }' +
+        'table, tr, td, th { page-break-inside: avoid; }' +
+        'h1 { font-size: 16px; margin: 0 0 3px; }' +
         '.meta { font-size: 12px; margin-bottom: 10px; padding-bottom: 6px; }' +
-        'table { font-size: 13.5px; margin-bottom: 10px; }' +
-        'th, td { padding: 7px 9px; }' +
-        '.card { font-size: 14px; padding: 9px 11px; margin-bottom: 8px; }' +
+        'table { font-size: 11px; margin-bottom: 6px; }' +
+        'th, td { padding: 4px 6px; }' +
+        '.card { font-size: 11.5px; padding: 6px 8px; margin-bottom: 5px; }' +
         '.org { font-size: 15px; }' +
         '.org-sub { font-size: 12.5px; }' +
         '.logo { width: 58px; height: 58px; }';
@@ -5087,6 +5089,8 @@
         ['مُقدّم الطلب', t.requesterName || '-'],
         ['هاتف المُبلّغ', t.requesterPhone || '-'],
         ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
+        ['الفني الذي نفّذ الإصلاح', (wo && wo.closedBy) ? String(wo.closedBy) : (t.resolver || 'لم يُسجل')],
+        ['وقت الإغلاق', (wo && wo.closedAt) ? String(wo.closedAt) : (t.resolvedAt || 'لم يُسجل')],
         ['مُستلِم أمر الشغل', wo && wo.receivedBy ? `${wo.receivedBy}${wo.receivedAt ? ' • ' + wo.receivedAt : ''}` : 'لم يُستلَم بعد'],
         ['أُرسل إلى', wo && Array.isArray(wo.sentTo) && wo.sentTo.length ? (wo.sentTo.join('، ') + (wo.sentAt ? ' — ' + wo.sentAt : '')) : 'مش موجّه لحد'],
         ['نوع الطلب', TRACK_LABELS[t.track] || t.track || '-'],
@@ -5115,6 +5119,13 @@
         (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
         '</div>';
       const partsHtml = (typeof window.tpPrintRows === 'function' ? window.tpPrintRows(t.id) : '');
+      const usedParts = (wo && Array.isArray(wo.partsUsed) ? wo.partsUsed : (Array.isArray(t.partsUsed) ? t.partsUsed : []));
+      const partsTableHtml = usedParts.length
+        ? '<div class="card"><b>القطع المستبدلة:</b></div>' +
+          '<table><thead><tr><th style="width:20%">الكود</th><th>الصنف</th><th style="width:14%">الكمية</th></tr></thead><tbody>' +
+          usedParts.map((pp) => '<tr><td>' + escapeEquipmentHtml(pp.code || '-') + '</td><td>' + escapeEquipmentHtml(pp.name || '-') + '</td><td>' + escapeEquipmentHtml(String(pp.qty || 0)) + '</td></tr>').join('') +
+          '</tbody></table>'
+        : '<div class="card"><b>القطع المستبدلة:</b> لم يُسجل</div>';
       const signCells = ['توقيع الفني المنفذ', 'توقيع مُستلم الجهاز', 'مدير نظم المعلومات بالمنشأة']
         .map((label) => '<td style="height:70px;vertical-align:top"><div style="font-weight:700">' + label + '</div>' +
           '<div style="margin-top:40px;border-top:1px solid #94a3b8;font-size:11px;color:#64748b;padding-top:3px">الاسم والتوقيع والتاريخ</div></td>')
@@ -5135,7 +5146,7 @@
         '.sign-table td { width: 33.33%; }';
       openPrintableReportWindow(
         `أمر شغل رقم ${wo ? wo.id : 'WO-' + t.id}`,
-        infoHtml + deviceHtml + faultHtml + repairHtml + partsHtml + signHtml,
+        infoHtml + deviceHtml + faultHtml + repairHtml + partsTableHtml + partsHtml + signHtml,
         woCss
       );
     }
