@@ -3709,12 +3709,24 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         listEl.innerHTML = blockNote + '<div class="p-4 text-center text-xs text-slate-400">مفيش حد متصل دلوقتي.</div>';
         return;
       }
-      listEl.innerHTML = blockNote + list.map((d) => '<div class="px-3 py-2 border-t border-slate-100 text-xs">' +
-        '<div class="font-bold text-slate-900">' + escapeEquipmentHtml(d.name || d.userId || '') +
-          (Number(d.devicesCount || 1) > 1 ? ' <span class="text-[10px] font-extrabold text-teal-800">(' + (Number(d.devicesCount) === 2 ? 'جهازين' : Number(d.devicesCount) + ' أجهزة') + ')</span>' : '') + '</div>' +
-        '<div class="text-[10px] text-slate-500">' + ((d.devices || []).map((x) => nzDeviceTypeLabel(x.type)).filter((v, i, arr) => arr.indexOf(v) === i).join(' • ') || '') + '</div>' +
-        '<div class="text-[11px] text-slate-500">' + escapeEquipmentHtml(d.roleLabel || d.role || '') + (d.facilityName ? ' • ' + escapeEquipmentHtml(d.facilityName) : '') + '</div>' +
-        '<div class="text-[10px] font-bold text-teal-800 mt-0.5">داخل من ' + nzPresenceDuration(d.loginAt) + '</div></div>').join('');
+      listEl.innerHTML = blockNote + list.map((d) => {
+        const nameTxt = String(d.name || d.userId || '').trim();
+        const roleTxt = String(d.roleLabel || d.role || '').trim();
+        const facTxt = String(d.facilityName || '').trim();
+        const devTxt = (d.devices || []).map((x) => nzDeviceTypeLabel(x.type)).filter((v, i, arr) => arr.indexOf(v) === i).join(' • ');
+        const meta = [];
+        // الدور بيتكرر مع الاسم لما الاسم نفسه هو اسم الدور — نعرضه مرة واحدة بس
+        if (roleTxt && roleTxt !== nameTxt) meta.push(escapeEquipmentHtml(roleTxt));
+        if (facTxt && facTxt !== 'غير محدد') meta.push(escapeEquipmentHtml(facTxt));
+        const metaLine = meta.join(' • ');
+        const subLine = [devTxt, 'داخل من ' + nzPresenceDuration(d.loginAt)].filter(Boolean).join(' • ');
+        return '<div class="px-3 py-2 border-t border-slate-100 text-xs">' +
+          '<div class="font-bold text-slate-900">' + escapeEquipmentHtml(nameTxt) +
+            (Number(d.devicesCount || 1) > 1 ? ' <span class="text-[10px] font-extrabold text-teal-800">(' + (Number(d.devicesCount) === 2 ? 'جهازين' : Number(d.devicesCount) + ' أجهزة') + ')</span>' : '') + '</div>' +
+          (metaLine ? '<div class="text-[11px] text-slate-500">' + metaLine + '</div>' : '') +
+          '<div class="text-[10px] font-bold text-teal-800 mt-0.5">' + escapeEquipmentHtml(subLine) + '</div>' +
+          '</div>';
+      }).join('');
     }
 
     function nzPositionPresencePanel() {
