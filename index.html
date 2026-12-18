@@ -4431,7 +4431,7 @@
     }
 
     // الإغلاق مرفوض من غير حل مكتوب — اسم اللي قفل والحل الاتنين لازم يتسجلوا
-    function closeNormalTicket(ticketId, solution) {
+    async function closeNormalTicket(ticketId, solution, parts) {
       const t = state.tickets.find((x) => x.id === ticketId);
       if (!t) return false;
       const sol = String(solution == null ? '' : solution).trim();
@@ -4439,18 +4439,80 @@
         showBanner('مش هينفع تقفل التذكرة من غير ما تكتب الحل اللي اتعمل (٥ حروف على الأقل).', 'error');
         return false;
       }
+      const used = (Array.isArray(parts) ? parts : [])
+        .map((x) => ({ code: String(x.code || '').trim(), qty: Number(x.qty || 0), name: String(x.name || '').trim() }))
+        .filter((x) => x.code && x.qty > 0);
+      const inv = (state.inventory || []);
+      for (const u of used) {
+        const it = inv.find((i) => String(i.code) === u.code);
+        if (!it) { showBanner('الصنف ' + u.code + ' مش موجود في المخزن دلوقتي — الإغلاق اتمنع.', 'error'); return false; }
+        const avail = Number(it.qty || 0);
+        if (u.qty > avail) {
+          showBanner('المتاح من الصنف ' + (it.name || u.code) + ': ' + avail + ' — المطلوب ' + u.qty + '. الإغلاق اتمنع ومفيش أي خصم.', 'error');
+          return false;
+        }
+        u.name = it.name || u.code;
+      }
+      if (used.length && (typeof window.nzSaveMovement !== 'function' || typeof window.nzSaveInventoryItem !== 'function')) {
+        showBanner('مسار حفظ المخزن على السيرفر مش جاهز — الإغلاق اتمنع.', 'error');
+        return false;
+      }
       const nowStr = getCurrentFormattedDateTime();
+      const doneMoves = [];
+      for (const u of used) {
+        const it = inv.find((i) => String(i.code) === u.code);
+        const before = Number(it.qty || 0);
+        const after = before - u.qty;
+        const mvId = 'ISSUE-WO-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+        const mv = {
+          id: mvId,
+          idempotencyKey: mvId,
+          itemCode: u.code,
+          itemId: it.id || u.code,
+          itemName: it.name || u.code,
+          quantity: u.qty,
+          movementType: 'issue',
+          quantityBefore: before,
+          quantityAfter: after,
+          performedAt: new Date().toISOString(),
+          performedBy: (state.session.userId || ''),
+          performedByName: state.session.userName,
+          facilityId: t.facilityId || null,
+          ticketId: t.id,
+          notes: 'قطع مستبدلة عند إغلاق التذكرة #' + t.id
+        };
+        let mvOk = false;
+        try { mvOk = await window.nzSaveMovement(mv); } catch (e) { mvOk = false; }
+        if (!mvOk) { showBanner('حركة صرف القطع ماتسجلتش على السيرفر — الإغلاق اتمنع والرصيد ماتغيرش.', 'error'); return false; }
+        try { await window.nzSaveInventoryItem(Object.assign({}, it, { qty: after })); } catch (e) {
+          showBanner('الحركة اتسجلت لكن الرصيد ماتحدثش للصنف ' + (it.name || u.code) + ': ' + e.message, 'error');
+          return false;
+        }
+        it.qty = after;
+        doneMoves.push({ code: u.code, name: it.name || u.code, qty: u.qty, before: before, after: after, movementId: mvId });
+      }
       t.status = 'مغلق';
       t.solution = sol;
+      t.partsUsed = doneMoves;
       t.resolver = state.session.userName;
       t.resolverUserId = state.session.userId || '';
       t.resolvedAt = nowStr;
-      t.history.push({ at: nowStr, actor: state.session.userName, action: 'إغلاق البلاغ بعد المعالجة — الحل: ' + sol });
+      t.history.push({ at: nowStr, actor: state.session.userName, action: 'إغلاق البلاغ بعد المعالجة — الحل: ' + sol + (doneMoves.length ? ' • قطع: ' + doneMoves.map((d) => d.name + '×' + d.qty).join('، ') : '') });
+      try {
+        const wo = (state.workOrders || []).find((w) => String(w.ticketId) === String(t.id));
+        if (wo) {
+          wo.repairDescription = sol;
+          wo.partsUsed = doneMoves;
+          wo.closedBy = state.session.userName;
+          wo.closedAt = nowStr;
+          wo.status = 'منجز';
+        }
+      } catch (e) { /* تجاهل */ }
       renderTicketsList();
       renderDashboard();
       recordProgramActivity(`إغلاق البلاغ #${t.id}`);
       try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
-      showBanner(`تم إغلاق التذكرة #${t.id} — الحل: ${sol}`);
+      showBanner(`تم إغلاق التذكرة #${t.id} — الحل: ${sol}` + (doneMoves.length ? ` • تم خصم ${doneMoves.length} صنف من المخزن` : ''));
       return true;
     }
     window.closeNormalTicket = closeNormalTicket;
@@ -4470,6 +4532,9 @@
             '<div class="font-extrabold text-sm text-teal-950" id="nz-close-title">إغلاق التذكرة</div>' +
             '<div class="text-[11px] text-slate-600">اكتب الحل اللي اتعمل فعلًا. الحل واسم اللي قفل بيتسجلوا في التذكرة، والإغلاق مرفوض لو الحل فاضي.</div>' +
             '<textarea id="nz-close-solution" rows="4" maxlength="600" placeholder="مثال: تم استبدال كابل الشبكة وإعادة تشغيل السويتش — الجهاز شغال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[12px]" ></textarea>' +
+            '<div class="text-[11px] font-extrabold text-teal-900">القطع المستخدمة / المستبدلة (تُخصم من المخزون)</div>' +
+            '<div id="nz-close-parts" class="space-y-2"></div>' +
+            '<button type="button" id="nz-close-addpart" class="px-3 py-1.5 rounded-xl border border-teal-600 text-teal-800 text-[11px] font-extrabold cursor-pointer">+ إضافة قطعة</button>' +
             '<div class="flex items-center gap-2 justify-end">' +
               '<button type="button" id="nz-close-cancel" class="px-3 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold text-slate-700 cursor-pointer">إلغاء</button>' +
               '<button type="button" id="nz-close-confirm" class="px-4 py-2 rounded-xl bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">تأكيد الإغلاق</button>' +
@@ -4483,12 +4548,42 @@
       if (ttl) ttl.textContent = 'إغلاق التذكرة #' + t.id;
       const ta = m.querySelector('#nz-close-solution');
       if (ta) ta.value = t.solution || '';
+      const partsBox = m.querySelector('#nz-close-parts');
+      const addPartBtn = m.querySelector('#nz-close-addpart');
+      const addPartRow = (code, qty) => {
+        if (!partsBox) return;
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        const sel = document.createElement('select');
+        sel.className = 'flex-1 rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]';
+        const opts = ['<option value="">— اختر صنف —</option>'].concat((state.inventory || []).map((i) => '<option value="' + String(i.code) + '">' + (i.code + ' — ' + (i.name || '')) + ' (متاح ' + Number(i.qty || 0) + ')</option>'));
+        sel.innerHTML = opts.join('');
+        if (code) sel.value = code;
+        const q = document.createElement('input');
+        q.type = 'number'; q.min = '1'; q.step = '1'; q.value = String(qty || 1);
+        q.className = 'w-16 rounded-xl border border-slate-300 px-2 py-1.5 text-[11px] text-center';
+        const del = document.createElement('button');
+        del.type = 'button'; del.textContent = '×';
+        del.className = 'w-7 h-7 rounded-full border border-slate-300 text-slate-600 text-[13px] font-extrabold cursor-pointer';
+        del.onclick = () => row.remove();
+        row.appendChild(sel); row.appendChild(q); row.appendChild(del);
+        partsBox.appendChild(row);
+      };
+      if (partsBox) partsBox.innerHTML = '';
+      if (addPartBtn) addPartBtn.onclick = () => addPartRow('', 1);
       const btn = m.querySelector('#nz-close-confirm');
       if (btn) {
-        btn.onclick = () => {
+        btn.onclick = async () => {
           const val = (ta && ta.value || '').trim();
           if (val.length < 5) { showBanner('اكتب الحل اللي اتعمل الأول (٥ حروف على الأقل).', 'error'); return; }
-          const ok = closeNormalTicket(t.id, val);
+          const parts = Array.from((partsBox || m).querySelectorAll('select')).map((sel) => {
+            const row = sel.parentElement;
+            const qtyEl = row ? row.querySelector('input[type=number]') : null;
+            return { code: sel.value, qty: Number(qtyEl ? qtyEl.value : 0) };
+          }).filter((x) => x.code);
+          btn.disabled = true;
+          const ok = await closeNormalTicket(t.id, val, parts);
+          btn.disabled = false;
           if (ok) m.classList.add('hidden');
         };
       }
