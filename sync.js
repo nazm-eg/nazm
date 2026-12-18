@@ -174,7 +174,7 @@
     } catch (e) {
       console.error('sync error', e);
       SB.fails++;
-      setSync(navigator.onLine ? 'error' : 'offline', e.message);
+      setSync(navigator.onLine ? 'error' : 'offline', navigator.onLine ? 'تعذر رفع التغييرات للسيرفر — هيعيد المحاولة تلقائيًا' : 'غير متصل — التغييرات محفوظة وهتترفع لما النت يرجع');
       clearTimeout(SB.retry);
       SB.retry = setTimeout(pushChanges, Math.min(60000, 4000 * 2 ** SB.fails));
       return false;
@@ -584,7 +584,7 @@
       setSync('synced');
     } catch (e) {
       console.error(e);
-      setSync(navigator.onLine ? 'error' : 'offline', e.message);
+      setSync(navigator.onLine ? 'error' : 'offline', navigator.onLine ? 'تعذر رفع التغييرات للسيرفر — هيعيد المحاولة تلقائيًا' : 'غير متصل — التغييرات محفوظة وهتترفع لما النت يرجع');
     }
   });
 })();
