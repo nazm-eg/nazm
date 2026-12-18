@@ -15582,9 +15582,12 @@
     if (!box) return;
     if (canManage() && tab === 'facility') { box.innerHTML = ''; return; }
     const list = items();
-    const loadingItems = !list.length && srItemRetry < 8;
+    const cat = (window.__srCatalog && window.__srCatalog.length) ? window.__srCatalog : [];
+    const source = list.length ? list : cat;
+    const loadingItems = !source.length && srItemRetry < 8;
     const seeQty = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
-    const opts = list.map((i) => '<option value="' + esc(i.code) + '">' + esc(i.name) + (seeQty ? ' — المتاح ' + (Number(i.qty) || 0) + ' ' + esc(i.unit || '') : '') + '</option>').join('');
+    const opts = source.map((i) => '<option value="' + esc(i.code) + '">' + esc(i.name) + (seeQty && i.qty !== undefined ? ' — المتاح ' + (Number(i.qty) || 0) + ' ' + esc(i.unit || '') : '') + '</option>').join('');
+    if (!list.length && !cat.length && typeof window.nzLoadInventoryCatalog === 'function') { window.nzLoadInventoryCatalog(); }
     box.innerHTML =
       '<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 space-y-2">' +
         '<div class="font-extrabold text-sm text-teal-950">طلب صنف من المخزن</div>' +
@@ -15594,6 +15597,7 @@
           '<label class="text-[11px] font-bold text-slate-700">ملاحظة (اختياري)<input id="sr-note" maxlength="120" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" placeholder="سبب الطلب" /></label>' +
           '<label class="text-[11px] font-bold text-slate-700">رقم البلاغ (اختياري)<input id="sr-ticket" maxlength="40" dir="ltr" value="' + esc(formTicketId) + '" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" placeholder="TKT-2026-..." /></label>' +
         '</div>' +
+        '<div class="text-[11px] font-bold text-slate-600">الطلب هيتصرف بواسطة أمين مخزن تاني أو مدير النظام — مش اللي عمله.</div>' +
         '<button type="button" onclick="srSubmit()" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">إرسال الطلب لأمين المخزن</button>' +
       '</div>';
     if (loadingItems) {
@@ -15712,6 +15716,24 @@
     try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
   };
 
+  window.nzLoadInventoryCatalog = async function () {
+    if (window.__srCatalogLoading) return;
+    window.__srCatalogLoading = true;
+    try {
+      const db = window.SB && window.SB.db;
+      if (!db) return;
+      const res = await db.from('inventory_catalog').select('code,name,unit,category').order('name', { ascending: true });
+      if (res.error) throw res.error;
+      window.__srCatalog = res.data || [];
+    } catch (e) {
+      console.error('inventory catalog load:', e);
+      window.__srCatalog = [];
+    } finally {
+      window.__srCatalogLoading = false;
+      try { window.srRender(); } catch (e) { /* تجاهل */ }
+    }
+  };
+
   window.srSubmit = function () {
     const g = (id) => String((document.getElementById(id) || {}).value || '').trim();
     const itemId = g('sr-item');
@@ -15720,10 +15742,11 @@
     const ticketId = g('sr-ticket');
     if (!itemId) return showBanner('اختار صنف الأول.', 'error');
     if (!Number.isFinite(qty) || qty < 1) return showBanner('الكمية لازم تكون 1 أو أكتر.', 'error');
-    const it = itemOf(itemId);
+    const it = itemOf(itemId) || ((window.__srCatalog || []).find((x) => String(x.code) === String(itemId)) || null);
     if (!it) return showBanner('الصنف مش موجود في المخزن.', 'error');
     const s = S();
     const facilityId = (Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds[0] : s.facilityId) || '';
+    if (!facilityId) return showBanner('لازم يكون حسابك مربوط بمنشأة قبل إرسال الطلب — كلّم مدير النظام يربط حسابك.', 'error');
     const row = {
       id: 'SR-' + Date.now().toString(36).toUpperCase(),
       ticketId: ticketId,
