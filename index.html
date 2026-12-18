@@ -15144,7 +15144,9 @@ window.nzAbout = function () {
         };
         const byKey = {};
         REPORTS.forEach((r) => { byKey[r.key] = r; });
-        const icon = (k) => '<span class="nzh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (REPORT_ICONS[k] || '') + '</svg></span>';
+        const HUB_ICON = { emp: '<path d="M12 12.2a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2Z"/><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"/>' };
+        const HUB_NAME = { stock: 'تقرير المخزون والاستهلاك' };
+        const icon = (k) => '<span class="nzh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (HUB_ICON[k] || REPORT_ICONS[k] || '') + '</svg></span>';
         const card = (k, name, desc, openJs, printKey) => '<div class="nzh-card">' + icon(k) +
           '<div class="nzh-body"><div class="nzh-name">' + e(name) + '</div><div class="nzh-desc">' + e(desc) + '</div></div>' +
           '<div class="nzh-acts"><button type="button" class="nzh-btn primary" onclick="' + openJs + '">فتح</button>' +
@@ -15161,12 +15163,12 @@ window.nzAbout = function () {
           const cards = [];
           g.keys.forEach((k) => {
             if (k === 'emp') {
-              if (canEmp) cards.push(card('eval', 'تقرير موظف', SHORT.emp, 'window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()', ''));
+              if (canEmp) cards.push(card('emp', 'تقرير موظف', SHORT.emp, 'window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()', ''));
               return;
             }
             const r = byKey[k];
             if (!r || !nzCanSeeReport(k)) return;
-            cards.push(card(k, r.name, SHORT[k] || r.desc, 'window.dbOpenReport && window.dbOpenReport(\'' + k + '\')', k));
+            cards.push(card(k, HUB_NAME[k] || r.name, SHORT[k] || r.desc, 'window.dbOpenReport && window.dbOpenReport(\'' + k + '\')', k));
           });
           if (cards.length) parts.push('<div class="nzh-group"><div class="nzh-gtitle">' + e(g.title) + '</div><div class="nzh-grid">' + cards.join('') + '</div></div>');
         });
