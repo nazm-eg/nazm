@@ -3848,13 +3848,42 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     }
     window.nzPresenceStart = nzPresenceStart;
 
+    // ===== قفل القوايم المنبثقة: ضغط بره أو Escape =====
+    function nzClosePopovers() {
+      let closed = false;
+      ['nz-presence-panel', 'header-notif-dropdown'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closed = true; }
+      });
+      return closed;
+    }
+    window.nzClosePopovers = nzClosePopovers;
+
+    // مرحلة capture: تقفل فورًا قبل أي handler تاني على العنصر نفسه
     document.addEventListener('click', (event) => {
-      const wrapper = document.getElementById('header-notif-wrapper');
-      const dd = document.getElementById('header-notif-dropdown');
-      if (wrapper && dd && !wrapper.contains(event.target)) {
-        dd.classList.add('hidden');
+      const t = event.target;
+      const pPanel = document.getElementById('nz-presence-panel');
+      const pWrap = document.getElementById('nz-presence-wrapper');
+      if (pPanel && !pPanel.classList.contains('hidden') && !(pWrap && pWrap.contains(t))) {
+        pPanel.classList.add('hidden');
       }
-    });
+      const nWrap = document.getElementById('header-notif-wrapper');
+      const nDd = document.getElementById('header-notif-dropdown');
+      if (nDd && !nDd.classList.contains('hidden') && !(nWrap && nWrap.contains(t))) {
+        nDd.classList.add('hidden');
+      }
+    }, true);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' && event.key !== 'Esc') return;
+      // 1) القوايم المنبثقة الأول، 2) بعدها الشاشات الفرعية
+      if (nzClosePopovers()) return;
+      if (typeof window.nzCloseOverlays === 'function') {
+        const anyOpen = ['wo-shell','dt-shell','att-shell','asg-shell','sc-shell','tech-shell','requester-shell','nzr-overlay','db-report','asset-details-modal','st-shell','sr-shell','co-shell','ticket-details-modal','qr-scanner-modal']
+          .some((id) => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+        if (anyOpen) window.nzCloseOverlays();
+      }
+    }, true);
 
     // =========================================================
     // 3) التهيئة وتسجيل الدخول
@@ -8801,7 +8830,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=84"></script><script src="nz-employee-report.js?v=84"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=92"></script><script src="nz-employee-report.js?v=92"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -16922,7 +16951,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   'use strict';
   if (document.getElementById('nz-globalbar')) return;
   // كل الشاشات الفرعية والمودالات: زرار «رجوع»/«الرئيسية» لازم يقفلها
-  const OVERLAYS = ['sr-shell', 'co-shell', 'qr-scanner-modal', 'ticket-details-modal', 'st-shell', 'wo-shell', 'dt-shell', 'att-shell', 'asg-shell', 'sc-shell', 'tech-shell', 'requester-shell', 'nzr-overlay', 'db-report', 'presence-panel', 'asset-details-modal'];
+  const OVERLAYS = ['sr-shell', 'co-shell', 'qr-scanner-modal', 'ticket-details-modal', 'st-shell', 'wo-shell', 'dt-shell', 'att-shell', 'asg-shell', 'sc-shell', 'tech-shell', 'requester-shell', 'nzr-overlay', 'db-report', 'nz-presence-panel', 'asset-details-modal'];
   const bar = document.createElement('div');
   bar.id = 'nz-globalbar';
   bar.setAttribute('dir', 'rtl');
