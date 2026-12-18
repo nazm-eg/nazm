@@ -40,6 +40,29 @@
       setInterval(() => { reg.update().catch(() => {}); }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
+    // ===== إصلاح ذاتي للكاش القديم =====
+    // لو رقم الإصدار اللي على السيرفر أحدث من اللي الصفحة شايلاه (جهاز فضل على نسخة قديمة)،
+    // بنجيب السيرفس وركر الجديد ونعمل تحديث مرة واحدة في الجلسة — من غير ما نلف في حلقة.
+    (async () => {
+      try {
+        const res = await fetch('./version.js?ts=' + Date.now(), { cache: 'no-store' });
+        const txt = await res.text();
+        const m = txt.match(/NAZM_VERSION\s*=\s*'([^']+)'/);
+        if (!m) return;
+        const remote = m[1];
+        const local = (typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '';
+        if (!local || remote === local) return;
+        const KEY = 'nz_selfheal_' + remote;
+        if (sessionStorage.getItem(KEY)) return;
+        sessionStorage.setItem(KEY, '1');
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          if (reg.waiting) { try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* تجاهل */ } }
+          try { await reg.update(); } catch (e) { /* تجاهل */ }
+        }
+        setTimeout(() => { location.reload(); }, 900);
+      } catch (e) { /* تجاهل */ }
+    })();
   }
   // ===== زر تثبيت التطبيق / تفعيل التنبيهات =====
   // على الموبايل: شريط صغير جوه المحتوى تحت التابات (مش طافي فوق الكروت)
