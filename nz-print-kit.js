@@ -20,6 +20,7 @@
       out += "@font-face{font-family:'Cairo';src:url('" + window.NZ_PRINT_FONT + "') format('woff');font-weight:200 900;font-style:normal;font-display:block}";
     }
     if (window.NZ_PRINT_FONT_NOTO) out += window.NZ_PRINT_FONT_NOTO;
+    if (window.NZ_PRINT_FONT_ALMARAI) out += window.NZ_PRINT_FONT_ALMARAI;
     return out;
   }
 
@@ -27,8 +28,8 @@
     return fontCSS() +
       '@page{size:A4 portrait;margin:15mm}' +
       '*{box-sizing:border-box}html,body{margin:0;padding:0}' +
-      "body{font-family:'NotoAr','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:10pt;line-height:1.45}" +
-      "h1,h2,h3{font-family:'Cairo',sans-serif}" +
+      "body{font-family:'Almarai','NotoAr','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:10pt;line-height:1.45}" +
+      "h1,h2,h3{font-family:'Almarai',sans-serif}" +
       '.hd{display:flex;align-items:stretch;justify-content:space-between;gap:4mm;border-bottom:2.5pt solid #0f766e;padding-bottom:3.5mm;margin-bottom:5mm}' +
       '.hd .r{display:flex;align-items:center;gap:4mm;width:66%}' +
       '.hd .l{width:34%;text-align:left;display:flex;flex-direction:column;justify-content:center}' +
@@ -39,19 +40,19 @@
       '.hd .l3{font-family:"Cairo",sans-serif;font-size:12pt;font-weight:600;color:#0f766e;margin-top:.8mm}' +
       '.hd .tt{font-family:"Cairo",sans-serif;font-size:15pt;font-weight:700;color:#0f172a;line-height:1.25}' +
       '.hd .per{font-size:9.5pt;color:#475569;margin-top:1mm}' +
-      'h2{font-size:11.5pt;font-weight:700;margin:0 0 1.8mm;break-after:avoid;page-break-after:avoid}' +
+      'h2{font-family:"Almarai",sans-serif;font-size:11.5pt;font-weight:700;margin:0 0 1.8mm;break-after:avoid;page-break-after:avoid}' +
       'h2 span{display:inline-block;border-right:3.5pt solid #0f766e;padding-right:2.5mm}' +
       'table{width:100%;border-collapse:collapse;margin-bottom:4mm;table-layout:fixed;page-break-inside:avoid}' +
-      'th,td{border:.75pt solid #94a3b8;padding:1.8mm 2mm;font-size:10pt;text-align:center;vertical-align:middle}' +
+      'th,td{border:.75pt solid #94a3b8;padding:1.8mm 2mm;font-size:10pt;text-align:center;vertical-align:middle;font-family:"Almarai",sans-serif;font-weight:400}' +
       'th.t,td.t{text-align:right;white-space:normal;word-break:break-word}' +
       'td.nw{white-space:nowrap}' +
-      'thead th{background:#0f766e;color:#fff;font-weight:700}' +
-      'table.info th{background:#f1f5f9;width:22%;font-weight:700;text-align:right}' +
-      'table.info td{text-align:right;font-weight:700}' +
-      'table.nums th{background:#f8fafc;width:64%;font-weight:600;text-align:right}' +
-      'table.nums td{font-weight:700}' +
-      'tr.tot td,tr.tot th{background:#f1f5f9;font-weight:700;border-top:1.2pt solid #334155}'+
-      'table.det td,table.det th{font-size:9pt;padding:1.3mm 1.4mm;white-space:normal;word-break:break-word}' +
+      'thead th{background:#0f766e;color:#fff;font-weight:700;font-family:"Almarai",sans-serif}' +
+      'table.info th{background:#f1f5f9;width:22%;font-weight:700;text-align:right;font-family:"Almarai",sans-serif}' +
+      'table.info td{text-align:right;font-weight:400}' +
+      'table.nums th{background:#f8fafc;width:64%;font-weight:700;text-align:right;font-family:"Almarai",sans-serif}' +
+      'table.nums td{font-weight:400}' +
+      'tr.tot td,tr.tot th{background:#f1f5f9;font-weight:700;font-family:"Almarai",sans-serif;border-top:1.2pt solid #334155}'+
+      'table.det td,table.det th{font-size:8.5pt;padding:1.2mm 1.2mm;white-space:normal;word-break:break-word}' +
       '.sig{display:flex;justify-content:space-between;gap:8mm;margin-top:9mm;page-break-inside:avoid}' +
       '.sig div{flex:1;border-top:.75pt solid #334155;padding-top:2.5mm;font-size:10pt;font-weight:700;text-align:center}' +
       '.sig small{display:block;font-weight:400;color:#475569;font-size:9pt;margin-top:1mm}' +
@@ -93,7 +94,7 @@
     return new Promise(function (resolve) {
       if (window.NZ_PRINT_FONT) return resolve();
       var sc = document.createElement('script');
-      sc.src = 'nz-print-font.js?v=100';
+      sc.src = 'nz-print-font.js?v=99';
       sc.onload = function () { resolve(); };
       sc.onerror = function () { resolve(); };
       document.head.appendChild(sc);
