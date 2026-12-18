@@ -13934,15 +13934,76 @@
         return [kpi('تكليفاتي', mine.length), kpi('بلاغات مفتوحة', t.open.length), kpi('نشاطي', activityRows().filter((x) => x.name === meName()).length)];
       }
 
+      function nzDashCard(value, label, tone, icon) {
+        const tones = {
+          teal: ['#0f766e', '#ecfdf5'],
+          red: ['#b91c1c', '#fef2f2'],
+          green: ['#15803d', '#f0fdf4'],
+          gold: ['#a16207', '#fefce8'],
+          navy: ['#1e293b', '#f1f5f9'],
+          amber: ['#b45309', '#fffbeb']
+        };
+        const c = tones[tone] || tones.teal;
+        return '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 2px rgba(15,23,42,.05)">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+          '<span style="font-size:10.5px;font-weight:800;color:#64748b">' + label + '</span>' +
+          '<span style="font-size:14px;line-height:1;background:' + c[1] + ';border-radius:999px;padding:3px 6px">' + icon + '</span></div>' +
+          '<div style="font-size:24px;font-weight:900;color:' + c[0] + ';line-height:1.1">' + value + '</div></div>';
+      }
+
       function paintDash() {
         const body = document.getElementById('db-dash-body');
         const sub = document.getElementById('db-dash-sub');
-        const facs = scopedFacs();
-        if (sub) sub.textContent = (S().roleLabel || roleKey() || 'مستخدم') + ' — ' + (facs.length ? facs.map(facName).join('، ') : 'كل المنشآت');
+        if (sub) {
+          const dt = new Date();
+          const pad2 = (n) => String(n).padStart(2, '0');
+          sub.textContent = (S().roleLabel || roleKey() || 'مستخدم') + ' • كل المنشآت • ' + pad2(dt.getDate()) + '/' + pad2(dt.getMonth() + 1) + '/' + dt.getFullYear();
+        }
         if (!body) return;
-        const map = { tickets: secTickets, downtime: secDowntime, stock: secStock, asg: secAsg, eval: secEval, activity: secActivity };
-        let h = '<div class="grid grid-cols-3 gap-2">' + roleKpis().join('') + '</div>';
+        const t = ticketsStats(), d = dtStats(), st = stockStats();
+        const all = Array.isArray(t.all) ? t.all : [];
+        const today = new Date();
+        const todayKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+        const dayOf = (v) => String(v || '').slice(0, 10);
+        const createdToday = all.filter((x) => dayOf(x.createdAt) === todayKey).length;
+        const closedToday = all.filter((x) => x.closed && dayOf(x.resolvedAt || x.closedAt) === todayKey).length;
+        const openCount = (t.open || []).length;
+        const closedCount = (t.closed || []).length;
+        const rate = Number(t.rate || 0);
+        const assetsCount = (state.assets || []).length;
+        const lowCount = (st.low || []).length;
+        const outageOpen = Number(d.open || 0);
+
+        let h = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
+          nzDashCard(createdToday, 'بلاغات اليوم', 'gold', '📝') +
+          nzDashCard(openCount, 'مفتوحة', 'red', '📂') +
+          nzDashCard(closedToday, 'مغلقة اليوم', 'green', '✅') +
+          nzDashCard(rate + '%', 'نسبة الحل', 'teal', '📈') +
+          nzDashCard(assetsCount, 'أصول', 'navy', '💻') +
+          nzDashCard(lowCount, 'أصناف تحت الطلب', 'amber', '📦') +
+          '</div>';
+
+        h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px 12px">' +
+          '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:6px"><span>مفتوحة ' + openCount + '</span><span>مقفولة ' + closedCount + '</span></div>' +
+          '<div style="height:12px;border-radius:999px;background:#fee2e2;overflow:hidden"><div style="height:100%;width:' + Math.max(0, Math.min(100, rate)) + '%;background:linear-gradient(90deg,#0f766e,#16a34a)"></div></div>' +
+          '<div style="font-size:10.5px;color:#64748b;margin-top:5px">نسبة الإغلاق ' + rate + '% من إجمالي ' + all.length + ' بلاغ</div></div>';
+
+        const chips = [];
+        if (outageOpen > 0) chips.push('<span style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">⚠️ توقفات بأنظمة: ' + outageOpen + '</span>');
+        if (lowCount > 0) chips.push('<span style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">📦 مخزون تحت الحد: ' + lowCount + '</span>');
+        if (!chips.length) chips.push('<span style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">✅ مفيش تنبيهات حرجة</span>');
+        h += '<div style="display:flex;flex-wrap:wrap;gap:6px">' + chips.join('') + '</div>';
+
+        const recent = all.slice().sort((a, b) => String(b.resolvedAt || b.createdAt || '').localeCompare(String(a.resolvedAt || a.createdAt || ''))).slice(0, 5);
+        h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px 12px">' +
+          '<div style="font-size:11px;font-weight:900;color:#0f172a;margin-bottom:6px">آخر نشاط</div>' +
+          (recent.length ? recent.map((x) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #f1f5f9;padding:5px 0">' +
+            '<span style="font-size:11px;font-weight:800;color:#0f172a">' + e(x.id) + ' — ' + (x.closed ? 'اتقفلت' : 'اتفتحت') + '</span>' +
+            '<span style="font-size:10px;color:#64748b">' + fmtAt(x.resolvedAt || x.createdAt) + '</span></div>').join('') : '<div style="font-size:11px;color:#64748b">مفيش نشاط.</div>') +
+          '</div>';
+
         h += '<button type="button" onclick="window.dbGo && window.dbGo(\'reports\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">كل التقارير</button>';
+        const map = { tickets: secTickets, downtime: secDowntime, stock: secStock, asg: secAsg, eval: secEval, activity: secActivity };
         sectionsFor().forEach((k) => { if (map[k]) h += map[k](); });
         body.innerHTML = h;
       }
