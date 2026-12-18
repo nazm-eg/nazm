@@ -5362,6 +5362,31 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       t.resolverUserId = state.session.userId || '';
       t.resolvedAt = nowStr;
       t.history.push({ at: nowStr, actor: state.session.userName, action: 'إغلاق البلاغ بعد المعالجة — الحل: ' + sol + (doneMoves.length ? ' • قطع: ' + doneMoves.map((d) => d.name + '×' + d.qty).join('، ') : '') });
+      // إشعار لمقدّم البلاغ نفسه إن بلاغه اتقفل (سجل + دفع)
+      try {
+        state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+        state.notifications.unshift({
+          id: 'N-' + Date.now(),
+          userId: t.createdByUserId || null,
+          targetRole: 'requester',
+          notificationType: 'ticket_closed',
+          targetType: 'ticket',
+          targetId: t.id,
+          facilityId: t.facilityId,
+          text: 'تم إغلاق بلاغك #' + t.id + ' — ' + (sol || '').slice(0, 80),
+          time: 'الآن',
+          createdAt: nowStr,
+          read: false
+        });
+      } catch (e) { /* تجاهل */ }
+      try {
+        window.nazmPushNotify && window.nazmPushNotify({
+          title: 'تم إغلاق بلاغك #' + t.id,
+          body: (sol || '').slice(0, 90),
+          url: '?ticket=' + t.id,
+          tag: 'closed-' + t.id
+        });
+      } catch (e) { /* تجاهل */ }
       try {
         const wo = (state.workOrders || []).find((w) => String(w.ticketId) === String(t.id));
         if (wo) {
