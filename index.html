@@ -14885,11 +14885,12 @@
     if (typeof window.nzSaveInventoryItem !== 'function' || typeof window.nzSaveMovement !== 'function') {
       return showBanner('مسار الحفظ على السيرفر مش جاهز — الرصيد ماتغيرش.', 'error');
     }
+    // الحركة الأول: لو اتقطعت العملية، مايبقاش فيه رصيد ناقص من غير أثر
+    const mvOk = await window.nzSaveMovement(mv);
+    if (!mvOk) return showBanner('حركة الصرف ماتسجلتش على السيرفر — الرصيد ماتغيرش.', 'error');
     try {
       await window.nzSaveInventoryItem(updatedItem);
-    } catch (err) { return showBanner(err.message, 'error'); }
-    const mvOk = await window.nzSaveMovement(mv);
-    if (!mvOk) return showBanner('الرصيد اتخصم لكن حركة الصرف ماتسجلتش على السيرفر — بلّغ مدير النظام.', 'error');
+    } catch (err) { return showBanner('حركة الصرف اتسجلت لكن الرصيد ماتحدثش: ' + err.message, 'error'); }
     it.qty = stock - qty;
     r.status = 'dispensed';
     r.dispensedBy = meName();
