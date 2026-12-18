@@ -318,6 +318,7 @@
     };
     state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
     await loadData();
+    if (d && d.mustChangePassword && typeof window.nzForcePasswordChange === "function") { try { await window.nzForcePasswordChange(); } catch (e) { console.error("must-change", e); } }
     subscribe();
     applySessionPermissions();
     window.dispatchEvent(new Event('sb:login'));
