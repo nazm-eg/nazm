@@ -9183,12 +9183,36 @@
         return it.code;
       };
       window.stAdjustStock = function (code, delta) {
+        // ممنوع الصمت: أي فشل لازم يبان للمستخدم
         const d = read();
         const it = (d.items || []).find((i) => i.code === code);
-        if (!it) return null;
+        if (!it) {
+          const msg = 'الصنف ' + code + ' مش موجود في مخزن الجهاز — الرصيد مااتغيرش.';
+          if (typeof showBanner === 'function') showBanner(msg, 'error');
+          throw new Error(msg);
+        }
         it.stock = Math.max(0, Number(it.stock || 0) + Number(delta || 0));
         write(d);
         return it.stock;
+      };
+
+      // كتابة صنف على السيرفر — بترجع خطأ واضح لو فشلت
+      window.nzSaveInventoryItem = async function (item) {
+        const db = window.SB && window.SB.db;
+        if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز — الرصيد مااتغيرش.');
+        const r = await db.from('hd_records').upsert(
+          [{ collection: 'inventory', id: item.code, data: item }], { onConflict: 'collection,id' });
+        if (r.error) throw new Error('مش قادر أحفظ الرصيد على السيرفر: ' + r.error.message);
+        return true;
+      };
+
+      // تسجيل حركة مخزون على السيرفر
+      window.nzSaveMovement = async function (mv) {
+        const db = window.SB && window.SB.db;
+        if (!db) return false;
+        const r = await db.from('hd_records').upsert(
+          [{ collection: 'inventory_movements', id: mv.id, data: mv }], { onConflict: 'collection,id' });
+        return !r.error;
       };
       const myUserId = () => (state.session || {}).userId || '';
       const roleKey = () => {
@@ -10620,7 +10644,7 @@
             '<div class="text-[10px] text-slate-500 shrink-0">' + String(m.at).slice(0, 10) + (m.supplier ? ' • ' + esc(m.supplier) : '') + '</div></div>';
         }).join('') : '<p class="text-[11px] text-slate-400">لسه مفيش وارد.</p>';
       }
-      window.scInSubmit = function () {
+      window.scInSubmit = async function () {
         const code = document.getElementById('sc-in-item')?.value;
         const qty = parseInt(document.getElementById('sc-in-qty')?.value || '0', 10) || 0;
         const date = document.getElementById('sc-in-date')?.value || today();
@@ -10628,6 +10652,23 @@
         const price = parseFloat(document.getElementById('sc-in-price')?.value || '') || 0;
         if (!code) return showBanner('اختار الصنف.', 'error');
         if (qty < 1) return showBanner('الكمية لازم تكون 1 على الأقل.', 'error');
+        const invItem = (state.inventory || []).find((i) => i.code === code);
+        if (!invItem) return showBanner('الصنف ' + code + ' مش موجود في مخزن السيرفر.', 'error');
+        const before = Number(invItem.qty) || 0;
+        const updated = Object.assign({}, invItem, { qty: before + qty });
+        const mv = { id: 'IN-' + Date.now(), kind: 'in', at: date, code: code, qty: qty, before: before, after: before + qty, supplier: supplier, price: price, by: (state.session || {}).userName || '' };
+        if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
+        let saved = false;
+        try { await window.nzSaveInventoryItem(updated); saved = true; }
+        catch (err) { return showBanner(err.message, 'error'); }
+        if (saved) {
+          const idx = (state.inventory || []).findIndex((i) => i.code === code);
+          if (idx >= 0) state.inventory[idx] = updated;
+          if (typeof window.nzSaveMovement === 'function') { try { await window.nzSaveMovement(mv); } catch (e) { } }
+          if (typeof renderInventory === 'function') { try { renderInventory(); } catch (e) { } }
+          paintIn();
+          return showBanner('تم تسجيل الوارد على السيرفر: ' + qty + ' — الرصيد بقى ' + updated.qty + '.', 'success');
+        }
         const d = read();
         d.ins.push({ id: 'IN-' + Date.now(), at: date + ' ' + fmtAt(new Date()).slice(11), code: code, qty: qty, supplier: supplier, price: price, by: (state.session || {}).userName || '' });
         write(d);
