@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=103"></script>
+  <script src="./version.js?v=104"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -1501,13 +1501,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
                 <select id="tkt-app-name" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">سبب التوقف</label>
-                <select id="tkt-app-reason" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
-                  <option value="انقطاع ربط الشبكة / المصرية للاتصالات">انقطاع ربط الشبكة / المصرية للاتصالات</option>
-                  <option value="توقف السيرفر المركزي">توقف السيرفر المركزي</option>
-                  <option value="خطأ في قاعدة البيانات / التطبيق">خطأ في قاعدة البيانات / التطبيق</option>
-                  <option value="انقطاع التيار الكهربائي بالمنشأة">انقطاع التيار الكهربائي بالمنشأة</option>
-                </select>
+                <label class="block text-xs font-bold text-slate-700 mb-1">تصنيف السبب</label>
+                <div class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-600">يُحدَّد لاحقًا من التحول الرقمي</div>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">نطاق التأثير</label>
@@ -4867,7 +4862,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 
       if (track === 'app_issue') {
         const appId = document.getElementById('tkt-app-name')?.value;
-        const appReason = document.getElementById('tkt-app-reason')?.value;
+        const appReason = 'غير مصنف';
         const appImpact = document.getElementById('tkt-app-impact')?.value;
         const startTime = document.getElementById('tkt-app-start-time')?.value || nowStr.replace(' ', 'T');
         const endTime = document.getElementById('tkt-app-end-time')?.value || '';
@@ -4886,11 +4881,19 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         status = endTime ? 'تمت استعادة السيستم - مغلق' : 'تذكرة مفتوحة - توقف نظام/تطبيق';
 
         linkedOutageId = `OUT-${newRecordSuffix()}`;
+        const routeChain = nzOutageRoute(facilityId);
         state.outages.unshift({
           id: linkedOutageId,
           facilityId,
           appIds: [appId],
           reason: appReason,
+          cause: '',
+          causeText: '',
+          diagnosedAt: '',
+          diagnosedBy: null,
+          route: routeChain,
+          routeStep: 0,
+          assignedParty: routeChain[0],
           severity: appImpact === 'المنشأة بالكامل' ? 'توقف كلي' : 'توقف جزئي',
           source: 'مركزي',
           occurredAt: startTime.replace('T', ' '),
@@ -8408,6 +8411,17 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       );
     }
 
+    // مسار التوقف الأوتوماتيكي حسب منشأة التذكرة: مفيش اختيار للمبلّغ
+    function nzOutageRoute(facilityId) {
+      const fac = getFacilityName(facilityId);
+      return [
+        'الدعم الفني بالمنشأة — ' + fac,
+        'الدعم الفني المركزي — فرع السويس',
+        'التحول الرقمي — فرع السويس',
+        'التحول الرقمي بالمنشأة — ' + fac
+      ];
+    }
+
     // مدة بالعربي الفصيح: «192 ساعة و36 دقيقة» / «21 دقيقة»
     function nzDurAr(mins) {
       const m = Math.max(0, Math.round(Number(mins) || 0));
@@ -8885,7 +8899,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=103"></script>
+  <script src="./version.js?v=104"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8897,8 +8911,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=103"></script><script src="nz-print-kit.js?v=103"></script>
-<script src="nz-employee-report.js?v=103"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=104"></script><script src="nz-print-kit.js?v=104"></script>
+<script src="nz-employee-report.js?v=104"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -13310,7 +13324,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       function openEntries(o) { return (o.entries || []).filter((en) => !en.closedAt); }
       function isOpen(o) { return openEntries(o).length > 0; }
       function totalMin(list) { return (list || []).reduce((s, en) => s + durMin(en), 0); }
-      function causeLabel(o) { return o.cause === 'سبب حر' && o.causeText ? ('سبب حر: ' + o.causeText) : (o.cause || '—'); }
+      function causeLabel(o) { if (!o.cause || o.cause === 'غير مصنف') return 'بانتظار تصنيف التحول الرقمي'; return o.cause === 'سبب حر' && o.causeText ? ('سبب حر: ' + o.causeText) : o.cause; }
       function scopeLabel(o) { return o.scope === 'all' ? 'في كل المنشآت' : 'في منشأة واحدة'; }
       function statusChip(o) {
         return isOpen(o)
@@ -13389,10 +13403,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         }
         const facs = allFacilities().map((f) => '<option value="' + e(f.id) + '">' + e(f.name || f.id) + '</option>').join('');
         box.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-3 shadow-sm space-y-2">' +
-          '<div><div class="text-[11px] font-bold text-slate-600 mb-1">سبب التوقف</div>' +
-          '<div class="grid grid-cols-3 gap-2">' + CAUSES.map(causeBtn).join('') + '</div></div>' +
-          '<div id="dt-cause-free-wrap" class="' + (form.cause === 'سبب حر' ? '' : 'hidden') + '">' +
-          '<input id="dt-f-causetext" maxlength="80" placeholder="اكتب السبب" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+          '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-600">تصنيف السبب يُحدَّد بعد التسجيل من شاشة التصنيف — المبلّغ مبيختارش حاجة.</div>' +
           '<div><div class="text-[11px] font-bold text-slate-600 mb-1">التوقف فين؟</div>' +
           '<div class="grid grid-cols-2 gap-2">' + scopeBtn('single', 'منشأة واحدة') + scopeBtn('all', 'كل المنشآت') + '</div></div>' +
           '<div id="dt-f-fac-wrap" class="' + (form.scope === 'single' ? '' : 'hidden') + '">' +
@@ -13411,9 +13422,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
 
       window.dtSave = function () {
         if (!canReport()) return showBanner('سجّل الدخول الأول عشان تسجّل توقف.', 'error');
-        const cause = form.cause || 'سيرفر';
-        const causeText = cause === 'سبب حر' ? (document.getElementById('dt-f-causetext')?.value || '').trim() : '';
-        if (cause === 'سبب حر' && !causeText) return showBanner('اكتب سبب التوقف.', 'error');
+        const cause = 'غير مصنف';
+        const causeText = '';
         const scope = form.scope || 'single';
         const fac = scope === 'single' ? (document.getElementById('dt-f-fac')?.value || '') : myFacility();
         if (!fac) return showBanner('اختار المنشأة.', 'error');
@@ -13421,8 +13431,10 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         const note = (document.getElementById('dt-f-note')?.value || '').trim();
         if (+new Date(at) > Date.now() + 60000) return showBanner('وقت البداية بعد الوقت الحالي.', 'error');
         const d = read();
+        const routeChain = nzOutageRoute(fac);
         const o = {
           id: nextId(d), cause, causeText, scope, note,
+          diagnosedAt: '', diagnosedBy: null, route: routeChain, routeStep: 0, assignedParty: routeChain[0],
           startedAt: new Date(at).toISOString(),
           reportedBy: { name: me().name, roleLabel: me().roleLabel, facilityId: fac },
           entries: [{ facilityId: fac, startedAt: new Date(at).toISOString(), reportedAt: new Date().toISOString(), reportedBy: { name: me().name, roleLabel: me().roleLabel }, closedAt: '', closedBy: null }]
@@ -13474,12 +13486,41 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
             '<button type="button" onclick="window.dtAttach && window.dtAttach(\'' + o.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">سجّل إن منشأتي متأثرة</button>' +
             '</div>';
         }
+        if (!o.cause || o.cause === 'غير مصنف') {
+          h += '<div class="rounded-2xl bg-white border border-amber-300 p-3 shadow-sm space-y-2">' +
+            '<div class="text-[11px] font-extrabold text-amber-950">تصنيف السبب (التحول الرقمي)</div>' +
+            '<select id="dt-cls-cause" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[11px]">' +
+            CAUSES.map((c) => '<option value="' + e(c) + '">' + e(c) + '</option>').join('') + '</select>' +
+            '<input id="dt-cls-text" maxlength="80" placeholder="تفاصيل السبب (لو «سبب حر»)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[11px]" />' +
+            '<input id="dt-cls-note" maxlength="140" placeholder="ملاحظة التصنيف (اختياري)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[11px]" />' +
+            '<button type="button" onclick="window.dtClassify && window.dtClassify(\'' + o.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">حفظ التصنيف</button>' +
+            '</div>';
+        }
         h += '<div class="rounded-2xl bg-white border border-slate-200 p-3 shadow-sm space-y-2">' +
           '<div class="text-[11px] font-extrabold text-teal-950">ساعات كل منشأة</div>' +
           ((o.entries && o.entries.length) ? o.entries.map((en) => entryCard(o, en)).join('') : '<div class="text-[11px] text-slate-500">مفيش منشآت مسجلة.</div>') +
           '</div>';
         box.innerHTML = h;
       }
+
+      window.dtClassify = function (id) {
+        const d = read();
+        const o = d.outages.find((x) => x.id === id);
+        if (!o) return;
+        const cause = document.getElementById('dt-cls-cause')?.value || '';
+        const causeText = (document.getElementById('dt-cls-text')?.value || '').trim();
+        const note = (document.getElementById('dt-cls-note')?.value || '').trim();
+        if (!cause) return showBanner('اختار السبب.', 'error');
+        if (cause === 'سبب حر' && !causeText) return showBanner('اكتب تفاصيل السبب.', 'error');
+        o.cause = cause;
+        o.causeText = causeText;
+        o.diagnosedAt = new Date().toISOString();
+        o.diagnosedBy = { name: me().name, roleLabel: me().roleLabel, facilityId: myFacility() };
+        if (note) o.note = (o.note ? o.note + ' — ' : '') + note;
+        write(d);
+        showBanner('اتصنّف السبب: ' + causeLabel(o));
+        paintCard();
+      };
 
       window.dtAttach = function (id) {
         const o = get(id); if (!o) return;
