@@ -3901,6 +3901,47 @@
       return true;
     };
 
+    // نافذة نقل/تغيير مكان الأصل — بتسجّل الحدث في moves[] على الأصل
+    window.nzAssetMoveModal = function (barcode) {
+      const asset = (state.assets || []).find((a) => String(a.barcode) === String(barcode));
+      if (!asset) return showBanner('الأصل مش موجود.', 'error');
+      const old = document.getElementById('nz-asset-move-modal');
+      if (old) old.remove();
+      const m = document.createElement('div');
+      m.id = 'nz-asset-move-modal';
+      m.setAttribute('dir', 'rtl');
+      m.style.cssText = 'position:fixed;inset:0;z-index:86;background:rgba(15,23,42,.75);display:flex;align-items:center;justify-content:center;padding:12px';
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#fff;border-radius:18px;max-width:520px;width:100%;padding:16px';
+      const facOpts = (state.facilities || []).map((f) => '<option value="' + f.id + '"' + (f.id === asset.facilityId ? ' selected' : '') + '>' + (f.name || f.id) + '</option>').join('');
+      const depOpts = (state.departments || []).map((d) => '<option value="' + d.id + '"' + (d.id === asset.departmentId ? ' selected' : '') + '>' + (d.name || d.id) + '</option>').join('');
+      card.innerHTML = '<div style="font-weight:900;font-size:15px;color:#0f766e;margin-bottom:4px">نقل الجهاز — ' + asset.barcode + '</div>' +
+        '<div style="font-size:11.5px;color:#475569;margin-bottom:10px">الوضع الحالي: ' + (getFacilityName(asset.facilityId) || '-') + ' — ' + (getDepartmentName(asset.departmentId) || '-') + '</div>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">المنشأة الجديدة</label>' +
+        '<select id="nz-move-fac" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:8px;font-size:12px">' + facOpts + '</select>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">القسم الجديد</label>' +
+        '<select id="nz-move-dep" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:8px;font-size:12px">' + depOpts + '</select>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">المكان (اختياري)</label>' +
+        '<input id="nz-move-loc" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:10px;font-size:12px" placeholder="مثال: الدور الثاني — غرفة الأشعة" />' +
+        '<div style="display:flex;justify-content:flex-end;gap:8px">' +
+        '<button type="button" id="nz-move-cancel" style="padding:7px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#334155;font:800 12px Cairo,sans-serif;cursor:pointer">إلغاء</button>' +
+        '<button type="button" id="nz-move-save" style="padding:7px 14px;border-radius:12px;background:#0f766e;color:#fff;border:0;font:800 12px Cairo,sans-serif;cursor:pointer">تسجيل النقل</button>' +
+        '</div>';
+      m.appendChild(card);
+      document.body.appendChild(m);
+      m.querySelector('#nz-move-cancel').onclick = () => m.remove();
+      m.querySelector('#nz-move-save').onclick = () => {
+        const fac = m.querySelector('#nz-move-fac').value;
+        const dep = m.querySelector('#nz-move-dep').value;
+        const loc = m.querySelector('#nz-move-loc').value.trim();
+        const ok = window.nzRecordAssetMove(asset, fac, dep, loc);
+        if (!ok) { showBanner('مفيش تغيير في المنشأة أو القسم — مفيش حدث اتسجل.', 'error'); return; }
+        m.remove();
+        try { renderAssets(); } catch (e) { /* تجاهل */ }
+        showBanner('تم تسجيل نقل الجهاز — الحدث ظهر في قصة حياة الجهاز.');
+      };
+    };
+
     window.nzAssetTimelineModal = function (barcode) {
       const asset = (state.assets || []).find((a) => String(a.barcode) === String(barcode));
       if (!asset) return showBanner('الأصل مش موجود.', 'error');
@@ -5669,6 +5710,7 @@
                 <td class="p-3">
                   <button type="button" onclick="openBarcodePrintModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold cursor-pointer">طباعة باركود</button>
                   <button type="button" onclick="window.nzAssetTimelineModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold cursor-pointer">قصة الحياة</button>
+                  <button type="button" onclick="window.nzAssetMoveModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold cursor-pointer">نقل</button>
                 </td>
               </tr>
             `
