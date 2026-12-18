@@ -2829,14 +2829,9 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       const txt = document.createElement('span');
       txt.textContent = msg;
       txt.style.cssText = 'flex:1 1 auto;min-width:0;text-align:center;';
-      const x = document.createElement('button');
-      x.type = 'button';
-      x.setAttribute('aria-label', 'إغلاق التنبيه');
-      x.textContent = '×';
-      x.style.cssText = 'flex:0 0 auto;width:24px;height:24px;line-height:1;border-radius:999px;border:1px solid rgba(23,37,84,.35);background:rgba(255,255,255,.85);color:#172554;font:800 16px/1 Cairo,sans-serif;cursor:pointer;padding:0;';
-      x.onclick = () => { el.style.display = 'none'; el.classList.add('hidden'); };
       el.appendChild(txt);
-      el.appendChild(x);
+      el.style.cursor = 'pointer';
+      el.onclick = () => { el.style.display = 'none'; el.classList.add('hidden'); };
       el.className = 'no-print';
       el.style.cssText = [
         'box-sizing:border-box',
@@ -2877,7 +2872,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       el.classList.remove('hidden');
       el.style.display = 'flex';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = 'none'; el.classList.add('hidden'); }, 4500);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; el.classList.add('hidden'); }, 6000);
     }
 
     function getCurrentFormattedDateTime() {
