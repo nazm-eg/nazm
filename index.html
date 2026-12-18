@@ -15122,6 +15122,11 @@ window.nzAbout = function () {
         document.head.appendChild(st);
       }
       window.nzHubPrint = function (key) {
+        if (key === 'emp') {
+          window.nzEmployeeReportOpen && window.nzEmployeeReportOpen();
+          setTimeout(function () { try { window.nzEmpOpenPrintDoc && window.nzEmpOpenPrintDoc(); } catch (err) { /* تجاهل */ } }, 700);
+          return;
+        }
         window.dbOpenReport && window.dbOpenReport(key);
         setTimeout(function () { try { window.dbPrint && window.dbPrint(); } catch (err) { /* تجاهل */ } }, 400);
       };
@@ -15163,7 +15168,7 @@ window.nzAbout = function () {
           const cards = [];
           g.keys.forEach((k) => {
             if (k === 'emp') {
-              if (canEmp) cards.push(card('emp', 'تقرير موظف', SHORT.emp, 'window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()', ''));
+              if (canEmp) cards.push(card('emp', 'تقرير موظف', SHORT.emp, 'window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()', 'emp'));
               return;
             }
             const r = byKey[k];
@@ -15886,7 +15891,7 @@ window.nzAbout = function () {
       { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', run: () => window.scOpen && window.scOpen() }
     ] },
     { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
-      { id: 'reports', label: 'التقارير', perm: 'reports', run: () => switchTab('reports') },
+      { id: 'reports', label: 'التقارير', perm: 'reports', run: () => { if (window.dbOpen && window.dbGo) { window.dbOpen(); window.dbGo('reports'); } else { switchTab('reports'); } } },
       { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', run: () => window.dbOpen && window.dbOpen() }
     ] },
     { id: 'admin', label: 'الإدارة', color: '#475569', subs: [
