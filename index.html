@@ -1641,7 +1641,8 @@
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs border-collapse">
+            <div id="nz-move-pending" style="margin-bottom:10px"></div>
+              <table class="w-full text-right text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
                   <th class="p-3 w-10 text-center">تحديد</th>
@@ -2413,7 +2414,8 @@
       toner_req: 'طلب حبر طابعة',
       consumable_req: 'طلب مستلزمات',
       new_device_req: 'طلب جهاز جديد',
-      user_req: 'إضافة / تعديل مستخدم'
+      user_req: 'إضافة / تعديل مستخدم',
+      asset_move: 'طلب نقل جهاز'
     };
 
     const state = {
@@ -3896,6 +3898,114 @@
       if (toLocation) asset.location = toLocation;
       try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
       return true;
+    };
+
+    // ===== طلب نقل جهاز (مسار طلب وموافقة) =====
+    window.nzMoveReqOpen = function (barcode) {
+      const asset = (state.assets || []).find((x) => String(x.barcode) === String(barcode));
+      if (!asset) return showBanner('الأصل مش موجود.', 'error');
+      const old = document.getElementById('nz-move-req-modal');
+      if (old) old.remove();
+      const m = document.createElement('div');
+      m.id = 'nz-move-req-modal';
+      m.setAttribute('dir', 'rtl');
+      m.style.cssText = 'position:fixed;inset:0;z-index:87;background:rgba(15,23,42,.75);display:flex;align-items:center;justify-content:center;padding:12px';
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#fff;border-radius:18px;max-width:560px;width:100%;padding:16px;max-height:90vh;overflow:auto';
+      const facOpts = (state.facilities || []).map((f) => '<option value="' + f.id + '"' + (f.id === asset.facilityId ? ' selected' : '') + '>' + (f.name || f.id) + '</option>').join('');
+      const depOpts = (state.departments || []).map((d) => '<option value="' + d.id + '"' + (d.id === asset.departmentId ? ' selected' : '') + '>' + (d.name || d.id) + '</option>').join('');
+      card.innerHTML = '<div style="font-weight:900;font-size:15px;color:#0f766e;margin-bottom:2px">طلب نقل جهاز</div>' +
+        '<div style="font-size:11.5px;color:#475569;margin-bottom:10px">' + asset.barcode + ' — ' + (getFacilityName(asset.facilityId) || '-') + ' / ' + (getDepartmentName(asset.departmentId) || '-') + '</div>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">المنشأة المطلوب النقل إليها</label>' +
+        '<select id="nz-mr-fac" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:8px;font-size:12px">' + facOpts + '</select>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">القسم</label>' +
+        '<select id="nz-mr-dep" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:8px;font-size:12px">' + depOpts + '</select>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">المكان</label>' +
+        '<input id="nz-mr-loc" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:8px;font-size:12px" placeholder="الدور / الغرفة" />' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">سبب النقل</label>' +
+        '<textarea id="nz-mr-reason" rows="2" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:8px;font-size:12px" placeholder="مثال: نقل الجهاز لعيادة جديدة"></textarea>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">اسمك</label>' +
+        '<input id="nz-mr-name" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:8px;font-size:12px" />' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">رقم الموبايل</label>' +
+        '<input id="nz-mr-phone" inputmode="tel" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:7px;margin-bottom:10px;font-size:12px" />' +
+        '<div style="display:flex;justify-content:flex-end;gap:8px">' +
+        '<button type="button" id="nz-mr-cancel" style="padding:7px 14px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#334155;font:800 12px Cairo,sans-serif;cursor:pointer">إلغاء</button>' +
+        '<button type="button" id="nz-mr-send" style="padding:7px 14px;border-radius:12px;background:#0f766e;color:#fff;border:0;font:800 12px Cairo,sans-serif;cursor:pointer">إرسال الطلب</button>' +
+        '</div>';
+      m.appendChild(card);
+      document.body.appendChild(m);
+      m.querySelector('#nz-mr-cancel').onclick = () => m.remove();
+      m.querySelector('#nz-mr-send').onclick = () => {
+        const fac = m.querySelector('#nz-mr-fac').value;
+        const dep = m.querySelector('#nz-mr-dep').value;
+        const loc = m.querySelector('#nz-mr-loc').value.trim();
+        const reason = m.querySelector('#nz-mr-reason').value.trim();
+        const name = m.querySelector('#nz-mr-name').value.trim();
+        const phone = m.querySelector('#nz-mr-phone').value.trim();
+        if (reason.length < 5) { showBanner('اكتب سبب النقل (٥ حروف على الأقل).', 'error'); return; }
+        if (!name || phone.length < 8) { showBanner('اكتب اسمك ورقم موبايل صحيح.', 'error'); return; }
+        const nowStr = getCurrentFormattedDateTime();
+        const id = 'TKT-MOV-' + Date.now().toString(36).toUpperCase();
+        const fromTxt = [getFacilityName(asset.facilityId), getDepartmentName(asset.departmentId), getAssetLocationText(asset)].filter(Boolean).join(' — ');
+        const toTxt = [getFacilityName(fac), getDepartmentName(dep), loc].filter(Boolean).join(' — ');
+        const tk = {
+          id: id,
+          track: 'asset_move',
+          summary: 'طلب نقل جهاز ' + asset.barcode + ' من ' + (fromTxt || '-') + ' إلى ' + (toTxt || '-') + ' — ' + reason,
+          requesterName: name,
+          requesterPhone: phone,
+          facilityId: fac,
+          departmentId: dep,
+          assetBarcode: asset.barcode,
+          status: 'مفتوحة - بانتظار موافقة الدعم الفني',
+          createdAt: nowStr,
+          moveRequest: { assetBarcode: asset.barcode, from: fromTxt, to: toTxt, toFacilityId: fac, toDepartmentId: dep, toLocation: loc, reason: reason, requestedBy: name, requestedPhone: phone, requestedAt: nowStr, decision: 'pending' },
+          history: [{ at: nowStr, actor: name, action: 'طلب نقل الجهاز — ' + reason }]
+        };
+        state.tickets = state.tickets || [];
+        state.tickets.unshift(tk);
+        try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+        m.remove();
+        try { renderTicketsList(); } catch (e) { /* تجاهل */ }
+        showBanner('تم إرسال طلب النقل — رقم الطلب ' + id + ' (بانتظار موافقة الدعم الفني).');
+      };
+    };
+
+    window.nzMoveDecide = function (ticketId, approve) {
+      const t = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
+      if (!t || !t.moveRequest) return;
+      const nowStr = getCurrentFormattedDateTime();
+      const who = (state.session && state.session.userName) || '';
+      if (!approve) {
+        t.moveRequest.decision = 'rejected';
+        t.moveRequest.decidedBy = who;
+        t.moveRequest.decidedAt = nowStr;
+        t.status = 'مرفوض — ' + who;
+        t.history.push({ at: nowStr, actor: who, action: 'رفض طلب نقل الجهاز' });
+        try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+        try { renderTicketsList(); } catch (e) { /* تجاهل */ }
+        showBanner('تم رفض طلب النقل — مكان الجهاز ما اتغيرش.');
+        return;
+      }
+      const asset = (state.assets || []).find((x) => String(x.barcode) === String(t.moveRequest.assetBarcode));
+      if (!asset) { showBanner('الأصل مش موجود دلوقتي — الطلب ما اتنفذش.', 'error'); return; }
+      const ok = window.nzRecordAssetMove(asset, t.moveRequest.toFacilityId, t.moveRequest.toDepartmentId, t.moveRequest.toLocation);
+      t.moveRequest.decision = 'approved';
+      t.moveRequest.decidedBy = who;
+      t.moveRequest.decidedAt = nowStr;
+      t.status = 'مغلق';
+      t.solution = 'تمت الموافقة على نقل الجهاز إلى ' + (t.moveRequest.to || '-');
+      t.resolver = who;
+      t.resolvedAt = nowStr;
+      t.history.push({ at: nowStr, actor: who, action: 'موافقة على نقل الجهاز — ' + (t.moveRequest.to || '') });
+      try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+      try { renderTicketsList(); renderAssets(); } catch (e) { /* تجاهل */ }
+      showBanner(ok ? 'تمت الموافقة ونقل الجهاز فعليًا.' : 'تمت الموافقة، بس مفيش تغيير في المكان.');
+    };
+
+    window.nzMoveReqPending = function () {
+      const list = (state.tickets || []).filter((t) => t.track === 'asset_move' && t.moveRequest && t.moveRequest.decision === 'pending');
+      return list;
     };
 
     // نافذة نقل/تغيير مكان الأصل — بتسجّل الحدث في moves[] على الأصل
@@ -5686,6 +5796,24 @@
     function renderAssets() {
       const tbody = document.getElementById('assets-table-body');
       if (!tbody) return;
+      try {
+        const pend = document.getElementById('nz-move-pending');
+        if (pend) {
+          const reqs = (typeof window.nzMoveReqPending === 'function') ? window.nzMoveReqPending() : [];
+          const canDecide = (state.session && state.session.mode === 'staff') && (hasPermission('admin_panel') || hasPermission('assets_manage') || state.session.role === 'it_manager');
+          pend.innerHTML = (reqs.length && canDecide)
+            ? '<div style="border:1px solid #fcd34d;background:#fffbeb;border-radius:14px;padding:10px 12px">' +
+              '<div style="font-size:11.5px;font-weight:900;color:#92400e;margin-bottom:6px">طلبات نقل أجهزة بانتظار قرارك (' + reqs.length + ')</div>' +
+              reqs.map((t) => '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid #fde68a;padding:6px 0">' +
+                '<div style="font-size:11px;color:#0f172a;font-weight:700">' + e(t.id) + ' — ' + e(t.moveRequest.assetBarcode) + '<div style="font-size:10.5px;color:#64748b;font-weight:600">' + e(t.moveRequest.from || '-') + ' ← ' + e(t.moveRequest.to || '-') + ' • ' + e(t.requesterName || '') + '</div></div>' +
+                '<div style="display:flex;gap:6px">' +
+                '<button type="button" onclick="window.nzMoveDecide(\'' + e(t.id) + '\', true)" style="padding:5px 10px;border-radius:10px;background:#0f766e;color:#fff;border:0;font:800 11px Cairo,sans-serif;cursor:pointer">موافقة</button>' +
+                '<button type="button" onclick="window.nzMoveDecide(\'' + e(t.id) + '\', false)" style="padding:5px 10px;border-radius:10px;background:#fff;color:#b91c1c;border:1px solid #fecaca;font:800 11px Cairo,sans-serif;cursor:pointer">رفض</button>' +
+                '</div></div>').join('') +
+              '</div>'
+            : '';
+        }
+      } catch (err) { /* تجاهل */ }
 
       const filtered = getFilteredAssetsList();
 
@@ -5707,7 +5835,7 @@
                 <td class="p-3">
                   <button type="button" onclick="openBarcodePrintModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold cursor-pointer">طباعة باركود</button>
                   <button type="button" onclick="window.nzAssetTimelineModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold cursor-pointer">قصة الحياة</button>
-                  <button type="button" onclick="window.nzAssetMoveModal('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold cursor-pointer">نقل</button>
+                  <button type="button" onclick="window.nzMoveReqOpen('${a.barcode}')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold cursor-pointer">طلب نقل</button>
                 </td>
               </tr>
             `
