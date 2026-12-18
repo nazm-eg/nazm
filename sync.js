@@ -302,8 +302,12 @@
   async function enterStaff() {
     const { data: { user } } = await db.auth.getUser();
     if (!user) return false;
-    const { data: prof } = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle();
-    if (!prof) { showBanner('هذا الحساب غير مفعّل في المنظومة. راجع مدير النظام.', 'error'); return false; }
+    let { data: prof } = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle();
+    if (!prof && typeof window.nzActivatePendingProfile === 'function') {
+      const activated = await window.nzActivatePendingProfile(user);
+      if (activated) { const again = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle(); prof = again.data || null; }
+    }
+    if (!prof) { showBanner('حسابك اتفعّل بالبريد — بس محتاج تفعيل من إدارة النظام (مفيش بروفايل ولا طلب معلّق مطابق). كلّم إدارة النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
     const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة' };
     const rawRole = String(d.role || '').trim();
