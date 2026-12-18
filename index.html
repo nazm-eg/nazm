@@ -4029,10 +4029,10 @@
       pend.innerHTML = '<div style="border:1px solid #fcd34d;background:#fffbeb;border-radius:14px;padding:10px 12px">' +
         '<div style="font-size:11.5px;font-weight:900;color:#92400e;margin-bottom:6px">طلبات نقل أجهزة بانتظار قرارك (' + reqs.length + ')</div>' +
         reqs.map((t) => '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid #fde68a;padding:6px 0">' +
-          '<div style="font-size:11px;color:#0f172a;font-weight:700">' + e(t.id) + ' — ' + e(t.moveRequest.assetBarcode) + '<div style="font-size:10.5px;color:#64748b;font-weight:600">' + e(t.moveRequest.from || '-') + ' ← ' + e(t.moveRequest.to || '-') + ' • ' + e(t.requesterName || '') + '</div></div>' +
+          '<div style="font-size:11px;color:#0f172a;font-weight:700">' + escapeEquipmentHtml(t.id) + ' — ' + escapeEquipmentHtml(t.moveRequest.assetBarcode) + '<div style="font-size:10.5px;color:#64748b;font-weight:600">' + escapeEquipmentHtml(t.moveRequest.from || '-') + ' ← ' + escapeEquipmentHtml(t.moveRequest.to || '-') + ' • ' + escapeEquipmentHtml(t.requesterName || '') + '</div></div>' +
           '<div style="display:flex;gap:6px">' +
-          '<button type="button" onclick="window.nzMoveDecide(\'' + e(t.id) + '\', true)" style="padding:5px 10px;border-radius:10px;background:#0f766e;color:#fff;border:0;font:800 11px Cairo,sans-serif;cursor:pointer">موافقة</button>' +
-          '<button type="button" onclick="window.nzMoveDecide(\'' + e(t.id) + '\', false)" style="padding:5px 10px;border-radius:10px;background:#fff;color:#b91c1c;border:1px solid #fecaca;font:800 11px Cairo,sans-serif;cursor:pointer">رفض</button>' +
+          '<button type="button" onclick="window.nzMoveDecide(\'' + escapeEquipmentHtml(t.id) + '\', true)" style="padding:5px 10px;border-radius:10px;background:#0f766e;color:#fff;border:0;font:800 11px Cairo,sans-serif;cursor:pointer">موافقة</button>' +
+          '<button type="button" onclick="window.nzMoveDecide(\'' + escapeEquipmentHtml(t.id) + '\', false)" style="padding:5px 10px;border-radius:10px;background:#fff;color:#b91c1c;border:1px solid #fecaca;font:800 11px Cairo,sans-serif;cursor:pointer">رفض</button>' +
           '</div></div>').join('') + '</div>';
     };
 
