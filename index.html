@@ -2956,12 +2956,13 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         const pendEl = document.getElementById('cloud-sync-pending');
         const retryEl = document.getElementById('cloud-sync-retry');
         const pend = (typeof window.nzSyncPending === 'function') ? window.nzSyncPending() : null;
-        const keys = pend ? Object.keys(pend) : [];
+        // الحضور بيتكتب للسيرفر مباشرة، فمايتحسبش ضمن «التغييرات المعلقة» ومايتعرضش للمستخدم بالاسم التقني
+        const keys = (pend ? Object.keys(pend) : []).filter((k) => k !== 'presence');
         const total = keys.reduce((a2, k) => a2 + pend[k].up + pend[k].del, 0);
         if (pendEl) {
           pendEl.classList.toggle('hidden', !total);
-          pendEl.textContent = total ? ('فيه تغييرات معلقة: ' + total + ' — ' + keys.map((k) => k + ' ' + (pend[k].up + pend[k].del)).join('، ')) : '';
-          pendEl.title = pendEl.textContent;
+          pendEl.textContent = total ? ('فيه تغييرات لسه بتترفع للسيرفر — اضغط «محاولة الآن»') : '';
+          pendEl.title = total ? ('عناصر معلقة: ' + total) : '';
         }
         if (retryEl) retryEl.classList.toggle('hidden', !total);
       } catch (e) { console.error('[nz] pending indicator', e); }
@@ -3589,6 +3590,16 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       } catch (e) { return 'dev-temp'; }
     }
 
+    function nzDeviceType() {
+      const ua = (navigator.userAgent || '');
+      if (/ipad|tablet/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'tablet';
+      if (/mobi|iphone|android.*mobile/i.test(ua)) return 'mobile';
+      return 'desktop';
+    }
+    function nzDeviceTypeLabel(t) {
+      return t === 'tablet' ? 'تابلت' : (t === 'mobile' ? 'موبايل' : 'كمبيوتر');
+    }
+
     function nzPresenceRowId() {
       const s = nzPresenceSession();
       if (!s) return null;
@@ -3619,7 +3630,21 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       rows.forEach((r) => add(r.id, r.data, !usersWithDevice.has(String(r.data.userId))));
       const own = nzPresenceOwnRow();
       if (own) add(own.id, own, true);
-      return Array.from(seen.values()).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+      // التجميع بالشخص: العدد = عدد الأشخاص، والأجهزة تتحسب جوه سطر الشخص
+      const byUser = new Map();
+      Array.from(seen.values()).forEach((d) => {
+        const uid = String(d.userId);
+        const dev = { deviceId: d.deviceId || '', type: d.deviceType || 'desktop', lastSeenAt: d.lastSeenAt };
+        const g = byUser.get(uid);
+        if (!g) {
+          byUser.set(uid, Object.assign({}, d, { devices: [dev], devicesCount: 1 }));
+        } else {
+          if (!g.devices.some((x) => x.deviceId && x.deviceId === dev.deviceId)) g.devices.push(dev);
+          g.devicesCount = g.devices.length;
+          if (Date.parse(d.lastSeenAt) > Date.parse(g.lastSeenAt)) g.lastSeenAt = d.lastSeenAt;
+        }
+      });
+      return Array.from(byUser.values()).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
     }
 
     function nzPresenceDuration(fromIso) {
@@ -3658,7 +3683,9 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         return;
       }
       listEl.innerHTML = blockNote + list.map((d) => '<div class="px-3 py-2 border-t border-slate-100 text-xs">' +
-        '<div class="font-bold text-slate-900">' + escapeEquipmentHtml(d.name || d.userId || '') + '</div>' +
+        '<div class="font-bold text-slate-900">' + escapeEquipmentHtml(d.name || d.userId || '') +
+          (Number(d.devicesCount || 1) > 1 ? ' <span class="text-[10px] font-extrabold text-teal-800">(' + (Number(d.devicesCount) === 2 ? 'جهازين' : Number(d.devicesCount) + ' أجهزة') + ')</span>' : '') + '</div>' +
+        '<div class="text-[10px] text-slate-500">' + ((d.devices || []).map((x) => nzDeviceTypeLabel(x.type)).filter((v, i, arr) => arr.indexOf(v) === i).join(' • ') || '') + '</div>' +
         '<div class="text-[11px] text-slate-500">' + escapeEquipmentHtml(d.roleLabel || d.role || '') + (d.facilityName ? ' • ' + escapeEquipmentHtml(d.facilityName) : '') + '</div>' +
         '<div class="text-[10px] font-bold text-teal-800 mt-0.5">داخل من ' + nzPresenceDuration(d.loginAt) + '</div></div>').join('');
     }
@@ -3708,7 +3735,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       const row = nzPresenceOwnRow();
       if (!row) {
         state.presence.push({
-          id: rowId, userId: String(s.userId), deviceId: nzDeviceId(), name: s.userName || '',
+          id: rowId, userId: String(s.userId), deviceId: nzDeviceId(), deviceType: nzDeviceType(), name: s.userName || '',
           role: s.role || '', roleLabel: s.roleLabel || '',
           facilityId: s.facilityId || '', facilityName: facName,
           loginAt: nowIso, lastSeenAt: nowIso
