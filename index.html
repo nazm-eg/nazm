@@ -3967,6 +3967,7 @@
         try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
         m.remove();
         try { renderTicketsList(); } catch (e) { /* تجاهل */ }
+        try { renderAssets(); } catch (e) { /* تجاهل */ }
         showBanner('تم إرسال طلب النقل — رقم الطلب ' + id + ' (بانتظار موافقة الدعم الفني).');
       };
     };
