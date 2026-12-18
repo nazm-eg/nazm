@@ -1401,6 +1401,12 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
            تبويب 2: البلاغات والتذاكر
       ========================================================== -->
       <section data-tab-panel="tickets" class="hidden space-y-5">
+        <!-- تابين: المتابعة (افتراضي للأدمن) / فتح بلاغ -->
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-1 flex items-center gap-1" id="tk-tabs">
+          <button type="button" data-tk-tab="follow" onclick="tkSetTab('follow')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">المتابعة</button>
+          <button type="button" data-tk-tab="new" onclick="tkSetTab('new')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">فتح بلاغ</button>
+        </div>
+        <div id="tk-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         
         <!-- صندوق متابعة توقفات الأنظمة المفتوحة في المنشأة الحالية -->
         <div id="facility-active-app-outages-box" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 shadow-sm space-y-3">
@@ -1426,7 +1432,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         </div>
 
         <!-- نموذج إنشاء بلاغ أو طلب -->
-        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-5">
+        <div id="tk-form-card" class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-teal-950">فتح بلاغ فني أو طلب جديد</h2>
@@ -17460,6 +17466,57 @@ window.nzActivatePendingProfile = async function (user) {
   window.nzApplyReportAccess = apply;
   document.addEventListener('DOMContentLoaded', function(){ apply(); setTimeout(apply, 2000); setTimeout(apply, 6000); });
   window.addEventListener('focus', apply);
+})();
+</script>
+<script id="nz-tk-tabs">
+(function(){
+  var cur = null;
+  function roleKeySafe(){ try { return String((window.state && state.session && state.session.role) || ''); } catch (e) { return ''; } }
+  function isClosed(t){ var st=String((t&&t.status)||''); return st==='closed' || /مغلق/.test(st) || !!(t&&t.resolvedAt); }
+  function kpi(label, val, tone){
+    var map = { red:'#b91c1c', amber:'#b45309', teal:'#0f766e', green:'#15803d', slate:'#334155' };
+    return '<div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-center">' +
+      '<div class="text-[10px] font-bold text-slate-500">' + label + '</div>' +
+      '<div class="text-lg font-black" style="color:' + (map[tone]||map.slate) + '">' + val + '</div></div>';
+  }
+  function paintKpis(){
+    var box = document.getElementById('tk-kpis');
+    if (!box) return;
+    var all = (window.state && Array.isArray(state.tickets)) ? state.tickets : [];
+    var open = all.filter(function(t){ return !isClosed(t); });
+    var waiting = open.filter(function(t){ return /بانتظار|مستني|معلّق|معلق/.test(String(t.status||'')); }).length;
+    var now = Date.now();
+    var late = open.filter(function(t){
+      var ts = Date.parse(String(t.createdAt||'').replace(' ','T'));
+      return isFinite(ts) && (now - ts) > 48*3600*1000;
+    }).length;
+    var todayKey = new Date().toISOString().slice(0,10);
+    var closedToday = all.filter(function(t){ return isClosed(t) && String(t.resolvedAt||'').slice(0,10) === todayKey; }).length;
+    box.innerHTML = kpi('مفتوح', open.length, 'red') + kpi('متأخر (أكثر من 48 ساعة)', late, 'amber') +
+                    kpi('بانتظار قرارك', waiting, 'teal') + kpi('مغلق اليوم', closedToday, 'green');
+  }
+  function setTab(kind){
+    cur = kind === 'new' ? 'new' : 'follow';
+    var form = document.getElementById('tk-form-card');
+    var follow = [document.getElementById('tk-kpis'), document.getElementById('facility-active-app-outages-box'),
+                  document.getElementById('facility-restored-app-tickets-box'), document.getElementById('tickets-registry-section')];
+    if (form) form.style.display = (cur === 'new') ? '' : 'none';
+    follow.forEach(function(el){ if (el) el.style.display = (cur === 'new') ? 'none' : ''; });
+    Array.prototype.forEach.call(document.querySelectorAll('#tk-tabs [data-tk-tab]'), function(b){
+      var on = b.getAttribute('data-tk-tab') === cur;
+      b.className = 'flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer ' + (on ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100');
+    });
+    if (cur === 'follow') paintKpis();
+  }
+  window.tkSetTab = setTab;
+  function init(){
+    if (cur) { setTab(cur); return; }
+    var r = roleKeySafe();
+    var staffOnly = ['admin','general_supervisor'];
+    setTab(staffOnly.indexOf(r) > -1 ? 'follow' : 'new');
+  }
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 1200); setTimeout(init, 4000); });
+  window.addEventListener('focus', function(){ if (cur) setTab(cur); });
 })();
 </script>
 </body>
