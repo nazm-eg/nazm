@@ -84,6 +84,26 @@
     renderActivityAndSyncIndicators();
   }
 
+  /* ---------- التغييرات المعلقة ---------- */
+  window.nzSyncPending = function () {
+    const out = {};
+    try {
+      Object.keys(KEYS).forEach(function (k) {
+        const cur = new Map((state[k] || []).map((o) => [String(o[KEYS[k]]), o]));
+        const old = (SB.snap && SB.snap[k]) || new Map();
+        let up = 0, del = 0;
+        cur.forEach((o, id) => { if (old.get(id) !== JSON.stringify(o)) up++; });
+        old.forEach((s2, id) => { if (!cur.has(id)) del++; });
+        if (up || del) out[k] = { up: up, del: del };
+      });
+    } catch (e) { console.error('[nz] pending', e); }
+    return out;
+  };
+  window.nzSyncRetryNow = function () {
+    try { setSync('syncing'); return pushChanges(); }
+    catch (e) { console.error('[nz] retry', e); return false; }
+  };
+
   /* ---------- تحميل البيانات ---------- */
   async function fetchAll(table) {
     const out = [];
