@@ -17471,7 +17471,7 @@ window.nzActivatePendingProfile = async function (user) {
 <script id="nz-tk-tabs">
 (function(){
   var cur = null;
-  function roleKeySafe(){ try { return String((window.state && state.session && state.session.role) || ''); } catch (e) { return ''; } }
+  function roleKeySafe(){ try { return String((typeof state !== 'undefined' && state.session && state.session.role) || ''); } catch (e) { return ''; } }
   function isClosed(t){ var st=String((t&&t.status)||''); return st==='closed' || /مغلق/.test(st) || !!(t&&t.resolvedAt); }
   function kpi(label, val, tone){
     var map = { red:'#b91c1c', amber:'#b45309', teal:'#0f766e', green:'#15803d', slate:'#334155' };
@@ -17482,7 +17482,7 @@ window.nzActivatePendingProfile = async function (user) {
   function paintKpis(){
     var box = document.getElementById('tk-kpis');
     if (!box) return;
-    var all = (window.state && Array.isArray(state.tickets)) ? state.tickets : [];
+    var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets : [];
     var open = all.filter(function(t){ return !isClosed(t); });
     var waiting = open.filter(function(t){ return /بانتظار|مستني|معلّق|معلق/.test(String(t.status||'')); }).length;
     var now = Date.now();
