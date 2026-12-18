@@ -16909,7 +16909,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 (function () {
   'use strict';
   if (document.getElementById('nz-globalbar')) return;
-  const OVERLAYS = ['sr-shell', 'co-shell', 'qr-scanner-modal', 'ticket-details-modal', 'st-shell'];
+  // كل الشاشات الفرعية والمودالات: زرار «رجوع»/«الرئيسية» لازم يقفلها
+  const OVERLAYS = ['sr-shell', 'co-shell', 'qr-scanner-modal', 'ticket-details-modal', 'st-shell', 'wo-shell', 'dt-shell', 'att-shell', 'asg-shell', 'sc-shell', 'tech-shell', 'requester-shell', 'nzr-overlay', 'db-report', 'presence-panel', 'asset-details-modal'];
   const bar = document.createElement('div');
   bar.id = 'nz-globalbar';
   bar.setAttribute('dir', 'rtl');
@@ -16941,7 +16942,13 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     if (t) t.textContent = overlayOpen() ? 'شاشة فرعية' : '';
   }
   window.nzCloseOverlays = function () {
-    OVERLAYS.forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+    OVERLAYS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      // نشيل أي display مضمّن عشان الـ class يقدر يخفيه، ويفضل قابل للفتح تاني
+      if (el.style && el.style.display) el.style.display = '';
+    });
     try { if (typeof stopBarcodeScanner === 'function') stopBarcodeScanner(); } catch (e) { /* تجاهل */ }
     document.getElementById('main-top-nav')?.classList.remove('hidden');
     sync();
