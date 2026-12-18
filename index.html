@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=102"></script>
+  <script src="./version.js?v=103"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -7979,7 +7979,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
             const noteHtml = data.unlinkedTickets
         ? '<div class="card">ملاحظة: ' + data.unlinkedTickets + ' من ' + data.totalTickets + ' تذكرة مسجلة بالاسم فقط من غير ربط بحساب مستخدم، فالتجميع في هذا التقرير بالاسم.</div>'
         : '<div class="card">كل التذاكر مربوطة بحسابات مستخدمين.</div>';
-      nzReportOpen('تقرير الموظفين ونسب الإنجاز',
+      nzReportOpen('تقرير الموظفين والإنجاز',
         '<div class="grid"><div class="card"><b>عدد الموظفين:</b> ' + data.rows.length + '</div>' +
         '<div class="card"><b>إجمالي المسند:</b> ' + totAssigned + '</div>' +
         '<div class="card"><b>أنجزها / مفتوحة:</b> ' + totDone + ' / ' + totOpen + '</div>' +
@@ -7992,7 +7992,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     function printEquipmentDemandReportPDF(){
       const rows=getEquipmentDemandRows(),totals=rows.reduce((a,r)=>{a.requested+=r.requested;a.approved+=r.approved;a.issued+=r.issued;a.remaining+=r.remaining;return a;},{requested:0,approved:0,issued:0,remaining:0});
       const html=rows.map(r=>'<tr><td>'+escapeEquipmentHtml(r.id)+'</td><td>'+escapeEquipmentHtml(r.facility)+'</td><td>'+escapeEquipmentHtml(r.item)+'</td><td>'+r.requested+'</td><td>'+r.approved+'</td><td>'+r.issued+'</td><td>'+r.remaining+'</td><td>'+escapeEquipmentHtml(r.statusLabel)+'</td><td>'+escapeEquipmentHtml(r.stock.label)+'</td></tr>').join('');
-      nzReportOpen('تقرير طلبات الأجهزة والاحتياجات','<div class="grid"><div class="card"><b>عدد الطلبات:</b> '+rows.length+'</div><div class="card"><b>المطلوب:</b> '+totals.requested+'</div><div class="card"><b>المعتمد / المصروف:</b> '+totals.approved+' / '+totals.issued+'</div><div class="card"><b>المتبقي:</b> '+totals.remaining+'</div></div><table><thead><tr><th>رقم الطلب</th><th>المنشأة</th><th>الصنف</th><th>المطلوب</th><th>المعتمد</th><th>المصروف</th><th>المتبقي</th><th>الحالة</th><th>المخزون</th></tr></thead><tbody>'+(html? html+'<tr class="tot"><td class="t" colspan="3">الإجمالي</td><td>'+totals.requested+'</td><td>'+totals.approved+'</td><td>'+totals.issued+'</td><td>'+totals.remaining+'</td><td>—</td><td>—</td></tr>' : '<tr><td colspan="9">لا توجد بيانات</td></tr>')+'</tbody></table>', getReportDateRangeText());
+      nzReportOpen('تقرير طلبات الأجهزة','<div class="grid"><div class="card"><b>عدد الطلبات:</b> '+rows.length+'</div><div class="card"><b>المطلوب:</b> '+totals.requested+'</div><div class="card"><b>المعتمد / المصروف:</b> '+totals.approved+' / '+totals.issued+'</div><div class="card"><b>المتبقي:</b> '+totals.remaining+'</div></div><table><thead><tr><th>رقم الطلب</th><th>المنشأة</th><th>الصنف</th><th>المطلوب</th><th>المعتمد</th><th>المصروف</th><th>المتبقي</th><th>الحالة</th><th>المخزون</th></tr></thead><tbody>'+(html? html+'<tr class="tot"><td class="t" colspan="3">الإجمالي</td><td>'+totals.requested+'</td><td>'+totals.approved+'</td><td>'+totals.issued+'</td><td>'+totals.remaining+'</td><td>—</td><td>—</td></tr>' : '<tr><td colspan="9">لا توجد بيانات</td></tr>')+'</tbody></table>', getReportDateRangeText());
     }
 
     function renderReports() {
@@ -8885,7 +8885,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=102"></script>
+  <script src="./version.js?v=103"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
   <script>
     // إظهار خيار «وضع تجربة» فقط لو المفتاح DEMO_LOCAL_MODE في config.js متساوي true.
@@ -8897,8 +8897,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=102"></script><script src="nz-print-kit.js?v=102"></script>
-<script src="nz-employee-report.js?v=102"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=103"></script><script src="nz-print-kit.js?v=103"></script>
+<script src="nz-employee-report.js?v=103"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
