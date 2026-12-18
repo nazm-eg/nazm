@@ -15969,8 +15969,10 @@ window.nzUserReqExecute = async function (ticketId) {
     } else {
       if (!u.email) return showBanner('الطلب مفيهوش بريد إلكتروني — الدعوة محتاجة بريد.', 'error');
       const profileData = { name: u.name, role: u.role, roleLabel: u.roleLabel, facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: [], nationalId: u.nationalId || '', phone: u.phone || '', mustChangePassword: false };
-      let res = await db.functions.invoke('admin-create-user', { body: { mode: 'invite', email: u.email, profileData: profileData } });
+      let res = { error: null, data: null };
       let usedInvite = true;
+      const otp = await db.auth.signInWithOtp({ email: u.email, options: { shouldCreateUser: true, emailRedirectTo: 'https://nazm-eg.github.io/nazm/' } });
+      if (otp.error) { res.error = otp.error; } else { res.data = { ok: true }; }
       if (res.error || !res.data || res.data.ok !== true) {
         usedInvite = false;
         const uname = String(u.name || 'user').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 20) || ('u' + Date.now().toString(36));
@@ -15983,7 +15985,7 @@ window.nzUserReqExecute = async function (ticketId) {
       try {
         if (res.data.user_id) await db.from('hd_profiles').update({ data: profileData }).eq('id', res.data.user_id);
       } catch (e2) { console.error('[nz] invite profile', e2); }
-      if (usedInvite) { t.userRequest.username = res.data.email || u.email; window.nzShowInviteSent(u.email, u.name, u.phone); }
+      if (usedInvite) { t.userRequest.username = u.email; window.nzShowInviteSent(u.email, u.name, u.phone); }
     }
     t.userReqStatus = 'done';
     t.userReqExecutedBy = who;
@@ -16012,6 +16014,32 @@ window.nzShowInviteSent = function (email, name, phone) {
     '<a href="' + link + '" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">تنبيه على واتساب</a>' +
     '<button type="button" onclick="document.getElementById(\'nz-pwd-once\').remove()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold">إغلاق</button>' +
     '</div></div>';
+};
+
+</script>
+
+<script>
+window.nzActivatePendingProfile = async function (user) {
+  try {
+    const db = window.SB && window.SB.db;
+    if (!db || !user || !user.email) return false;
+    const email = String(user.email).toLowerCase();
+    const list = await db.from('hd_records').select('data').eq('collection', 'tickets');
+    if (list.error) { console.error('[nz] activate: read', list.error); return false; }
+    const rows = (list.data || []).map((r) => r.data).filter((t) => t && t.track === 'user_req' && t.userRequest && String(t.userRequest.email || '').toLowerCase() === email);
+    if (!rows.length) return false;
+    const t = rows[rows.length - 1];
+    const u = t.userRequest;
+    const data = { name: u.name || email, role: u.role || 'technician', roleLabel: u.roleLabel || '', facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: [], nationalId: u.nationalId || '', phone: u.phone || '', mustChangePassword: false };
+    const ins = await db.from('hd_profiles').insert({ id: user.id, username: email, data: data });
+    if (ins.error) { console.error('[nz] activate: insert', ins.error); return false; }
+    try {
+      const upd = Object.assign({}, t, { userReqStatus: 'done', userReqExecutedBy: 'تفعيل تلقائي بالبريد', userReqExecutedAt: getCurrentFormattedDateTime() });
+      upd.history = (t.history || []).concat([{ at: getCurrentFormattedDateTime(), actor: 'النظام', action: 'اتفعّل الحساب بالبريد واتربط بطلب المستخدم' }]);
+      await db.from('hd_records').upsert([{ collection: 'tickets', id: t.id, data: upd }], { onConflict: 'collection,id' });
+    } catch (e) { console.error('[nz] activate: ticket', e); }
+    return true;
+  } catch (e) { console.error('[nz] activate', e); return false; }
 };
 
 </script>
