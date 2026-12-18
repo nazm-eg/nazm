@@ -85,7 +85,12 @@
     var sig = '';
     if (Array.isArray(o.sig) && o.sig.length) {
       sig = '<div class="sig">' + o.sig.map(function (s) {
-        return '<div>' + esc(s.label) + (s.sub ? '<small>' + esc(s.sub) + '</small>' : '') + '</div>';
+        var sub = '';
+        if (s.sub) {
+          sub = String(s.sub).split('\n').map(function (ln) { return esc(ln); }).join('<br>');
+          sub = '<small>' + sub + '</small>';
+        }
+        return '<div>' + esc(s.label) + sub + '</div>';
       }).join('') + '</div>';
     }
     return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><title>' + esc(o.title || 'تقرير') + '</title><style>' + css() + '</style></head><body>' +
