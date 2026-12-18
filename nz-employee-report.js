@@ -93,7 +93,7 @@
     return {
       logo: d.logo,
       title: 'تقرير أداء موظف',
-      subtitle: d.periodLine,
+      subtitle: d.periodLine.replace(/^[^·]*·\s*/, ''),
       body: empBodyHTML(d),
       sig: [
         { label: 'توقيع الموظف', sub: d.name },
