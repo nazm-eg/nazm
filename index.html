@@ -12490,7 +12490,7 @@
       function dtAll() {
         // التوقفات من السيرفر (مجموعة outages) — والجهاز في وضع التجربة بس
         const __demo = (typeof state !== 'undefined' && state.session && state.session.demo);
-        const v = __demo ? jread(K_DT) : { outages: (typeof state !== 'undefined' && Array.isArray(state.outages)) ? state.outages : [] };
+        const v = __demo ? jread(K_DT) : { outages: ((typeof state !== 'undefined' && Array.isArray(state.outages)) ? state.outages : []).map((o) => ({ id: o.id, cause: o.reason || '', causeText: o.reason || '', scope: o.source || 'single', startedAt: o.occurredAt || '', entries: [{ facilityId: o.facilityId || '', startedAt: o.occurredAt || '', closedAt: o.restoredAt || null }] })) };
         const list = (v && Array.isArray(v.outages)) ? v.outages : [];
         return list.map((o) => {
           const entries = (o.entries || []).map((en) => {
