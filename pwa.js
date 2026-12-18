@@ -25,8 +25,14 @@
       bar.appendChild(txt); bar.appendChild(btn);
       document.body.appendChild(bar);
     };
-    // رابط السيرفس وركر مربوط برقم الإصدار: أي رفعة بتركّب نسخة جديدة على طول
-    const swUrl = './sw.js?v=' + encodeURIComponent((typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '0');
+    // اسم جديد للملف (sw2.js) عشان أي SW قديم مايفضلش ماسك الصفحة، ومعاه skipWaiting + claim
+    const swUrl = './sw2.js?v=' + encodeURIComponent((typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '0');
+    try {
+      navigator.serviceWorker.getRegistrations().then((rs) => Promise.all((rs || []).map((r) => {
+        const url = (r.active && r.active.scriptURL) || (r.installing && r.installing.scriptURL) || (r.waiting && r.waiting.scriptURL) || '';
+        return /sw2\.js/.test(url) ? null : r.unregister().catch(() => {});
+      }))).catch(() => {});
+    } catch (e) { /* تجاهل */ }
     navigator.serviceWorker.register(swUrl).then((reg) => {
       if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
       reg.addEventListener('updatefound', () => {
