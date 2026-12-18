@@ -6095,7 +6095,7 @@
         + '<div class="flex flex-wrap items-center justify-between gap-2"><b>' + escapeEquipmentHtml(st.code) + ' — ' + escapeEquipmentHtml(st.facility_name || st.facility_id) + '</b>'
         + '<span class="px-2.5 py-0.5 rounded-full font-bold ' + nzStocktakeStatusClass(st.status) + '">' + nzStocktakeStatusLabel(st.status) + '</span></div>'
         + meta.map((m) => '<div class="text-slate-600">' + m + '</div>').join('')
-        + (st.review_note ? '<div class="text-rose-700">ملاحظة الإرجاع: ' + escapeEquipmentHtml(st.review_note) + '</div>' : '')
+        + (st.review_note ? '<div class="' + (st.status === 'returned' ? 'text-rose-700' : 'text-slate-600') + '">' + (st.status === 'returned' ? 'سبب الإرجاع: ' : 'ملاحظة المشرف العام: ') + escapeEquipmentHtml(st.review_note) + '</div>' : '')
         + (st.note ? '<div class="text-slate-500">ملاحظة المحضر: ' + escapeEquipmentHtml(st.note) + '</div>' : '')
         + '<div class="flex flex-wrap gap-2 pt-1">' + actions.join('') + '</div></div>';
     }
