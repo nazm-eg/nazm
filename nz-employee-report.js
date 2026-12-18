@@ -141,10 +141,18 @@
     box.style.boxSizing = 'border-box';
     box.style.overflowX = 'hidden';
     var bar = el('div', 'flex items-center justify-between gap-2 mb-3');
-    bar.appendChild(el('div', 'text-base font-extrabold text-slate-900', 'تقرير موظف'));
-    var close = el('button', 'px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer', 'إغلاق');
-    close.onclick = function () { ov.classList.add('hidden'); };
+    bar.style.position = 'sticky';
+    bar.style.top = '0';
+    bar.style.zIndex = '5';
+    bar.style.background = '#f8fafc';
+    bar.style.padding = '6px 0';
+    var close = el('button', 'px-3 py-2 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer shrink-0', '← رجوع للتقارير');
+    close.onclick = function () {
+      ov.classList.add('hidden');
+      try { if (typeof window.dbShow === 'function') window.dbShow('reports'); } catch (e) { /* تجاهل */ }
+    };
     bar.appendChild(close);
+    bar.appendChild(el('div', 'text-base font-extrabold text-slate-900', 'تقرير موظف'));
     box.appendChild(bar);
 
     var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
@@ -251,6 +259,8 @@
     b.onclick = open;
     document.body.appendChild(b);
   }
+
+  window.nzEmployeeReportOpen = open;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
