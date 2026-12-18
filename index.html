@@ -143,6 +143,9 @@
     .nz-back:active{transform:translateY(1px)}
     .nz-back .nz-back-arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#ccfbf1;color:#0f766e;font-weight:900;font-size:15px;line-height:1;flex:0 0 auto}
 
+    /* الشريطين اللاصقين فوق: نمنع أي عنوان إنه يتغطى عند التمرير لأي قسم */
+    html{scroll-padding-top:112px}
+    [data-tab-panel] section, [data-tab-panel] > div, [data-report-subtab-panel] > div{scroll-margin-top:112px}
     /* شريط الرجوع الثابت: مكان واحد لكل الشاشات تحت التابات */
     #nz-back-bar{position:sticky;z-index:29;background:rgba(241,245,249,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid #e2e8f0}
     #nz-back-bar.hidden{display:none}
@@ -151,7 +154,6 @@
     #nz-back-bar .nz-back{position:static;margin:0}
     /* ترويسة الموبايل: الأزرار في سطر واحد بدون لف */
     @media (max-width: 639px){
-      #cloud-sync-label{display:none}
       [onclick="triggerCloudSyncNow()"]{padding-left:.5rem;padding-right:.5rem}
       #session-role-badge{display:none}
       #session-user-badge{max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
@@ -295,6 +297,8 @@
     #header-actions-row { flex-wrap: wrap; justify-content: flex-start; row-gap: 6px; }
     #header-notif-dropdown { max-height: 70vh; overflow: hidden; }
     #header-notif-dropdown-list { max-height: calc(70vh - 44px) !important; overflow-y: auto; }
+    #nz-presence-panel { max-height: 70vh; overflow: hidden; }
+    #nz-presence-list { max-height: calc(70vh - 44px) !important; overflow-y: auto; overflow-wrap: anywhere; }
   }
 </style>
 <style id="nz-safe-bottom">
@@ -537,6 +541,20 @@
                 </button>
               </div>
               <div id="header-notif-dropdown-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+          </div>
+          <!-- مؤشر «متصل الآن» -->
+          <div id="nz-presence-wrapper" class="relative hidden">
+            <button type="button" id="nz-presence-chip" onclick="nzTogglePresencePanel()" title="كام واحد شغّال على المنظومة دلوقتي" class="h-9 inline-flex items-center gap-1.5 px-2.5 rounded-xl bg-teal-900 hover:bg-teal-800 border border-teal-700 text-teal-100 font-bold text-[11px] cursor-pointer">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>متصل الآن: <span id="nz-presence-count">0</span></span>
+            </button>
+            <div id="nz-presence-panel" class="hidden absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 z-50 overflow-hidden" dir="rtl" style="max-width:calc(100vw - 1.5rem)">
+              <div class="px-4 py-3 bg-teal-950 text-white flex items-center justify-between">
+                <span class="text-xs font-extrabold">متصل الآن</span>
+                <span id="nz-presence-panel-count" class="text-[11px] text-teal-200">0</span>
+              </div>
+              <div id="nz-presence-list" class="max-h-72 overflow-y-auto"></div>
             </div>
           </div>
 
@@ -1363,9 +1381,9 @@
 
         <!-- سجل مصغر للتذاكر التي تمت استعادة السيستم فيها وإغلاقها -->
         <div id="facility-restored-app-tickets-box" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 shadow-sm space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-emerald-950">سجل مصغّر: أنظمة تمت استعادتها وإغلاق تذاكرها</span>
-            <span id="facility-restored-count" class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950 text-[11px] font-bold">0</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="min-w-0 flex-1 text-xs font-extrabold text-emerald-950">سجل مصغّر: أنظمة تمت استعادتها وإغلاق تذاكرها</span>
+            <span id="facility-restored-count" class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950 text-[11px] font-bold">0</span>
           </div>
           <div id="facility-restored-app-tickets-list" class="flex flex-wrap gap-2"></div>
         </div>
@@ -1835,11 +1853,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 items-end">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">من يوم (تاريخ البداية)</label>
-              <input id="rep-date-from" type="date" onchange="onReportDateRangeChanged()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+              <input id="rep-date-from" type="text" inputmode="numeric" placeholder="يوم/شهر/سنة" onchange="onReportDateRangeChanged()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">إلى يوم (تاريخ النهاية)</label>
-              <input id="rep-date-to" type="date" onchange="onReportDateRangeChanged()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+              <input id="rep-date-to" type="text" inputmode="numeric" placeholder="يوم/شهر/سنة" onchange="onReportDateRangeChanged()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="resetReportDateRange()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold cursor-pointer">
@@ -2892,7 +2910,14 @@
 
       if (actTextEl) actTextEl.textContent = state.lastActivity?.label || 'لا يوجد تسجيل حديث';
       if (actDtEl) actDtEl.textContent = state.lastActivity?.timestamp ? `[${state.lastActivity.timestamp}]` : '';
-      if (syncLabelEl) syncLabelEl.textContent = state.cloudSync?.label || 'مزامنة سحابية: متصل';
+      if (syncLabelEl) {
+        const fullLbl = state.cloudSync?.label || 'مزامنة سحابية: متصل';
+        const sttNow = state.cloudSync?.status;
+        const shortLbl = sttNow === 'synced' ? 'متصل' : sttNow === 'blocked' ? 'مش مرفوع' : sttNow === 'offline' ? 'غير متصل' : sttNow === 'error' ? 'خطأ في الرفع' : sttNow === 'syncing' ? 'جارٍ...' : sttNow === 'demo' ? 'تجربة' : 'متصل';
+        syncLabelEl.textContent = window.innerWidth <= 639 ? shortLbl : fullLbl;
+        const syncBtnEl = syncLabelEl.closest('button');
+        if (syncBtnEl) syncBtnEl.title = fullLbl;
+      }
       if (syncTimeEl) syncTimeEl.textContent = state.cloudSync?.lastSyncedAt ? `(${state.cloudSync.lastSyncedAt})` : '';
       if (syncDetailEl) syncDetailEl.textContent = state.cloudSync?.detail || 'متزامن';
       try {
@@ -3484,6 +3509,173 @@
     }
     window.renderNotifications = renderNotifications;
 
+    /* ===== مؤشر «متصل الآن» ===== */
+    const NZ_PRESENCE_ONLINE_MS = 120000;
+    const NZ_PRESENCE_HEARTBEAT_MS = 45000;
+    const NZ_PRESENCE_REFRESH_MS = 30000;
+
+    function nzPresenceSession() {
+      const s = state.session || {};
+      if (s.mode !== 'staff' || s.demo || !s.userId) return null;
+      // المؤشر ما يظهرش غير لما طبقة المزامنة تدعم collection «presence»
+      if (!(window.SB && window.SB.presenceReady)) return null;
+      return s;
+    }
+
+    function nzPresenceOwnRow() {
+      const s = nzPresenceSession();
+      if (!s) return null;
+      if (!Array.isArray(state.presence)) state.presence = [];
+      return state.presence.find((r) => String(r.id) === String(s.userId)) || null;
+    }
+
+    function nzPresenceOnlineList() {
+      const now = Date.now();
+      const seen = new Map();
+      const add = (d) => {
+        if (!d || !d.userId || !d.lastSeenAt) return;
+        const t = Date.parse(d.lastSeenAt);
+        if (!isFinite(t) || now - t > NZ_PRESENCE_ONLINE_MS) return;
+        const prev = seen.get(String(d.userId));
+        if (!prev || Date.parse(prev.lastSeenAt) < t) seen.set(String(d.userId), d);
+      };
+      ((window.__nzPresenceRows || [])).forEach((r) => add(r && r.data));
+      const own = nzPresenceOwnRow();
+      if (own) add(own);
+      return Array.from(seen.values()).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+    }
+
+    function nzPresenceDuration(fromIso) {
+      const t = Date.parse(fromIso || '');
+      if (!isFinite(t)) return 'لسه';
+      const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+      if (mins < 1) return 'أقل من دقيقة';
+      if (mins < 60) return mins + ' دقيقة';
+      const h = Math.floor(mins / 60);
+      const m2 = mins % 60;
+      return h + ' ساعة' + (m2 ? ' و' + m2 + ' دقيقة' : '');
+    }
+
+    function nzPresenceCanSeeList() {
+      try {
+        return !!(state.session && (state.session.role === 'admin' || hasPermission('admin_panel') || hasPermission('users_manage')));
+      } catch (e) { return false; }
+    }
+
+    function nzRenderPresence() {
+      const list = nzPresenceOnlineList();
+      const countEl = document.getElementById('nz-presence-count');
+      if (countEl) countEl.textContent = String(list.length);
+      const panelCount = document.getElementById('nz-presence-panel-count');
+      if (panelCount) panelCount.textContent = String(list.length);
+      const listEl = document.getElementById('nz-presence-list');
+      if (!listEl) return;
+      if (!nzPresenceCanSeeList()) {
+        listEl.innerHTML = '<div class="p-4 text-xs text-slate-600">عدد المتصلين دلوقتي: <b>' + list.length + '</b>. قائمة الأسماء متاحة لمدير النظام.</div>';
+        return;
+      }
+      const blocked = window.__nzPresenceBlocked;
+      const blockNote = blocked ? '<div class="px-3 py-2 bg-amber-50 border-t border-amber-200 text-[10px] font-bold text-amber-900">مؤشر «متصل الآن» مش بيترفع للسيرفر — صلاحيات. العدد المعروض من الجلسات المحلية بس.</div>' : '';
+      if (!list.length) {
+        listEl.innerHTML = blockNote + '<div class="p-4 text-center text-xs text-slate-400">مفيش حد متصل دلوقتي.</div>';
+        return;
+      }
+      listEl.innerHTML = blockNote + list.map((d) => '<div class="px-3 py-2 border-t border-slate-100 text-xs">' +
+        '<div class="font-bold text-slate-900">' + escapeEquipmentHtml(d.name || d.userId || '') + '</div>' +
+        '<div class="text-[11px] text-slate-500">' + escapeEquipmentHtml(d.roleLabel || d.role || '') + (d.facilityName ? ' • ' + escapeEquipmentHtml(d.facilityName) : '') + '</div>' +
+        '<div class="text-[10px] font-bold text-teal-800 mt-0.5">داخل من ' + nzPresenceDuration(d.loginAt) + '</div></div>').join('');
+    }
+
+    function nzPositionPresencePanel() {
+      const panel = document.getElementById('nz-presence-panel');
+      if (!panel || panel.classList.contains('hidden')) return;
+      if (window.innerWidth > 640) {
+        ['position', 'left', 'right', 'top', 'width', 'maxWidth', 'maxHeight', 'marginTop'].forEach((k) => { panel.style[k] = ''; });
+        return;
+      }
+      const chip = document.getElementById('nz-presence-chip');
+      const r = chip ? chip.getBoundingClientRect() : { bottom: 56 };
+      const top = Math.max(8, Math.round(r.bottom + 8));
+      panel.style.position = 'fixed';
+      panel.style.left = '8px';
+      panel.style.right = '8px';
+      panel.style.width = 'auto';
+      panel.style.maxWidth = 'none';
+      panel.style.top = top + 'px';
+      panel.style.marginTop = '0';
+      panel.style.maxHeight = 'calc(100vh - ' + (top + 12) + 'px)';
+      const listEl = document.getElementById('nz-presence-list');
+      if (listEl) listEl.style.maxHeight = 'calc(100vh - ' + (top + 56) + 'px)';
+    }
+
+    function nzTogglePresencePanel() {
+      const panel = document.getElementById('nz-presence-panel');
+      if (!panel) return;
+      const opening = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      if (opening) { nzPresenceRefresh(); }
+      nzPositionPresencePanel();
+      nzRenderPresence();
+    }
+    window.nzTogglePresencePanel = nzTogglePresencePanel;
+
+    function nzPresenceHeartbeat() {
+      const s = nzPresenceSession();
+      if (!s) return;
+      if (!Array.isArray(state.presence)) state.presence = [];
+      const nowIso = new Date().toISOString();
+      let facName = s.facilityId || '';
+      try { facName = getFacilityName(s.facilityId); } catch (e) { /* تجاهل */ }
+      const row = nzPresenceOwnRow();
+      if (!row) {
+        state.presence.push({
+          id: String(s.userId), userId: String(s.userId), name: s.userName || '',
+          role: s.role || '', roleLabel: s.roleLabel || '',
+          facilityId: s.facilityId || '', facilityName: facName,
+          loginAt: nowIso, lastSeenAt: nowIso
+        });
+      } else {
+        row.name = s.userName || row.name || '';
+        row.role = s.role || row.role || '';
+        row.roleLabel = s.roleLabel || row.roleLabel || '';
+        row.facilityId = s.facilityId || row.facilityId || '';
+        row.facilityName = facName || row.facilityName || '';
+        row.lastSeenAt = nowIso;
+        if (!row.loginAt) row.loginAt = nowIso;
+      }
+      try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+      nzRenderPresence();
+    }
+
+    async function nzPresenceRefresh() {
+      const s = nzPresenceSession();
+      if (!s) return;
+      try {
+        const dbc = window.SB && window.SB.db;
+        if (!dbc) return;
+        const { data, error } = await dbc.from('hd_records').select('id,data').eq('collection', 'presence');
+        if (error) { console.warn('[nz] presence', error.message); return; }
+        window.__nzPresenceRows = (data || []).map((r) => ({ id: r.id, data: r.data || {} }));
+      } catch (e) { console.warn('[nz] presence', e); }
+      nzRenderPresence();
+    }
+    window.nzPresenceRefresh = nzPresenceRefresh;
+
+    function nzPresenceStart() {
+      if (window.__nzPresenceStarted) return;
+      if (!nzPresenceSession()) return;
+      window.__nzPresenceStarted = true;
+      nzPresenceHeartbeat();
+      nzPresenceRefresh();
+      window.__nzPresenceHb = setInterval(nzPresenceHeartbeat, NZ_PRESENCE_HEARTBEAT_MS);
+      window.__nzPresenceRef = setInterval(nzPresenceRefresh, NZ_PRESENCE_REFRESH_MS);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { nzPresenceHeartbeat(); nzPresenceRefresh(); }
+      });
+      window.addEventListener('resize', nzPositionPresencePanel);
+    }
+    window.nzPresenceStart = nzPresenceStart;
+
     document.addEventListener('click', (event) => {
       const wrapper = document.getElementById('header-notif-wrapper');
       const dd = document.getElementById('header-notif-dropdown');
@@ -3681,6 +3873,9 @@
       }
       const demoBar = document.getElementById('demo-mode-banner');
       if (demoBar) demoBar.classList.toggle('hidden', !state.session.demo);
+      const presWrap = document.getElementById('nz-presence-wrapper');
+      if (presWrap) presWrap.classList.toggle('hidden', !(state.session.mode === 'staff' && !state.session.demo));
+      try { if (window.nzPresenceStart) window.nzPresenceStart(); } catch (e) { /* تجاهل */ }
       try { window.scrollTo(0, 0); } catch (err) { /* تجاهل */ }
 
       if (roleBadge) roleBadge.textContent = state.session.roleLabel;
@@ -4718,11 +4913,12 @@
         restoredList.innerHTML = restoredAppTickets
           .map(
             (t) => `
-            <div class="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs text-emerald-950">
-              <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-              <span class="font-bold">#${t.id} (${t.appInfo?.appName || 'تطبيق'})</span>
-              <span>— تمت استعادة السيستم وإغلاق التذكرة (${t.resolvedAt || t.createdAt})</span>
-              <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="text-teal-800 underline font-bold cursor-pointer">عرض</button>
+            <div class="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs text-emerald-950">
+              <span class="w-2 h-2 shrink-0 rounded-full bg-emerald-600"></span>
+              <span class="min-w-0 font-bold break-words">#${t.id}</span>
+              <span class="min-w-0 break-words">(${t.appInfo?.appName || 'تطبيق'}) — تمت استعادة السيستم وإغلاق التذكرة</span>
+              <span class="shrink-0 text-emerald-800">${t.resolvedAt || t.createdAt}</span>
+              <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="shrink-0 text-teal-800 underline font-bold cursor-pointer">عرض</button>
             </div>
           `
           )
@@ -6999,9 +7195,27 @@
     // =========================================================
     // 7.1.1) دوال حساب وتصفية وعرض تقرير التوقف والطباعة
     // =========================================================
+    // تواريخ التقارير: المستخدم بيكتب يوم/شهر/سنة (أرقام عربية أو إنجليزية) وإحنا نحوّلها ISO
+    function nzParseArDate(value) {
+      let v = String(value == null ? '' : value).trim();
+      if (!v) return '';
+      v = v.replace(/[\u0660-\u0669]/g, (d) => String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)));
+      v = v.replace(/[^0-9]/g, '/').replace(/\/+$/g, '').replace(/^\/+/g, '');
+      let m = v.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+      if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+      m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+      m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
+      if (m) return '20' + m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+      return '';
+    }
+    function nzIsoToArDate(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+    }
     function getReportDateRange() {
-      const fromDate = (document.getElementById('rep-date-from')?.value || '').trim();
-      const toDate = (document.getElementById('rep-date-to')?.value || '').trim();
+      const fromDate = nzParseArDate(document.getElementById('rep-date-from')?.value || '');
+      const toDate = nzParseArDate(document.getElementById('rep-date-to')?.value || '');
       return { fromDate, toDate };
     }
 
@@ -7017,9 +7231,11 @@
 
     function getReportDateRangeText() {
       const { fromDate, toDate } = getReportDateRange();
-      if (fromDate && toDate) return `من يوم ${fromDate} إلى يوم ${toDate}`;
-      if (fromDate) return `من يوم ${fromDate}`;
-      if (toDate) return `حتى يوم ${toDate}`;
+      const f = nzIsoToArDate(fromDate);
+      const t = nzIsoToArDate(toDate);
+      if (f && t) return `من يوم ${f} إلى يوم ${t}`;
+      if (f) return `من يوم ${f}`;
+      if (t) return `حتى يوم ${t}`;
       return 'كل الأيام';
     }
 
