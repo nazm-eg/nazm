@@ -4853,6 +4853,7 @@
         ['هاتف المُبلّغ', t.requesterPhone || '-'],
         ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
         ['مُستلِم أمر الشغل', wo && wo.receivedBy ? `${wo.receivedBy}${wo.receivedAt ? ' • ' + wo.receivedAt : ''}` : 'لم يُستلَم بعد'],
+        ['أُرسل إلى', wo && Array.isArray(wo.sentTo) && wo.sentTo.length ? (wo.sentTo.join('، ') + (wo.sentAt ? ' — ' + wo.sentAt : '')) : 'مش موجّه لحد'],
         ['نوع الطلب', TRACK_LABELS[t.track] || t.track || '-'],
         ['حالة التذكرة', t.status || '-']
       ];
@@ -14370,9 +14371,19 @@
     wo.sentAt = nowStr();
     wo.routed = wo.sentTo.length > 0;
     wo.openedBy = ''; wo.openedAt = '';
+    wo.notice = wo.routed
+      ? 'تم إنشاء أمر الشغل ' + wo.id + ' وإرساله إلى: ' + wo.sentTo.join('، ') + ' — الساعة ' + wo.sentAt
+      : 'أمر الشغل ' + wo.id + ' اتعمل بس مش موجّه لحد — مفيش مسؤول أوامر شغل مربوط بالمنشأة، لازم ربط مسؤول بالأمر عشان يوصله.';
     t.workOrder = wo;
     if (!Array.isArray(t.history)) t.history = [];
-    t.history.push({ at: nowStr(), actor: meName(), action: 'إنشاء أمر الشغل ' + wo.id });
+    t.history.push({
+      at: nowStr(), actor: meName(),
+      action: wo.routed
+        ? 'إنشاء أمر الشغل ' + wo.id + ' وإرساله إلى: ' + wo.sentTo.join('، ') + ' — الساعة ' + wo.sentAt
+        : 'إنشاء أمر الشغل ' + wo.id + ' — غير موجّه لأي مسؤول (مفيش مسؤول أوامر شغل مربوط بالمنشأة)'
+    });
+    if (!Array.isArray(wo.history)) wo.history = [];
+    wo.history.push({ at: wo.sentAt, actor: meName(), action: wo.notice });
     try {
       const nid = 'N-' + Date.now();
       const n = {
@@ -14435,8 +14446,20 @@
   };
 
   window.nzWoPrint = function (ticketId) {
+    const t0 = findTicket(ticketId);
+    const existed = !!(t0 && t0.workOrder);
     const wo = window.nzEnsureWorkOrder(ticketId);
     if (!wo) return;
+    if (!existed) {
+      // أول إنشاء: الرسالة الأول، وبعدها الطباعة — عشان ما تتوهش في نافذة الطباعة
+      showBanner(wo.notice, wo.routed ? 'success' : 'error');
+      try { window.woRender && window.woRender(); } catch (e) { /* تجاهل */ }
+      try { window.refreshOpenViews && window.refreshOpenViews(ticketId); } catch (e) { /* تجاهل */ }
+      setTimeout(function () {
+        if (typeof printWorkOrderById === 'function') printWorkOrderById(ticketId);
+      }, 1400);
+      return;
+    }
     if (typeof printWorkOrderById === 'function') printWorkOrderById(ticketId);
   };
 
