@@ -100,6 +100,24 @@
     var facts = ticketFacts(emp ? emp.id : '', p.from, p.to);
     var prevFacts = ticketFacts(emp ? emp.id : '', p.prev.from, p.prev.to);
 
+    // لو الاختيار الحالي مالوش نشاط، ننقل تلقائيًا لأول موظف عنده نشاط في الفترة (مرة واحدة)
+    if (!facts.total && !prevFacts.total && !window.__nzEmpAutoPicked) {
+      try {
+        var best = null, bestN = 0;
+        users.forEach(function (u) {
+          var n = (state.tickets || []).filter(function (t) {
+            return String(t.assigneeUserId || t.assignedTo || '') === String(u.id) && inRange(t.createdAt || t.created_at, p.from, p.to);
+          }).length;
+          if (n > bestN) { bestN = n; best = u; }
+        });
+        if (best && String(best.id) !== String(emp ? emp.id : '')) {
+          window.__nzEmpAutoPicked = true;
+          var selEl = document.getElementById('nzr-emp');
+          if (selEl) { selEl.value = best.id; render(); return; }
+        }
+      } catch (e) { /* تجاهل */ }
+    }
+
     if (!facts.total && !prevFacts.total) {
       var emptyMsg = el('div', 'mt-3 rounded-2xl bg-white border border-amber-300 p-4 text-xs font-bold text-amber-900 leading-relaxed');
       emptyMsg.textContent = 'مالوش نشاط في الفترة دي (' + p.label + '). جرّب فترة أوسع، أو اختار موظف تاني من القايمة فوق.';
