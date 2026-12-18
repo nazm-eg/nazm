@@ -143,9 +143,9 @@
     .nz-back:active{transform:translateY(1px)}
     .nz-back .nz-back-arrow{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#ccfbf1;color:#0f766e;font-weight:900;font-size:15px;line-height:1;flex:0 0 auto}
 
-    /* الشريطين اللاصقين فوق: نمنع أي عنوان إنه يتغطى عند التمرير لأي قسم */
-    html{scroll-padding-top:112px}
-    [data-tab-panel] section, [data-tab-panel] > div, [data-report-subtab-panel] > div{scroll-margin-top:112px}
+    /* الشريطين اللاصقين فوق: نمنع أي عنوان إنه يتغطى عند التمرير لأي قسم (الارتفاع بيتحسب بالجافاسكريبت) */
+    html{scroll-padding-top:var(--nz-sticky-h,112px)}
+    [data-tab-panel] section, [data-tab-panel] > div, [data-report-subtab-panel] > div{scroll-margin-top:var(--nz-sticky-h,112px)}
     /* شريط الرجوع الثابت: مكان واحد لكل الشاشات تحت التابات */
     #nz-back-bar{position:sticky;z-index:29;background:rgba(241,245,249,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid #e2e8f0}
     #nz-back-bar.hidden{display:none}
@@ -2941,6 +2941,21 @@
       }
     }
 
+    // ارتفاع الشريط اللاصق بيتغيّر مع لف الهيدر على الموبايل — نقيسه ونستخدمه في التمرير
+    function nzUpdateStickyOffset() {
+      try {
+        const nav = document.getElementById('main-top-nav');
+        const bar = document.getElementById('nz-back-bar');
+        let h = 0;
+        if (nav && !nav.classList.contains('hidden')) h = nav.getBoundingClientRect().height;
+        if (bar && !bar.classList.contains('hidden')) h += bar.getBoundingClientRect().height;
+        document.documentElement.style.setProperty('--nz-sticky-h', Math.round(h + 10) + 'px');
+      } catch (e) { /* تجاهل */ }
+    }
+    window.nzUpdateStickyOffset = nzUpdateStickyOffset;
+    window.addEventListener('resize', () => setTimeout(nzUpdateStickyOffset, 120));
+    window.addEventListener('load', nzUpdateStickyOffset);
+
     function getFacilityName(id) {
       return state.facilities.find((f) => f.id === id)?.name || id || 'غير محدد';
     }
@@ -3876,6 +3891,7 @@
       const presWrap = document.getElementById('nz-presence-wrapper');
       if (presWrap) presWrap.classList.toggle('hidden', !(state.session.mode === 'staff' && !state.session.demo && window.SB && window.SB.presenceReady));
       try { if (window.nzPresenceStart) window.nzPresenceStart(); } catch (e) { /* تجاهل */ }
+      setTimeout(() => { try { window.nzUpdateStickyOffset(); } catch (e) { /* تجاهل */ } }, 200);
       try { window.scrollTo(0, 0); } catch (err) { /* تجاهل */ }
 
       if (roleBadge) roleBadge.textContent = state.session.roleLabel;
