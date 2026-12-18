@@ -138,8 +138,8 @@
 
     var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
     // التقييم للأدوار الخمسة بس — مدير المنشأة مالوش تقييم لأنه هو اللي بيقيّم
-    var RATED_ROLES = ['technician', 'digital_transformation', 'digital_transformation_facility', 'it_manager', 'branch_supervisor'];
-    var RATED_LABELS = ['مهندس الدعم الفني', 'مهندس دعم فني', 'مسؤول التحول الرقمي بالفرع', 'مسؤول التحول الرقمي بالمنشأة', 'مدير إدارة الدعم الفني', 'مشرف عام بالفرع'];
+    var RATED_ROLES = ['technician', 'digital_transformation', 'digital_transformation_facility', 'branch_supervisor', 'admin'];
+    var RATED_LABELS = ['مهندس الدعم الفني', 'مهندس دعم فني', 'مسؤول التحول الرقمي بالفرع', 'مسؤول التحول الرقمي بالمنشأة', 'مشرف عام بالفرع', 'مدير النظام'];
     users = users.filter(function (u) {
       var r = String(u.role || '').trim();
       var lb = String(u.roleLabel || '').trim();
