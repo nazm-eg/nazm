@@ -41,7 +41,12 @@
   const $ = (id) => document.getElementById(id);
   const val = (id) => ($(id)?.value || '').trim();
   const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
-  const emailOf = (u) => `${String(u).trim().toLowerCase()}@${CFG.LOGIN_DOMAIN || 'helpdesk.local'}`;
+  // اسم المستخدم أو البريد الكامل — الاتنين مقبولين (البريد الكامل بيتسيب زي ما هو)
+  const emailOf = (u) => {
+    const v = String(u).trim().toLowerCase();
+    if (v.includes('@')) return v;
+    return `${v}@${CFG.LOGIN_DOMAIN || 'helpdesk.local'}`;
+  };
 
   // رسائل أخطاء الإدارة: نحوّل رد السيرفر الإنجليزي لسبب عربي واضح وخطوة عملية.
   window.nzAdminErr = function (e) {
