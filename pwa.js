@@ -125,9 +125,21 @@
   }
 
   const doInstall = async () => {
-    markSeen();
-    if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; }
-    else alert('على الآيفون: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".');
+    if (deferred) {
+      try { deferred.prompt(); await deferred.userChoice; } catch (e) { /* تجاهل */ }
+      deferred = null;
+      markSeen();
+      refresh();
+      return;
+    }
+    const ua = navigator.userAgent || '';
+    const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /android/i.test(ua);
+    let msg;
+    if (isIOS) msg = 'للتثبيت على آيباد/آيفون: اضغط زر المشاركة (المربع اللي فوقه سهم) ثم «إضافة إلى الشاشة الرئيسية».';
+    else if (isAndroid) msg = 'للتثبيت على أندرويد: افتح قايمة ⋮ في كروم ثم «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».';
+    else msg = 'للتثبيت على الكمبيوتر: من كروم اضغط أيقونة التثبيت ⊕ في شريط العنوان، أو قايمة ⋮ ثم «تثبيت نُظُم».';
+    if (typeof showBanner === 'function') showBanner(msg, 'success'); else alert(msg);
     refresh();
   };
   const doNotif = async () => {
@@ -145,7 +157,8 @@
     const permNow = window.Notification ? Notification.permission : 'unsupported';
     // لو الإشعارات مش مفعّلة، الزرار يفضل ظاهر حتى لو المستخدم أخفى الشريط قبل كده
     if (!document.body || (isDismissed() && permNow === 'granted')) { shown = false; apply(); return; }
-    const canInstall = !standalone && (!!deferred || /iphone|ipad|ipod/i.test(navigator.userAgent));
+    // شريط التثبيت ما يعتمدش على beforeinstallprompt: يظهر على أي جهاز مش متثبت
+    const canInstall = !standalone;
     if (canInstall) { act.textContent = '📲 تثبيت التطبيق'; act.onclick = doInstall; shown = true; apply(); return; }
     const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
     if (isStaff && window.Notification) {
