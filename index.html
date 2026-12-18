@@ -2359,7 +2359,8 @@
       { key: 'admin_panel', label: 'لوحة التحكم والصلاحيات' },
       { key: 'branch_approve', label: 'اعتماد الصرف على مستوى الفرع' },
       { key: 'work_orders_receive', label: 'استقبال أوامر الشغل من كل المنشآت' },
-      { key: 'lab_radiology_manage', label: 'مسؤول المعمل والأشعة' }
+      { key: 'lab_radiology_manage', label: 'مسؤول المعمل والأشعة' },
+      { key: 'users_manage', label: 'إدارة المستخدمين (إضافة/تعديل/استخراج)' }
     ];
 
     const TRACK_LABELS = {
@@ -3569,7 +3570,7 @@
         apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
         inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
         reports: state.session.mode === 'staff' && hasPermission('reports_view'),
-        admin: state.session.mode === 'staff' && hasPermission('admin_panel')
+        admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage'))
       };
 
       if (topNav) topNav.classList.toggle('hidden', state.session.mode === 'guest');
@@ -3585,7 +3586,7 @@
         state.activeTab = 'tickets';
       }
 
-      const canManageUsers = state.session.mode === 'staff' && hasPermission('admin_panel');
+      const canManageUsers = state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage'));
       const adminSection = document.querySelector('[data-tab-panel="admin"]');
       if (adminSection) {
         adminSection.querySelectorAll('form, table, button').forEach((el) => {
@@ -3656,7 +3657,7 @@
         apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
         inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
         reports: state.session.mode === 'staff' && hasPermission('reports_view'),
-        admin: state.session.mode === 'staff' && hasPermission('admin_panel')
+        admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage'))
       };
       if (state.session.mode !== 'gate' && !allowedMap[tabName]) {
         showBanner('ليست لديك صلاحية الدخول إلى هذا القسم.', 'error');
@@ -15623,6 +15624,18 @@
 })();
 </script>
 
+<script>
+/* قناع الرقم القومي: أي حد مالوش صلاحية إدارة المستخدمين يشوف آخر ٤ أرقام بس */
+window.nzMaskNationalId = function (v) {
+  const d = String(v == null ? '' : v).replace(/\D/g, '');
+  if (!d) return '';
+  return '••••••••••' + d.slice(-4);
+};
+window.nzNationalIdView = function (v) {
+  try { if (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('users_manage'))) return String(v || ''); } catch (e) { /* تجاهل */ }
+  return window.nzMaskNationalId(v);
+};
+</script>
 <script>
 /* ===== تشخيص أخطاء الدوال على السيرفر =====
    الدوال (RPC) على Supabase ممنوعة على مفتاح البرنامج (anon) وبتحتاج جلسة Supabase Auth.
