@@ -168,6 +168,8 @@
     ov.style.justifyContent = 'center';
     ov.style.alignItems = 'flex-start';
     ov.style.padding = '12px';
+    // خلفية معتمة مضمونة (الكلاس bg-slate-950/60 مش موجود في CSS المولّد)
+    ov.style.background = 'rgba(2,6,23,.72)';
     // تحت الهيدر الثابت بالظبط + 12px
     ov.style.paddingTop = 'calc(var(--nz-sticky-h, 112px) + 12px)';
     ov.setAttribute('dir', 'rtl');
