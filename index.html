@@ -3586,17 +3586,20 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     function nzPresenceOnlineList() {
       const now = Date.now();
       const seen = new Map();
-      const add = (rowId, d) => {
+      const add = (rowId, d, legacyOk) => {
         if (!d || !d.userId || !d.lastSeenAt) return;
+        if (!d.deviceId && !legacyOk) return; // صفوف النسخة القديمة (بمفتاح المستخدم) تتحسب بس لو مفيش صف جهاز لنفس المستخدم
         const t = Date.parse(d.lastSeenAt);
         if (!isFinite(t) || now - t > NZ_PRESENCE_ONLINE_MS) return;
         const key = String(rowId || d.deviceId || d.userId);
         const prev = seen.get(key);
         if (!prev || Date.parse(prev.lastSeenAt) < t) seen.set(key, d);
       };
-      ((window.__nzPresenceRows || [])).forEach((r) => add(r && r.id, r && r.data));
+      const rows = (window.__nzPresenceRows || []).filter((r) => r && r.data && r.data.lastSeenAt);
+      const usersWithDevice = new Set(rows.filter((r) => r.data.deviceId).map((r) => String(r.data.userId)));
+      rows.forEach((r) => add(r.id, r.data, !usersWithDevice.has(String(r.data.userId))));
       const own = nzPresenceOwnRow();
-      if (own) add(own.id, own);
+      if (own) add(own.id, own, true);
       return Array.from(seen.values()).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
     }
 
