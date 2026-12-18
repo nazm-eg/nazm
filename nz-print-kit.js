@@ -50,6 +50,7 @@
       'table.info td{text-align:right;font-weight:700}' +
       'table.nums th{background:#f8fafc;width:64%;font-weight:600;text-align:right}' +
       'table.nums td{font-weight:700}' +
+      'tr.tot td,tr.tot th{background:#f1f5f9;font-weight:700;border-top:1.2pt solid #334155}'+
       'table.det td,table.det th{font-size:9pt;padding:1.3mm 1.4mm;white-space:normal;word-break:break-word}' +
       '.sig{display:flex;justify-content:space-between;gap:8mm;margin-top:9mm;page-break-inside:avoid}' +
       '.sig div{flex:1;border-top:.75pt solid #334155;padding-top:2.5mm;font-size:10pt;font-weight:700;text-align:center}' +
@@ -92,7 +93,7 @@
     return new Promise(function (resolve) {
       if (window.NZ_PRINT_FONT) return resolve();
       var sc = document.createElement('script');
-      sc.src = 'nz-print-font.js?v=99';
+      sc.src = 'nz-print-font.js?v=100';
       sc.onload = function () { resolve(); };
       sc.onerror = function () { resolve(); };
       document.head.appendChild(sc);
