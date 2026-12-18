@@ -11888,6 +11888,11 @@
         };
       }
       function read() {
+        // على السيرفر: التكليفات بتتقرا من جدول assignments مش من الجهاز
+        if (typeof state !== 'undefined' && state && Array.isArray(state.assignmentsSrv)
+            && !(state.session && state.session.demo)) {
+          return { assignments: state.assignmentsSrv };
+        }
         try {
           const v = JSON.parse(localStorage.getItem(KEY) || 'null');
           if (v && Array.isArray(v.assignments)) {
@@ -11906,6 +11911,25 @@
         d.assignments.forEach((a) => { const m = String(a.id || '').match(/^ASG-(\d+)$/); if (m) max = Math.max(max, parseInt(m[1], 10)); });
         return 'ASG-' + String(max + 1).padStart(3, '0');
       }
+      window.nzAsgLoad = async function () {
+        const db = window.SB && window.SB.db;
+        if (!db) return;
+        const r = await db.from('assignments').select('*').order('deadline', { ascending: true });
+        if (r.error) { showBanner('مش قادر أقرا التكليفات من السيرفر: ' + r.error.message, 'error'); return; }
+        state.assignmentsSrv = (r.data || []).map(function (a) {
+          return {
+            id: a.id, type: a.kind, title: a.title, details: a.details || '',
+            target: a.target || 0, achieved: a.achieved || 0,
+            deadline: a.deadline || '', createdAt: a.created_at || '',
+            facilityId: a.facility_id || '',
+            createdBy: { name: a.created_by_name || '', roleLabel: '' },
+            assignedTo: { name: a.assigned_to_name || '', roleLabel: '', role: '' },
+            status: a.status, closedAt: a.closed_at || '', closedBy: null,
+            document: null, review: null, log: Array.isArray(a.log) ? a.log : []
+          };
+        });
+        asgShow('hub');
+      };
       function sorted(list) {
         const rank = { pending: 0, open: 1, confirmed: 2 };
         return list.slice().sort((a, b) => {
@@ -12061,6 +12085,32 @@
           if (!(target >= 1)) return showBanner('حدد عدد المطلوب تدريبهم.', 'error');
           if (!deadline) return showBanner('حدد آخر موعد للتدريب.', 'error');
           a.target = target; a.achieved = 0; a.deadline = deadline;
+        }
+        if (!(state.session && state.session.demo)) {
+          // حفظ حقيقي على جدول assignments
+          const db = window.SB && window.SB.db;
+          const meS = me();
+          const targetUser = (state.users || []).filter(function (u) { return String(u.name) === String(name); })[0];
+          const rowIns = {
+            kind: form.type, title: title, details: details,
+            facility_id: meS.facilityId || ((state.facilities && state.facilities[0]) ? state.facilities[0].id : 'FAC-01'),
+            assigned_to: targetUser ? targetUser.id : null,
+            assigned_to_name: name,
+            created_by: (state.session && state.session.userId) || null,
+            created_by_name: meS.name || '',
+            deadline: a.deadline || null,
+            status: 'open', target: a.target || 0, achieved: 0
+          };
+          if (!rowIns.assigned_to) return showBanner('مش لاقي حساب «' + name + '» على السيرفر — اكتب اسم مستخدم مسجل.', 'error');
+          if (!rowIns.created_by) return showBanner('الجلسة مش مربوطة بحساب على السيرفر.', 'error');
+          if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+          db.from('assignments').insert([rowIns]).then(function (r) {
+            if (r.error) { showBanner('مش قادر أحفظ التكليف على السيرفر: ' + r.error.message, 'error'); return; }
+            showBanner('تم إرسال التكليف إلى ' + name + ' — محفوظ على السيرفر.');
+            if (window.nzAsgLoad) window.nzAsgLoad();
+            asgGo('hub');
+          });
+          return;
         }
         const d = read();
         a.id = nextId(d);
@@ -12336,7 +12386,7 @@
         window.scrollTo(0, 0);
       }
       window.asgGo = function (v, id) { asgShow(v || 'hub', id); };
-      window.asgOpen = function () { asgShow('hub'); window.asgBadge && window.asgBadge(); };
+      window.asgOpen = function () { asgShow('hub'); window.asgBadge && window.asgBadge(); if (window.nzAsgLoad && !(state.session && state.session.demo)) window.nzAsgLoad(); };
       window.asgBack = function () {
         document.getElementById('asg-shell')?.classList.add('hidden');
         document.getElementById('main-top-nav')?.classList.remove('hidden');
