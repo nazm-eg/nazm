@@ -14101,7 +14101,7 @@ window.nzAbout = function () {
         d.assignments.forEach((a) => { const m = String(a.id || '').match(/^ASG-(\d+)$/); if (m) max = Math.max(max, parseInt(m[1], 10)); });
         return 'ASG-' + String(max + 1).padStart(3, '0');
       }
-      window.nzAsgLoad = async function () {
+      window.nzAsgLoad = async function (silent) {
         const db = window.SB && window.SB.db;
         if (!db) return;
         const r = await db.from('assignments').select('*').order('deadline', { ascending: true });
@@ -14118,7 +14118,8 @@ window.nzAbout = function () {
             document: null, review: null, log: Array.isArray(a.log) ? a.log : []
           };
         });
-        asgShow('hub');
+        if (!silent) asgShow('hub');
+        return true;
       };
       function sorted(list) {
         const rank = { pending: 0, open: 1, confirmed: 2 };
@@ -15236,6 +15237,9 @@ window.nzAbout = function () {
       }
 
       function repAsg() {
+        if (typeof state !== 'undefined' && typeof state.assignmentsSrv === 'undefined' && typeof window.nzAsgLoad === 'function') {
+          window.nzAsgLoad(true).then(function () { try { window.dbOpenReport(curRep); } catch (e) { /* تجاهل */ } });
+        }
         const s = asgStats();
         const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('مؤكدة', s.confirmed) + kpi('جارية', s.open) + kpi('مستنية تأكيد', s.pending) + kpi('متأخرة', s.overdue) + '</div>' +
           wrap('إنجاز التدريبات', svgBars([{ label: 'نسبة الإنجاز', value: s.trainingRate, sub: s.trainingRate + '%' }]) + '<div class="text-[10px] text-slate-500">' + s.tDone + ' من ' + s.tTarget + ' متدرب.</div>') +
@@ -15245,6 +15249,9 @@ window.nzAbout = function () {
       }
 
       function repEval() {
+        if (typeof state !== 'undefined' && typeof state.assignmentsSrv === 'undefined' && typeof window.nzAsgLoad === 'function') {
+          window.nzAsgLoad(true).then(function () { try { window.dbOpenReport(curRep); } catch (e) { /* تجاهل */ } });
+        }
         const rows = evalRows();
         const partialOf = (r) => (r.asTotal === 0) ? 'غير مكتمل — مفيش تكليفات مسجلة' : ((r.tickets === 0) ? 'غير مكتمل — مفيش بلاغات مقفولة' : '');
         const partialCount = rows.filter((r) => partialOf(r)).length;
