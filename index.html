@@ -1867,6 +1867,15 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
               <h2 class="text-base sm:text-lg font-extrabold text-teal-950">مركز التقارير والإحصاءات</h2>
               <p class="text-xs text-slate-500">اختر التبويب الفرعي المطلوب وحدد الفترة الزمنية للطباعة</p>
             </div>
+            <button type="button" id="nz-emp-report-btn" onclick="window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()" class="w-full text-right rounded-2xl bg-teal-900 text-white px-4 py-3 shadow-sm cursor-pointer flex items-center gap-3">
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-extrabold">تقرير موظف</div>
+                <div class="text-[11px] text-teal-100 mt-0.5">اختار الموظف والفترة — بلاغاته، زمن الرد والحل، ونسب الإنجاز، مع تصدير PDF.</div>
+              </div>
+              <span class="shrink-0 inline-flex items-center gap-1 text-xs font-extrabold text-lime-300">فتح
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M15 6l-6 6 6 6"/></svg>
+              </span>
+            </button>
             <div class="flex flex-wrap items-center gap-2" id="reports-subtabs-nav">
               <button type="button" data-report-subtab-btn="overview" onclick="switchReportSubTab('overview')" class="rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
                 نظرة عامة ورسوم بيانية
@@ -7400,6 +7409,15 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     }
 
     function switchReportSubTab(subTabName) {
+      // منع أي رابط مباشر لتقرير مش مسموح بالدور الحالي
+      try {
+        var nzMap = { overview: 'tickets', outages: 'downtime', inventory: 'stock', equipment: 'demand', staff: 'eval' };
+        var nzK = nzMap[subTabName || 'overview'];
+        if (nzK && typeof window.nzCanSeeReport === 'function' && !window.nzCanSeeReport(nzK)) {
+          if (typeof showBanner === 'function') showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error');
+          return;
+        }
+      } catch (e) { /* تجاهل */ }
       state.activeReportSubTab = subTabName || 'overview';
       document.querySelectorAll('[data-report-subtab-panel]').forEach((panel) => {
         panel.classList.toggle('hidden', panel.getAttribute('data-report-subtab-panel') !== state.activeReportSubTab);
@@ -17390,6 +17408,27 @@ window.nzActivatePendingProfile = async function (user) {
     if(el && window.MutationObserver){ new MutationObserver(fixCols).observe(el,{childList:true}); }
   });
   window.nzFixNavCols=fixCols;
+})();
+</script>
+<script id="nz-rep-access">
+(function(){
+  var MAP = { overview:'tickets', outages:'downtime', inventory:'stock', equipment:'demand', staff:'eval' };
+  function apply(){
+    var nav = document.getElementById('reports-subtabs-nav');
+    var can = window.nzCanSeeReport;
+    if (nav) {
+      Array.prototype.forEach.call(nav.querySelectorAll('[data-report-subtab-btn]'), function (b) {
+        var k = MAP[b.getAttribute('data-report-subtab-btn')] || '';
+        var ok = (typeof can === 'function') ? can(k) : true;
+        b.style.display = ok ? '' : 'none';
+      });
+    }
+    var emp = document.getElementById('nz-emp-report-btn');
+    if (emp) emp.style.display = (typeof can === 'function' && !can('eval')) ? 'none' : '';
+  }
+  window.nzApplyReportAccess = apply;
+  document.addEventListener('DOMContentLoaded', function(){ apply(); setTimeout(apply, 2000); setTimeout(apply, 6000); });
+  window.addEventListener('focus', apply);
 })();
 </script>
 </body>
