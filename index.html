@@ -2400,7 +2400,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
-    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'it_manager',label:'مدير نظم المعلومات بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
+    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'general_supervisor',label:'مشرف عام (كل التقارير — عرض فقط)'},{role:'it_manager',label:'مدير نظم المعلومات بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
     const ROLE_ALIASES = {
@@ -14457,6 +14457,45 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
           '<div style="font-size:24px;font-weight:900;color:' + c[0] + ';line-height:1.1">' + value + '</div></div>';
       }
 
+      /* ===== مصفوفة وصول التقارير وكروت لوحة المتابعة حسب الدور ===== */
+      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','cost','demand'];
+      const NZ_REPORT_ACCESS = {
+        admin: NZ_REPORTS_ALL,
+        general_supervisor: NZ_REPORTS_ALL,
+        branch_supervisor: ['tickets','downtime','asg','eval'],
+        facility_manager: ['tickets','downtime','asg','eval'],
+        it_manager: ['tickets','downtime','asg','eval'],
+        storekeeper: ['stock','demand'],
+        facility_storekeeper: ['stock','demand'],
+        technician: [],
+        digital_transformation: [],
+        digital_transformation_facility: []
+      };
+      const NZ_DASH_ACCESS = {
+        admin: 'all',
+        general_supervisor: 'all',
+        branch_supervisor: ['ticketsToday','ticketsOpen','ticketsClosedToday','solveRate'],
+        facility_manager: ['ticketsToday','ticketsOpen','ticketsClosedToday','solveRate'],
+        it_manager: ['ticketsToday','ticketsOpen','ticketsClosedToday','solveRate'],
+        technician: ['ticketsToday','ticketsOpen','ticketsClosedToday','solveRate'],
+        storekeeper: ['lowStock','storePending','storeMoves'],
+        facility_storekeeper: ['lowStock','storePending','storeMoves']
+      };
+      function nzCurRole() {
+        try { return String(roleKey() || '').trim(); } catch (e) { return ''; }
+      }
+      function nzCanSeeReport(key) {
+        const list = NZ_REPORT_ACCESS[nzCurRole()];
+        return Array.isArray(list) ? list.indexOf(String(key)) !== -1 : false;
+      }
+      function nzCanSeeDash(key) {
+        const a = NZ_DASH_ACCESS[nzCurRole()];
+        if (a === 'all') return true;
+        return Array.isArray(a) ? a.indexOf(String(key)) !== -1 : false;
+      }
+      window.nzCanSeeReport = nzCanSeeReport;
+      window.nzCanSeeDash = nzCanSeeDash;
+
       function paintDash() {
         const body = document.getElementById('db-dash-body');
         const sub = document.getElementById('db-dash-sub');
@@ -14480,28 +14519,37 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         const lowCount = (st.low || []).length;
         const outageOpen = Number(d.open || 0);
 
-        let h = '<div class="nz-kpi">' +
-          nzDashCard(createdToday, 'بلاغات اليوم', 'gold', '📝') +
-          nzDashCard(openCount, 'مفتوحة', 'red', '📂') +
-          nzDashCard(closedToday, 'مغلقة اليوم', 'green', '✅') +
-          nzDashCard(rate + '%', 'نسبة الحل', 'teal', '📈') +
-          nzDashCard(assetsCount, 'أصول', 'navy', '💻') +
-          nzDashCard(lowCount, 'أصناف تحت الطلب', 'amber', '📦') +
-          '</div>';
+        const nzCards = [];
+        const nzPush = (k, html) => { if (nzCanSeeDash(k)) nzCards.push(html); };
+        nzPush('ticketsToday', nzDashCard(createdToday, 'بلاغات اليوم', 'gold', '📝'));
+        nzPush('ticketsOpen', nzDashCard(openCount, 'مفتوحة', 'red', '📂'));
+        nzPush('ticketsClosedToday', nzDashCard(closedToday, 'مغلقة اليوم', 'green', '✅'));
+        nzPush('solveRate', nzDashCard(rate + '%', 'نسبة الحل', 'teal', '📈'));
+        nzPush('assets', nzDashCard(assetsCount, 'أصول', 'navy', '💻'));
+        nzPush('lowStock', nzDashCard(lowCount, 'أصناف تحت الطلب', 'amber', '📦'));
+        if (nzCanSeeDash('storePending') || nzCanSeeDash('storeMoves')) {
+          const reqs = (state.storeRequests || state.requests || []);
+          const pend = reqs.filter((r) => /مستني|بانتظار|pending|to_issue/i.test(String(r.status || ''))).length;
+          const mv = (state.inventoryMovements || []);
+          const mvToday = mv.filter((m) => dayOf(m.at || m.createdAt || m.date) === todayKey).length;
+          nzPush('storePending', nzDashCard(pend, 'طلبات مستنية الصرف', 'amber', '📥'));
+          nzPush('storeMoves', nzDashCard(mvToday, 'حركات اليوم', 'teal', '🔁'));
+        }
+        let h = '<div class="nz-kpi">' + nzCards.join('') + '</div>';
 
-        h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px 12px">' +
+        if (nzCanSeeDash('solveRate')) h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px 12px">' +
           '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:6px"><span>مفتوحة ' + openCount + '</span><span>مقفولة ' + closedCount + '</span></div>' +
           '<div style="height:12px;border-radius:999px;background:#fee2e2;overflow:hidden"><div style="height:100%;width:' + Math.max(0, Math.min(100, rate)) + '%;background:linear-gradient(90deg,#0f766e,#16a34a)"></div></div>' +
           '<div style="font-size:10.5px;color:#64748b;margin-top:5px">نسبة الإغلاق ' + rate + '% من إجمالي ' + all.length + ' بلاغ</div></div>';
 
         const chips = [];
-        if (outageOpen > 0) chips.push('<span style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">⚠️ توقفات بأنظمة: ' + outageOpen + '</span>');
-        if (lowCount > 0) chips.push('<span style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">📦 مخزون تحت الحد: ' + lowCount + '</span>');
+        if (outageOpen > 0 && nzCanSeeDash('ticketsOpen')) chips.push('<span style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">⚠️ توقفات بأنظمة: ' + outageOpen + '</span>');
+        if (lowCount > 0 && nzCanSeeDash('lowStock')) chips.push('<span style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">📦 مخزون تحت الحد: ' + lowCount + '</span>');
         if (!chips.length) chips.push('<span style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800">✅ مفيش تنبيهات حرجة</span>');
         h += '<div style="display:flex;flex-wrap:wrap;gap:6px">' + chips.join('') + '</div>';
 
         const recent = all.slice().sort((a, b) => String(b.resolvedAt || b.createdAt || '').localeCompare(String(a.resolvedAt || a.createdAt || ''))).slice(0, 5);
-        h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px 12px">' +
+        if (nzCanSeeDash('solveRate')) h += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:10px 12px">' +
           '<div style="font-size:11px;font-weight:900;color:#0f172a;margin-bottom:6px">آخر نشاط</div>' +
           (recent.length ? recent.map((x) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #f1f5f9;padding:5px 0">' +
             '<span style="font-size:11px;font-weight:800;color:#0f172a">' + e(x.id) + ' — ' + (x.closed ? 'اتقفلت' : 'اتفتحت') + '</span>' +
@@ -14650,7 +14698,9 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       function paintReports() {
         const box = document.getElementById('db-reports-body');
         if (!box) return;
-        box.innerHTML = REPORTS.map((r) => '<button type="button" onclick="window.dbOpenReport && window.dbOpenReport(\'' + r.key + '\')" class="w-full text-right rounded-2xl bg-white border border-slate-200 px-3 py-2.5 shadow-sm cursor-pointer flex items-center gap-3 hover:border-teal-300 hover:bg-teal-50/50 transition-colors">' +
+        const nzAllowed = REPORTS.filter((r) => nzCanSeeReport(r.key));
+        if (!nzAllowed.length) { box.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500">مالكش تقارير متاحة بالدور الحالي.</div>'; return; }
+        box.innerHTML = nzAllowed.map((r) => '<button type="button" onclick="window.dbOpenReport && window.dbOpenReport(\'' + r.key + '\')" class="w-full text-right rounded-2xl bg-white border border-slate-200 px-3 py-2.5 shadow-sm cursor-pointer flex items-center gap-3 hover:border-teal-300 hover:bg-teal-50/50 transition-colors">' +
           '<div class="flex-1 min-w-0"><div class="text-xs font-extrabold text-slate-900">' + e(r.name) + '</div>' +
           '<div class="text-[10px] text-slate-500 mt-0.5">' + e(r.desc) + '</div></div>' +
           '<span class="shrink-0 w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center">' +
@@ -14669,7 +14719,11 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         if (body) body.innerHTML = rep.screen;
       }
       let curRep = 'tickets';
-      window.dbOpenReport = function (key) { curRep = key || 'tickets'; dbShow('report'); };
+      window.dbOpenReport = function (key) {
+        const k = key || 'tickets';
+        if (!nzCanSeeReport(k)) { showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error'); return; }
+        curRep = k; dbShow('report');
+      };
       window.dbPrint = function () {
         const rep = buildReport(curRep);
         const w = window.open('', '_blank');
