@@ -331,6 +331,25 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   #nz-bar-title{font-size:11px !important;max-width:30vw !important}
   #nz-globalbar #nz-home-btn,#nz-globalbar #nz-back-btn{font-size:12px !important;padding:6px 9px !important;min-height:38px !important;flex:0 0 auto !important;white-space:nowrap !important}
 }
+/* ===== شاشات كبيرة (تابلت/كمبيوتر): كونتينر بعرض معقول + منع التراكب ===== */
+#header-actions-row{flex-wrap:wrap !important;row-gap:6px !important;column-gap:8px !important;justify-content:flex-end !important}
+#header-actions-row > *{flex:0 0 auto !important;white-space:nowrap !important;max-width:100% !important}
+#session-role-badge,#session-user-badge{overflow:hidden;text-overflow:ellipsis}
+#cloud-sync-pending{white-space:normal !important;max-width:260px !important}
+#nz-presence-panel{min-width:280px !important;max-width:340px !important}
+#nz-presence-panel *{white-space:normal !important;word-break:normal !important;overflow-wrap:break-word !important}
+#nz-presence-list>div{padding-top:8px !important;padding-bottom:8px !important}
+@media (min-width:768px){
+  #main-app-shell{max-width:1180px;margin-left:auto;margin-right:auto;width:100%}
+  .nz-wide{max-width:1180px !important}
+  #main-top-nav .max-w-7xl{max-width:1180px !important}
+  .nz-kpi{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  #dashboard-kpi-cards{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  #dashboard-daily-icons-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+}
+@media (min-width:1280px){
+  #dashboard-kpi-cards{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+}
 @media print{#nz-safe-bottom{display:none}}
 </style>
 </head>
