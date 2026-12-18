@@ -1173,7 +1173,7 @@
 
       <section id="asg-shell" class="nz-wide hidden space-y-4">
         <div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-bold text-amber-900">
-          معاينة: التكليفات محفوظة على هذا الجهاز فقط (localStorage) — مش في قاعدة البيانات.
+          التكليفات محفوظة على السيرفر، وكل موظف بيشوف اللي مكلّف بيه بس.
         </div>
 
         <div id="asg-hub" class="hidden space-y-3">
@@ -12617,9 +12617,9 @@
       }
 
       function asgAll() {
-        // مفيش جدول تكليفات على السيرفر بعد — بنقرا من الجهاز في وضع التجربة بس
-        if (!(typeof state !== 'undefined' && state.session && state.session.demo)) return [];
-        const v = jread(K_ASG);
+        // في وضع الموظفين بنقرا من جدول assignments على السيرفر، والجهاز في وضع التجربة بس
+        const __demo = (typeof state !== 'undefined' && state.session && state.session.demo);
+        const v = __demo ? jread(K_ASG) : { assignments: ((typeof state !== 'undefined' && Array.isArray(state.assignmentsSrv)) ? state.assignmentsSrv : []) };
         const list = (v && Array.isArray(v.assignments)) ? v.assignments : [];
         const today = ymd(new Date());
         return list.filter((a) => inScope(a.facilityId)).map((a) => ({
