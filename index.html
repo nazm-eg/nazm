@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=1.0"></script>
+  <script src="./version.js?v=1.1"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -1316,11 +1316,11 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
           <div class="flex items-start justify-between gap-2">
             <div>
               <h2 class="text-lg font-extrabold text-teal-950">التقارير</h2>
-              <p class="text-xs text-slate-500 mt-1">كل تقرير لوحده، وفيه زرار طباعة واحد.</p>
+              <p class="text-xs text-slate-500 mt-1">اختر التقرير المطلوب — ولكل تقرير زر طباعة.</p>
             </div>
             <button type="button" onclick="window.dbGo && window.dbGo('dash')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
-          <div id="db-reports-body" class="space-y-2"></div>
+          <div id="db-reports-body"></div>
         </div>
 
         <div id="db-report" class="hidden space-y-3">
@@ -8902,7 +8902,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=1.0"></script>
+  <script src="./version.js?v=1.1"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
 <script>
 // شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
@@ -8931,8 +8931,8 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=1.0"></script><script src="nz-print-kit.js?v=1.0"></script>
-<script src="nz-employee-report.js?v=1.0"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=1.1"></script><script src="nz-print-kit.js?v=1.1"></script>
+<script src="nz-employee-report.js?v=1.1"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -15099,24 +15099,78 @@ window.nzAbout = function () {
         cost: '<path d="M12 5.6v12.8"/><path d="M15.2 8.4c0-1.3-1.4-2.3-3.2-2.3s-3.2 1-3.2 2.3 1.4 2.1 3.2 2.3 3.2 1 3.2 2.3-1.4 2.3-3.2 2.3-3.2-1-3.2-2.3"/>',
         demand: '<path d="M3.5 4.5h2l2.3 10.6a1.8 1.8 0 0 0 1.8 1.4h7a1.8 1.8 0 0 0 1.8-1.4L20 8.2H6"/><circle cx="9.5" cy="19.4" r="1.2"/><circle cx="17" cy="19.4" r="1.2"/>'
       };
+      function nzHubCss() {
+        if (document.getElementById('nz-hub-css')) return;
+        const st = document.createElement('style');
+        st.id = 'nz-hub-css';
+        st.textContent = [
+          '.nzh-hub{max-width:1100px;margin:0 auto}',
+          '.nzh-group{margin:0 0 14px}',
+          '.nzh-gtitle{font-size:11px;font-weight:800;color:#0f766e;margin:0 2px 6px}',
+          '.nzh-grid{display:grid;grid-template-columns:1fr;gap:10px}',
+          '@media(min-width:640px){.nzh-grid{grid-template-columns:1fr 1fr}}',
+          '.nzh-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;display:flex;align-items:center;gap:10px;min-height:84px;height:100%}',
+          '.nzh-ic{flex:0 0 38px;height:38px;border-radius:12px;background:#ecfdf5;border:1px solid #ccfbf1;display:flex;align-items:center;justify-content:center;color:#0f766e}',
+          '.nzh-ic svg{width:19px;height:19px}',
+          '.nzh-body{flex:1 1 auto;min-width:0}',
+          '.nzh-name{font-size:12.5px;font-weight:800;color:#0f172a;line-height:1.35}',
+          '.nzh-desc{font-size:10.5px;color:#64748b;margin-top:2px;line-height:1.45}',
+          '.nzh-acts{display:flex;gap:6px;flex:0 0 auto}',
+          '.nzh-btn{border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-family:Almarai,system-ui,sans-serif;font-size:10.5px;font-weight:800;padding:6px 10px;border-radius:10px;cursor:pointer}',
+          '.nzh-btn.primary{background:#0f766e;border-color:#0f766e;color:#fff}'
+        ].join('');
+        document.head.appendChild(st);
+      }
+      window.nzHubPrint = function (key) {
+        window.dbOpenReport && window.dbOpenReport(key);
+        setTimeout(function () { try { window.dbPrint && window.dbPrint(); } catch (err) { /* تجاهل */ } }, 400);
+      };
       function paintReports() {
         const box = document.getElementById('db-reports-body');
         if (!box) return;
-        const nzAllowed = REPORTS.filter((r) => nzCanSeeReport(r.key));
-        if (!nzAllowed.length) { box.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500">مالكش تقارير متاحة بالدور الحالي.</div>'; return; }
-        const nzEmpCard = nzCanSeeReport('eval') ? ('<button type="button" onclick="window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()" class="w-full text-right rounded-2xl bg-teal-900 text-white border border-teal-800 px-3 py-3 shadow-sm cursor-pointer flex items-center gap-3">' +
-          '<div class="flex-1 min-w-0"><div class="text-xs font-extrabold">تقرير موظف</div>' +
-          '<div class="text-[10px] text-teal-100 mt-0.5">اختار الموظف والفترة — بلاغاته وزمن الرد والحل ونسب الإنجاز، وتصدير PDF.</div></div>' +
-          '<span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold text-lime-300"><span>فتح</span>' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M15 6l-6 6 6 6"/></svg></span></button>') : '';
-        box.innerHTML = nzEmpCard + nzAllowed.map((r) => '<button type="button" onclick="window.dbOpenReport && window.dbOpenReport(\'' + r.key + '\')" class="w-full text-right rounded-2xl bg-white border border-slate-200 px-3 py-2.5 shadow-sm cursor-pointer flex items-center gap-3 hover:border-teal-300 hover:bg-teal-50/50 transition-colors">' +
-          '<div class="flex-1 min-w-0"><div class="text-xs font-extrabold text-slate-900">' + e(r.name) + '</div>' +
-          '<div class="text-[10px] text-slate-500 mt-0.5">' + e(r.desc) + '</div></div>' +
-          '<span class="shrink-0 w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px">' + (REPORT_ICONS[r.key] || '') + '</svg></span>' +
-          '<span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold text-teal-700"><span>فتح</span>' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M15 6l-6 6 6 6"/></svg></span>' +
-          '</button>').join('');
+        nzHubCss();
+        const allowed = REPORTS.filter((r) => nzCanSeeReport(r.key));
+        if (!allowed.length) { box.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500">لا توجد تقارير متاحة لهذا الدور.</div>'; return; }
+        const SHORT = {
+          tickets: 'المفتوح والمقفول ومعدل الحل',
+          downtime: 'ساعات التوقف لكل منشأة وسببها',
+          asg: 'مؤكدة وجارية ومتأخرة ونسبة الإنجاز',
+          eval: 'ترتيب الموظفين ومكوّنات التقييم',
+          activity: 'عدد المسحات وأول وآخر مسح',
+          cost: 'تكلفة القطع والمستلزمات لكل منشأة',
+          stock: 'الرصيد والاستهلاك وخطط الشراء',
+          demand: 'الأصناف المطلوبة وغير المتاحة',
+          emp: 'بلاغات موظف واحد وزمن الرد والحل'
+        };
+        const byKey = {};
+        REPORTS.forEach((r) => { byKey[r.key] = r; });
+        const icon = (k) => '<span class="nzh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (REPORT_ICONS[k] || '') + '</svg></span>';
+        const card = (k, name, desc, openJs, printKey) => '<div class="nzh-card">' + icon(k) +
+          '<div class="nzh-body"><div class="nzh-name">' + e(name) + '</div><div class="nzh-desc">' + e(desc) + '</div></div>' +
+          '<div class="nzh-acts"><button type="button" class="nzh-btn primary" onclick="' + openJs + '">فتح</button>' +
+          (printKey ? '<button type="button" class="nzh-btn" onclick="window.nzHubPrint(\'' + printKey + '\')">طباعة</button>' : '') +
+          '</div></div>';
+        const GROUPS = [
+          { title: 'تقارير التشغيل', keys: ['tickets', 'downtime'] },
+          { title: 'تقارير الأداء', keys: ['asg', 'eval', 'activity', 'cost', 'emp'] },
+          { title: 'تقارير المخزن والاحتياج', keys: ['stock', 'demand'] }
+        ];
+        const canEmp = nzCanSeeReport('eval');
+        const parts = [];
+        GROUPS.forEach((g) => {
+          const cards = [];
+          g.keys.forEach((k) => {
+            if (k === 'emp') {
+              if (canEmp) cards.push(card('eval', 'تقرير موظف', SHORT.emp, 'window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()', ''));
+              return;
+            }
+            const r = byKey[k];
+            if (!r || !nzCanSeeReport(k)) return;
+            cards.push(card(k, r.name, SHORT[k] || r.desc, 'window.dbOpenReport && window.dbOpenReport(\'' + k + '\')', k));
+          });
+          if (cards.length) parts.push('<div class="nzh-group"><div class="nzh-gtitle">' + e(g.title) + '</div><div class="nzh-grid">' + cards.join('') + '</div></div>');
+        });
+        box.innerHTML = '<div class="nzh-hub">' + parts.join('') + '</div>';
       }
       function paintReport(key) {
         const body = document.getElementById('db-report-body');
