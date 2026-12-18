@@ -53,6 +53,8 @@
       'table.nums td{font-weight:400}' +
       'tr.tot td,tr.tot th{background:#f1f5f9;font-weight:700;font-family:"Almarai",sans-serif;border-top:1.2pt solid #334155}'+
       'table.det td,table.det th{font-size:8.5pt;padding:1.2mm 1.2mm;white-space:normal;word-break:break-word}' +
+      '.grid{display:flex;gap:4mm;margin-bottom:4mm;flex-wrap:wrap}'+
+      '.card{border:.75pt solid #cbd5e1;background:#f8fafc;padding:2.5mm 3mm;font-size:10pt;flex:1 1 44%}'+
       '.sig{display:flex;justify-content:space-between;gap:8mm;margin-top:9mm;page-break-inside:avoid}' +
       '.sig div{flex:1;border-top:.75pt solid #334155;padding-top:2.5mm;font-size:10pt;font-weight:700;text-align:center}' +
       '.sig small{display:block;font-weight:400;color:#475569;font-size:9pt;margin-top:1mm}' +
