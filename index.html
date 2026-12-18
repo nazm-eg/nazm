@@ -47,6 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.29";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9029,7 +9030,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
 window.nzAbout = function () {
   var old = document.getElementById('nz-about'); if (old) { old.remove(); return; }
   var v = (typeof NAZM_VERSION !== 'undefined' ? NAZM_VERSION : '');
-  var bd = (typeof NAZM_BUILD !== 'undefined' ? NAZM_BUILD : '');
+  var bd = (typeof NAZM_BUILD_HTML !== 'undefined' ? NAZM_BUILD_HTML : (typeof NAZM_BUILD !== 'undefined' ? NAZM_BUILD : ''));
   var d = document.createElement('div');
   d.id = 'nz-about';
   d.setAttribute('dir', 'rtl');
