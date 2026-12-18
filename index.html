@@ -1597,10 +1597,14 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
                 <option value="new_device_req">طلب جهاز جديد</option>
               </select>
               <select id="filter-ticket-status" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                <option value="open" selected>المفتوحة / المتأخرة / المعلّقة</option>
+                <option value="closed">المغلقة</option>
                 <option value="all">كل الحالات</option>
-                <option value="open">المفتوحة / قيد التنفيذ</option>
-                <option value="closed">المغلقة / المستعادة</option>
               </select>
+              <span id="filter-ticket-dates" class="flex items-center gap-1">
+                <input id="filter-ticket-from" type="date" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-2 py-2 bg-white text-[11px]" title="من تاريخ" />
+                <input id="filter-ticket-to" type="date" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-2 py-2 bg-white text-[11px]" title="إلى تاريخ" />
+              </span>
             </div>
           </div>
           <div id="tickets-list-container" class="space-y-3"></div>
@@ -5267,6 +5271,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
       const trackFilter = document.getElementById('filter-ticket-track')?.value || 'all';
       const statusFilter = document.getElementById('filter-ticket-status')?.value || 'all';
       const searchRaw = (document.getElementById('filter-ticket-search')?.value || '').trim();
+      const fromV = (document.getElementById('filter-ticket-from')?.value || '').trim();
+      const toV = (document.getElementById('filter-ticket-to')?.value || '').trim();
       const searchText = searchRaw.toLowerCase();
       const searchId = searchRaw
         .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
@@ -5281,6 +5287,12 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         const isClosed = (typeof nzTicketIsClosed === 'function') ? nzTicketIsClosed(t) : (t.status === 'مغلق' || t.status.includes('استعادة'));
         if (statusFilter === 'open' && isClosed) return false;
         if (statusFilter === 'closed' && !isClosed) return false;
+        // فلتر التاريخ: للمقفولة على تاريخ القفل، وللمفتوحة على تاريخ الإنشاء
+        if (fromV || toV) {
+          const when = String((isClosed ? (t.resolvedAt || t.closedAt || t.createdAt) : t.createdAt) || '').slice(0, 10);
+          if (fromV && when && when < fromV) return false;
+          if (toV && when && when > toV) return false;
+        }
         if (searchRaw) {
           const idText = String(t.id || '').replace(/[#\s]/g, '').toLowerCase();
           const hay = `${t.summary || ''} ${t.requesterName || ''} ${TRACK_LABELS[t.track] || ''} ${getFacilityName(t.facilityId)}`.toLowerCase();
