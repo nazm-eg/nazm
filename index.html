@@ -14746,7 +14746,12 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         if (!box) return;
         const nzAllowed = REPORTS.filter((r) => nzCanSeeReport(r.key));
         if (!nzAllowed.length) { box.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-[11px] text-slate-500">مالكش تقارير متاحة بالدور الحالي.</div>'; return; }
-        box.innerHTML = nzAllowed.map((r) => '<button type="button" onclick="window.dbOpenReport && window.dbOpenReport(\'' + r.key + '\')" class="w-full text-right rounded-2xl bg-white border border-slate-200 px-3 py-2.5 shadow-sm cursor-pointer flex items-center gap-3 hover:border-teal-300 hover:bg-teal-50/50 transition-colors">' +
+        const nzEmpCard = nzCanSeeReport('eval') ? ('<button type="button" onclick="window.nzEmployeeReportOpen && window.nzEmployeeReportOpen()" class="w-full text-right rounded-2xl bg-teal-900 text-white border border-teal-800 px-3 py-3 shadow-sm cursor-pointer flex items-center gap-3">' +
+          '<div class="flex-1 min-w-0"><div class="text-xs font-extrabold">تقرير موظف</div>' +
+          '<div class="text-[10px] text-teal-100 mt-0.5">اختار الموظف والفترة — بلاغاته وزمن الرد والحل ونسب الإنجاز، وتصدير PDF.</div></div>' +
+          '<span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold text-lime-300"><span>فتح</span>' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M15 6l-6 6 6 6"/></svg></span></button>') : '';
+        box.innerHTML = nzEmpCard + nzAllowed.map((r) => '<button type="button" onclick="window.dbOpenReport && window.dbOpenReport(\'' + r.key + '\')" class="w-full text-right rounded-2xl bg-white border border-slate-200 px-3 py-2.5 shadow-sm cursor-pointer flex items-center gap-3 hover:border-teal-300 hover:bg-teal-50/50 transition-colors">' +
           '<div class="flex-1 min-w-0"><div class="text-xs font-extrabold text-slate-900">' + e(r.name) + '</div>' +
           '<div class="text-[10px] text-slate-500 mt-0.5">' + e(r.desc) + '</div></div>' +
           '<span class="shrink-0 w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center">' +
