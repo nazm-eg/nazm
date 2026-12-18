@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script src="./version.js?v=1.4"></script>
+  <script src="./version.js?v=1.5"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -1334,7 +1334,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
               <button type="button" onclick="window.dbGo && window.dbGo('reports')" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
             </div>
           </div>
-          <div id="db-report-body" class="space-y-2"></div>
+          <div id="db-report-body" class="space-y-3"></div>
         </div>
       </section>
 
@@ -1942,7 +1942,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
                 <p class="text-xs text-slate-500">إحصاءات الفترة المحددة وطباعة التقرير المجمع</p>
               </div>
             </div>
-            <div id="reports-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            <div id="reports-summary-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
           </div>
 
           <!-- الرسوم البيانية لنسب كل شيء في البرنامج -->
@@ -8009,21 +8009,21 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       const scopedOutages = getFilteredOutagesForReport();
       const totalInvQty = state.inventory.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
       summaryGrid.innerHTML = `
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-          <div class="text-xs font-bold text-slate-500">إجمالي البلاغات والطلبات</div>
-          <div class="text-2xl font-black text-teal-950">${scopedTickets.length} تذكرة</div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 min-h-[90px] flex flex-col justify-center">
+          <div class="text-[11px] font-bold text-slate-500 leading-tight">إجمالي البلاغات والطلبات</div>
+          <div class="text-[24px] font-extrabold text-teal-950 leading-8 mt-1">${scopedTickets.length} <span class="text-[12px] font-bold text-slate-600">تذكرة</span></div>
         </div>
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-          <div class="text-xs font-bold text-slate-500">إجمالي حالات التوقف</div>
-          <div class="text-2xl font-black text-rose-800">${outageCountText(scopedOutages.length)}</div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 min-h-[90px] flex flex-col justify-center">
+          <div class="text-[11px] font-bold text-slate-500 leading-tight">إجمالي حالات التوقف</div>
+          <div class="text-[24px] font-extrabold text-teal-950 leading-8 mt-1">${outageCountText(scopedOutages.length)}</div>
         </div>
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-          <div class="text-xs font-bold text-slate-500">إجمالي رصيد المخزن الرئيسي</div>
-          <div class="text-2xl font-black text-indigo-950">${totalInvQty} وحدة</div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 min-h-[90px] flex flex-col justify-center">
+          <div class="text-[11px] font-bold text-slate-500 leading-tight">إجمالي رصيد المخزن الرئيسي</div>
+          <div class="text-[24px] font-extrabold text-teal-950 leading-8 mt-1">${totalInvQty} <span class="text-[12px] font-bold text-slate-600">وحدة</span></div>
         </div>
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-          <div class="text-xs font-bold text-slate-500">المنشآت والأصول المسجلة</div>
-          <div class="text-2xl font-black text-emerald-900">${nzScopedFacilities().length} منشأة / ${activeAssetsCount(nzScopedAssets())} أصل</div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 min-h-[90px] flex flex-col justify-center">
+          <div class="text-[11px] font-bold text-slate-500 leading-tight">المنشآت والأصول المسجلة</div>
+          <div class="text-[24px] font-extrabold text-teal-950 leading-8 mt-1">${nzScopedFacilities().length} <span class="text-[12px] font-bold text-slate-600">منشأة / ${activeAssetsCount(nzScopedAssets())} أصل</span></div>
         </div>
       `;
 
@@ -8902,7 +8902,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=1.4"></script>
+  <script src="./version.js?v=1.5"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
 <script>
 // شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
@@ -8931,8 +8931,8 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=1.4"></script><script src="nz-print-kit.js?v=1.4"></script>
-<script src="nz-employee-report.js?v=1.4"></script><script src="offline-auth.js"></script>
+  <script src="pwa.js"></script><script src="nz-report.js?v=1.5"></script><script src="nz-print-kit.js?v=1.5"></script>
+<script src="nz-employee-report.js?v=1.5"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
@@ -15014,24 +15014,24 @@ window.nzAbout = function () {
           "#db-report-body,#db-reports-body{font-family:'Cairo','IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;overflow-x:hidden}",
           ".nzr-sec{background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.05);overflow:hidden;max-width:100%}",
           ".nzr-sec-hd{padding:9px 12px;border-bottom:1px solid #f1f5f9;background:#f8fafc}",
-          ".nzr-sec-hd h3{margin:0;font-size:12px;font-weight:800;color:#042f2e}",
+          ".nzr-sec-hd h3{margin:0;font-size:14px;font-weight:800;color:#042f2e}",
           ".nzr-sec-bd{padding:10px 12px;overflow-x:auto}",
           ".nzr-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:8px 6px;text-align:center;min-width:0}",
-          ".nzr-kpi-l{font-size:9.5px;color:#64748b;font-weight:700;line-height:1.3}",
-          ".nzr-kpi-v{font-size:15px;font-weight:800;color:#134e4a;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-          ".nzr-kpi-h{font-size:9px;color:#94a3b8}",
+          ".nzr-kpi-l{font-size:11px;color:#64748b;font-weight:700;line-height:1.35}",
+          ".nzr-kpi-v{font-size:24px;font-weight:800;color:#0f172a;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+          ".nzr-kpi-h{font-size:11px;color:#94a3b8}",
           ".nzr-line{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f1f5f9}",
           ".nzr-line:last-child{border-bottom:0}",
           ".nzr-line-m{min-width:0}",
-          ".nzr-line-t{font-size:11.5px;font-weight:700;color:#0f172a;line-height:1.45;overflow-wrap:anywhere}",
-          ".nzr-line-s{font-size:10.5px;color:#64748b;line-height:1.45;overflow-wrap:anywhere}",
-          ".nzr-line-r{font-size:11.5px;font-weight:800;color:#134e4a;white-space:nowrap;flex:0 0 auto}",
-          ".nzr-mini{font-size:10.5px;font-weight:800;color:#475569;padding-top:4px}",
+          ".nzr-line-t{font-size:12px;font-weight:700;color:#0f172a;line-height:1.5;overflow-wrap:anywhere}",
+          ".nzr-line-s{font-size:12px;color:#64748b;line-height:1.5;overflow-wrap:anywhere}",
+          ".nzr-line-r{font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;flex:0 0 auto}",
+          ".nzr-mini{font-size:11px;font-weight:800;color:#475569;padding-top:4px}",
           ".nzr-rep-hd{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px}",
-          ".nzr-rep-hd .t{font-size:15px;font-weight:800;color:#042f2e;margin:0}",
-          ".nzr-rep-hd .d{font-size:11.5px;color:#64748b;margin:3px 0 0;line-height:1.5}",
+          ".nzr-rep-hd .t{font-size:14px;font-weight:800;color:#042f2e;margin:0}",
+          ".nzr-rep-hd .d{font-size:12px;color:#64748b;margin:3px 0 0;line-height:1.5}",
           ".nzr-rep-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}",
-          "@media(max-width:420px){.nzr-line-t{font-size:11px}.nzr-line-r{font-size:11px}.nzr-kpi-v{font-size:14px}}"
+          "@media(max-width:480px){#db-report-body .grid.grid-cols-3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.nzr-kpi-v{font-size:20px}}"
         ].join('\n');
         document.head.appendChild(st);
       }
