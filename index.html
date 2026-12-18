@@ -314,6 +314,11 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 /* شرائط التابات: سحب أفقي بدل ما تبوّظ الصفحة */
 #sr-tabs,#st-tabs{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-width:100% !important;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 #sr-tabs>button,#st-tabs>button{flex:0 0 auto !important;white-space:nowrap !important}
+/* شبكة أيقونات منتظمة 3 أعمدة بعروض متساوية (رئيسية + فرعية) */
+#nav-groups{grid-template-columns:repeat(3,minmax(0,1fr)) !important;overflow-x:visible !important}
+#nav-subs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;overflow-x:visible !important;min-height:0 !important}
+#nav-groups>button,#nav-subs>button{width:100% !important;min-width:0 !important;justify-content:center !important;white-space:normal !important;text-align:center !important;line-height:1.2 !important;padding-left:6px !important;padding-right:6px !important}
+#nav-subs>button{min-height:36px !important}
 /* شريط آخر تسجيل التقني: مرفوض في الواجهة */
 #activity-sync-status-strip{display:none !important}
 @media (max-width:640px){
@@ -4947,12 +4952,18 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
         restoredList.innerHTML = restoredAppTickets
           .map(
             (t) => `
-            <div class="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs text-emerald-950">
-              <span class="w-2 h-2 shrink-0 rounded-full bg-emerald-600"></span>
-              <span class="min-w-0 font-bold break-words">#${t.id}</span>
-              <span class="min-w-0 break-words">(${t.appInfo?.appName || 'تطبيق'}) — تمت استعادة السيستم وإغلاق التذكرة</span>
-              <span class="shrink-0 text-emerald-800">${t.resolvedAt || t.createdAt}</span>
-              <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="shrink-0 text-teal-800 underline font-bold cursor-pointer">عرض</button>
+            <div class="w-full min-w-0 rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs text-emerald-950">
+              <div class="flex items-start gap-2">
+                <span class="mt-1.5 w-2 h-2 shrink-0 rounded-full bg-emerald-600"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="font-extrabold break-words">#${t.id}</div>
+                  <div class="mt-0.5 text-[11px] text-slate-700 break-words">(${t.appInfo?.appName || 'تطبيق'}) — تمت استعادة السيستم وإغلاق التذكرة</div>
+                </div>
+              </div>
+              <div class="mt-1.5 pt-1.5 border-t border-emerald-100 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-mono text-emerald-800 break-words" dir="ltr">${t.resolvedAt || t.createdAt}</span>
+                <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="shrink-0 px-3 py-1 rounded-lg border border-teal-700 text-teal-800 font-bold cursor-pointer">عرض</button>
+              </div>
             </div>
           `
           )
