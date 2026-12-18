@@ -1369,12 +1369,13 @@
           </div>
 
           <!-- اختيار المسار -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="track-selector-buttons">
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2" id="track-selector-buttons">
             <button type="button" data-track="hw_fault" onclick="selectTrack('hw_fault')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">عطل جهاز / صيانة</button>
             <button type="button" data-track="app_issue" onclick="selectTrack('app_issue')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">توقف نظام / تطبيق</button>
             <button type="button" data-track="toner_req" onclick="selectTrack('toner_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب حبر طابعة</button>
             <button type="button" data-track="consumable_req" onclick="selectTrack('consumable_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب مستلزمات</button>
             <button type="button" data-track="new_device_req" onclick="selectTrack('new_device_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب جهاز جديد</button>
+            <button type="button" data-track="user_req" onclick="selectTrack('user_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">إضافة / تعديل مستخدم</button>
           </div>
 
           <form onsubmit="submitNewTicket(event)" class="nz-wide space-y-4">
@@ -1472,6 +1473,29 @@
               <div id="tkt-printer-wrap">
                 <label class="block text-xs font-bold text-slate-700 mb-1">الطابعة المرتبطة (للأحبار)</label>
                 <select id="tkt-dept-printer" onchange="populateSupplyItems()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+              </div>
+            </div>
+
+            <div id="track-fields-user_req" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-violet-50/70 border border-violet-200">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">نوع الطلب</label>
+                <select id="tkt-user-action" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="add">إضافة مستخدم جديد</option>
+                  <option value="edit">تعديل بيانات مستخدم موجود</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم المطلوب</label>
+                <input id="tkt-user-name" type="text" maxlength="80" placeholder="الاسم بالكامل" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الوظيفة (الدور)</label>
+                <select id="tkt-user-role" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الرقم القومي</label>
+                <input id="tkt-user-nid" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقم" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+                <p class="text-[10px] text-slate-500 mt-1">بيتحفظ في الطلب بس، وبيظهر مقنّع لأي حد مالوش صلاحية إدارة المستخدمين.</p>
               </div>
             </div>
 
@@ -2368,7 +2392,8 @@
       app_issue: 'توقف نظام / تطبيق',
       toner_req: 'طلب حبر طابعة',
       consumable_req: 'طلب مستلزمات',
-      new_device_req: 'طلب جهاز جديد'
+      new_device_req: 'طلب جهاز جديد',
+      user_req: 'إضافة / تعديل مستخدم'
     };
 
     const state = {
@@ -3698,6 +3723,13 @@
       document.getElementById('track-fields-app_issue')?.classList.toggle('hidden', track !== 'app_issue');
       const isSupply = ['toner_req', 'consumable_req', 'new_device_req'].includes(track);
       document.getElementById('track-fields-supply')?.classList.toggle('hidden', !isSupply);
+      document.getElementById('track-fields-user_req')?.classList.toggle('hidden', track !== 'user_req');
+      if (track === 'user_req') {
+        const roleSel = document.getElementById('tkt-user-role');
+        if (roleSel && !roleSel.options.length) {
+          roleSel.innerHTML = ROLE_DEFS.map((r) => '<option value="' + r.role + '">' + r.label + '</option>').join('');
+        }
+      }
       document.getElementById('tkt-printer-wrap')?.classList.toggle('hidden', track !== 'toner_req');
       if (typeof populateSupplyItems === 'function') populateSupplyItems();
 
@@ -3991,9 +4023,21 @@
       }
 
       const nowStr = getCurrentFormattedDateTime();
+      let userRequest = null;
+      if (track === 'user_req') {
+        const uName = document.getElementById('tkt-user-name')?.value.trim() || '';
+        const uRole = document.getElementById('tkt-user-role')?.value || '';
+        const uNid = (document.getElementById('tkt-user-nid')?.value || '').replace(/[^0-9]/g, '');
+        const uAction = document.getElementById('tkt-user-action')?.value || 'add';
+        if (!uName || !uRole) { showBanner('اكتب اسم المستخدم المطلوب واختار الوظيفة.', 'error'); return; }
+        if (uAction === 'add' && uNid.length !== 14) { showBanner('الرقم القومي لازم يكون 14 رقم.', 'error'); return; }
+        const uRoleLabel = (ROLE_DEFS.find((r) => r.role === uRole) || {}).label || uRole;
+        userRequest = { action: uAction, name: uName, role: uRole, roleLabel: uRoleLabel, nationalId: uNid };
+      }
+
       const newId = `TKT-${new Date().getFullYear()}-${newRecordSuffix()}`;
 
-      let status = 'مفتوحة - بانتظار الدعم الفني';
+      let status = track === 'user_req' ? 'مفتوحة - بانتظار إدارة المستخدمين' : 'مفتوحة - بانتظار الدعم الفني';
       let appInfo = null;
       let linkedOutageId = '';
 
@@ -4049,6 +4093,7 @@
         requestedItemName: track === 'new_device_req' ? supplyItemName : undefined,
         fulfilledQty: track === 'new_device_req' ? 0 : undefined,
         appInfo,
+        userRequest,
         outageId: linkedOutageId,
         priority: document.getElementById('tkt-priority')?.value || 'عادي',
         status,
@@ -4068,7 +4113,7 @@
       state.notifications.unshift({
         id: `N-${Date.now()}`,
         userId: null,
-        targetRole: 'technician',
+        targetRole: track === 'user_req' ? 'admin' : 'technician',
         notificationType: 'ticket_created',
         targetType: 'ticket',
         targetId: newId,
@@ -4919,7 +4964,7 @@
       const stClosed = stTxt === 'مغلق' || stTxt.indexOf('تمت استعادة') > -1;
       const stCls = stClosed ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300';
       const hist = Array.isArray(t.history) ? t.history : [];
-      const partsHtml = (typeof window.nzTicketStoreSection === 'function') ? window.nzTicketStoreSection(t.id) : '';
+      const partsHtml = ((typeof window.nzTicketStoreSection === 'function') ? window.nzTicketStoreSection(t.id) : '') + ((typeof window.nzUserRequestSection === 'function') ? window.nzUserRequestSection(t) : '');
       const writeoffHtml = renderWriteoffPanel(t);
       const assignHtml = canManageTicketAssignment(t) ? `
           <div class="space-y-2">
@@ -15666,6 +15711,61 @@ window.nzNationalIdView = function (v) {
     try { console.error('[nz rpc]', what, err); } catch (e) { /* تجاهل */ }
   };
 })();
+</script>
+
+<script>
+window.nzUserRequestSection = function (t) {
+  if (!t || t.track !== 'user_req' || !t.userRequest) return '';
+  const u = t.userRequest;
+  const canManage = (function () { try { return typeof hasPermission === 'function' && (hasPermission('users_manage') || hasPermission('admin_panel')); } catch (e) { return false; } })();
+  const nid = (typeof window.nzNationalIdView === 'function') ? window.nzNationalIdView(u.nationalId) : '••••';
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const st = t.userReqStatus || 'pending';
+  const stTxt = st === 'approved' ? 'معتمد — مستني التنفيذ' : st === 'done' ? 'اتنفذ' : st === 'rejected' ? 'مرفوض' : 'بانتظار الاعتماد';
+  let btns = '';
+  const tid = esc(t.id);
+  if (canManage && st === 'pending') {
+    btns = '<div class="flex flex-wrap gap-2 pt-1">' +
+      '<button type="button" onclick="window.nzUserReqApprove&&window.nzUserReqApprove(\'' + tid + '\', true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
+      '<button type="button" onclick="window.nzUserReqApprove&&window.nzUserReqApprove(\'' + tid + '\', false)" class="px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>' +
+      '</div>';
+  } else if (canManage && st === 'approved') {
+    btns = '<div class="flex flex-wrap gap-2 pt-1">' +
+      '<button type="button" onclick="window.nzUserReqExecute&&window.nzUserReqExecute(\'' + tid + '\')" class="px-3 py-1.5 rounded-xl bg-indigo-700 text-white text-[11px] font-extrabold cursor-pointer">تنفيذ الطلب</button>' +
+      '</div>';
+  }
+  return '<div class="rounded-xl border border-violet-200 bg-violet-50/60 p-3 space-y-1">' +
+    '<div class="text-[12px] font-extrabold text-violet-950">طلب ' + (u.action === 'edit' ? 'تعديل' : 'إضافة') + ' مستخدم — ' + esc(stTxt) + '</div>' +
+    '<div class="text-[11px] text-slate-700">الاسم: <b>' + esc(u.name) + '</b></div>' +
+    '<div class="text-[11px] text-slate-700">الوظيفة: <b>' + esc(u.roleLabel || u.role) + '</b></div>' +
+    '<div class="text-[11px] text-slate-700">الرقم القومي: <b dir="ltr">' + esc(nid) + '</b>' + (canManage ? '' : ' <span class="text-slate-500">(مقنّع)</span>') + '</div>' +
+    (t.userReqDecidedBy ? '<div class="text-[11px] text-slate-600">اعتمد: <b>' + esc(t.userReqDecidedBy) + '</b> — ' + esc(t.userReqDecidedAt || '') + '</div>' : '') +
+    (t.userReqExecutedBy ? '<div class="text-[11px] text-slate-600">نفّذ: <b>' + esc(t.userReqExecutedBy) + '</b> — ' + esc(t.userReqExecutedAt || '') + '</div>' : '') +
+    btns + '</div>';
+};
+window.nzUserReqApprove = function (ticketId, ok) {
+  const t = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
+  if (!t || !t.userRequest) return;
+  if (!(typeof hasPermission === 'function' && (hasPermission('users_manage') || hasPermission('admin_panel')))) return showBanner('الاعتماد متاح لصاحب صلاحية إدارة المستخدمين.', 'error');
+  if ((t.userReqStatus || 'pending') !== 'pending') return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
+  t.userReqStatus = ok ? 'approved' : 'rejected';
+  t.userReqDecidedBy = (state.session && (state.session.userName || state.session.name)) || '';
+  t.userReqDecidedAt = getCurrentFormattedDateTime();
+  t.history = Array.isArray(t.history) ? t.history : [];
+  t.history.push({ at: t.userReqDecidedAt, actor: t.userReqDecidedBy, action: ok ? 'اعتماد طلب مستخدم' : 'رفض طلب مستخدم' });
+  if (typeof window.nazmPersist === 'function') window.nazmPersist();
+  showBanner(ok ? 'تم اعتماد الطلب — الخطوة الجاية التنفيذ.' : 'تم رفض الطلب.', ok ? 'success' : 'error');
+  try { openTicketDetailsModal(t.id); } catch (e) { /* تجاهل */ }
+};
+window.nzUserReqExecute = function (ticketId) {
+  const t = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
+  if (!t || !t.userRequest) return;
+  const u = t.userRequest;
+  if (u.action === 'add') {
+    return showBanner('إضافة مستخدم محتاجة قرار كلمة السر المبدئية (رقم قومي ولا مولّدة) — التنفيذ متوقف لحد رد المستخدم.', 'error');
+  }
+  showBanner('تعديل بيانات مستخدم موجود: التنفيذ لسه محتاج ربط بشاشة المستخدمين — ماتعملش.', 'error');
+};
 </script>
 </body>
 </html>
