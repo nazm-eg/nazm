@@ -5016,7 +5016,7 @@
       const solution = String(t.solution || '').trim();
       const faultHtml = `<div class="card"><b>العطل / الشكوى:</b><br/>${escapeEquipmentHtml(t.summary || '-')}</div>`;
       const repairHtml = '<div class="card"><b>وصف الإصلاح المنفذ:</b><br/>' +
-        (solution ? escapeEquipmentHtml(solution) : '<span>........................................................</span>') +
+        (solution ? escapeEquipmentHtml(solution) : '<span>لم يُسجل</span>') +
         (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
         '</div>';
       const partsHtml = (typeof window.tpPrintRows === 'function' ? window.tpPrintRows(t.id) : '');
@@ -14942,7 +14942,7 @@
             '<span class="flex-1 text-slate-900 break-words">' + esc(r[1]) + '</span></div>';
         }).join('') +
         '<div class="text-[12px] pt-2"><b>العطل / الشكوى:</b> ' + esc(wo.fault || t.summary || '-') + '</div>' +
-        '<div class="text-[12px]"><b>وصف الإصلاح المنفذ:</b> ' + esc(wo.repairDescription || t.solution || '— لسه ما اتكتبش') + '</div>' +
+        '<div class="text-[12px]"><b>وصف الإصلاح المنفذ:</b> ' + esc(wo.repairDescription || t.solution || 'لم يُسجل') + '</div>' +
         (isDraft ? '<div class="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-2 text-[11px] font-bold text-amber-900">مسودة — مش متبعتة لأي مسؤول. اضغط «إرسال» لما تكون متأكد.</div>' : '') +
       '</div>' +
       '<div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">' +
