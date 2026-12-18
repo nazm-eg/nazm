@@ -276,7 +276,13 @@
     var close = el('button', 'px-3 py-2 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer shrink-0', '← رجوع للتقارير');
     close.onclick = function () {
       ov.classList.add('hidden');
-      try { if (typeof window.dbShow === 'function') window.dbShow('reports'); } catch (e) { /* تجاهل */ }
+      // الرجوع للتقرير: نرجّع شاشة التقارير نفسها (dbShow كان محلي مش على window فالزرار ماكانش بيعمل حاجة)
+      try {
+        if (typeof window.dbShow === 'function') window.dbShow('reports');
+        else if (typeof window.dbGo === 'function') window.dbGo('reports');
+      } catch (e) { /* تجاهل */ }
+      document.getElementById('main-top-nav')?.classList.add('hidden');
+      try { if (typeof window.nzSyncBar === 'function') window.nzSyncBar(); } catch (e) { /* تجاهل */ }
     };
     bar.appendChild(close);
     bar.appendChild(el('div', 'text-base font-extrabold text-slate-900', 'تقرير موظف'));
