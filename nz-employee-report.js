@@ -241,7 +241,7 @@
 
   function open() {
     var ov = document.getElementById('nzr-overlay');
-    if (ov) { ov.classList.remove('hidden'); render(); return; }
+    if (ov) { ov.classList.remove('hidden'); ov.style.display = 'flex'; render(); return; }
     ov = el('div', 'bg-slate-950/60 overflow-y-auto'); ov.style.position = 'fixed'; ov.style.inset = '0';
     // عرض كامل للشاشة + توسيط، ومن غير أي شريط من الخلفية يبان على الجنب
     ov.style.width = '100vw';
@@ -276,6 +276,8 @@
     var close = el('button', 'px-3 py-2 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer shrink-0', '← رجوع للتقارير');
     close.onclick = function () {
       ov.classList.add('hidden');
+      // السبب الجذري: open() بيحط display:flex مضمّن، والكلاس hidden مابيغلبهوش — لازم نصفّر الـinline
+      ov.style.display = 'none';
       // الرجوع للتقرير: نرجّع شاشة التقارير نفسها (dbShow كان محلي مش على window فالزرار ماكانش بيعمل حاجة)
       try {
         if (typeof window.dbShow === 'function') window.dbShow('reports');
