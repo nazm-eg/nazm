@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.125";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.126";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14871,28 +14871,46 @@ window.nzAbout = function () {
         return m[key] || key || '';
       };
       window.__asgPickCache = null;
+      window.__asgPickLoading = false;
       window.asgPickOpen = async function () {
         const box = document.getElementById('asg-pick');
         if (!box) return;
-        box.classList.remove('hidden');
+        const host = document.getElementById('asg-pick-list');
         const q = document.getElementById('asg-pick-q');
         if (q) q.value = '';
-        const host = document.getElementById('asg-pick-list');
-        if (host) host.innerHTML = '<p class="text-[11px] text-slate-500 p-2">بجيب القائمة...</p>';
+        box.classList.remove('hidden');
+        if (host) host.innerHTML = '<p class="text-[12px] text-slate-500 p-3 text-center">بجيب قائمة الموظفين…</p>';
+        if (window.__asgPickLoading) return;
         if (!window.__asgPickCache) {
+          window.__asgPickLoading = true;
           try {
             const db = window.SB && window.SB.db;
-            const r = await db.from('hd_profiles').select('id,username,data').order('username');
-            const rows = (r && r.data) ? r.data : [];
+            let rows = [];
+            if (db) {
+              const r = await Promise.race([
+                db.from('hd_profiles').select('id,username,data').order('username'),
+                new Promise(function (res) { setTimeout(function () { res({ data: null }); }, 6000); })
+              ]);
+              rows = (r && r.data) ? r.data : [];
+            }
             window.__asgPickCache = rows.map(function (p) {
               const d = p.data || {};
               const facs = Array.isArray(d.facilityIds) ? d.facilityIds : [];
               return { userId: String(p.id), name: d.name || p.username || '', role: d.role || '', roleLabel: d.roleLabel || '', facilityId: facs[0] || '' };
             }).filter(function (u) { return !!u.name; });
+            if (!window.__asgPickCache.length) {
+              /* لو الحساب مش قادر يقرأ ملفات الآخرين، نرجع للي التطبيق محمّله بالفعل */
+              const fallback = (typeof window.nzPeopleList === 'function') ? window.nzPeopleList() : [];
+              window.__asgPickCache = fallback.filter(function (u) {
+                return u && u.name && /^[0-9a-f-]{36}$/i.test(String(u.userId || ''));
+              }).map(function (u) {
+                return { userId: String(u.userId), name: u.name, role: u.role || '', roleLabel: u.roleLabel || '', facilityId: u.facilityId || '' };
+              });
+            }
           } catch (e) { window.__asgPickCache = []; }
+          window.__asgPickLoading = false;
         }
         window.asgPickRender();
-        setTimeout(function () { try { if (q) q.focus(); } catch (e) {} }, 120);
       };
       window.asgPickClose = function () {
         const box = document.getElementById('asg-pick');
@@ -14914,7 +14932,7 @@ window.nzAbout = function () {
           return '<button type="button" onclick="window.asgPickChoose && window.asgPickChoose(&quot;' + u.userId + '&quot;)" class="w-full text-right rounded-xl border border-slate-200 px-3 py-2 mb-1 bg-white">' +
             '<div class="text-sm font-extrabold text-slate-900">' + u.name + '</div>' +
             '<div class="text-[11px] text-slate-500">' + (fac || '-') + ' • ' + window.__asgRoleAr(u.role, u.roleLabel) + '</div></button>';
-        }).join('') : '<p class="text-[11px] text-slate-500 p-2">مفيش حد بالاسم ده في نطاقك.</p>';
+        }).join('') : ((q ? '<p class="text-[12px] text-slate-500 p-3 text-center">مفيش حد بالاسم ده في نطاقك.</p>' : '<p class="text-[12px] text-slate-500 p-3 text-center">مفيش موظفين في نطاقك.</p>'));
       };
       window.asgPickChoose = function (id) {
         const u = (window.__asgPickCache || []).filter(function (x) { return String(x.userId) === String(id); })[0];
@@ -19623,8 +19641,8 @@ window.nzRefreshFacilities = async function () {
   } catch (e) { return false; }
 };
 </script>
-<div id="asg-pick" class="hidden" style="position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);padding:12px;display:flex;align-items:flex-start;justify-content:center;overflow:auto">
-  <div class="bg-white rounded-2xl shadow-xl flex flex-col" style="width:100%;max-width:420px;max-height:88vh;margin-top:8px">
+<div id="asg-pick" class="hidden" style="position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);padding:10px;display:flex;align-items:flex-start;justify-content:center;overflow:auto">
+  <div class="bg-white rounded-2xl shadow-xl flex flex-col" style="width:100%;max-width:400px;max-height:72vh;margin-top:64px">
     <div class="flex items-center gap-2 p-3 border-b border-slate-200">
       <div class="font-extrabold text-sm text-slate-900">اختار الموظف</div>
       <button type="button" onclick="window.asgPickClose && window.asgPickClose()" class="ms-auto w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold">&times;</button>
@@ -19632,7 +19650,7 @@ window.nzRefreshFacilities = async function () {
     <div class="p-3">
       <input id="asg-pick-q" type="search" placeholder="ابحث بالاسم..." oninput="window.asgPickFilter && window.asgPickFilter()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
     </div>
-    <div id="asg-pick-list" class="px-3 pb-3 overflow-y-auto" style="max-height:60vh"></div>
+    <div id="asg-pick-list" class="px-3 pb-3 overflow-y-auto" style="max-height:46vh"></div>
   </div>
 </div>
 <script>
