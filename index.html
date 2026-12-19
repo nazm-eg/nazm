@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.39";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.40";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6125,6 +6125,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div><div class="text-slate-500">المكلف بالتنفيذ</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(t.assignee || 'فريق الدعم الفني')}</div></div>
           </div>
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            ${(t.track === 'consumable_req' || t.track === 'toner_req') && window.nzSupplyCanDecide && window.nzSupplyCanDecide() && (!t.requestStatus || t.requestStatus === 'pending') ? `
+            <button type="button" onclick="nzSupplyDecide('${t.id}', true)" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 cursor-pointer">اعتماد الطلب</button>
+            <button type="button" onclick="nzSupplyDecide('${t.id}', false)" class="px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-extrabold hover:bg-rose-800 cursor-pointer">رفض الطلب</button>
+            ` : ''}
             <button type="button" onclick="nzWoPrint('${t.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 3h10v4H7V3Zm-2 5h14a2 2 0 0 1 2 2v6h-4v5H7v-5H3v-6a2 2 0 0 1 2-2Zm4 9h6v4H9v-4Z"/></svg>
               أمر الشغل
@@ -18858,6 +18862,44 @@ window.nzActivatePendingProfile = async function (user) {
   } catch (e) { /* تجاهل */ }
   setInterval(function () { apply(); measure(); }, 4000);
 })();
+</script>
+<script>
+window.nzSupplyCanDecide = function () {
+  try { return typeof hasPermission === 'function' && (hasPermission('requests_approve') || hasPermission('admin_panel')); } catch (e) { return false; }
+};
+window.nzSupplyDecide = async function (ticketId, approve) {
+  try {
+    const db = window.SB && window.SB.db;
+    if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+    const rd = await db.from('hd_records').select('data').eq('collection', 'tickets').eq('id', ticketId).maybeSingle();
+    if (rd.error || !rd.data) return showBanner('مش قادر أقرأ الطلب من السيرفر.', 'error');
+    const t = rd.data.data || {};
+    const reason = approve ? '' : String(prompt('سبب رفض الطلب (هيوصل لصاحب الطلب):') || '').trim();
+    if (!approve && !reason) return showBanner('الرفض لازم يكون له سبب.', 'error');
+    const now = getCurrentFormattedDateTime();
+    const who = (state.session && state.session.name) || '';
+    const upd = Object.assign({}, t, {
+      requestStatus: approve ? 'approved' : 'rejected',
+      supportReview: { decision: approve ? 'approved' : 'rejected', by: who, at: now, reason: reason },
+      status: approve ? 'معتمد — بانتظار صرف المخزن' : ('مرفوض — ' + reason)
+    });
+    upd.history = (t.history || []).concat([{ at: now, actor: who, action: approve ? 'اعتماد طلب المستلزمات' : ('رفض طلب المستلزمات: ' + reason) }]);
+    const u = await db.from('hd_records').upsert([{ collection: 'tickets', id: ticketId, data: upd }], { onConflict: 'collection,id' });
+    if (u.error) return showBanner('مش قادر أحفظ القرار: ' + u.error.message, 'error');
+    try {
+      const nid = 'NTF-' + Date.now();
+      await db.from('hd_records').insert([{ collection: 'notifications', id: nid, data: {
+        id: nid,
+        text: approve ? ('تم اعتماد طلبك ' + ticketId + ' — جاهز للصرف من المخزن') : ('تم رفض طلبك ' + ticketId + ' — السبب: ' + reason),
+        time: now, createdAt: now, read: false, notificationType: 'supply_request',
+        targetType: 'ticket', targetId: ticketId, targetRole: '', audience: 'user',
+        userId: t.requesterUserId || '', facilityId: t.facilityId || '', senderName: who
+      } }]);
+    } catch (e) { /* الإشعار مش حرج */ }
+    showBanner(approve ? 'تم اعتماد الطلب — جاهز لصرف المخزن.' : 'تم رفض الطلب وتم إبلاغ صاحب الطلب بالسبب.');
+    setTimeout(function () { try { location.reload(); } catch (e) {} }, 1200);
+  } catch (e) { showBanner('حصل خطأ: ' + e.message, 'error'); }
+};
 </script>
 </body>
 </html>
