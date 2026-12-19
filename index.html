@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.75";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.76";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -13973,7 +13973,8 @@ window.nzAbout = function () {
             '<span class="text-[10px] font-bold text-slate-500">' + e(scopeLabel(o)) + '</span></div>' +
             '<div class="text-[10px] text-slate-500">' + e(o.id) + ' • من ' + fmtAt(o.startedAt) + '</div>' +
             '<div class="text-[11px] font-bold text-teal-900">مجموع ساعات المنشآت: ' + hoursText(totalMin(o.entries)) + ' — ' + o.entries.length + ' منشأة</div>' +
-            '</div>').join('');
+            '</div>').join('') ||
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 text-center text-[11px] text-slate-500 shadow-sm">مفيش توقفات مسجّلة ظاهرة لحسابك. لو حصل توقف سجّله من زر «تسجيل توقف» فوق.</div>';
         }
       }
 
