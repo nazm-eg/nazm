@@ -26,7 +26,7 @@
       document.body.appendChild(bar);
     };
     // اسم جديد للملف (sw2.js) عشان أي SW قديم مايفضلش ماسك الصفحة، ومعاه skipWaiting + claim
-    const swUrl = './sw2.js?v=' + encodeURIComponent((typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '0');
+    const swUrl = './sw2.js?v=' + encodeURIComponent(((typeof NAZM_BUILD !== 'undefined' && NAZM_BUILD) || '') + '-' + ((typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '0'));
     try {
       navigator.serviceWorker.getRegistrations().then((rs) => Promise.all((rs || []).map((r) => {
         const url = (r.active && r.active.scriptURL) || (r.installing && r.installing.scriptURL) || (r.waiting && r.waiting.scriptURL) || '';
@@ -53,11 +53,11 @@
       try {
         const res = await fetch('./version.js?ts=' + Date.now(), { cache: 'no-store' });
         const txt = await res.text();
-        const m = txt.match(/NAZM_VERSION\s*=\s*'([^']+)'/);
-        if (!m) return;
-        const remote = m[1];
-        const local = (typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '';
-        if (!local || remote === local) return;
+        /* المقارنة برقم البناء مش رقم الإصدار: v3.5 ثابت عبر كل الرفعات، والبناء هو اللي بيتغيّر */
+        const mb = txt.match(/NAZM_BUILD\s*=\s*'([^']+)'/);
+        const remote = mb ? mb[1] : '';
+        const local = (typeof NAZM_BUILD_HTML !== 'undefined' && NAZM_BUILD_HTML) || (typeof NAZM_BUILD !== 'undefined' && NAZM_BUILD) || '';
+        if (!remote || !local || remote === local) return;
         const KEY = 'nz_selfheal_' + remote;
         if (sessionStorage.getItem(KEY)) return;
         sessionStorage.setItem(KEY, '1');
