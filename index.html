@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.35";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.36";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -16299,8 +16299,8 @@ window.nzAbout = function () {
     { id: 'monitor', label: 'المتابعة', color: '#0f766e', subs: [
       { id: 'tq', label: 'طلبات منشأتي', track: true, allow: () => (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state.session && normalizeRoleKey(state.session.role) === 'technician') && typeof window.tqShowQueue === 'function', run: () => switchTab('tq') },
       { id: 'dashboard', label: 'لوحة المتابعة', perm: 'dashboard', run: () => switchTab('dashboard') },
-      { id: 'att', label: 'الحضور والمواقع', fn: 'attOpen', run: () => window.attOpen && window.attOpen() },
-      { id: 'asg', label: 'التكليفات', fn: 'asgOpen', badge: 'asg-top-badge', run: () => window.asgOpen && window.asgOpen() }
+      { id: 'att', label: 'الحضور والمواقع', fn: 'attOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('att') : true, run: () => window.attOpen && window.attOpen() },
+      { id: 'asg', label: 'التكليفات', fn: 'asgOpen', badge: 'asg-top-badge', allow: () => window.nzNavAllow ? window.nzNavAllow('asg') : true, run: () => window.asgOpen && window.asgOpen() }
     ] },
     { id: 'tickets', label: 'البلاغات', color: '#b45309', subs: [
       { id: 'tickets', label: 'البلاغات والتذاكر', perm: 'tickets', run: () => switchTab('tickets') },
@@ -16319,7 +16319,7 @@ window.nzAbout = function () {
     ] },
     { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
       { id: 'reports', label: 'التقارير', perm: 'reports', run: () => { if (window.dbOpen && window.dbGo) { window.dbOpen(); window.dbGo('reports'); } else { switchTab('reports'); } } },
-      { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', run: () => window.dbOpen && window.dbOpen() },
+      { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('db') : true, run: () => window.dbOpen && window.dbOpen() },
       { id: 'stats', label: 'الإحصاءات والرسوم', perm: 'reports', run: () => switchTab('reports') }
     ] },
     { id: 'admin', label: 'الإدارة', color: '#475569', subs: [
@@ -16348,6 +16348,18 @@ window.nzAbout = function () {
     } catch (e) { return false; }
   };
   var NZ_PLAIN_OK = { dashboard: 1, tickets: 1 };
+  // مين يشوف أنهي شاشة — كل دور يشوف اللي محتاجه لشغله بس
+  window.nzNavAllow = function (id) {
+    try {
+      var p = function (k) { return typeof hasPermission === 'function' && hasPermission(k); };
+      var role = (typeof normalizeRoleKey === 'function' && state.session) ? normalizeRoleKey(state.session.role) : '';
+      var lead = p('admin_panel') || p('users_manage');
+      if (id === 'att') return lead || p('assignments_manage') || p('support_team_manage') || p('work_orders_receive') || role === 'branch_supervisor' || role === 'facility_manager';
+      if (id === 'asg') return lead || p('assignments_manage') || p('support_team_manage') || p('work_orders_receive') || role === 'facility_manager' || role === 'branch_supervisor' || role === 'digital_transformation_facility' || role === 'digital_transformation';
+      if (id === 'db') return lead || p('reports_view');
+      return true;
+    } catch (e) { return true; }
+  };
   try { document.body.classList.toggle('nz-plain-emp', !!(window.nzPlainEmployee && window.nzPlainEmployee())); } catch (e) {}
   function subAllowed(s) {
     if (window.nzPlainEmployee && window.nzPlainEmployee()) {
