@@ -55,13 +55,23 @@ self.addEventListener('push', (e) => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const target = (e.notification.data && e.notification.data.url) || './';
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) {
-      if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
-        try { c.navigate(target); } catch (err) { /* تجاهل */ }
-        return c.focus();
+  e.waitUntil((async () => {
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = list.find((c) => c.url.indexOf(self.registration.scope) === 0);
+    if (app) {
+      // 1) التركيز على نافذة البرنامج المفتوحة
+      try { await app.focus(); } catch (err) { /* تجاهل */ }
+      // 2) التنقل للشاشة المطلوبة: navigate لو مدعومة، وإلا رسالة للصفحة تنفّذ التنقل بنفسها
+      let moved = false;
+      try {
+        if (app.navigate) { const nav = await app.navigate(target); moved = !!nav; }
+      } catch (err) { moved = false; }
+      if (!moved) {
+        try { app.postMessage({ type: 'NAZM_NAVIGATE', url: target }); } catch (err) { /* تجاهل */ }
       }
+      return;
     }
+    // 3) البرنامج مقفول: افتح نافذة جديدة على الشاشة المطلوبة
     if (clients.openWindow) return clients.openWindow(target);
-  }));
+  })());
 });
