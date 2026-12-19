@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.120";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.121";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -921,7 +921,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <p id="att-manager-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="window.attShowFacilities && window.attShowFacilities()" class="shrink-0 px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">مواقع المنشآت</button>
+              <button type="button" id="att-fac-btn" onclick="window.attShowFacilities && window.attShowFacilities()" class="hidden shrink-0 px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">مواقع المنشآت</button>
               <button type="button" onclick="window.attBack && window.attBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
             </div>
           </div>
@@ -10947,6 +10947,10 @@ window.nzAbout = function () {
       }
 
       window.attShowManager = function () {
+        try {
+          const _btn = document.getElementById('att-fac-btn');
+          if (_btn) _btn.classList.toggle('hidden', !(window.nzCanManageFacilitySettings && window.nzCanManageFacilitySettings()));
+        } catch (e) { /* تجاهل */ }
         const data = read();
         const groups = { badErrand: [], pending: [], errand: [], here: [], stayed: [], outside: [], stale: [], missing: [] };
         const _sess0 = state.session || {};
@@ -11142,7 +11146,20 @@ window.nzAbout = function () {
         if (typeof showBanner === 'function') showBanner('اتحفظ موقع المنشأة.');
       };
 
+      window.nzCanManageFacilitySettings = function () {
+        try {
+          const sess = (typeof state !== 'undefined' && state.session) ? state.session : {};
+          const role = (typeof normalizeRoleKey === 'function')
+            ? (normalizeRoleKey(sess.role) || normalizeRoleKey(sess.roleLabel))
+            : String(sess.role || '');
+          return role === 'admin' || role === 'branch_supervisor';
+        } catch (e) { return false; }
+      };
       window.attShowFacilities = function () {
+        if (!window.nzCanManageFacilitySettings()) {
+          if (typeof showBanner === 'function') showBanner('مواقع المنشآت وإعداداتها لمدير النظام والمشرف العام بالفرع فقط.', 'error');
+          return;
+        }
         attViewsOnly('att-facilities');
         attFacRender();
         window.attReadMyPos();
