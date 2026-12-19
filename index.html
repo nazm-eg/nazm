@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.128";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.129";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14879,6 +14879,7 @@ window.nzAbout = function () {
         const q = document.getElementById('asg-pick-q');
         if (q) q.value = '';
         box.classList.remove('hidden');
+        box.style.display = 'flex';
         if (host) host.innerHTML = '<p class="text-[12px] text-slate-500 p-3 text-center">بجيب قائمة الموظفين…</p>';
         if (window.__asgPickLoading) return;
         if (!window.__asgPickCache) {
@@ -14914,7 +14915,7 @@ window.nzAbout = function () {
       };
       window.asgPickClose = function () {
         const box = document.getElementById('asg-pick');
-        if (box) box.classList.add('hidden');
+        if (box) { box.classList.add('hidden'); box.style.display = 'none'; }
       };
       window.asgPickFilter = function () { window.asgPickRender(); };
       window.asgPickRender = function () {
@@ -19641,7 +19642,7 @@ window.nzRefreshFacilities = async function () {
   } catch (e) { return false; }
 };
 </script>
-<div id="asg-pick" class="hidden" style="position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);padding:10px;display:flex;align-items:flex-start;justify-content:center;overflow:auto">
+<div id="asg-pick" class="hidden" style="position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);padding:10px;display:none;align-items:flex-start;justify-content:center;overflow:auto">
   <div class="bg-white rounded-2xl shadow-xl flex flex-col" style="width:100%;max-width:400px;max-height:72vh;margin-top:64px">
     <div class="flex items-center gap-2 p-3 border-b border-slate-200">
       <div class="font-extrabold text-sm text-slate-900">اختار الموظف</div>
