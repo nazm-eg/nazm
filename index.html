@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.38";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.39";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -4825,7 +4825,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (track === 'toner_req') list = list.filter((i) => i.category === 'أحبار');
       else if (track === 'consumable_req') list = list.filter((i) => i.category !== 'أحبار');
       const before = list.length;
-      list = list.filter((i) => supplyFitsDevice(i, asset));
+      const fitted = list.filter((i) => supplyFitsDevice(i, asset));
+      // لو مفيش صنف مطابق للجهاز، منسيبش الطلب يتوقف — بنعرض كل الأصناف مع تنبيه
+      const fellBack = (fitted.length === 0 && list.length > 0);
+      list = fellBack ? list : fitted;
       const prev = sel.value;
       sel.innerHTML = list.length
         ? list.map((i) => '<option value="' + i.code + '"' + (i.code === prev ? ' selected' : '') + '>' + i.name + '</option>').join('')
@@ -4834,9 +4837,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (hint) {
         const model = asset ? String(asset.model || asset.brand || '').trim() : '';
         const family = asset ? supplyTypeFamily(asset.type) : '';
-        hint.textContent = asset
-          ? ('القائمة متصفّية على الأصناف اللي تركب على ' + (model ? 'موديل «' + model + '»' : 'نوع «' + family + '»') + '.')
-          : 'اختار الطباعة المرتبطة عشان القائمة تتصفى على الأصناف اللي تركب عليها.';
+        hint.textContent = fellBack
+          ? ('مفيش صنف مربوط بـ' + (model ? 'موديل «' + model + '»' : 'نوع «' + family + '»') + ' — بنعرض كل الأصناف المتاحة.')
+          : (asset
+            ? ('القائمة متصفّية على الأصناف اللي تركب على ' + (model ? 'موديل «' + model + '»' : 'نوع «' + family + '»') + '.')
+            : 'اختار الطباعة المرتبطة عشان القائمة تتصفى على الأصناف اللي تركب عليها.');
       }
       onSupplyItemSelected();
     }
