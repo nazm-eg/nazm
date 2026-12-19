@@ -9,6 +9,18 @@
   <meta name="apple-mobile-web-app-title" content="نُظُم" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script>
+    /* حفظ رابط الإشعار/التذكرة قبل أي سكربت تاني — عشان لو الصفحة نضّفت الرابط يفضل محفوظ */
+    (function () {
+      try {
+        var q = location.search || '';
+        var n = /[?&]notif=([^&]+)/.exec(q);
+        if (n) sessionStorage.setItem('nz_pending_notif', decodeURIComponent(n[1]));
+        var t = /[?&]ticket=([^&]+)/.exec(q);
+        if (t) sessionStorage.setItem('nz_pending_ticket', decodeURIComponent(t[1]));
+      } catch (e) { /* تجاهل */ }
+    })();
+  </script>
+  <script>
     /* ===== إزالة التشكيل من العرض فقط =====
        القيم المخزنة والمقارنات والفلاتر ومفاتيح البيانات ما تتغيرش: بنشيل الحركات وقت الرسم بس. */
     (function () {
@@ -47,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.52";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.53";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3557,7 +3569,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try { addEventListener('sb:login', () => { tryOpen(); }); } catch (e) { /* تجاهل */ }
     })();
     (function watchTicketDeepLink() {
-      if (!new URLSearchParams(location.search).get('ticket')) return;
+      let pend = null;
+      try { pend = sessionStorage.getItem('nz_pending_ticket'); } catch (e) { pend = null; }
+      if (!pend) return;
       let tries = 0;
       const timer = setInterval(() => {
         tries++;
