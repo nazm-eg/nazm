@@ -169,7 +169,9 @@
       do {
         SB.dirty = false;
         const guest = state.session.mode !== 'staff';
+        let firstErr = null;
         for (const k of Object.keys(KEYS)) {
+          try {
           const cur = new Map(state[k].map((o) => [String(o[KEYS[k]]), o]));
           const old = SB.snap[k] || (SB.snap[k] = new Map());
           const up = [], del = [];
@@ -209,7 +211,9 @@
             if (error) throw error;
             part.forEach((id) => old.delete(id));
           }
+          } catch (eK) { if (!firstErr) firstErr = eK; console.warn('[nz] push failed for ' + k, (eK && eK.message) || eK); }
         }
+        if (firstErr) throw firstErr;
       } while (SB.dirty);
       SB.fails = 0;
       window.__nzSaveBlockedNotified = false;
