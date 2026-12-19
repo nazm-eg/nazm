@@ -375,12 +375,28 @@
 
   window.logoutToGate = async function () {
     const wasDemo = !!(state.session && state.session.demo);
+    // تغييرات لسه مش مرفوعة؟ نبه قبل ما نضيّعها
+    let pend = 0;
+    try {
+      const p = window.nzSyncPending ? window.nzSyncPending() : {};
+      pend = Object.keys(p).reduce(function (a, k) { return a + (p[k].up || 0) + (p[k].del || 0); }, 0);
+    } catch (e) { pend = 0; }
+    if (pend > 0) {
+      const msg = 'فيه ' + pend + ' تغيير لسه مش مرفوع للسيرفر. لو خرجت هيتشال من الجهاز. تكمل؟';
+      const ok = (typeof confirm === 'function') ? confirm(msg) : true;
+      if (!ok) return;
+    }
     try { sessionStorage.removeItem('nazm_demo_user'); } catch (e) { /* تجاهل */ }
     state.session = gateSession();
     if (wasDemo) { applySessionPermissions(); return; }
     if (SB.ch) { db.removeChannel(SB.ch); SB.ch = null; }
-    await db.auth.signOut();
-    try { await loadData(); } catch (e) { /* تجاهل */ }
+    try { await db.auth.signOut(); } catch (e) { /* تجاهل */ }
+    // نضّف الكاش المحلي: مفيش بيانات ولا شاشات مستخدم تفضل لمستخدم تاني على نفس الجهاز
+    try {
+      ['st_local_v1', 'sc_local_v1', 'asg_local_v1', 'att_local_v1', 'dt_local_v2', 'nz_offline_data_v1', 'nz_notif_v1', 'nz_notif_reads_v1', 'nz_tq_seen_v1'].forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) { /* تجاهل */ }
+    // حمّل من جديد بدل ما نعرض شاشة المستخدم اللي قبله
+    try { location.reload(); return; } catch (e) { /* تجاهل */ }
     applySessionPermissions();
   };
 
