@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.66";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.67";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19023,7 +19023,8 @@ window.nzActivatePendingProfile = async function (user) {
   @media (max-width: 640px){
     #main-app-shell > header{position:static !important;top:auto !important}
     body.nz-hdr-compact #main-app-shell > header > div{height:auto !important;flex-wrap:wrap !important;padding:12px !important}
-    #main-top-nav{position:sticky !important;top:0 !important}
+    /* شريط التبويبات بيسكرول مع الصفحة — مفيش أي عنصر لاصق يعني مفيش حدود بتتحرك */
+    #main-top-nav{position:static !important;top:auto !important}
   }
   #main-top-nav{top:calc(var(--nz-bar-h,56px) + var(--nz-hdr-h,0px)) !important}
   #brand-entity-line .nz-entity-short{display:none}
