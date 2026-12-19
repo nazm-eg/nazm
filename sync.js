@@ -364,6 +364,16 @@
     if (d && d.mustChangePassword && typeof window.nzForcePasswordChange === "function") { try { await window.nzForcePasswordChange(); } catch (e) { console.error("must-change", e); } }
     subscribe();
     applySessionPermissions();
+    /* بعد الدخول نبدأ من الرئيسية: الشاشات اللي كانت مفتوحة من مستخدم سابق على نفس الجهاز تتقفل،
+       وإلا بتترسم من تاني وبتطلع رسالة «مالكش صلاحية» مش بتاعة اللي داخل دلوقتي */
+    try {
+      ['wo-shell', 'co-shell', 'dt-shell', 'asg-shell', 'att-shell', 'sc-shell', 'st-shell', 'sr-shell', 'tech-shell', 'requester-shell', 'nzr-overlay', 'db-report', 'asset-details-modal'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      if (typeof window.switchTab === 'function') window.switchTab(state.activeTab || 'dashboard');
+      window.scrollTo(0, 0);
+    } catch (e) { /* تجاهل */ }
     window.dispatchEvent(new Event('sb:login'));
     return true;
   }
