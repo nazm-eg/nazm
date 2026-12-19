@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.72";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.73";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -334,7 +334,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 #sr-tabs>button,#st-tabs>button{flex:0 0 auto !important;white-space:nowrap !important}
 /* شبكة أيقونات منتظمة 3 أعمدة بعروض متساوية (رئيسية + فرعية) */
 #nav-groups{grid-template-columns:repeat(3,minmax(0,1fr)) !important;overflow-x:visible !important}
-#nav-subs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;overflow-x:visible !important;min-height:0 !important}
+#nav-subs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;overflow-x:visible !important;min-height:0 !important;align-items:stretch !important}
+#nav-subs > button{min-width:0 !important;min-height:36px !important;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;text-align:center !important;line-height:1.15 !important;font-size:10px !important;padding:4px 3px !important;overflow-wrap:anywhere !important}
 #nav-groups>button,#nav-subs>button{width:100% !important;min-width:0 !important;justify-content:center !important;white-space:normal !important;text-align:center !important;line-height:1.2 !important;padding-left:6px !important;padding-right:6px !important}
 #nav-subs>button{min-height:36px !important}
 #nav-subs[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
@@ -9214,17 +9215,21 @@ window.nzAbout = function () {
       host.appendChild(fresh);
     }
     function sweep() {
-      let shellOpen = false;
+      const open = [];
       SHELLS.forEach((id) => {
         const el = document.getElementById(id);
-        if (el && !el.classList.contains('hidden')) {
-          ensure(el);
-          if (/-shell$/.test(id)) shellOpen = true;
-        }
+        if (el && !el.classList.contains('hidden')) open.push(el);
       });
-      /* شاشة فرعية مفتوحة: الشريط بيتنقل جواها، ومفيش شريط مكرر فوق */
+      /* الشريط بيتحط في الشاشة الداخلية بس، وأي شاشة تانية بيتشال منها — شريط واحد في الصفحة */
+      const top = open.find((el) => !open.some((o) => o !== el && el.contains(o))) || open[0] || null;
+      open.forEach((el) => {
+        if (el === top) return;
+        const c = el.querySelector(':scope > .nz-shell-nav');
+        if (c) c.remove();
+      });
+      if (top) ensure(top);
       const mainNav = document.getElementById('main-top-nav');
-      if (mainNav) mainNav.style.display = shellOpen ? 'none' : '';
+      if (mainNav) mainNav.style.display = (top && /-shell$/.test(top.id)) ? 'none' : '';
     }
     setInterval(sweep, 700);
     // أي ضغط على تبويب أو تبويب فرعي يقفل أي شاشة فرعية مفتوحة الأول
@@ -9234,7 +9239,6 @@ window.nzAbout = function () {
         SHELLS.forEach((id) => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains('hidden')) {
-            if (id === 'tech-shell' || id === 'requester-shell') return;
             el.classList.add('hidden');
           }
         });
@@ -17765,7 +17769,7 @@ window.nzAbout = function () {
     const source = list.length ? list : cat;
     const loadingItems = !source.length && srItemRetry < 8;
     const seeQty = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
-    const opts = source.map((i) => '<option value="' + esc(i.code) + '">' + esc(i.name) + (seeQty && i.qty !== undefined ? ' — المتاح ' + (Number(i.qty) || 0) + ' ' + esc(i.unit || '') : '') + '</option>').join('');
+    const opts = source.map((i) => '<option value="' + esc(i.code) + '">' + esc(i.name) + (i.code ? ' — ' + esc(i.code) : '') + (seeQty && i.qty !== undefined ? ' — المتاح ' + (Number(i.qty) || 0) + ' ' + esc(i.unit || '') : '') + '</option>').join('');
     if (!list.length && !cat.length && typeof window.nzLoadInventoryCatalog === 'function') { window.nzLoadInventoryCatalog(); }
     box.innerHTML =
       '<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 space-y-2">' +
