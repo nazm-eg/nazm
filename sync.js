@@ -405,6 +405,7 @@
       if (!ok) return;
     }
     try { sessionStorage.removeItem('nazm_demo_user'); } catch (e) { /* تجاهل */ }
+    try { if (typeof window.nzPresenceMarkOffline === 'function') await window.nzPresenceMarkOffline(); } catch (e) { /* تجاهل */ }
     state.session = gateSession();
     if (wasDemo) { applySessionPermissions(); return; }
     if (SB.ch) { db.removeChannel(SB.ch); SB.ch = null; }
