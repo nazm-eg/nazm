@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.124";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.125";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19623,8 +19623,8 @@ window.nzRefreshFacilities = async function () {
   } catch (e) { return false; }
 };
 </script>
-<div id="asg-pick" class="hidden fixed inset-0 z-[9999] bg-slate-900/50 p-3">
-  <div class="mx-auto max-w-md bg-white rounded-2xl shadow-xl flex flex-col" style="max-height:88vh">
+<div id="asg-pick" class="hidden" style="position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);padding:12px;display:flex;align-items:flex-start;justify-content:center;overflow:auto">
+  <div class="bg-white rounded-2xl shadow-xl flex flex-col" style="width:100%;max-width:420px;max-height:88vh;margin-top:8px">
     <div class="flex items-center gap-2 p-3 border-b border-slate-200">
       <div class="font-extrabold text-sm text-slate-900">اختار الموظف</div>
       <button type="button" onclick="window.asgPickClose && window.asgPickClose()" class="ms-auto w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold">&times;</button>
