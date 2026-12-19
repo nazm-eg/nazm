@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.37";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.38";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14157,6 +14157,28 @@ window.nzAbout = function () {
         d.assignments.forEach((a) => { const m = String(a.id || '').match(/^ASG-(\d+)$/); if (m) max = Math.max(max, parseInt(m[1], 10)); });
         return 'ASG-' + String(max + 1).padStart(3, '0');
       }
+      // حفظ أي تغيير في التكليف على السيرفر (تقدم/إرسال/تأكيد/مستند)
+      window.nzAsgSave = function (a) {
+        const db = window.SB && window.SB.db;
+        if (!db || !a || !a.id) return Promise.resolve(false);
+        if (String(a.id).indexOf('ASG-') === 0) return Promise.resolve(false);
+        const uid = (state.session && state.session.userId) || null;
+        const row = {
+          status: a.status || 'open',
+          achieved: Number(a.achieved) || 0,
+          target: Number(a.target) || 0,
+          log: Array.isArray(a.log) ? a.log : [],
+          document: a.document || null,
+          review: a.review || null,
+          closed_at: a.closedAt || null,
+          closed_by: (a.status && a.status !== 'open') ? uid : null,
+          updated_at: new Date().toISOString()
+        };
+        return db.from('assignments').update(row).eq('id', a.id).then(function (r) {
+          if (r.error) { showBanner('مش قادر أحفظ التغيير على السيرفر: ' + r.error.message, 'error'); return false; }
+          return true;
+        });
+      };
       window.nzAsgLoad = async function (silent) {
         const db = window.SB && window.SB.db;
         if (!db) return;
@@ -14484,6 +14506,7 @@ window.nzAbout = function () {
         t.achieved = (Number(t.achieved) || 0) + add;
         t.log.unshift({ at: new Date().toISOString(), by: me().name, note: note || ('اتدرّب ' + add + ' كمان.'), add });
         write(d);
+        window.nzAsgSave && window.nzAsgSave(t);
         showBanner(a.type === 'training' ? ('اتسجّل ' + add + ' — الإجمالي ' + t.achieved + ' من ' + t.target + '.') : 'اتسجّل التقدّم.');
         paintCard();
       };
@@ -14499,6 +14522,7 @@ window.nzAbout = function () {
         t.document = { name, note, at: new Date().toISOString() };
         t.log.unshift({ at: new Date().toISOString(), by: me().name, note: 'سجّل المستند: ' + name, add: 0 });
         write(d);
+        window.nzAsgSave && window.nzAsgSave(t);
         showBanner('اتسجّل المستند: ' + name + '.');
         paintCard();
       };
@@ -14517,6 +14541,7 @@ window.nzAbout = function () {
         t.closedBy = { name: me().name, roleLabel: me().roleLabel };
         t.log.unshift({ at: t.closedAt, by: me().name, note: 'بعت التكليف للمدير يأكّد التسليم.', add: 0 });
         write(d);
+        window.nzAsgSave && window.nzAsgSave(t);
         showBanner('راح للمدير يأكّد التسليم.');
         paintCard();
         asgBadge();
@@ -14533,6 +14558,7 @@ window.nzAbout = function () {
         if (delivered) {
           t.status = 'confirmed';
           t.log.unshift({ at: t.review.at, by: me().name, note: 'اتأكد التسليم.' + (note ? ' — ' + note : ''), add: 0 });
+          window.nzAsgSave && window.nzAsgSave(t);
           showBanner('اتأكد التسليم ودخل في التقييم.');
         } else {
           t.status = 'open';
