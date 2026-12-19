@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.86";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.87";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -367,7 +367,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   #main-top-nav .max-w-7xl{max-width:1180px !important}
   .nz-kpi{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
   #dashboard-kpi-cards{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
-  #dashboard-daily-icons-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+  #dashboard-daily-icons-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;grid-auto-rows:1fr !important}
+  @media (max-width:639px){#dashboard-daily-icons-grid{grid-auto-rows:1fr !important}#dashboard-daily-icons-grid>button{align-self:stretch !important;height:100% !important}}
 }
 @media (min-width:1280px){
   #dashboard-kpi-cards{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
