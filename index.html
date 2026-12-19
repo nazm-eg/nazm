@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.56";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.57";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -10607,7 +10607,7 @@ window.nzAbout = function () {
         const shell = document.getElementById('att-shell');
         if (shell) shell.classList.remove('hidden');
         ['tech-shell', 'requester-shell'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
-        document.getElementById('main-top-nav')?.classList.add('hidden');
+        /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
         document.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.add('hidden'));
       }
 
@@ -11883,7 +11883,7 @@ window.nzAbout = function () {
         const shell = document.getElementById('st-shell');
         if (shell) shell.classList.remove('hidden');
         ['att-shell', 'tech-shell', 'requester-shell'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
-        document.getElementById('main-top-nav')?.classList.add('hidden');
+        /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
         document.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.add('hidden'));
         if (view === 'requester') { paintForm(); stMine(); }
         if (view === 'tech') stTech();
@@ -12440,7 +12440,7 @@ window.nzAbout = function () {
         VIEWS.forEach((v) => document.getElementById('sc-' + v)?.classList.toggle('hidden', v !== view));
         document.getElementById('sc-shell')?.classList.remove('hidden');
         ['att-shell', 'st-shell', 'tech-shell', 'requester-shell', 'db-shell', 'dt-shell', 'asg-shell'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
-        document.getElementById('main-top-nav')?.classList.add('hidden');
+        /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
         document.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.add('hidden'));
         if (view === 'hub') paintHub();
         if (view === 'in') paintIn();
@@ -14084,7 +14084,7 @@ window.nzAbout = function () {
         VIEWS.forEach((v) => document.getElementById('dt-' + v)?.classList.toggle('hidden', v !== view));
         document.getElementById('dt-shell')?.classList.remove('hidden');
         ['att-shell', 'st-shell', 'tech-shell', 'requester-shell', 'db-shell', 'sc-shell', 'asg-shell'].forEach((x) => document.getElementById(x)?.classList.add('hidden'));
-        document.getElementById('main-top-nav')?.classList.add('hidden');
+        /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
         document.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.add('hidden'));
         if (view === 'hub') paintHub();
         if (view === 'new') paintNew();
@@ -14745,7 +14745,7 @@ window.nzAbout = function () {
         VIEWS.forEach((v) => document.getElementById('asg-' + v)?.classList.toggle('hidden', v !== view));
         document.getElementById('asg-shell')?.classList.remove('hidden');
         ['att-shell', 'st-shell', 'tech-shell', 'requester-shell', 'db-shell', 'sc-shell', 'dt-shell'].forEach((x) => document.getElementById(x)?.classList.add('hidden'));
-        document.getElementById('main-top-nav')?.classList.add('hidden');
+        /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
         document.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.add('hidden'));
         if (view === 'hub') paintHub();
         if (view === 'new') paintNew();
@@ -15762,7 +15762,7 @@ window.nzAbout = function () {
         VIEWS.forEach((x) => document.getElementById('db-' + x)?.classList.toggle('hidden', x !== v));
         document.getElementById('db-shell')?.classList.remove('hidden');
         ['att-shell', 'st-shell', 'tech-shell', 'requester-shell', 'sc-shell', 'dt-shell', 'asg-shell'].forEach((x) => document.getElementById(x)?.classList.add('hidden'));
-        document.getElementById('main-top-nav')?.classList.add('hidden');
+        /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
         document.querySelectorAll('[data-tab-panel]').forEach((el) => el.classList.add('hidden'));
         if (v === 'dash') paintDash();
         if (v === 'reports') paintReports();
@@ -16357,7 +16357,7 @@ window.nzAbout = function () {
     document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
     const shell = $('ntf-shell');
     if (shell) shell.classList.remove('hidden');
-    $('main-top-nav')?.classList.add('hidden');
+    /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
     const hint = $('ntf-hint');
     if (hint) hint.textContent = isSupervisor() ? 'المشرف العام بيبعت داخل فرعه فقط.' : '';
     fillTargets();
@@ -17194,7 +17194,7 @@ window.nzAbout = function () {
   window.woOpen = function () {
     const el = shell();
     el.classList.remove('hidden');
-    document.getElementById('main-top-nav')?.classList.add('hidden');
+    /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
     window.woRender();
     try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
   };
@@ -17375,7 +17375,7 @@ window.nzAbout = function () {
   window.coOpen = function () {
     const el = coShell();
     el.classList.remove('hidden');
-    document.getElementById('main-top-nav')?.classList.add('hidden');
+    /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
     window.coRender();
     try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
   };
