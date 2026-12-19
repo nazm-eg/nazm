@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.36";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.37";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14286,6 +14286,14 @@ window.nzAbout = function () {
         const defs = (typeof ROLE_DEFS !== 'undefined' && Array.isArray(ROLE_DEFS)) ? ROLE_DEFS : [];
         const roles = defs.map((r) => '<option value="' + e(r.label) + '">' + e(r.label) + '</option>').join('');
         form.type = 'training';
+        // المنشأة: قائمة اختيار من المنشآت (مش نص حر)
+        var _facs = ((typeof state !== 'undefined' && Array.isArray(state.facilities)) ? state.facilities : []);
+        var _canPick = (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('users_manage'))) || (typeof normalizeRoleKey === 'function' && state.session && normalizeRoleKey(state.session.role) === 'branch_supervisor');
+        var _myFac = (typeof me === 'function' && me() && me().facilityId) ? me().facilityId : '';
+        if (!_canPick) _facs = _facs.filter(function (f) { return String(f.id) === String(_myFac); });
+        var facField = _facs.length
+          ? '<select id="asg-f-fac" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs">' + _facs.map(function (f) { return '<option value="' + f.id + '"' + (String(f.id) === String(_myFac) ? ' selected' : '') + '>' + f.name + '</option>'; }).join('') + '</select>'
+          : '<input id="asg-f-fac" value="' + _myFac + '" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />';
         box.innerHTML =
           '<div class="rounded-2xl bg-white border border-slate-200 p-3 shadow-sm space-y-2">' +
           '<div class="grid grid-cols-3 gap-2">' + typeBtn('training') + typeBtn('system_problem') + typeBtn('general') + '</div>' +
@@ -14293,6 +14301,7 @@ window.nzAbout = function () {
           '<input id="asg-f-title" maxlength="120" placeholder="مثال: تدريب موظفي الاستقبال على نظام الحجز" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">تفاصيل (اختياري)</label>' +
           '<textarea id="asg-f-details" rows="2" maxlength="300" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea></div>' +
+          '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">المنشأة</label>' + facField + '</div>' +
           '<div class="grid grid-cols-2 gap-2">' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">اسم المكلّف</label>' +
           '<input id="asg-f-name" maxlength="80" placeholder="م. أحمد كمال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
@@ -14322,7 +14331,7 @@ window.nzAbout = function () {
           id: '', type: form.type, title, details,
           createdAt: new Date().toISOString(),
           createdBy: { name: me().name, roleLabel: me().roleLabel || 'مدير نظم المعلومات بالمنشأة', role: roleKey(), facilityId: me().facilityId },
-          facilityId: me().facilityId,
+          facilityId: ((document.getElementById('asg-f-fac') || {}).value || me().facilityId),
           assignedTo: { name, roleLabel, role: (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(roleLabel) : '') },
           status: 'open', document: null, closedAt: '', closedBy: null, review: null, log: []
         };
