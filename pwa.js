@@ -222,7 +222,7 @@
   function pushReasonText(reason) {
     const r = String(reason || '');
     if (PUSH_REASONS[r]) return PUSH_REASONS[r];
-    if (r.indexOf('save_failed_') === 0) return 'السيرفر رفض حفظ الجهاز (كود ' + r.replace('save_failed_', '') + '). جرّب تاني، ولو اتكرر كلّم مسؤول النظام.';
+    if (r.indexOf('save_failed_') === 0) return 'السيرفر رفض حفظ اشتراك الإشعارات (كود ' + r.replace('save_failed_', '') + '). جرّب تاني، ولو اتكرر كلّم مسؤول النظام.';
     return 'تعذر تفعيل الإشعارات: ' + (r || 'سبب غير معروف');
   }
   function reportPushResult(res) {
