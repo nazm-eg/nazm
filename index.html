@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.32";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.33";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -354,6 +354,15 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
   #dashboard-kpi-cards{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
 }
 @media print{#nz-safe-bottom{display:none}}
+</style>
+<style>
+body.nz-plain-emp button[onclick*="switchTab('apps')"],
+body.nz-plain-emp button[onclick*="switchTab('inventory')"],
+body.nz-plain-emp button[onclick*="switchTab('assets')"],
+body.nz-plain-emp button[onclick*="switchTab('reports')"],
+body.nz-plain-emp button[onclick*="dtOpen"],
+body.nz-plain-emp button[onclick*="attOpen"],
+body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
@@ -13986,6 +13995,7 @@ window.nzAbout = function () {
       }
       window.dtGo = function (v, id) { dtShow(v || 'hub', id); };
       window.dtOpen = function () {
+        if (window.nzPlainEmployee && window.nzPlainEmployee()) { showBanner('\u0634\u0627\u0634\u0629 \u062d\u0627\u0644\u0627\u062a \u0627\u0644\u062a\u0648\u0642\u0641 \u0645\u0634 \u0645\u0646 \u0635\u0644\u0627\u062d\u064a\u0627\u062a \u062d\u0633\u0627\u0628\u0643.', 'error'); return; }
         dtShow('hub');
         window.dtBadge && window.dtBadge();
         if (typeof window.dtLoadFromServer === 'function') {
@@ -16314,7 +16324,20 @@ window.nzAbout = function () {
     reports: state.session.mode === 'staff' && hasPermission('reports_view'),
     admin: state.session.mode === 'staff' && hasPermission('admin_panel')
   });
+  // plain facility employee: own tickets only
+  window.nzPlainEmployee = function () {
+    try {
+      if (typeof hasPermission !== 'function') return false;
+      if (!hasPermission('tickets_manage')) return false;
+      var heavy = ['reports_view','assets_manage','apps_manage','inventory_manage','requests_approve','support_team_manage','assignments_manage','work_orders_receive','admin_panel','users_manage','sysacct_request','sysacct_execute','lab_radiology_manage'];
+      for (var i = 0; i < heavy.length; i++) { if (hasPermission(heavy[i])) return false; }
+      return true;
+    } catch (e) { return false; }
+  };
+  var NZ_PLAIN_OK = { dashboard: 1, tickets: 1 };
+  try { document.body.classList.toggle('nz-plain-emp', !!(window.nzPlainEmployee && window.nzPlainEmployee())); } catch (e) {}
   function subAllowed(s) {
+    if (window.nzPlainEmployee && window.nzPlainEmployee() && !NZ_PLAIN_OK[s.id]) return false;
     if (s.allow) return !!s.allow();
     if (s.perm) return !!permMap()[s.perm];
     if (s.fn) return typeof window[s.fn] === 'function';
