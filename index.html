@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.131";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.132";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -10535,6 +10535,19 @@ window.nzAbout = function () {
             });
           }
         } catch (e) { /* تجاهل */ }
+        /* احتياطي حقيقي: مينفعش نورّي فريق وهمي لحد مش مدير نظام.
+           بنبني القائمة من صفوف الحضور والمأموريات الحقيقية اللي التطبيق شايلها بالفعل. */
+        try {
+          const seen = {}; const real = [];
+          const add = (id, name, role, roleLabel, fac) => {
+            const uid = String(id || ''); const nm = String(name || '').trim();
+            if (!uid || !nm || seen[uid]) return; seen[uid] = 1;
+            real.push({ userId: uid, name: nm, role: role || '', roleLabel: roleLabel || '', facilityId: fac || '', facilityIds: fac ? [fac] : [], branchIds: [], departmentId: '' });
+          };
+          (Array.isArray(state.presence) ? state.presence : []).forEach((r) => add(r.userId, r.name, r.role, r.roleLabel, r.facilityId));
+          (Array.isArray(state.missions) ? state.missions : []).forEach((r) => add(r.userId, r.userName || r.name, r.role, r.roleLabel, r.facilityId));
+          if (real.length) return real;
+        } catch (e) { /* تجاهل */ }
         return (DEMO.people || []).slice();
       };
       window.nzFindPerson = function (userId) {
@@ -10542,6 +10555,8 @@ window.nzAbout = function () {
         return list.filter(function (p) { return String(p.userId) === String(userId); })[0] || null;
       };
 
+      /* مصدر واحد لفريق الحضور: نفس قائمة الموظفين الحقيقية، ومفيش فريق وهمي غير في وضع التجربة */
+      const attRoster = () => (typeof window.nzPeopleList === 'function' ? window.nzPeopleList() : (DEMO.people || []));
       const pad = (n) => String(n).padStart(2, '0');
       const fmtAt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
       const todayStr = () => fmtAt(new Date()).slice(0, 10);
@@ -10959,7 +10974,7 @@ window.nzAbout = function () {
         const _meP0 = (typeof myPerson === 'function') ? myPerson() : null;
         const myFacilityId = _sess0.facilityId || (Array.isArray(_sess0.facilityIds) ? _sess0.facilityIds[0] : '') || (_meP0 && _meP0.facilityId ? _meP0.facilityId : '') || null;
 
-        const scopedPeople = DEMO.people.filter((p) => !p.facilityId || (typeof window.__scopeAllowsFacility === 'function' ? window.__scopeAllowsFacility(p.facilityId) : true));
+        const scopedPeople = attRoster().filter((p) => !p.facilityId || (typeof window.__scopeAllowsFacility === 'function' ? window.__scopeAllowsFacility(p.facilityId) : true));
         // مأموريات معتمدة سارية: مطابقة أو غير مطابقة حسب المسحات
         scopedPeople.forEach((p) => {
           const e = activeErrand(data, p.userId, Date.now());
@@ -11010,7 +11025,7 @@ window.nzAbout = function () {
                    : '<button type="button" onclick="window.attErrandAck && window.attErrandAck(\'' + e.id + '\')" class="mt-1 px-2 py-1 rounded-lg border border-teal-600 text-teal-800 text-[11px] font-bold">تم العلم</button>') });
         });
 
-        DEMO.people.forEach((p) => {
+        attRoster().forEach((p) => {
           const pres = presenceOf(p, data);
           if (pres.state === 'missing') {
             groups.missing.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-500">' + facName(p.facilityId) + ' • لم يتم المرور اليوم</div>' });
@@ -11054,7 +11069,7 @@ window.nzAbout = function () {
         });
 
         const sub = document.getElementById('att-manager-sub');
-        if (sub) sub.textContent = DEMO.people.length + ' موظف — آخر تحديث ' + fmtAt(new Date()).slice(11);
+        if (sub) sub.textContent = attRoster().length + ' موظف — آخر تحديث ' + fmtAt(new Date()).slice(11);
         const box = document.getElementById('att-groups');
         if (box) {
           box.innerHTML = groupHtml('مأمورية غير مطابقة', 'bg-rose-600 text-white', groups.badErrand, 'مأمورية معتمدة، والمسح حصل في جهاز خارج منشأة المأمورية.') +
@@ -11069,7 +11084,7 @@ window.nzAbout = function () {
         }
         const team = document.getElementById('att-team-score');
         if (team) {
-          team.innerHTML = DEMO.people.map((p) => {
+          team.innerHTML = attRoster().map((p) => {
             const s = scoreOf(p, data);
             const tone = s.score >= 85 ? 'text-emerald-700' : s.score >= 70 ? 'text-amber-700' : 'text-rose-700';
             const why = [];
