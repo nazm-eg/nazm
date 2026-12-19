@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.77";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.78";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -334,10 +334,9 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 #sr-tabs>button,#st-tabs>button{flex:0 0 auto !important;white-space:nowrap !important}
 /* شبكة أيقونات منتظمة 3 أعمدة بعروض متساوية (رئيسية + فرعية) */
 #nav-groups{grid-template-columns:repeat(3,minmax(0,1fr)) !important;overflow-x:visible !important}
-#nav-subs{display:flex !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;gap:6px !important;overflow-x:visible !important;min-height:0 !important}
-#nav-subs > button{flex:0 1 auto !important;min-width:0 !important;min-height:32px !important;display:inline-flex !important;flex-direction:row !important;align-items:center !important;justify-content:center !important;gap:4px !important;text-align:center !important;line-height:1.15 !important;font-size:10.5px !important;padding:5px 9px !important;white-space:nowrap !important}
+#nav-subs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px !important;overflow-x:visible !important;min-height:0 !important;align-items:stretch !important}
+#nav-subs > button{min-width:0 !important;min-height:34px !important;display:flex !important;flex-direction:row !important;align-items:center !important;justify-content:center !important;gap:4px !important;text-align:center !important;line-height:1.15 !important;font-size:10px !important;padding:4px 3px !important;overflow-wrap:anywhere !important}
 #nav-subs > button > svg{flex:0 0 auto !important}
-#nav-groups{grid-template-columns:repeat(auto-fit,minmax(88px,1fr)) !important;justify-items:stretch !important}
 #nav-groups>button,#nav-subs>button{width:100% !important;min-width:0 !important;justify-content:center !important;white-space:normal !important;text-align:center !important;line-height:1.2 !important;padding-left:6px !important;padding-right:6px !important}
 #nav-subs>button{min-height:36px !important}
 #nav-subs[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
