@@ -79,6 +79,7 @@
   const isDismissed = () => { try { return Number(localStorage.getItem(DISMISS_KEY) || 0) > Date.now(); } catch (e) { return false; } };
   const markSeen = () => { try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 30 * 24 * 3600 * 1000)); } catch (e) { /* تجاهل */ } shown = false; apply(); };
   let shown = false;
+  let sticky = false; // زرار الإشعارات يفضل ظاهر (مش بيختفي بعد ثواني زي تلميح التثبيت)
 
   const bar = document.createElement('div');
   bar.id = 'nz-hint-bar';
@@ -118,7 +119,7 @@
     bar.style.borderBottom = '1px solid #99f6e4';
     bar.style.justifyContent = 'center';
     bar.style.display = shown ? 'flex' : 'none';
-    if (shown) {
+    if (shown && !sticky) {
       if (hideTimer) clearTimeout(hideTimer);
       hideTimer = setTimeout(() => { shown = false; try { apply(); } catch (e) { /* تجاهل */ } }, 6000);
     } else if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
@@ -155,29 +156,43 @@
 
   function refresh() {
     const permNow = window.Notification ? Notification.permission : 'unsupported';
-    // لو الإشعارات مش مفعّلة، الزرار يفضل ظاهر حتى لو المستخدم أخفى الشريط قبل كده
-    if (!document.body || (isDismissed() && permNow === 'granted')) { shown = false; apply(); return; }
-    // شريط التثبيت ما يعتمدش على beforeinstallprompt: يظهر على أي جهاز مش متثبت
-    const canInstall = !standalone;
-    if (canInstall) { act.textContent = '📲 تثبيت التطبيق'; act.onclick = doInstall; shown = true; apply(); return; }
+    if (!document.body) { shown = false; apply(); return; }
     const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
+    let saved = false;
+    try { saved = !!localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
+    // 1) الإشعارات أولًا: لو الموظف لسه مش مفعّل الإشعارات، الزرار بيظهر مهما كان الجهاز متثبت أو لأ
     if (isStaff && window.Notification) {
-      if (permNow === 'granted') {
-        let saved = false;
-        try { saved = !!localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
-        act.textContent = saved ? '🔔 الإشعارات: مفعّلة' : '🔔 الإشعارات: مش مفعّلة — اضغط للتفعيل';
+      if (permNow === 'granted' && !saved) {
+        sticky = true;
+        act.textContent = '🔔 الإشعارات: مش مفعّلة — اضغط للتفعيل';
         act.onclick = async () => { const r = await window.nazmSubscribePush(); reportPushResult(r); refresh(); };
         shown = true; apply(); return;
       }
-      if (permNow === 'default') { act.textContent = '🔔 تفعيل التنبيهات'; act.onclick = doNotif; shown = true; apply(); return; }
+      if (permNow === 'default') {
+        sticky = true;
+        act.textContent = '🔔 تفعيل التنبيهات';
+        act.onclick = doNotif;
+        shown = true; apply(); return;
+      }
       if (permNow === 'denied') {
+        sticky = true;
         act.textContent = '🔔 الإشعارات محظورة — من إعدادات المتصفح';
         act.onclick = () => showPushMessage('الإشعارات محظورة. افتح إعدادات الموقع في المتصفح (السماح بالإشعارات) وبعدها اضغط هنا تاني.', 'error');
         shown = true; apply(); return;
       }
+      if (permNow === 'granted' && saved) {
+        sticky = true;
+        act.textContent = '🔔 الإشعارات: مفعّلة';
+        act.onclick = async () => { const r = await window.nazmSubscribePush(); reportPushResult(r); refresh(); };
+        shown = true; apply(); return;
+      }
     }
+    // 2) بعده تلميح التثبيت (بيختفي بعد ثواني وبيتقفل لو المستخدم قفله)
+    sticky = false;
+    if (!standalone && !isDismissed()) { act.textContent = '📲 تثبيت التطبيق'; act.onclick = doInstall; shown = true; apply(); return; }
     shown = false; apply();
   }
+
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });
   addEventListener('appinstalled', () => { deferred = null; refresh(); });
   addEventListener('sb:login', refresh);
