@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.119";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.120";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14846,6 +14846,13 @@ window.nzAbout = function () {
       }
 
       /* منتقي المكلّف: قائمة حقيقية من hd_profiles داخل نطاق المستخدم - مفيش كتابة اسم حر */
+      window.__asgRoleAr = function (key, label) {
+        if (label) return label;
+        const m = { admin: 'مدير النظام', employee: 'موظف', technician: 'فني', facility_manager: 'مدير منشأة',
+          branch_supervisor: 'مشرف عام بالفرع', it_manager: 'مدير نظم المعلومات', storekeeper: 'أمين المخزن',
+          warehouse: 'أمين المخزن', manager: 'مدير', guest: 'زائر' };
+        return m[key] || key || '';
+      };
       window.__asgPickCache = null;
       window.asgPickOpen = async function () {
         const box = document.getElementById('asg-pick');
@@ -14889,7 +14896,7 @@ window.nzAbout = function () {
           const fac = (typeof getFacilityName === 'function' && u.facilityId) ? getFacilityName(u.facilityId) : (u.facilityId || '');
           return '<button type="button" onclick="window.asgPickChoose && window.asgPickChoose(&quot;' + u.userId + '&quot;)" class="w-full text-right rounded-xl border border-slate-200 px-3 py-2 mb-1 bg-white">' +
             '<div class="text-sm font-extrabold text-slate-900">' + u.name + '</div>' +
-            '<div class="text-[11px] text-slate-500">' + (fac || '-') + ' • ' + (u.roleLabel || u.role || '') + '</div></button>';
+            '<div class="text-[11px] text-slate-500">' + (fac || '-') + ' • ' + window.__asgRoleAr(u.role, u.roleLabel) + '</div></button>';
         }).join('') : '<p class="text-[11px] text-slate-500 p-2">مفيش حد بالاسم ده في نطاقك.</p>';
       };
       window.asgPickChoose = function (id) {
@@ -14903,7 +14910,7 @@ window.nzAbout = function () {
         if (fac && u.facilityId) { fac.value = u.facilityId; }
         const role = document.getElementById('asg-f-role');
         if (role) {
-          const want = u.roleLabel || u.role || '';
+          const want = window.__asgRoleAr(u.role, u.roleLabel);
           const has = Array.prototype.some.call(role.options, function (o) { return o.value === want; });
           if (has) role.value = want;
           else if (u.role && Array.prototype.some.call(role.options, function (o) { return o.value === u.role; })) role.value = u.role;
