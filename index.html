@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.31";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.32";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -13565,8 +13565,24 @@ window.nzAbout = function () {
       window.dtLoadFromServer = async function () {
         const db = window.SB && window.SB.db;
         if (!db) { window.__dtLoadError = 'اتصال قاعدة البيانات غير جاهز.'; return false; }
+        // لازم جلسة مفتوحة الأول — الطلبات من غير تسجيل دخول بترجع permission denied
+        let sess = null;
+        try { sess = await db.auth.getSession(); } catch (e) { sess = null; }
+        if (!sess || !sess.data || !sess.data.session) {
+          window.__dtNeedLogin = true;
+          window.__dtLoadError = 'الجلسة مش مفتوحة — سجّل الدخول الأول عشان تشوف حالات التوقف.';
+          return false;
+        }
         const r = await db.from('hd_records').select('id,data').eq('collection', 'outages');
-        if (r.error) { window.__dtLoadError = 'فشل تحميل التوقفات من السيرفر: ' + r.error.message; return false; }
+        if (r.error) {
+          const m = String(r.error.message || '');
+          window.__dtNeedLogin = /permission denied|JWT|invalid claim|42501/i.test(m);
+          window.__dtLoadError = window.__dtNeedLogin
+            ? 'مش قادر أقرأ التوقفات بصلاحية الحساب الحالي — سجّل الدخول تاني، ولو المشكلة فضلت كلّم مدير النظام.'
+            : 'فشل تحميل التوقفات من السيرفر: ' + m;
+          return false;
+        }
+        window.__dtNeedLogin = false;
         const rows = (r.data || []).map((x) => mapServer(x.id, x.data || {}));
         const d = read();
         d.outages = rows;
@@ -13635,7 +13651,9 @@ window.nzAbout = function () {
             '<div class="text-[11px] font-extrabold text-rose-900">التوقفات مش محمّلة من السيرفر</div>' +
             '<div class="text-[10px] text-rose-800">' + e(msg) + '</div>' +
             '<div class="text-[10px] text-rose-800">مش بنعرض أي بيانات محلية قديمة عشان ماتتخدش كأنها حقيقية.</div>' +
-            '<button type="button" onclick="window.dtRetryLoad && window.dtRetryLoad()" class="mt-1 px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">إعادة المحاولة</button>' +
+            (window.__dtNeedLogin
+              ? '<button type="button" onclick="try{window.logoutToGate&&window.logoutToGate()}catch(e){}" class="mt-1 px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">تسجيل الدخول</button>'
+              : '<button type="button" onclick="window.dtRetryLoad && window.dtRetryLoad()" class="mt-1 px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">إعادة المحاولة</button>') +
             '</div>';
           if (list) list.innerHTML = '';
           if (btns) btns.innerHTML = '';
@@ -13977,6 +13995,7 @@ window.nzAbout = function () {
       };
       window.dtRetryLoad = function () {
         window.__dtLoadError = '';
+        window.__dtNeedLogin = false;
         if (typeof window.dtLoadFromServer === 'function') {
           window.dtLoadFromServer().then(() => dtShow('hub')).catch((err) => { window.__dtLoadError = 'فشل تحميل التوقفات: ' + err.message; dtShow('hub'); });
         }
