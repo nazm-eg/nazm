@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.48";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.49";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -931,6 +931,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <p class="text-xs text-slate-500 mt-1">إرسال رسالة لكل الموظفين أو لفرع أو منشأة أو دور معين، ومتابعة اللي اتبعت.</p>
           </div>
           <button type="button" onclick="window.ntfClose && window.ntfClose()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
+        </div>
+
+        <div id="nz-push-card" class="rounded-2xl bg-white border-2 border-teal-400 p-4 shadow-sm space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg" aria-hidden="true">🔔</span>
+            <div class="text-sm font-extrabold text-teal-950">تنبيهات الموبايل على الجهاز ده</div>
+          </div>
+          <div id="nz-push-card-state" class="text-xs font-bold text-slate-700">جارٍ التحقق من حالة الإشعارات...</div>
+          <button type="button" id="nz-push-card-btn" onclick="window.nzPushCardAction && window.nzPushCardAction()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">تفعيل التنبيهات على الجهاز ده</button>
+          <p class="text-[11px] text-slate-500">لازم تسمح بالإشعارات من المتصفح. التنبيه بيظهر على الموبايل، والإشعار نفسه بيتسجل في الجرس دائمًا.</p>
         </div>
 
         <div id="ntf-send-card" class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
@@ -9099,7 +9109,7 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js?v=2.0"></script>
-  <script src="pwa.js?v=2.2"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
+  <script src="pwa.js?v=2.3"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
@@ -16314,6 +16324,7 @@ window.nzAbout = function () {
     fillTargets();
     if (window.ntfSyncSend) window.ntfSyncSend();
     window.ntfRender();
+    try { window.nzPushCardRefresh && window.nzPushCardRefresh(); } catch (e) { /* تجاهل */ }
     window.scrollTo(0, 0);
   };
   window.ntfClose = function () {
