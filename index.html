@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.54";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.55";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3526,7 +3526,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (last.ok) return 'إشعارات الموبايل: آخر إرسال نجح (' + last.at.slice(11, 16) + ').';
       if (last.status === 404) return 'إشعارات الموبايل: خدمة الإرسال على السيرفر غير منشورة — الإشعار بيتحفظ جوه البرنامج بس.';
       if (last.reason === 'no_session') return 'إشعارات الموبايل مش شغالة حاليًا: البرنامج بيسجل الدخول بنفسه مش بجلسة Supabase، فالسيرفر بيرفض الإرسال — الإشعار بيتحفظ جوه البرنامج بس.';
-      if (last.status === 401 || last.status === 403) return 'إشعارات الموبايل: السيرفر رفض الطلب (صلاحية).';
+      if (last.status === 401 || last.status === 403) return 'إشعارات الموبايل: الجلسة انتهت — سجّل الدخول من جديد وجرّب الإرسال تاني.';
       return 'إشعارات الموبايل: آخر محاولة فشلت' + (last.status ? ' (كود ' + last.status + ')' : '') + '.';
     };
 
@@ -9134,7 +9134,7 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js?v=2.0"></script>
-  <script src="pwa.js?v=2.5"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
+  <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
@@ -10198,7 +10198,19 @@ window.nzAbout = function () {
           }
           window.tqShowDevices();
         } catch (e) {
-          showBanner('تعذر الحفظ: ' + (e && e.message ? e.message : 'خطأ غير معروف'), 'error');
+          const raw = String((e && (e.message || e.code)) || '');
+          const code = String((e && e.code) || '');
+          let msg;
+          if (code === '42501' || /permission denied/i.test(raw)) {
+            msg = 'حسابك مش من صلاحياته تسجيل أجهزة. التسجيل متاح لمسؤول النظام ومسؤول الدعم الفني في منشأته.';
+          } else if (/JWT|session|expired/i.test(raw)) {
+            msg = 'الجلسة انتهت — سجّل الدخول من جديد وجرّب تسجيل الجهاز تاني.';
+          } else if (/duplicate|already exists|23505/i.test(raw)) {
+            msg = 'الجهاز ده متسجل بالفعل بنفس الرقم المسلسل.';
+          } else {
+            msg = 'مش قادر أحفظ الجهاز دلوقتي — راجع البيانات وجرّب تاني.';
+          }
+          showBanner(msg, 'error');
         }
       };
 
