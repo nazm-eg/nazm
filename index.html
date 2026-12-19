@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.108";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.109";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -2567,10 +2567,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     // =========================================================
     const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'general_supervisor',label:'مشرف عام (كل التقارير — عرض فقط)'},{role:'it_manager',label:'مدير نظم المعلومات بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
+    ROLE_LABELS.employee = 'موظف';
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
     const ROLE_ALIASES = {
       // أسماء الأدوار كما تظهر في شاشة المستخدمين (نفس تسميات ROLE_DEFS)
       'مدير النظام': 'admin',
+      'موظف': 'employee',
       'مدير إدارة الدعم الفني': 'it_manager',
       'مدير المنشأة': 'facility_manager',
       'أمين المخزن': 'storekeeper',
