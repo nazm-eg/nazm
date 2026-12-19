@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.94";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.95";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3779,6 +3779,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const seen = new Map();
       const add = (rowId, d, legacyOk, rowRef) => {
         if (!d || !d.userId || !d.lastSeenAt) return;
+        if (d.online === false) return; // device signed out - drop it now
         if (!d.deviceId && !legacyOk) return; // صفوف النسخة القديمة (بمفتاح المستخدم) تتحسب بس لو مفيش صف جهاز لنفس المستخدم
         const age = ageOf(rowRef, d);
         if (!isFinite(age) || age > NZ_PRESENCE_ONLINE_MS) return;
@@ -3951,7 +3952,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           id: rowId, userId: String(s.userId), deviceId: nzDeviceId(), deviceType: nzDeviceType(), name: s.userName || '',
           role: s.role || '', roleLabel: s.roleLabel || '',
           facilityId: s.facilityId || '', facilityName: facName,
-          loginAt: nowIso, lastSeenAt: nowIso
+          loginAt: nowIso, lastSeenAt: nowIso, online: true
         });
       } else {
         row.name = s.userName || row.name || '';
@@ -3960,6 +3961,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         row.facilityId = s.facilityId || row.facilityId || '';
         row.facilityName = facName || row.facilityName || '';
         row.lastSeenAt = nowIso;
+        row.online = true;
         if (!row.loginAt) row.loginAt = nowIso;
       }
       const mine = nzPresenceOwnRow();
@@ -3989,12 +3991,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
 
     // قفل الجهاز: الصف يتعلّم إنه خرج فورًا بدل ما يستنى مهلة الدقيقتين
-    function nzPresenceMarkOffline() {
+    async function nzPresenceMarkOffline() {
       const row = nzPresenceOwnRow();
       if (!row) return;
+      row.online = false;
       row.lastSeenAt = new Date(Date.now() - 10 * 60000).toISOString();
-      nzPresencePush(row);
+      try { await nzPresencePush(row); } catch (e) { /* ignore */ }
     }
+    window.nzPresenceMarkOffline = nzPresenceMarkOffline;
 
     async function nzPresenceRefresh() {
       const s = nzPresenceSession();
