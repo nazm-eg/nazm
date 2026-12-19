@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.46";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.47";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -16214,12 +16214,16 @@ window.nzAbout = function () {
         body: body,
         url: './?notif=' + encodeURIComponent(n.id),
         tag: n.id,
-        facility_id: kind === 'facility' ? target : null
+        facility_id: kind === 'facility' ? target : null,
+        audience: audience
       }) : Promise.resolve(null));
     } catch (e) { /* تجاهل */ }
     const who = audienceLabel(audience);
-    if (push && push.ok) {
-      showBanner('تم إرسال الإشعار إلى ' + who + ' — ظهر جوه البرنامج، ووصل تنبيه على الموبايل.');
+    const sentN = (push && push.ok) ? Number(push.sent || 0) : -1;
+    if (push && push.ok && sentN > 0) {
+      showBanner('تم إرسال الإشعار إلى ' + who + ' — ظهر جوه البرنامج، ووصل تنبيه على ' + sentN + ' جهاز.');
+    } else if (push && push.ok) {
+      showBanner('الإشعار اتسجل وظهر لـ' + who + ' جوه المنظومة، لكن مفيش جهاز مفعّل للإشعارات استلم تنبيه.', 'error');
     } else if (push && push.status === 404) {
       showBanner('الإشعار اتسجل ووصل لـ' + who + ' جوه المنظومة. تنبيه الموبايل مابعتش: خدمة الإرسال على السيرفر غير منشورة.', 'error');
     } else {
