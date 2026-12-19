@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.41";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.42";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -5057,6 +5057,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         submittedBy: track === 'sysacct_req' ? name : undefined,
         submittedAt: track === 'sysacct_req' ? nowStr : undefined,
         createdByUserId: (state.session && state.session.userId) || '',
+        requesterUserId: (state.session && state.session.userId) || '',
         outageId: linkedOutageId,
         priority: document.getElementById('tkt-priority')?.value || 'عادي',
         status,
@@ -18896,7 +18897,7 @@ window.nzSupplyDecide = async function (ticketId, approve) {
         text: approve ? ('تم اعتماد طلبك ' + ticketId + ' — جاهز للصرف من المخزن') : ('تم رفض طلبك ' + ticketId + ' — السبب: ' + reason),
         time: now, createdAt: now, read: false, notificationType: 'supply_request',
         targetType: 'ticket', targetId: ticketId, targetRole: '', audience: 'user',
-        userId: t.requesterUserId || '', facilityId: t.facilityId || '', senderName: who
+        userId: t.requesterUserId || t.createdByUserId || '', facilityId: t.facilityId || '', senderName: who
       } }]);
     } catch (e) { /* الإشعار مش حرج */ }
     showBanner(approve ? 'تم اعتماد الطلب — جاهز لصرف المخزن.' : 'تم رفض الطلب وتم إبلاغ صاحب الطلب بالسبب.');
@@ -18957,7 +18958,7 @@ window.nzSupplyDispense = async function (ticketId) {
         id: nid, text: 'تم صرف طلبك ' + ticketId + ' — ' + qty + ' ' + (item.unit || '') + ' من ' + (item.name || code),
         time: nowTxt, createdAt: nowTxt, read: false, notificationType: 'supply_request',
         targetType: 'ticket', targetId: ticketId, audience: 'user',
-        userId: t.requesterUserId || '', facilityId: t.facilityId || '', senderName: s2.name || ''
+        userId: t.requesterUserId || t.createdByUserId || '', facilityId: t.facilityId || '', senderName: s2.name || ''
       } }]);
     } catch (e) { /* مش حرج */ }
     showBanner('تم صرف الطلب — الرصيد بقى ' + after + '.');
