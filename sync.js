@@ -94,6 +94,8 @@
     const out = {};
     try {
       Object.keys(KEYS).forEach(function (k) {
+        /* الحضور اللحظي بيتجدد لوحده — مش «شغل لسه مش مرفوع» يستاهل تحذير عند الخروج */
+        if (k === 'presence') return;
         const cur = new Map((state[k] || []).map((o) => [String(o[KEYS[k]]), o]));
         const old = (SB.snap && SB.snap[k]) || new Map();
         let up = 0, del = 0;
