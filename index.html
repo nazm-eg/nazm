@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.115";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.116";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1895,7 +1895,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <select id="adjustment-item-code" required onchange="fillInventoryAdjustmentCurrentValues()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">اختر الصنف</option></select>
               <input id="adjustment-new-name" type="text" maxlength="160" placeholder="اسم جديد (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="adjustment-new-brand" type="text" maxlength="100" placeholder="ماركة جديدة (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-              <select id="adjustment-new-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option></select>
+              <select id="adjustment-new-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option><option>مستلزمات</option></select>
               <input id="adjustment-new-qty" type="number" min="0" step="0.01" placeholder="الرصيد المقترح (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="adjustment-new-minqty" type="number" min="0" step="0.01" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="adjustment-reason" type="text" required maxlength="500" placeholder="سبب طلب التعديل" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs lg:col-span-2" />
@@ -1910,7 +1910,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <select id="admin-inv-edit-item" required class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">اختر الصنف</option></select>
               <input id="admin-inv-edit-name" type="text" maxlength="160" placeholder="اسم الصنف الجديد (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="admin-inv-edit-brand" type="text" maxlength="100" placeholder="الماركة الجديدة (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-              <select id="admin-inv-edit-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option></select>
+              <select id="admin-inv-edit-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="">الفئة دون تغيير</option><option>أحبار</option><option>أجهزة</option><option>شبكات</option><option>قطع غيار</option><option>مستلزمات</option></select>
               <input id="admin-inv-edit-qty" type="number" min="0" step="0.01" placeholder="الرصيد الجديد (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="admin-inv-edit-minqty" type="number" min="0" step="0.01" placeholder="حد إعادة الطلب (اختياري)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
               <input id="admin-inv-edit-reason" type="text" required maxlength="500" placeholder="سبب التعديل الإداري" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs lg:col-span-2" />
@@ -2225,6 +2225,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 <option value="أجهزة">أجهزة</option>
                 <option value="شبكات">شبكات</option>
                 <option value="قطع غيار">قطع غيار</option>
+                <option value="مستلزمات">مستلزمات</option>
               </select>
             </div>
             <div>
@@ -8504,7 +8505,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         const card = cv ? cv.closest('.rounded-2xl') : null;
         if (card) card.style.display = seeQtyCharts ? '' : 'none';
       });
-      const invCats = ['أحبار', 'أجهزة', 'شبكات', 'قطع غيار'];
+      const invCats = ['أحبار', 'أجهزة', 'شبكات', 'قطع غيار', 'مستلزمات'];
       const invQtyValues = invCats.map((cat) =>
         state.inventory
           .filter((item) => item.category === cat)
@@ -11238,6 +11239,9 @@ window.nzAbout = function () {
         const _meP1 = (typeof myPerson === 'function') ? myPerson() : null;
         const myFacilityId = sess.facilityId || (Array.isArray(sess.facilityIds) ? sess.facilityIds[0] : '') || (_meP1 && _meP1.facilityId ? _meP1.facilityId : '') || null;
         const empFacility = e.facilityId || (p ? p.facilityId : null);
+        /* نطاق المعتمد = منشآته أو منشآت فرعه (نفس منطق باقي الشاشات) — قبل كده كان شرط تطابق حرفي
+           فالمشرف العام بالفرع (منشآته فاضية) مكانش يقدر يعتمد أي مأمورية. */
+        if (empFacility && typeof window.__scopeAllowsFacility === 'function' && window.__scopeAllowsFacility(empFacility)) return true;
         return !!myFacilityId && !!empFacility && empFacility === myFacilityId;
       }
 
