@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.45";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.46";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3401,9 +3401,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         switchTab('tickets');
         try { renderTicketsList(); } catch (e) { /* تجاهل */ }
         setTimeout(() => {
-          try { openTicketDetailsModal(tg.id); } catch (e) { showBanner('التذكرة مش متاحة لحسابك.', 'error'); }
+          let opened = false;
+          try { opened = openTicketDetailsModal(tg.id) !== false; } catch (e) { opened = false; }
+          // رسالة النجاح تظهر بس لو التفاصيل فتحت فعلاً
+          if (opened) showBanner('تم فتح التذكرة #' + tg.id);
         }, 150);
-        showBanner('تم فتح التذكرة #' + tg.id);
       }
     };
 
@@ -6082,9 +6084,24 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       );
     }
 
+    // غلاف آمن: أي خطأ في الرسم بيظهر للمستخدم برسالة، والتذكرة الممسوحة بتقول إنها مش موجودة
     function openTicketDetailsModal(ticketId) {
+      try {
+        return nzRenderTicketDetails(ticketId);
+      } catch (e) {
+        try { console.error('[nz ticket modal]', ticketId, e); } catch (e2) { /* تجاهل */ }
+        showBanner('تعذر فتح تفاصيل التذكرة: ' + ((e && e.message) ? e.message : 'خطأ غير معروف'), 'error');
+        return false;
+      }
+    }
+
+    function nzRenderTicketDetails(ticketId) {
       const t = state.tickets.find((x) => x.id === ticketId);
-      if (!t) return;
+      if (!t) {
+        showBanner('التذكرة #' + ticketId + ' مش موجودة على السيرفر — يمكن تكون اتشالت. جاري تحديث القائمة...', 'error');
+        try { if (typeof window.refreshCloudData === 'function') window.refreshCloudData(); } catch (e) { /* تجاهل */ }
+        return false;
+      }
       document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة #${t.id}`;
       const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
       const devLine = [idn.type, idn.brand, idn.model].filter(Boolean).join(' ') || 'بدون جهاز مسجل';
@@ -6178,6 +6195,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try { if (t.workOrder && typeof window.nzCompanyInfo === 'function') window.nzCompanyInfo(t.id); } catch (e) { /* تجاهل */ }
       document.getElementById('ticket-details-modal').classList.remove('hidden');
       if (canManageTicketAssignment(t)) loadTicketAssignmentOptions(t.id);
+      return true;
     }
 
     function canManageTicketAssignment(ticket) {
@@ -9081,7 +9099,7 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js?v=2.0"></script>
-  <script src="pwa.js"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
+  <script src="pwa.js?v=2.1"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
