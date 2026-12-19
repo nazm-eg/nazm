@@ -330,7 +330,7 @@
   };
   const normalizeArabicRole = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
   const ROLE_ALIASES_NORM = Object.fromEntries(Object.entries(ROLE_ALIASES).map(([k, v]) => [normalizeArabicRole(k), v]));
-  const CANONICAL_ROLES = ['admin','it_manager','facility_manager','technician','storekeeper','facility_storekeeper','branch_supervisor','digital_transformation','digital_transformation_facility'];
+  const CANONICAL_ROLES = ['admin','it_manager','facility_manager','technician','storekeeper','facility_storekeeper','branch_supervisor','digital_transformation','digital_transformation_facility','employee'];
   function normalizeRoleKey(raw) {
     const r = String(raw || '').trim();
     if (!r) return '';
@@ -348,7 +348,7 @@
     }
     if (!prof) { showBanner('حسابك اتفعّل بالبريد — بس محتاج تفعيل من إدارة النظام (مفيش بروفايل ولا طلب معلّق مطابق). كلّم إدارة النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
-    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة' };
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة', employee: 'موظف' };
     const rawRole = String(d.role || '').trim();
     const isCanonicalRole = Object.prototype.hasOwnProperty.call(roleLabels, rawRole);
     // الدور المحفوظ قد يكون المفتاح (technician) أو الاسم الوظيفي (مسؤول الدعم الفني بالمنشأة) وكلاهما لنفس الدور
@@ -436,7 +436,7 @@
     if (!(await assertSessionMatchesScreen())) return;
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
     const perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
-    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة' };
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة', employee: 'موظف' };
     const roleSelEl = document.getElementById('usr-role');
     const pickedRoleText = roleSelEl && roleSelEl.selectedOptions && roleSelEl.selectedOptions[0] ? roleSelEl.selectedOptions[0].textContent.trim() : '';
     const roleLabel = pickedRoleText || roleLabels[role];
