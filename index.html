@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.98";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.99";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -10504,7 +10504,35 @@ window.nzAbout = function () {
           { userId: 'U-17', name: 'أ. عمرو فتحي', facilityId: 'FAC-02', departmentId: 'DEPT-02' }
         ]
       };
-      window.__attPeople = () => { const m = {}; (DEMO.people || []).forEach((p) => { m[p.userId] = p; }); return m; };
+      window.__attPeople = () => { const m = {}; (window.nzPeopleList ? window.nzPeopleList() : DEMO.people || []).forEach((p) => { m[p.userId] = p; }); return m; };
+
+      /* ===== مصدر واحد لقائمة الموظفين =====
+         الحسابات الحقيقية من hd_profiles (state.users)، وDEMO كاحتياطي في وضع التجربة فقط. */
+      window.nzPeopleList = function () {
+        try {
+          const us = (Array.isArray(state.users) ? state.users : []);
+          if (us.length) {
+            return us.map(function (u) {
+              const facs = Array.isArray(u.facilityIds) ? u.facilityIds : [];
+              return {
+                userId: String(u.id || ''),
+                name: u.name || '',
+                role: u.role || '',
+                roleLabel: u.roleLabel || '',
+                facilityId: facs[0] || '',
+                facilityIds: facs,
+                branchIds: Array.isArray(u.branchIds) ? u.branchIds : [],
+                departmentId: ''
+              };
+            });
+          }
+        } catch (e) { /* تجاهل */ }
+        return (DEMO.people || []).slice();
+      };
+      window.nzFindPerson = function (userId) {
+        const list = window.nzPeopleList ? window.nzPeopleList() : [];
+        return list.filter(function (p) { return String(p.userId) === String(userId); })[0] || null;
+      };
 
       const pad = (n) => String(n).padStart(2, '0');
       const fmtAt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -10685,7 +10713,7 @@ window.nzAbout = function () {
 
       function myPerson() {
         const s = state.session || {};
-        return DEMO.people.find((p) => p.userId === s.userId) || { userId: s.userId || 'U-ME', name: s.userName || 'الموظف', facilityId: s.facilityId || 'FAC-01', departmentId: '' };
+        return window.nzFindPerson(s.userId) || { userId: s.userId || 'U-ME', name: s.userName || 'الموظف', facilityId: s.facilityId || 'FAC-01', departmentId: '' };
       }
 
       const scansOf = (data, userId) => (data.scans || []).filter((s) => s.userId === userId).sort((a, b) => parseAt(a.at) - parseAt(b.at));
@@ -10942,7 +10970,7 @@ window.nzAbout = function () {
         });
 
         data.errands.filter((e) => e.status === 'pending').forEach((e) => {
-          const p = DEMO.people.find((x) => x.userId === e.userId);
+          const p = window.nzFindPerson(e.userId);
           // الاعتماد لمدير منشأة الموظف نفسه
           const empFacility = p ? p.facilityId : null;
           const canApprove = !!myFacilityId && empFacility === myFacilityId;
@@ -11197,8 +11225,11 @@ window.nzAbout = function () {
 
       // ===== اعتماد المأموريات =====
       function canApproveErrand(e) {
-        const p = DEMO.people.find((x) => x.userId === e.userId);
-        const myFacilityId = (state.session || {}).facilityId || null;
+        const p = window.nzFindPerson(e.userId);
+        const sess = state.session || {};
+        const role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(sess.role) : '';
+        if (role === 'admin') return true;
+        const myFacilityId = sess.facilityId || (Array.isArray(sess.facilityIds) ? sess.facilityIds[0] : '') || null;
         return !!myFacilityId && !!p && p.facilityId === myFacilityId;
       }
 
@@ -14772,7 +14803,7 @@ window.nzAbout = function () {
           // حفظ حقيقي على جدول assignments
           const db = window.SB && window.SB.db;
           const meS = me();
-          const allUsers = Array.isArray(state.users) ? state.users : [];
+          const allUsers = (typeof window.nzPeopleList === 'function') ? window.nzPeopleList() : (Array.isArray(state.users) ? state.users : []);
           const nq = asgNorm(name);
           let nameMatches = allUsers.filter(function (u) { return asgNorm(u.name) === nq; });
           if (!nameMatches.length) nameMatches = allUsers.filter(function (u) { return asgNorm(u.name).indexOf(nq) > -1; });
@@ -14780,7 +14811,7 @@ window.nzAbout = function () {
           const rowIns = {
             kind: form.type, title: title, details: details,
             facility_id: ((document.getElementById('asg-f-fac') || {}).value || meS.facilityId || ((state.facilities && state.facilities[0]) ? state.facilities[0].id : 'FAC-01')),
-            assigned_to: targetUser ? targetUser.id : null,
+            assigned_to: targetUser ? (targetUser.userId || targetUser.id) : null,
             assigned_to_name: name,
             created_by: (state.session && state.session.userId) || null,
             created_by_name: meS.name || '',
