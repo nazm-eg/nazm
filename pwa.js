@@ -155,40 +155,10 @@
   };
 
   function refresh() {
+    // الزرار بقى في شريط الرأس (nz-push-chip) — الشريط ده للتثبيت بس
+    sticky = false;
     const permNow = window.Notification ? Notification.permission : 'unsupported';
     if (!document.body) { shown = false; apply(); return; }
-    const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
-    let saved = false;
-    try { saved = !!localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
-    // 1) الإشعارات أولًا: لو الموظف لسه مش مفعّل الإشعارات، الزرار بيظهر مهما كان الجهاز متثبت أو لأ
-    if (isStaff && window.Notification) {
-      if (permNow === 'granted' && !saved) {
-        sticky = true;
-        act.textContent = '🔔 الإشعارات: مش مفعّلة — اضغط للتفعيل';
-        act.onclick = async () => { const r = await window.nazmSubscribePush(); reportPushResult(r); refresh(); };
-        shown = true; apply(); return;
-      }
-      if (permNow === 'default') {
-        sticky = true;
-        act.textContent = '🔔 تفعيل التنبيهات';
-        act.onclick = doNotif;
-        shown = true; apply(); return;
-      }
-      if (permNow === 'denied') {
-        sticky = true;
-        act.textContent = '🔔 الإشعارات محظورة — من إعدادات المتصفح';
-        act.onclick = () => showPushMessage('الإشعارات محظورة. افتح إعدادات الموقع في المتصفح (السماح بالإشعارات) وبعدها اضغط هنا تاني.', 'error');
-        shown = true; apply(); return;
-      }
-      if (permNow === 'granted' && saved) {
-        sticky = true;
-        act.textContent = '🔔 الإشعارات: مفعّلة';
-        act.onclick = async () => { const r = await window.nazmSubscribePush(); reportPushResult(r); refresh(); };
-        shown = true; apply(); return;
-      }
-    }
-    // 2) بعده تلميح التثبيت (بيختفي بعد ثواني وبيتقفل لو المستخدم قفله)
-    sticky = false;
     if (!standalone && !isDismissed()) { act.textContent = '📲 تثبيت التطبيق'; act.onclick = doInstall; shown = true; apply(); return; }
     shown = false; apply();
   }
@@ -198,7 +168,62 @@
 
 
   // ===== كارت الإشعارات الدائم داخل شاشة الإشعارات =====
+  function nzPushChipState() {
+    const perm = window.Notification ? Notification.permission : 'unsupported';
+    let saved = false;
+    try { saved = !!localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
+    if (perm === 'unsupported') return { perm, saved, label: 'غير مدعومة', tone: 'muted' };
+    if (perm === 'denied') return { perm, saved, label: 'محظورة', tone: 'blocked' };
+    if (perm === 'granted' && saved) return { perm, saved, label: 'مفعلة', tone: 'on' };
+    return { perm, saved, label: 'غير مفعلة', tone: 'off' };
+  }
+
+  window.nzPushChipRefresh = function () {
+    const chip = document.getElementById('nz-push-chip');
+    if (!chip) return;
+    const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
+    if (!isStaff) { chip.classList.add('hidden'); return; }
+    const st = nzPushChipState();
+    chip.classList.remove('hidden');
+    const lbl = document.getElementById('nz-push-chip-label');
+    if (lbl) lbl.textContent = st.label;
+    chip.title = st.tone === 'on' ? 'تنبيهات الموبايل مفعلة على الجهاز ده'
+      : st.tone === 'blocked' ? 'الإشعارات محظورة من إعدادات المتصفح — اضغط للشرح'
+      : 'اضغط لتفعيل تنبيهات الموبايل على الجهاز ده';
+    chip.classList.toggle('border-emerald-400', st.tone === 'on');
+    chip.classList.toggle('border-amber-400', st.tone === 'off');
+    chip.classList.toggle('border-rose-400', st.tone === 'blocked');
+    if (st.tone === 'off') nzPushReconcileSaved();
+  };
+
+  // لو الجهاز عنده اشتراك حقيقي قائم بالفعل، نعتبره مفعّل حتى لو العلم المحلي اتمسح
+  function nzPushReconcileSaved() {
+    try {
+      const perm = window.Notification ? Notification.permission : 'unsupported';
+      if (perm !== 'granted') return;
+      let saved = false;
+      try { saved = !!localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
+      if (saved || !navigator.serviceWorker) return;
+      navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((sub) => {
+        if (sub && sub.endpoint) {
+          try { localStorage.setItem(PUSH_FLAG, sub.endpoint); } catch (e) { /* تجاهل */ }
+          try { window.nzPushChipRefresh(); } catch (e) { /* تجاهل */ }
+        }
+      }).catch(() => { /* تجاهل */ });
+    } catch (e) { /* تجاهل */ }
+  }
+
+  window.nzPushChipTap = function () {
+    const st = nzPushChipState();
+    if (st.tone === 'on') {
+      // مفعلة: الضغط يوري التفاصيل ويسمح بإعادة التسجيل من الكارت
+      try { if (window.ntfOpen) { window.ntfOpen(); return; } } catch (e) { /* تجاهل */ }
+    }
+    if (window.nzPushCardAction) return window.nzPushCardAction();
+  };
+
   window.nzPushCardRefresh = function () {
+    try { window.nzPushChipRefresh(); } catch (e) { /* تجاهل */ }
     const card = document.getElementById('nz-push-card');
     if (!card) return;
     const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
