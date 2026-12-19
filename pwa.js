@@ -264,6 +264,19 @@
     refresh();
   };
 
+
+  // استقبال أمر التنقل من الـservice worker عند الضغط على إشعار الموبايل
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+      navigator.serviceWorker.addEventListener('message', (ev) => {
+        const d = ev && ev.data;
+        if (d && d.type === 'NAZM_NAVIGATE' && d.url) {
+          try { location.href = d.url; } catch (e) { /* تجاهل */ }
+        }
+      });
+    }
+  } catch (e) { /* تجاهل */ }
+
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });
   addEventListener('appinstalled', () => { deferred = null; refresh(); });
   addEventListener('sb:login', refresh);
