@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.102";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.103";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -10973,8 +10973,7 @@ window.nzAbout = function () {
 
         data.errands.filter((e) => e.status === 'pending').forEach((e) => {
           const p = window.nzFindPerson(e.userId);
-          // الاعتماد لمدير منشأة الموظف نفسه
-          const empFacility = p ? p.facilityId : null;
+          const empFacility = e.facilityId || (p ? p.facilityId : null);
           const canApprove = !!myFacilityId && empFacility === myFacilityId;
           const actions = canApprove
             ? '<div class="mt-1 flex items-center gap-2"><input id="att-rej-' + e.id + '" maxlength="80" placeholder="سبب الرفض (لو هترفض)" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />' +
@@ -11233,7 +11232,8 @@ window.nzAbout = function () {
         if (role === 'admin') return true;
         const _meP1 = (typeof myPerson === 'function') ? myPerson() : null;
         const myFacilityId = sess.facilityId || (Array.isArray(sess.facilityIds) ? sess.facilityIds[0] : '') || (_meP1 && _meP1.facilityId ? _meP1.facilityId : '') || null;
-        return !!myFacilityId && !!p && p.facilityId === myFacilityId;
+        const empFacility = e.facilityId || (p ? p.facilityId : null);
+        return !!myFacilityId && !!empFacility && empFacility === myFacilityId;
       }
 
       window.attErrandApprove = function (id) {
@@ -11284,7 +11284,7 @@ window.nzAbout = function () {
         const today = todayStr();
         const data = read();
         const me = myPerson();
-        const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, status: 'pending' };
+        const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, facilityId: me.facilityId || '', fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, status: 'pending' };
         if (placeVal === 'EXT') { rec.kind = 'external'; rec.placeName = addr; rec.address = addr; }
         else { rec.kind = 'facility'; rec.facilityId = placeVal; }
         data.errands.push(rec);
