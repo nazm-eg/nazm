@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.92";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.93";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -625,9 +625,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             </button>
             <div id="nz-presence-panel" class="hidden absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 z-50 overflow-hidden" dir="rtl" style="max-width:calc(100vw - 1.5rem)">
-              <div class="px-4 py-3 bg-teal-950 text-white flex items-center justify-between">
+              <div class="px-4 py-3 bg-teal-950 text-white flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold">متصل الآن</span>
-                <span id="nz-presence-panel-count" class="text-[11px] text-teal-200">0</span>
+                <span class="flex items-center gap-2">
+                  <span id="nz-presence-panel-count" class="text-[11px] text-teal-200">0</span>
+                  <button type="button" onclick="nzTogglePresencePanel()" aria-label="إغلاق" class="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-teal-900 hover:bg-teal-800 text-white text-sm font-black cursor-pointer">×</button>
+                </span>
               </div>
               <div id="nz-presence-list" class="max-h-72 overflow-y-auto"></div>
             </div>
@@ -3774,20 +3777,30 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function nzPresenceOnlineList() {
       const now = Date.now();
       const seen = new Map();
-      const add = (rowId, d, legacyOk) => {
+      const add = (rowId, d, legacyOk, rowRef) => {
         if (!d || !d.userId || !d.lastSeenAt) return;
         if (!d.deviceId && !legacyOk) return; // صفوف النسخة القديمة (بمفتاح المستخدم) تتحسب بس لو مفيش صف جهاز لنفس المستخدم
-        const t = Date.parse(d.lastSeenAt);
-        if (!isFinite(t) || now - t > NZ_PRESENCE_ONLINE_MS) return;
+        const age = ageOf(rowRef, d);
+        if (!isFinite(age) || age > NZ_PRESENCE_ONLINE_MS) return;
         const key = String(rowId || d.deviceId || d.userId);
         const prev = seen.get(key);
         if (!prev || Date.parse(prev.lastSeenAt) < t) seen.set(key, d);
       };
+      /* ساعة كل جهاز مختلفة عن التانية (شفنا فرق ٤ دقايق بين جهازين)، فالقِدم بيتحسب من وقت السيرفر
+         (updated_at) بعد تصحيح فرق ساعة جهازي أنا — كده كل الأجهزة بتوصل لنفس الرقم */
+      const skew = Number(window.__nzPresenceSkewMs) || 0;
+      const serverNow = now + skew;
+      const ageOf = (r, d) => {
+        const at = r && r.at ? Date.parse(r.at) : NaN;
+        if (isFinite(at)) return serverNow - at;
+        const t = Date.parse((d && d.lastSeenAt) || '');
+        return isFinite(t) ? now - t : Infinity;
+      };
       const rows = (window.__nzPresenceRows || []).filter((r) => r && r.data && r.data.lastSeenAt);
       const usersWithDevice = new Set(rows.filter((r) => r.data.deviceId).map((r) => String(r.data.userId)));
-      rows.forEach((r) => add(r.id, r.data, !usersWithDevice.has(String(r.data.userId))));
+      rows.forEach((r) => add(r.id, r.data, !usersWithDevice.has(String(r.data.userId)), r));
       const own = nzPresenceOwnRow();
-      if (own) add(own.id, own, true);
+      if (own) add(own.id, own, true, (window.__nzPresenceRows || []).find((r) => String(r.id) === String(own.id)) || null);
       // التجميع بالشخص: العدد = عدد الأشخاص، والأجهزة تتحسب جوه سطر الشخص
       const byUser = new Map();
       Array.from(seen.values()).forEach((d) => {
@@ -3869,26 +3882,46 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       }).join('');
     }
 
+    function nzPresenceInlineHost() {
+      let host = document.getElementById('nz-presence-inline-host');
+      if (host) return host;
+      const wrap = document.getElementById('nz-presence-wrapper');
+      const header = wrap ? (wrap.closest('header') || wrap.parentElement) : null;
+      if (!header || !header.parentElement) return null;
+      host = document.createElement('div');
+      host.id = 'nz-presence-inline-host';
+      host.className = 'no-print px-3 pt-2';
+      header.parentElement.insertBefore(host, header.nextSibling);
+      return host;
+    }
     function nzPositionPresencePanel() {
       const panel = document.getElementById('nz-presence-panel');
-      if (!panel || panel.classList.contains('hidden')) return;
-      if (window.innerWidth > 640) {
-        ['position', 'left', 'right', 'top', 'width', 'maxWidth', 'maxHeight', 'marginTop'].forEach((k) => { panel.style[k] = ''; });
+      if (!panel) return;
+      const wrap = document.getElementById('nz-presence-wrapper');
+      if (panel.classList.contains('hidden')) {
+        if (wrap && panel.parentElement !== wrap) wrap.appendChild(panel);
         return;
       }
-      const chip = document.getElementById('nz-presence-chip');
-      const r = chip ? chip.getBoundingClientRect() : { bottom: 56 };
-      const top = Math.max(8, Math.round(r.bottom + 8));
-      panel.style.position = 'fixed';
-      panel.style.left = '8px';
-      panel.style.right = '8px';
-      panel.style.width = 'auto';
-      panel.style.maxWidth = 'none';
-      panel.style.top = top + 'px';
+      if (window.innerWidth > 640) {
+        if (wrap && panel.parentElement !== wrap) wrap.appendChild(panel);
+        ['position', 'left', 'right', 'top', 'width', 'maxWidth', 'maxHeight', 'marginTop'].forEach((k) => { panel.style[k] = ''; });
+        const listEl0 = document.getElementById('nz-presence-list');
+        if (listEl0) listEl0.style.maxHeight = '';
+        return;
+      }
+      /* الموبايل: اللوحة بتتحط في مسار الصفحة تحت الهيدر — مش عائمة فوق المحتوى */
+      const host = nzPresenceInlineHost();
+      if (host && panel.parentElement !== host) host.appendChild(panel);
+      panel.style.position = 'static';
+      panel.style.left = '';
+      panel.style.right = '';
+      panel.style.top = '';
+      panel.style.width = '100%';
+      panel.style.maxWidth = '100%';
       panel.style.marginTop = '0';
-      panel.style.maxHeight = 'calc(100vh - ' + (top + 12) + 'px)';
+      panel.style.maxHeight = 'none';
       const listEl = document.getElementById('nz-presence-list');
-      if (listEl) listEl.style.maxHeight = 'calc(100vh - ' + (top + 56) + 'px)';
+      if (listEl) listEl.style.maxHeight = '50vh';
     }
 
     function nzTogglePresencePanel() {
@@ -3939,11 +3972,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const dbc = window.SB && window.SB.db;
       if (!s || !dbc || !row) return;
       try {
-        const { error } = await dbc.from('hd_records').upsert(
+        const t0 = Date.now();
+        const { data, error } = await dbc.from('hd_records').upsert(
           { collection: 'presence', id: String(row.id), data: row },
           { onConflict: 'collection,id' }
-        );
+        ).select('updated_at');
         window.__nzPresenceBlocked = error ? String(error.message || error) : null;
+        if (!error && data && data[0] && data[0].updated_at) {
+          const srv = Date.parse(data[0].updated_at);
+          if (isFinite(srv)) window.__nzPresenceSkewMs = srv - Date.now();
+        }
       } catch (e) {
         window.__nzPresenceBlocked = String((e && e.message) || e);
       }
@@ -3963,9 +4001,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try {
         const dbc = window.SB && window.SB.db;
         if (!dbc) return;
-        const { data, error } = await dbc.from('hd_records').select('id,data').eq('collection', 'presence');
+        const { data, error } = await dbc.from('hd_records').select('id,data,updated_at').eq('collection', 'presence');
         if (error) { console.warn('[nz] presence', error.message); return; }
-        window.__nzPresenceRows = (data || []).map((r) => ({ id: r.id, data: r.data || {} }));
+        window.__nzPresenceRows = (data || []).map((r) => ({ id: r.id, data: r.data || {}, at: r.updated_at || '' }));
       } catch (e) { console.warn('[nz] presence', e); }
       nzRenderPresence();
     }
