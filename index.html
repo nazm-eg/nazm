@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.93";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.94";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3784,7 +3784,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if (!isFinite(age) || age > NZ_PRESENCE_ONLINE_MS) return;
         const key = String(rowId || d.deviceId || d.userId);
         const prev = seen.get(key);
-        if (!prev || Date.parse(prev.lastSeenAt) < t) seen.set(key, d);
+        if (!prev || prev.age > age) seen.set(key, { d: d, age: age });
       };
       /* ساعة كل جهاز مختلفة عن التانية (شفنا فرق ٤ دقايق بين جهازين)، فالقِدم بيتحسب من وقت السيرفر
          (updated_at) بعد تصحيح فرق ساعة جهازي أنا — كده كل الأجهزة بتوصل لنفس الرقم */
@@ -3803,7 +3803,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (own) add(own.id, own, true, (window.__nzPresenceRows || []).find((r) => String(r.id) === String(own.id)) || null);
       // التجميع بالشخص: العدد = عدد الأشخاص، والأجهزة تتحسب جوه سطر الشخص
       const byUser = new Map();
-      Array.from(seen.values()).forEach((d) => {
+      Array.from(seen.values()).forEach((entry) => {
+        const d = entry.d;
         const uid = String(d.userId);
         const dev = { deviceId: d.deviceId || '', type: d.deviceType || 'desktop', lastSeenAt: d.lastSeenAt };
         const g = byUser.get(uid);
