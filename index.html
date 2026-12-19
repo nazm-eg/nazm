@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.116";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.117";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -10847,7 +10847,8 @@ window.nzAbout = function () {
       function statusChip(e) {
         if (e.status === 'approved') return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">معتمدة</span>';
         if (e.status === 'rejected') return '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">مرفوضة</span>';
-        return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">بانتظار موافقة المدير</span>';
+        if (e.status === 'pending_branch') return '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-bold">بانتظار اعتماد الفرع</span>';
+        return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">بانتظار مدير المنشأة</span>';
       }
 
       function errandLine(e) {
@@ -11232,16 +11233,21 @@ window.nzAbout = function () {
 
       // ===== اعتماد المأموريات =====
       function canApproveErrand(e) {
+        /* اعتماد المأمورية على مرحلتين: مدير المنشأة ثم المشرف العام بالفرع. */
         const p = window.nzFindPerson(e.userId);
         const sess = state.session || {};
         const role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(sess.role) : '';
+        const stage = e.status === 'pending_branch' ? 'branch' : (e.status === 'pending' ? 'facility' : '');
+        if (!stage) return false;
         if (role === 'admin') return true;
-        const _meP1 = (typeof myPerson === 'function') ? myPerson() : null;
-        const myFacilityId = sess.facilityId || (Array.isArray(sess.facilityIds) ? sess.facilityIds[0] : '') || (_meP1 && _meP1.facilityId ? _meP1.facilityId : '') || null;
         const empFacility = e.facilityId || (p ? p.facilityId : null);
-        /* نطاق المعتمد = منشآته أو منشآت فرعه (نفس منطق باقي الشاشات) — قبل كده كان شرط تطابق حرفي
-           فالمشرف العام بالفرع (منشآته فاضية) مكانش يقدر يعتمد أي مأمورية. */
-        if (empFacility && typeof window.__scopeAllowsFacility === 'function' && window.__scopeAllowsFacility(empFacility)) return true;
+        const isBranchSup = (typeof roleKey === 'function' && roleKey() === 'branch_supervisor') || role === 'branch_supervisor';
+        if (stage === 'branch') {
+          return isBranchSup && !!empFacility && typeof window.__scopeAllowsFacility === 'function' && window.__scopeAllowsFacility(empFacility);
+        }
+        if (isBranchSup) return false; // المشرف العام بيعتمد في مرحلة الفرع بس
+        const _meP1 = (typeof myPerson === 'function') ? myPerson() : null;
+        const myFacilityId = sess.facilityId || (Array.isArray(sess.facilityIds) ? sess.facilityIds[0] : '') || (_meP1 && _meP1.facilityId ? _meP1.facilityId : '');
         return !!myFacilityId && !!empFacility && empFacility === myFacilityId;
       }
 
@@ -11258,14 +11264,23 @@ window.nzAbout = function () {
         const data = read();
         const e = data.errands.find((x) => x.id === id);
         if (!e) return;
-        if (!canApproveErrand(e)) return showBanner('الاعتماد لمدير منشأة الموظف نفسه.', 'error');
+        if (!canApproveErrand(e)) return showBanner('الاعتماد في المرحلة دي مش من دورك.', 'error');
+        const who = (state.session || {}).userName || '';
+        if (e.status === 'pending') {
+          e.status = 'pending_branch';
+          e.facilityApprovedBy = who;
+          e.facilityApprovedAt = fmtAt(new Date());
+          write(data); pushErrand(e); window.attShowManager();
+          if (typeof showBanner === 'function') showBanner('تم اعتماد مدير المنشأة — الطلب راح لاعتماد الفرع.');
+          return;
+        }
         e.status = 'approved';
-        e.approvedBy = (state.session || {}).userName || '';
+        e.approvedBy = who;
         e.approvedAt = fmtAt(new Date());
         write(data);
         pushErrand(e);
         window.attShowManager();
-        if (typeof showBanner === 'function') showBanner('تم اعتماد المأمورية.');
+        if (typeof showBanner === 'function') showBanner('تم اعتماد الفرع — المأمورية معتمدة.');
       };
       window.attErrandReject = function (id) {
         const reason = (document.getElementById('att-rej-' + id)?.value || '').trim();
@@ -11273,7 +11288,8 @@ window.nzAbout = function () {
         const data = read();
         const e = data.errands.find((x) => x.id === id);
         if (!e) return;
-        if (!canApproveErrand(e)) return showBanner('الاعتماد لمدير منشأة الموظف نفسه.', 'error');
+        if (!canApproveErrand(e)) return showBanner('الاعتماد في المرحلة دي مش من دورك.', 'error');
+        e.rejectedStage = (e.status === 'pending_branch') ? 'branch' : 'facility';
         e.status = 'rejected';
         e.reason = reason;
         e.rejectedBy = (state.session || {}).userName || '';
