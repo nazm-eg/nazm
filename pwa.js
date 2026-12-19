@@ -193,6 +193,52 @@
     shown = false; apply();
   }
 
+  const __refreshBase = refresh;
+  refresh = function () { __refreshBase(); try { window.nzPushCardRefresh && window.nzPushCardRefresh(); } catch (e) { /* تجاهل */ } };
+
+
+  // ===== كارت الإشعارات الدائم داخل شاشة الإشعارات =====
+  window.nzPushCardRefresh = function () {
+    const card = document.getElementById('nz-push-card');
+    if (!card) return;
+    const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
+    card.classList.toggle('hidden', !isStaff);
+    if (!isStaff) return;
+    const stateEl = document.getElementById('nz-push-card-state');
+    const btn = document.getElementById('nz-push-card-btn');
+    if (!stateEl || !btn) return;
+    const perm = window.Notification ? Notification.permission : 'unsupported';
+    let saved = false;
+    try { saved = !!localStorage.getItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
+    btn.style.display = '';
+    if (perm === 'unsupported') {
+      stateEl.textContent = 'المتصفح ده مش بيدعم الإشعارات — افتح البرنامج من كروم (مش من جوه واتساب أو فيسبوك).';
+      btn.style.display = 'none';
+      return;
+    }
+    if (perm === 'denied') { stateEl.textContent = 'الإشعارات محظورة من إعدادات المتصفح على الجهاز ده.'; btn.textContent = 'إزاي أسمح بالإشعارات؟'; return; }
+    if (perm === 'granted' && saved) { stateEl.textContent = 'مفعّلة على الجهاز ده ✓'; btn.textContent = 'إعادة تسجيل الجهاز'; return; }
+    if (perm === 'granted') { stateEl.textContent = 'الإذن متاح، لكن الجهاز لسه مش مسجّل. اضغط الزر.'; btn.textContent = 'تسجيل الجهاز ده'; return; }
+    stateEl.textContent = 'مش مفعّلة — اضغط الزر واسمح بالإشعارات.';
+    btn.textContent = 'تفعيل التنبيهات على الجهاز ده';
+  };
+
+  window.nzPushCardAction = async function () {
+    const perm = window.Notification ? Notification.permission : 'unsupported';
+    if (perm === 'denied') {
+      showPushMessage('الإشعارات محظورة. من قايمة ⋮ في كروم → إعدادات الموقع → الإشعارات → السماح، وبعدها اضغط الزر تاني.', 'error');
+      return;
+    }
+    if (perm !== 'granted') { try { await Notification.requestPermission(); } catch (e) { /* تجاهل */ } }
+    if (window.Notification && Notification.permission === 'granted' && window.nazmSubscribePush) {
+      try { reportPushResult(await window.nazmSubscribePush()); } catch (e) { showPushMessage('تعذر تفعيل الإشعارات: ' + String((e && e.message) || e), 'error'); }
+    } else if (window.Notification && Notification.permission === 'denied') {
+      showPushMessage('الإشعارات محظورة من المتصفح. لازم تسمح بيها من إعدادات الموقع.', 'error');
+    }
+    try { window.nzPushCardRefresh(); } catch (e) { /* تجاهل */ }
+    refresh();
+  };
+
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });
   addEventListener('appinstalled', () => { deferred = null; refresh(); });
   addEventListener('sb:login', refresh);
