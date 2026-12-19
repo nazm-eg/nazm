@@ -10074,7 +10074,7 @@ window.nzAbout = function () {
         if (closed && t.resolver) rows.push(['منفذ الإغلاق', t.resolver]);
         const body = tqEl('tq-ticket-body');
         if (body) {
-          body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' || r[0] === 'الهاتف' || r[0] === 'الجهاز' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
+          body.innerHTML = tqNextStepHtml(t) + rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' || r[0] === 'الهاتف' || r[0] === 'الجهاز' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
             assetDeviceBlockHtml(tqAsset(t)) +
             '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">العطل: </span>' + (t.summary || '-') + '</div>' +
             (String(t.solution || '').trim() ? '<div class="text-xs text-slate-700"><span class="text-slate-500">وصف الإصلاح: </span>' + t.solution + (t.resolver ? ' — ' + t.resolver : '') + '</div>' : '');
@@ -10115,7 +10115,6 @@ window.nzAbout = function () {
           h += '<label class="block text-xs font-bold text-slate-700">ملاحظة الإنجاز *</label>' +
             '<textarea id="tq-note" rows="3" placeholder="ما الذي تم عمله؟ مثال: تم تغيير كابل الشبكة وتشغيل الجهاز" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>' +
             '<button type="button" onclick="tqFinish()" class="w-full px-6 py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold shadow cursor-pointer">تم الإنجاز وإغلاق الطلب</button>';
-          if (res === 'parts') h += '<button type="button" onclick="openTicketDetailsModal(\'' + t.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">طلب قطع من المخزن</button>';
           if (t.assetBarcode) h += tqWriteoffBox(t);
           h += phone;
         }
@@ -10137,6 +10136,55 @@ window.nzAbout = function () {
         window.tqOpenTicket(t.id);
       };
 
+      // ===== الخطوة الجاية ظاهرة فوق التذكرة بعد تسجيل الكشف =====
+      function tqNextStepHtml(t) {
+        if (tqIsClosed(t)) return '';
+        const ins = t.inspection || null;
+        const res = String((ins || {}).result || '');
+        if (!res) return '';
+        const mine = String(t.assigneeUserId || '') === String((state.session || {}).userId || '');
+        if (!mine && !hasPermission('admin_panel')) return '';
+        let label = '', btn = '';
+        if (res === 'parts') {
+          label = 'الخطوة الجاية: اطلب القطعة من المخزن';
+          btn = '<button type="button" onclick="openTicketDetailsModal(\'' + t.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">طلب قطع من المخزن</button>';
+        } else if (res === 'repaired') {
+          label = 'الخطوة الجاية: اكتب ملاحظة الإنجاز واقفل الطلب';
+          btn = '<button type="button" onclick="tqGotoFinish()" class="w-full px-4 py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold shadow cursor-pointer">تم الإنجاز وإغلاق الطلب</button>';
+        } else if (res === 'writeoff') {
+          label = 'الخطوة الجاية: اطلب تكهين الجهاز';
+          btn = '<button type="button" onclick="tqGotoWriteoff()" class="w-full px-4 py-3 rounded-2xl bg-rose-700 text-white text-sm font-extrabold shadow cursor-pointer">طلب تكهين الجهاز</button>';
+        } else { return ''; }
+        return '<div class="rounded-2xl border-2 border-teal-600 bg-teal-50 p-3 space-y-2">' +
+          '<div class="text-sm font-extrabold text-teal-950">' + label + '</div>' + btn + '</div>';
+      }
+
+      window.tqGotoFinish = function () {
+        const el = document.getElementById('tq-note');
+        if (!el) { showBanner('زر الإغلاق تحت — اكتب ملاحظة الإنجاز الأول.', 'error'); return; }
+        el.scrollIntoView({ block: 'center' });
+        try { el.focus({ preventScroll: true }); } catch (e) { /* تجاهل */ }
+      };
+
+      window.tqGotoWriteoff = function () {
+        const el = document.getElementById('tq-wo-reason');
+        if (!el) { showBanner('طلب التكهين مسجل بالفعل على التذكرة.', 'error'); return; }
+        el.scrollIntoView({ block: 'center' });
+        try { el.focus({ preventScroll: true }); } catch (e) { /* تجاهل */ }
+      };
+
+      // السطر تحت زرار الكشف بيقول اللي هيحصل بعد الحفظ
+      window.tqInsHint = function (v) {
+        const el = document.getElementById('tq-ins-next');
+        if (!el) return;
+        const map = {
+          parts: 'بعد تسجيل الكشف هيظهر لك طلب القطعة من المخزن.',
+          repaired: 'بعد تسجيل الكشف هيظهر لك زر «تم الإنجاز وإغلاق الطلب».',
+          writeoff: 'بعد تسجيل الكشف هيظهر لك طلب تكهين الجهاز.'
+        };
+        el.textContent = map[v] || 'مفيش طلب قطع من المخزن قبل تسجيل الكشف بنتيجة «يحتاج قطع».';
+      };
+
       // ===== كشف الجهاز: أول خطوة إجبارية قبل أي طلب قطع =====
       const TQ_INSPECTION_LABEL = { repaired: 'تم الإصلاح', parts: 'يحتاج قطع', writeoff: 'تكهين' };
       function tqInspectionBox(t) {
@@ -10151,10 +10199,10 @@ window.nzAbout = function () {
         return '<div class="rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-2">' +
           '<div class="text-xs font-extrabold text-amber-950">' + (ins ? 'كشف الجهاز — مسجل' : 'كشف الجهاز *') + '</div>' +
           (ins ? '<div class="text-[11px] text-amber-900">النتيجة الحالية: <b>' + (TQ_INSPECTION_LABEL[ins.result] || ins.result) + '</b> • ' + (ins.at || '') + ' • ' + (ins.by || '') + '</div>' : '') +
-          '<select id="tq-ins-result" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white"><option value="">اختر نتيجة الكشف</option>' + opts + '</select>' +
+          '<select id="tq-ins-result" onchange="window.tqInsHint && window.tqInsHint(this.value)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm bg-white"><option value="">اختر نتيجة الكشف</option>' + opts + '</select>' +
           '<textarea id="tq-ins-note" rows="2" maxlength="400" placeholder="ملاحظة الكشف (إجباري)" class="w-full rounded-xl border border-amber-300 px-3 py-2 text-sm">' + (ins ? String(ins.note || '').replace(/</g, '&lt;') : '') + '</textarea>' +
           '<button type="button" onclick="tqSaveInspection()" class="w-full px-4 py-2.5 rounded-2xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">' + (ins ? 'تحديث الكشف' : 'تسجيل الكشف') + '</button>' +
-          '<p class="text-[10px] text-amber-800 text-center">مفيش طلب قطع من المخزن قبل تسجيل الكشف بنتيجة «يحتاج قطع».</p>' +
+          '<p id="tq-ins-next" class="text-[10px] text-amber-800 text-center">' + (ins && ins.result === 'parts' ? 'الخطوة الجاية: اطلب القطعة من المخزن من الزرار اللي فوق.' : (ins && ins.result === 'repaired' ? 'الخطوة الجاية: زر «تم الإنجاز وإغلاق الطلب» تحت.' : (ins && ins.result === 'writeoff' ? 'الخطوة الجاية: طلب تكهين الجهاز تحت.' : 'مفيش طلب قطع من المخزن قبل تسجيل الكشف بنتيجة «يحتاج قطع».'))) + '</p>' +
           '</div>';
       }
 
