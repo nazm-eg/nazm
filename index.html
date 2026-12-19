@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.62";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.63";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -2032,7 +2032,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           </div>
 
           <!-- الرسوم البيانية لنسب كل شيء في البرنامج -->
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+          <div id="reports-charts-block" class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">الرسوم البيانية ونسب التوزيع في المنظومة</h3>
               <p class="text-xs text-slate-500">عرض بصري ونسب مئوية للبلاغات، حالة التذاكر، توقفات الأنظمة، وأصناف المخزن</p>
@@ -16582,7 +16582,7 @@ window.nzAbout = function () {
     { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
       { id: 'reports', label: 'التقارير', perm: 'reports', run: () => { if (window.dbOpen && window.dbGo) { window.dbOpen(); window.dbGo('reports'); } else { switchTab('reports'); } } },
       { id: 'db', label: 'لوحة المتابعة والتقارير', fn: 'dbOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('db') : true, run: () => window.dbOpen && window.dbOpen() },
-      { id: 'stats', label: 'الإحصاءات والرسوم', perm: 'reports', run: () => { switchTab('reports'); setTimeout(() => { const el = document.getElementById('chart-tickets-track') || document.getElementById('chart-dashboard-daily'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); } }
+      { id: 'stats', label: 'الإحصاءات والرسوم', perm: 'reports', run: () => { switchTab('reports'); setTimeout(() => { const el = document.getElementById('reports-charts-block') || document.getElementById('chart-tickets-track'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500); } }
     ] },
     { id: 'admin', label: 'الإدارة', color: '#475569', subs: [
       { id: 'admin', label: 'لوحة التحكم والصلاحيات', perm: 'admin', run: () => switchTab('admin') },
