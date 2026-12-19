@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.132";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.133";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -11000,15 +11000,16 @@ window.nzAbout = function () {
           groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية إلى «' + errandName(e) + '» — ' + m.matched + ' مسح داخل منشأة المأمورية</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' });
         });
 
-        data.errands.filter((e) => e.status === 'pending').forEach((e) => {
+        /* اعتماد المأمورية على مرحلتين: لازم تظهر في المرحلتين، والقرار من دالة واحدة (canApproveErrand) */
+        data.errands.filter((e) => e.status === 'pending' || e.status === 'pending_branch').forEach((e) => {
           const p = window.nzFindPerson(e.userId);
           const empFacility = e.facilityId || (p ? p.facilityId : null);
-          const canApprove = !!myFacilityId && empFacility === myFacilityId;
+          const canApprove = canApproveErrand(e);
           const actions = canApprove
             ? '<div class="mt-1 flex items-center gap-2"><input id="att-rej-' + e.id + '" maxlength="80" placeholder="سبب الرفض (لو هترفض)" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />' +
               '<button type="button" onclick="window.attErrandApprove && window.attErrandApprove(\'' + e.id + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">موافقة</button>' +
               '<button type="button" onclick="window.attErrandReject && window.attErrandReject(\'' + e.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div>'
-            : '<div class="mt-1 text-[11px] text-amber-800">الاعتماد عند مدير منشأة الموظف — ' + facName(empFacility) + '</div>';
+            : '<div class="mt-1 text-[11px] text-amber-800">' + (e.status === 'pending_branch' ? 'بانتظار اعتماد المشرف العام بالفرع' : 'الاعتماد عند مدير منشأة الموظف — ' + facName(empFacility)) + '</div>';
           groups.pending.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + '</div>' +
             '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' + actions });
         });
