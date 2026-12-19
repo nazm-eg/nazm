@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CFG = window.APP_CONFIG || {};
-  const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', companies: 'id', store_requests: 'id', store_movements: 'id', tickets: 'id', outages: 'id', notifications: 'id', presence: 'id' };
+  const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', companies: 'id', store_requests: 'id', store_movements: 'id', tickets: 'id', outages: 'id', notifications: 'id', presence: 'id', attendance: 'id', missions: 'id' };
   const NEWEST_FIRST = ['tickets', 'outages', 'notifications'];
   const GUEST_INSERT = ['tickets', 'outages', 'notifications'];
   const BASE = ['branches', 'facilities', 'departments', 'apps'];
@@ -12,7 +12,7 @@
   window.newRecordSuffix = () => Date.now().toString(36).slice(-6).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
 
 // امسح بيانات العرض التجريبي مبكرًا حتى لا تظهر حتى لو تعذر الاتصال بالسحابة.
-  ['assets', 'inventory', 'tickets', 'outages', 'notifications', 'users', 'presence'].forEach((k) => { state[k] = []; });
+  ['assets', 'inventory', 'tickets', 'outages', 'notifications', 'users', 'presence', 'attendance', 'missions'].forEach((k) => { state[k] = []; });
 
   const configured = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/YOUR-/.test(CFG.SUPABASE_URL + CFG.SUPABASE_ANON_KEY);
   if (!configured || !window.supabase) { console.warn('Supabase غير مُعدّ — تم تعطيل بيانات العرض التجريبي.'); return; }
