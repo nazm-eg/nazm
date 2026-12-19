@@ -400,3 +400,39 @@
   setTimeout(syncPushSilently, 2500);
 
 })();
+
+  // ===== فحص رقم البناء عند رجوع التطبيق من الخلفية =====
+  // التطبيق المثبّت على الموبايل بيرجع من الخلفية من غير ما يعيد تحميل الصفحة،
+  // فالصفحة القديمة تفضل شغالة أيام. هنا بنقارن رقم البناء اللي على السيرفر
+  // باللي في الصفحة، ولو اتغيّر بنعمل تحديث مرة واحدة في الجلسة.
+  (function () {
+    let busy = false;
+    async function checkBuild() {
+      if (busy || document.visibilityState === 'hidden') return;
+      busy = true;
+      try {
+        const res = await fetch('./version.js?ts=' + Date.now(), { cache: 'no-store' });
+        const txt = await res.text();
+        const m = txt.match(/NAZM_BUILD\s*=\s*'([^']+)'/);
+        if (!m) return;
+        const remote = m[1];
+        const local = (typeof NAZM_BUILD_HTML !== 'undefined' && NAZM_BUILD_HTML) || '';
+        if (!local || remote === local) return;
+        const KEY = 'nz_selfheal_' + remote;
+        if (sessionStorage.getItem(KEY)) return;
+        sessionStorage.setItem(KEY, '1');
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            if (reg.waiting) { try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* تجاهل */ } }
+            await reg.update();
+          }
+        } catch (e) { /* تجاهل */ }
+        location.reload();
+      } catch (e) { /* تجاهل */ }
+      finally { busy = false; }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkBuild, 400); });
+    window.addEventListener('pageshow', (ev) => { if (ev && ev.persisted) setTimeout(checkBuild, 400); });
+    setTimeout(checkBuild, 1500);
+  })();
