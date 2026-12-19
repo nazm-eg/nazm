@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.82";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.83";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -7571,7 +7571,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
               <div>
                 <div class="text-xs font-bold text-amber-900">أصناف منخفضة الرصيد</div>
-                <div class="text-lg font-black text-amber-950">${lowStockItemsCount === null ? 'غير معلن' : lowStockItemsCount}</div>
+                <div class="${lowStockItemsCount === null ? 'text-[11px] leading-tight' : 'text-lg'} font-black text-amber-950">${lowStockItemsCount === null ? 'غير معلن' : lowStockItemsCount}</div>
               </div>
             </button>
           `;
@@ -7597,7 +7597,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
               <div class="text-xs font-bold text-slate-500">رصيد المخزن الرئيسي</div>
-              <div class="text-2xl font-black text-indigo-950">${nzCanSeeQty() ? totalInventoryUnits : 'غير معلن'}</div>
+              <div class="${nzCanSeeQty() ? 'text-2xl' : 'text-[11px] leading-tight'} font-black text-indigo-950">${nzCanSeeQty() ? totalInventoryUnits : 'غير معلن'}</div>
               <div class="text-[11px] text-slate-400">${state.inventory.length} أصناف مسجلة</div>
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
@@ -8502,7 +8502,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         </div>
         <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-xs">
           <div class="text-teal-800 font-bold">إجمالي الرصيد المتاح</div>
-          <div class="text-xl font-black text-teal-950 mt-0.5">${nzCanSeeQty() ? totalQty + ' وحدة' : 'غير معلن'}</div>
+          <div class="${nzCanSeeQty() ? 'text-xl' : 'text-[11px] leading-tight'} font-black text-teal-950 mt-0.5">${nzCanSeeQty() ? totalQty + ' وحدة' : 'غير معلن'}</div>
         </div>
         <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs">
           <div class="text-rose-800 font-bold">أصناف ذات رصيد منخفض</div>
