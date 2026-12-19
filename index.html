@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.60";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.61";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9137,6 +9137,58 @@ window.nzAbout = function () {
   <script src="sync.js?v=2.1"></script>
   <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
+  <script>
+  /* ===== شريط التنقل في كل الشاشات الفرعية والنوافذ الداخلية ===== */
+  (function navEverywhere() {
+    const SHELLS = ['wo-shell','co-shell','dt-shell','asg-shell','att-shell','sc-shell','st-shell','sr-shell','tech-shell','requester-shell','nzr-overlay','db-report','asset-details-modal'];
+    function cloneNav() {
+      const src = document.getElementById('main-top-nav');
+      if (!src) return null;
+      const c = src.cloneNode(true);
+      c.removeAttribute('id');
+      c.style.position = 'static';
+      c.style.top = 'auto';
+      c.style.zIndex = '1';
+      c.querySelectorAll('[data-nav-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-nav-group');
+          const orig = document.querySelector('#main-top-nav [data-nav-group="' + id + '"]');
+          if (orig) orig.click();
+        });
+      });
+      c.querySelectorAll('[data-nav-sub]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-nav-sub');
+          const orig = document.querySelector('#main-top-nav [data-nav-sub="' + id + '"]');
+          if (orig) orig.click();
+        });
+      });
+      return c;
+    }
+    function ensure(shell) {
+      if (!shell) return;
+      let host = shell.querySelector(':scope > .nz-shell-nav');
+      const fresh = cloneNav();
+      if (!fresh) return;
+      if (!host) {
+        host = document.createElement('div');
+        host.className = 'nz-shell-nav no-print';
+        host.style.cssText = 'position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e2e8f0';
+        shell.insertBefore(host, shell.firstChild);
+      }
+      host.innerHTML = '';
+      host.appendChild(fresh);
+    }
+    function sweep() {
+      SHELLS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) ensure(el);
+      });
+    }
+    setInterval(sweep, 700);
+    document.addEventListener('click', () => setTimeout(sweep, 60), true);
+  })();
+  </script>
   <script>
     // =========================================================
     // نمط مقدّم الطلب — شاشات موظف المنشأة (بدون كلمة مرور)
