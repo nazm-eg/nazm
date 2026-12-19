@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.68";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.69";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9137,6 +9137,38 @@ window.nzAbout = function () {
   <script src="sync.js?v=2.1"></script>
   <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
+  <script>
+  /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
+  (function () {
+    var SYNCED = 'att_synced_ids_v1';
+    var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    function synced() { try { return new Set(JSON.parse(localStorage.getItem(SYNCED) || '[]')); } catch (e) { return new Set(); } }
+    function markSynced(ids) { try { var s = synced(); ids.forEach(function (i) { s.add(i); }); localStorage.setItem(SYNCED, JSON.stringify([...s].slice(-800))); } catch (e) { /* تجاهل */ } }
+    function staff() { try { return !!(state.session && state.session.mode === 'staff' && !state.session.demo); } catch (e) { return false; } }
+    function pushAll() {
+      if (!staff() || !window.SB || !window.SB.db) return;
+      var d = null;
+      try { d = JSON.parse(localStorage.getItem('att_local_v1') || 'null'); } catch (e) { return; }
+      if (!d) return;
+      var done = synced();
+      function ok(r) { return r && r.id && !done.has(r.id) && !r.demo && UUID.test(String(r.userId || '')); }
+      var rows = (d.scans || []).filter(ok).map(function (r) { return { collection: 'attendance', id: String(r.id), data: r }; })
+        .concat((d.errands || []).filter(ok).map(function (r) { return { collection: 'missions', id: String(r.id), data: r }; }));
+      if (!rows.length) return;
+      window.SB.db.from('hd_records').upsert(rows, { onConflict: 'collection,id' }).then(function (res) {
+        if (res && !res.error) markSynced(rows.map(function (r) { return r.id; }));
+      }).catch(function () { /* تجاهل */ });
+    }
+    window.nzAttPushAll = pushAll;
+    ['attAddErrand', 'attResendErrand', 'attDecideErrand', 'attRecordScan'].forEach(function (fn) {
+      var orig = window[fn];
+      if (typeof orig === 'function') {
+        window[fn] = function () { var r = orig.apply(this, arguments); setTimeout(pushAll, 60); return r; };
+      }
+    });
+    setInterval(pushAll, 15000);
+  })();
+  </script>
   <script>
   /* ===== شريط التنقل في كل الشاشات الفرعية والنوافذ الداخلية ===== */
   (function navEverywhere() {
