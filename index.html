@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.65";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.66";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19019,6 +19019,12 @@ window.nzActivatePendingProfile = async function (user) {
   html{overflow-x:hidden !important}
   body{overflow-x:clip !important;overflow-y:visible !important}
   #main-app-shell > header{position:sticky !important;top:var(--nz-bar-h,56px) !important;z-index:32 !important;transition:box-shadow .15s ease}
+  /* على الموبايل: الرأس بيسكرول مع الصفحة وارتفاعه ثابت — مفيش أي تغيير في التخطيط أثناء السكرول */
+  @media (max-width: 640px){
+    #main-app-shell > header{position:static !important;top:auto !important}
+    body.nz-hdr-compact #main-app-shell > header > div{height:auto !important;flex-wrap:wrap !important;padding:12px !important}
+    #main-top-nav{position:sticky !important;top:0 !important}
+  }
   #main-top-nav{top:calc(var(--nz-bar-h,56px) + var(--nz-hdr-h,0px)) !important}
   #brand-entity-line .nz-entity-short{display:none}
   body.nz-hdr-compact #brand-entity-line .nz-entity-full{display:none}
@@ -19068,7 +19074,9 @@ window.nzActivatePendingProfile = async function (user) {
     var appOn = !!(shell && !shell.classList.contains('hidden'));
     var was = document.body.classList.contains('nz-hdr-compact');
     // منطقة فاصلة: ندخل الوضع المضغوط بعد 70px ونخرج تحتها بـ25px — يمنع التذبذب والرعشة
-    var compact = appOn && (was ? window.scrollY > 25 : window.scrollY > 70);
+    var mobile = false;
+    try { mobile = window.matchMedia('(max-width: 640px)').matches; } catch (e) { mobile = false; }
+    var compact = !mobile && appOn && (was ? window.scrollY > 25 : window.scrollY > 70);
     if (compact !== was) {
       document.body.classList.toggle('nz-hdr-compact', compact);
       setEntity(compact);
