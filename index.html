@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.85";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.86";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1391,7 +1391,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <span id="dashboard-today-date" class="text-xs font-bold text-slate-500"></span>
           </div>
-          <div id="dashboard-daily-icons-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          <div id="dashboard-daily-icons-grid" class="grid grid-cols-2 sm:grid-cols-4 auto-rows-fr gap-3"></div>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="dashboard-kpi-cards"></div>
@@ -7527,7 +7527,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
         if (dailyIconsEl) {
           dailyIconsEl.innerHTML = `
-            <button type="button" onclick="switchTab('tickets')" class="flex items-center gap-3 p-3 rounded-2xl bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200 text-right transition cursor-pointer">
+            <button type="button" onclick="switchTab('tickets')" class="h-full flex items-center gap-3 p-3 rounded-2xl bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200 text-right transition cursor-pointer">
               <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -7539,7 +7539,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
             </button>
 
-            <button type="button" onclick="switchTab('apps')" class="flex items-center gap-3 p-3 rounded-2xl bg-rose-50/80 hover:bg-rose-100/80 border border-rose-200 text-right transition cursor-pointer">
+            <button type="button" onclick="switchTab('apps')" class="h-full flex items-center gap-3 p-3 rounded-2xl bg-rose-50/80 hover:bg-rose-100/80 border border-rose-200 text-right transition cursor-pointer">
               <div class="w-10 h-10 rounded-xl bg-rose-700 text-white flex items-center justify-center shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -7551,19 +7551,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
             </button>
 
-            <button type="button" onclick="switchTab('tickets')" class="flex items-center gap-3 p-3 rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200 text-right transition cursor-pointer">
+            <button type="button" onclick="switchTab('tickets')" class="h-full flex items-center gap-3 p-3 rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200 text-right transition cursor-pointer">
               <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
               <div>
-                <div class="text-xs font-bold text-emerald-900">مغلقة / مستعادة اليوم</div>
+                <div class="text-xs font-bold text-emerald-900">مغلقة/مستعادة</div>
                 <div class="text-lg font-black text-emerald-950">${todayRestoredCount}</div>
               </div>
             </button>
 
-            <button type="button" onclick="switchTab('inventory')" class="flex items-center gap-3 p-3 rounded-2xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200 text-right transition cursor-pointer">
+            <button type="button" onclick="switchTab('inventory')" class="h-full flex items-center gap-3 p-3 rounded-2xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200 text-right transition cursor-pointer">
               <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
