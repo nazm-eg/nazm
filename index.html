@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.51";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.52";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3536,22 +3536,25 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     window.openTicketFromUrl = openTicketFromUrl;
     // رابط إشعار الموبايل: ?notif=<id> يفتح نص الإشعار نفسه مش الرئيسية
     (function watchNotifDeepLink() {
-      const nid = new URLSearchParams(location.search).get('notif');
-      if (!nid) return;
-      let tries = 0;
-      const timer = setInterval(() => {
-        tries++;
+      const q = new URLSearchParams(location.search).get('notif');
+      if (q) { try { sessionStorage.setItem('nz_pending_notif', q); } catch (e) { /* تجاهل */ } }
+      function tryOpen() {
+        let pend = null;
+        try { pend = sessionStorage.getItem('nz_pending_notif'); } catch (e) { pend = null; }
+        if (!pend) return true;
         const list = Array.isArray(state.notifications) ? state.notifications : [];
-        if (list.length) {
-          clearInterval(timer);
-          const found = list.some((x) => String(x.id) === String(nid));
-          if (found) { try { window.notifOpen(nid); } catch (e) { /* تجاهل */ } }
-          else { try { showBanner('الإشعار ده مش موجود — يمكن اتحذف.', 'error'); } catch (e) { /* تجاهل */ } }
-          try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* تجاهل */ }
-          return;
-        }
-        if (tries > 40) { clearInterval(timer); try { showBanner('الإشعار ده مش موجود — يمكن اتحذف.', 'error'); } catch (e) { /* تجاهل */ } }
-      }, 500);
+        if (!list.length) return false; // لسه البيانات ماجتش — نستنى (ولو المستخدم كان مسجّل خروج، بنكمل بعد الدخول)
+        const found = list.some((x) => String(x.id) === String(pend));
+        if (found) { try { window.notifOpen(pend); } catch (e) { /* تجاهل */ } }
+        else { try { showBanner('الإشعار اللي ضغطت عليه مش موجود — يمكن اتحذف.', 'error'); } catch (e) { /* تجاهل */ } }
+        try { sessionStorage.removeItem('nz_pending_notif'); } catch (e) { /* تجاهل */ }
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* تجاهل */ }
+        return true;
+      }
+      tryOpen();
+      let tries = 0;
+      const timer = setInterval(() => { tries++; if (tryOpen() || tries > 240) clearInterval(timer); }, 500);
+      try { addEventListener('sb:login', () => { tryOpen(); }); } catch (e) { /* تجاهل */ }
     })();
     (function watchTicketDeepLink() {
       if (!new URLSearchParams(location.search).get('ticket')) return;
