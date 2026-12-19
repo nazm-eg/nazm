@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.117";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.118";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -10728,7 +10728,7 @@ window.nzAbout = function () {
       // ===== المأموريات: طلب + اعتماد المدير =====
       function activeErrand(data, userId, ts) {
         return data.errands
-          .filter((e) => e.userId === userId && e.status === 'approved' && parseAt(e.fromAt) <= ts && parseAt(e.toAt) >= ts)
+          .filter((e) => e.userId === userId && (e.status === 'approved' || e.status === 'admin_assigned') && parseAt(e.fromAt) <= ts && parseAt(e.toAt) >= ts)
           .sort((a, b) => parseAt(b.fromAt) - parseAt(a.fromAt))[0] || null;
       }
       function errandName(e) {
@@ -10848,6 +10848,7 @@ window.nzAbout = function () {
         if (e.status === 'approved') return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">معتمدة</span>';
         if (e.status === 'rejected') return '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">مرفوضة</span>';
         if (e.status === 'pending_branch') return '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-bold">بانتظار اعتماد الفرع</span>';
+        if (e.status === 'admin_assigned') return '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[10px] font-bold">مكلف من الإدارة</span>';
         return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">بانتظار مدير المنشأة</span>';
       }
 
@@ -10991,6 +10992,18 @@ window.nzAbout = function () {
             '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' + actions });
         });
 
+        const adminInfo = [];
+        data.errands.filter((e) => e.status === 'admin_assigned').forEach((e) => {
+          const p = window.nzFindPerson(e.userId);
+          const empFacility = e.facilityId || (p ? p.facilityId : null);
+          if (typeof window.__scopeAllowsFacility === 'function' && empFacility && !window.__scopeAllowsFacility(empFacility)) return;
+          const acked = e.acks && Object.keys(e.acks).length;
+          adminInfo.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + '</div>' +
+            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' · من: ' + (e.assignedBy || 'الإدارة') + '</div>' +
+            (acked ? '<div class="mt-1 text-[11px] text-emerald-700">تم العلم</div>'
+                   : '<button type="button" onclick="window.attErrandAck && window.attErrandAck(\'' + e.id + '\')" class="mt-1 px-2 py-1 rounded-lg border border-teal-600 text-teal-800 text-[11px] font-bold">تم العلم</button>') });
+        });
+
         DEMO.people.forEach((p) => {
           const pres = presenceOf(p, data);
           if (pres.state === 'missing') {
@@ -11040,6 +11053,7 @@ window.nzAbout = function () {
         if (box) {
           box.innerHTML = groupHtml('مأمورية غير مطابقة', 'bg-rose-600 text-white', groups.badErrand, 'مأمورية معتمدة، والمسح حصل في جهاز خارج منشأة المأمورية.') +
             groupHtml('مأموريات بانتظار الموافقة', 'bg-amber-500 text-white', groups.pending, 'المأمورية مش بتتحسب قبل موافقة المدير.') +
+          groupHtml('مأموريات صادرة من الإدارة — للعلم', 'bg-indigo-600 text-white', adminInfo, 'سارية فورًا — مش محتاجة اعتماد.') +
             groupHtml('في مأمورية (مطابقة)', 'bg-sky-100 text-sky-900', groups.errand) +
             groupHtml('في مكانه الآن', 'bg-emerald-100 text-emerald-900', groups.here) +
             groupHtml('على نفس الجهاز من مدة', 'bg-amber-100 text-amber-900', groups.stayed) +
@@ -11237,6 +11251,7 @@ window.nzAbout = function () {
         const p = window.nzFindPerson(e.userId);
         const sess = state.session || {};
         const role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(sess.role) : '';
+        if (e.status === 'admin_assigned') return false;
         const stage = e.status === 'pending_branch' ? 'branch' : (e.status === 'pending' ? 'facility' : '');
         if (!stage) return false;
         if (role === 'admin') return true;
@@ -11288,6 +11303,7 @@ window.nzAbout = function () {
         const data = read();
         const e = data.errands.find((x) => x.id === id);
         if (!e) return;
+        if (e.status === 'admin_assigned') return showBanner('المأموريات الصادرة من الإدارة مش بتترفض — للعلم بس.', 'error');
         if (!canApproveErrand(e)) return showBanner('الاعتماد في المرحلة دي مش من دورك.', 'error');
         e.rejectedStage = (e.status === 'pending_branch') ? 'branch' : 'facility';
         e.status = 'rejected';
@@ -11298,6 +11314,17 @@ window.nzAbout = function () {
         pushErrand(e);
         window.attShowManager();
         if (typeof showBanner === 'function') showBanner('تم رفض المأمورية.');
+      };
+      window.attErrandAck = function (id) {
+        const data = read();
+        const e = data.errands.find((x) => x.id === id);
+        if (!e) return;
+        e.acks = e.acks || {};
+        const who = (state.session && (state.session.userId || state.session.userName)) || '';
+        e.acks[who] = fmtAt(new Date());
+        write(data); pushErrand(e);
+        try { window.attShowManager(); } catch (err) { /* تجاهل */ }
+        if (typeof showBanner === 'function') showBanner('تم العلم بالمأمورية.');
       };
       window.attResendErrand = function (id) {
         const data = read();
@@ -11324,6 +11351,8 @@ window.nzAbout = function () {
         const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, facilityId: me.facilityId || '', fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, status: 'pending' };
         if (placeVal === 'EXT') { rec.kind = 'external'; rec.placeName = addr; rec.address = addr; }
         else { rec.kind = 'facility'; rec.facilityId = placeVal; }
+        const _adminInitiated = (typeof hasPermission === 'function' && hasPermission('admin_panel'));
+        if (_adminInitiated) { rec.status = 'admin_assigned'; rec.origin = 'admin'; rec.acks = {}; }
         data.errands.push(rec);
         write(data);
         ['att-errand-place', 'att-errand-addr', 'att-errand-from', 'att-errand-to', 'att-errand-by'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
