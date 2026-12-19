@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.99";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.100";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -16847,7 +16847,7 @@ window.nzAbout = function () {
       return true;
     } catch (e) { return false; }
   };
-  var NZ_PLAIN_OK = { dashboard: 1, tickets: 1, att: 1 };
+  var NZ_PLAIN_OK = { dashboard: 1, tickets: 1, att: 1, asg: 1 };
   // مين يشوف أنهي شاشة — كل دور يشوف اللي محتاجه لشغله بس
   window.nzNavAllow = function (id) {
     try {
@@ -16855,7 +16855,7 @@ window.nzAbout = function () {
       var role = (typeof normalizeRoleKey === 'function' && state.session) ? normalizeRoleKey(state.session.role) : '';
       var lead = p('admin_panel') || p('users_manage');
       if (id === 'att') return lead || p('assignments_manage') || p('support_team_manage') || p('work_orders_receive') || role === 'branch_supervisor' || role === 'facility_manager' || role === 'technician' || role === 'digital_transformation_facility' || role === 'digital_transformation';
-      if (id === 'asg') return lead || p('assignments_manage') || p('support_team_manage') || p('work_orders_receive') || role === 'facility_manager' || role === 'branch_supervisor' || role === 'digital_transformation_facility' || role === 'digital_transformation';
+      if (id === 'asg') return true; // every employee sees his own assignments; the server returns only his rows
       if (id === 'db') return lead || p('reports_view');
       return true;
     } catch (e) { return true; }
