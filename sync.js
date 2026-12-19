@@ -201,7 +201,16 @@
             }
             continue;
           }
-          for (const part of chunks(up, 300)) {
+          /* صف جديد = إدخال، وصف موجود = تحديث. الـ upsert بيرفضه السيرفر لحساب الموظف
+             (سياسة RLS على hd_records) فكانت صفوفه الجديدة بتضيع. */
+          const insUp = up.filter((r) => !old.has(r.id));
+          const updUp = up.filter((r) => old.has(r.id));
+          for (const part of chunks(insUp, 300)) {
+            const { error } = await db.from('hd_records').insert(part.map(({ collection, id, data }) => ({ collection, id, data })));
+            if (error) throw error;
+            part.forEach((r) => old.set(r.id, r.s));
+          }
+          for (const part of chunks(updUp, 300)) {
             const { error } = await db.from('hd_records').upsert(part.map(({ collection, id, data }) => ({ collection, id, data })), { onConflict: 'collection,id' });
             if (error) throw error;
             part.forEach((r) => old.set(r.id, r.s));
