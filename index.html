@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.130";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.131";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9141,16 +9141,18 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     function renderAdminUsersTable() {
       const tbody = document.getElementById('admin-users-table-body');
       if (!tbody) return;
-      tbody.innerHTML = state.users
+      tbody.innerHTML = (state.users || [])
         .map((u) => {
           const computedRoleLabel = ROLE_LABELS[u.role] || u.roleLabel || inferRoleFromPermissions(u.permissions).roleLabel;
+          const permsCount = Array.isArray(u.permissions) ? u.permissions.length : 0;
+          const facsText = Array.isArray(u.facilityIds) ? (u.facilityIds.map(getFacilityName).join('، ') || 'الكل') : 'الكل';
           return `
           <tr class="hover:bg-slate-50">
             <td class="p-3 font-bold">${u.name} <span class="text-slate-400">(${u.username})</span></td>
             <td class="p-3 font-mono text-slate-400">••••••</td>
             <td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-950 font-bold">${computedRoleLabel}</span></td>
-            <td class="p-3">${u.facilityIds.map(getFacilityName).join('، ') || 'الكل'}</td>
-            <td class="p-3">${u.permissions.length} صلاحيات</td>
+            <td class="p-3">${facsText}</td>
+            <td class="p-3">${permsCount} صلاحيات</td>
             <td class="p-3">
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="editUserPermissions('${u.id}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 font-bold cursor-pointer">تعديل</button>
