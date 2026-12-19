@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.129";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.130";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -16985,7 +16985,7 @@ window.nzAbout = function () {
       { id: 'tickets', label: 'البلاغات والتذاكر', perm: 'tickets', run: () => switchTab('tickets') },
       { id: 'dt', label: 'حالات التوقف', fn: 'dtOpen', badge: 'dt-top-badge', allow: () => true, run: () => window.dtOpen && window.dtOpen() },
       { id: 'wo', label: 'أوامر التشغيل', fn: 'woOpen', badge: 'wo-top-badge', allow: () => (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('work_orders_receive'))) || (typeof normalizeRoleKey === 'function' && state.session && normalizeRoleKey(state.session.role) === 'branch_supervisor'), run: () => window.woOpen && window.woOpen() },
-      { id: 'co', label: 'الشركات المنفذة', fn: 'coOpen', allow: () => ((typeof window.nzCanManageFacilitySettings === 'function' && window.nzCanManageFacilitySettings()) || (typeof hasPermission === 'function' && (hasPermission('work_orders_receive'))) || (typeof normalizeRoleKey === 'function' && state.session && normalizeRoleKey(state.session.role) === 'branch_supervisor'), run: () => window.coOpen && window.coOpen() }
+      { id: 'co', label: 'الشركات المنفذة', fn: 'coOpen', allow: () => ((typeof window.nzCanManageFacilitySettings === 'function' && window.nzCanManageFacilitySettings()) || (typeof hasPermission === 'function' && (hasPermission('work_orders_receive'))) || (typeof normalizeRoleKey === 'function' && state.session && normalizeRoleKey(state.session.role) === 'branch_supervisor')), run: () => window.coOpen && window.coOpen() }
     ] },
     { id: 'assets', label: 'الأصول', color: '#0369a1', subs: [
       { id: 'assets', label: 'الأصول والباركود', perm: 'assets', run: () => switchTab('assets') },
