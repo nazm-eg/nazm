@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.105";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.106";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -16820,7 +16820,7 @@ window.nzAbout = function () {
     ] },
     { id: 'tickets', label: 'البلاغات', color: '#b45309', subs: [
       { id: 'tickets', label: 'البلاغات والتذاكر', perm: 'tickets', run: () => switchTab('tickets') },
-      { id: 'dt', label: 'حالات التوقف', fn: 'dtOpen', badge: 'dt-top-badge', run: () => window.dtOpen && window.dtOpen() },
+      { id: 'dt', label: 'حالات التوقف', fn: 'dtOpen', badge: 'dt-top-badge', allow: () => true, run: () => window.dtOpen && window.dtOpen() },
       { id: 'wo', label: 'أوامر التشغيل', fn: 'woOpen', badge: 'wo-top-badge', allow: () => (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('work_orders_receive'))) || (typeof normalizeRoleKey === 'function' && state.session && normalizeRoleKey(state.session.role) === 'branch_supervisor'), run: () => window.woOpen && window.woOpen() },
       { id: 'co', label: 'الشركات المنفذة', fn: 'coOpen', allow: () => (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('work_orders_receive'))) || (typeof normalizeRoleKey === 'function' && state.session && normalizeRoleKey(state.session.role) === 'branch_supervisor'), run: () => window.coOpen && window.coOpen() }
     ] },
@@ -16830,8 +16830,8 @@ window.nzAbout = function () {
     ] },
     { id: 'store', label: 'المخزن', color: '#047857', subs: [
       { id: 'inventory', label: 'المخزن الرئيسي', perm: 'inventory', run: () => switchTab('inventory') },
-      { id: 'st', label: 'طلبات المخزن', fn: 'srOpen', run: () => window.srOpen && window.srOpen() },
-      { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', run: () => window.scOpen && window.scOpen() }
+      { id: 'st', label: 'طلبات المخزن', fn: 'srOpen', allow: () => true, run: () => window.srOpen && window.srOpen() },
+      { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', allow: () => !(window.nzPlainEmployee && window.nzPlainEmployee()), run: () => window.scOpen && window.scOpen() }
     ] },
     { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
       { id: 'reports', label: 'التقارير', perm: 'reports', run: () => { if (window.dbOpen && window.dbGo) { window.dbOpen(); window.dbGo('reports'); } else { switchTab('reports'); } } },
@@ -16858,12 +16858,12 @@ window.nzAbout = function () {
     try {
       if (typeof hasPermission !== 'function') return false;
       if (!hasPermission('tickets_manage')) return false;
-      var heavy = ['reports_view','assets_manage','apps_manage','inventory_manage','requests_approve','support_team_manage','assignments_manage','work_orders_receive','admin_panel','users_manage','sysacct_request','sysacct_execute','lab_radiology_manage'];
+      var heavy = ['reports_view','assets_manage','apps_manage','inventory_manage','requests_approve','support_team_manage','assignments_manage','work_orders_receive','admin_panel','users_manage','sysacct_execute','lab_radiology_manage'];
       for (var i = 0; i < heavy.length; i++) { if (hasPermission(heavy[i])) return false; }
       return true;
     } catch (e) { return false; }
   };
-  var NZ_PLAIN_OK = { dashboard: 1, tickets: 1, att: 1, asg: 1 };
+  var NZ_PLAIN_OK = { dashboard: 1, att: 1, asg: 1, tickets: 1, dt: 1, st: 1, ntf: 1 };
   // مين يشوف أنهي شاشة — كل دور يشوف اللي محتاجه لشغله بس
   window.nzNavAllow = function (id) {
     try {
