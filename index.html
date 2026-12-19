@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.103";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.104";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -11236,6 +11236,15 @@ window.nzAbout = function () {
         return !!myFacilityId && !!empFacility && empFacility === myFacilityId;
       }
 
+      function pushErrand(e) {
+        try {
+          const dbc = window.SB && window.SB.db;
+          if (!dbc || !e || !e.id) return;
+          dbc.from('hd_records').update({ data: e }).eq('collection', 'missions').eq('id', String(e.id)).then(function (r) {
+            if (r && r.error && typeof showBanner === 'function') showBanner('اتحفظ على الجهاز - السيرفر رفض تحديث الطلب: ' + r.error.message, 'error');
+          }).catch(function () { /* ignore */ });
+        } catch (err) { /* ignore */ }
+      }
       window.attErrandApprove = function (id) {
         const data = read();
         const e = data.errands.find((x) => x.id === id);
@@ -11245,6 +11254,7 @@ window.nzAbout = function () {
         e.approvedBy = (state.session || {}).userName || '';
         e.approvedAt = fmtAt(new Date());
         write(data);
+        pushErrand(e);
         window.attShowManager();
         if (typeof showBanner === 'function') showBanner('تم اعتماد المأمورية.');
       };
@@ -11260,6 +11270,7 @@ window.nzAbout = function () {
         e.rejectedBy = (state.session || {}).userName || '';
         e.rejectedAt = fmtAt(new Date());
         write(data);
+        pushErrand(e);
         window.attShowManager();
         if (typeof showBanner === 'function') showBanner('تم رفض المأمورية.');
       };
@@ -11270,6 +11281,7 @@ window.nzAbout = function () {
         const copy = Object.assign({}, e, { id: 'E-' + Date.now(), status: 'pending', reason: '', rejectedBy: '', rejectedAt: '' });
         data.errands.push(copy);
         write(data);
+        pushErrand(copy);
         attErrands(); attStatus(); attMyScore();
         if (typeof showBanner === 'function') showBanner('تم إعادة إرسال الطلب.');
       };
