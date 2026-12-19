@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.97";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.98";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14779,7 +14779,7 @@ window.nzAbout = function () {
           const targetUser = nameMatches.length === 1 ? nameMatches[0] : null;
           const rowIns = {
             kind: form.type, title: title, details: details,
-            facility_id: meS.facilityId || ((state.facilities && state.facilities[0]) ? state.facilities[0].id : 'FAC-01'),
+            facility_id: ((document.getElementById('asg-f-fac') || {}).value || meS.facilityId || ((state.facilities && state.facilities[0]) ? state.facilities[0].id : 'FAC-01')),
             assigned_to: targetUser ? targetUser.id : null,
             assigned_to_name: name,
             created_by: (state.session && state.session.userId) || null,
