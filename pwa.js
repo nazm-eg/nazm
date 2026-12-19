@@ -321,7 +321,14 @@
   function pushReasonText(reason) {
     const r = String(reason || '');
     if (PUSH_REASONS[r]) return PUSH_REASONS[r];
-    if (r.indexOf('save_failed_') === 0) return 'السيرفر رفض حفظ اشتراك الإشعارات (كود ' + r.replace('save_failed_', '') + '). جرّب تاني، ولو اتكرر كلّم مسؤول النظام.';
+    if (r.indexOf('save_failed_') === 0) {
+      const code = r.replace('save_failed_', '');
+      if (code === '401' || code === '403') return 'الجلسة انتهت أو مش مسجّل دخول. سجّل الدخول من جديد واضغط «تفعيل التنبيهات» تاني.';
+      if (code === '404') return 'خدمة حفظ الاشتراك مش منشورة على السيرفر — الإشعارات هتشتغل جوه البرنامج بس دلوقتي.';
+      if (code === '409' || code === '400') return 'الاشتراك متسجل بالفعل على جهاز تاني — اضغط «إعادة تسجيل الجهاز».';
+      if (code === '0' || code === '') return 'مش قادر أوصل للسيرفر — اتأكد من الإنترنت وجرّب تاني.';
+      return 'مش قادر أحفظ اشتراك الإشعارات دلوقتي. جرّب تاني بعد لحظات.';
+    }
     return 'تعذر تفعيل الإشعارات: ' + (r || 'سبب غير معروف');
   }
   function reportPushResult(res) {
@@ -373,7 +380,7 @@
       if (res.ok) { try { localStorage.setItem(PUSH_FLAG, raw.endpoint); } catch (e) { /* تجاهل */ } return { ok: true }; }
       return { ok: false, reason: 'save_failed_' + res.status };
     } catch (e) {
-      return { ok: false, reason: String((e && e.message) || e) };
+      return { ok: false, reason: 'save_failed_0' };
     }
   };
   async function syncPushSilently() {
