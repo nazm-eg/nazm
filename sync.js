@@ -207,7 +207,11 @@
           const updUp = up.filter((r) => old.has(r.id));
           for (const part of chunks(insUp, 300)) {
             const { error } = await db.from('hd_records').insert(part.map(({ collection, id, data }) => ({ collection, id, data })));
-            if (error) throw error;
+            if (error && /duplicate key|23505/i.test(String(error.message || error.code || ''))) {
+              /* الصف موجود على السيرفر أصلاً (نسخة قديمة على جهاز تاني) — نحوله لتحديث */
+              const { error: e2 } = await db.from('hd_records').upsert(part.map(({ collection, id, data }) => ({ collection, id, data })), { onConflict: 'collection,id' });
+              if (e2) throw e2;
+            } else if (error) { throw error; }
             part.forEach((r) => old.set(r.id, r.s));
           }
           for (const part of chunks(updUp, 300)) {
