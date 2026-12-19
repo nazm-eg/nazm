@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.63";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.64";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9186,7 +9186,22 @@ window.nzAbout = function () {
       });
     }
     setInterval(sweep, 700);
-    document.addEventListener('click', () => setTimeout(sweep, 60), true);
+    // أي ضغط على تبويب أو تبويب فرعي يقفل أي شاشة فرعية مفتوحة الأول
+    document.addEventListener('click', (ev) => {
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-nav-group],[data-nav-sub]') : null;
+      if (t) {
+        SHELLS.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) {
+            if (id === 'tech-shell' || id === 'requester-shell') return;
+            el.classList.add('hidden');
+          }
+        });
+        const nav = document.getElementById('main-top-nav');
+        if (nav) nav.classList.remove('hidden');
+      }
+      setTimeout(sweep, 60);
+    }, true);
   })();
   </script>
   <script>
