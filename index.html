@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.118";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.119";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14800,8 +14800,9 @@ window.nzAbout = function () {
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">المنشأة</label>' + facField + '</div>' +
           '<div class="grid grid-cols-2 gap-2">' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">اسم المكلّف</label>' +
-          '<input id="asg-f-name" list="asg-names" maxlength="80" placeholder="م. أحمد كمال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
-          '<datalist id="asg-names">' + (Array.isArray(state.users) ? state.users.map(function (u) { return '<option value="' + String(u.name || '').replace(/"/g, '&quot;') + '"></option>'; }).join('') : '') + '</datalist></div>' +
+          '<button type="button" id="asg-f-name-btn" onclick="window.asgPickOpen && window.asgPickOpen()" class="w-full text-right rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">اختار الموظف من القائمة…</button>' +
+          '<input id="asg-f-name" type="hidden" />' +
+          
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">دوره</label>' +
           '<select id="asg-f-role" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs">' + roles + '</select></div>' +
           '</div>' +
@@ -14844,6 +14845,71 @@ window.nzAbout = function () {
         }
       }
 
+      /* منتقي المكلّف: قائمة حقيقية من hd_profiles داخل نطاق المستخدم - مفيش كتابة اسم حر */
+      window.__asgPickCache = null;
+      window.asgPickOpen = async function () {
+        const box = document.getElementById('asg-pick');
+        if (!box) return;
+        box.classList.remove('hidden');
+        const q = document.getElementById('asg-pick-q');
+        if (q) q.value = '';
+        const host = document.getElementById('asg-pick-list');
+        if (host) host.innerHTML = '<p class="text-[11px] text-slate-500 p-2">بجيب القائمة...</p>';
+        if (!window.__asgPickCache) {
+          try {
+            const db = window.SB && window.SB.db;
+            const r = await db.from('hd_profiles').select('id,username,data').order('username');
+            const rows = (r && r.data) ? r.data : [];
+            window.__asgPickCache = rows.map(function (p) {
+              const d = p.data || {};
+              const facs = Array.isArray(d.facilityIds) ? d.facilityIds : [];
+              return { userId: String(p.id), name: d.name || p.username || '', role: d.role || '', roleLabel: d.roleLabel || '', facilityId: facs[0] || '' };
+            }).filter(function (u) { return !!u.name; });
+          } catch (e) { window.__asgPickCache = []; }
+        }
+        window.asgPickRender();
+        setTimeout(function () { try { if (q) q.focus(); } catch (e) {} }, 120);
+      };
+      window.asgPickClose = function () {
+        const box = document.getElementById('asg-pick');
+        if (box) box.classList.add('hidden');
+      };
+      window.asgPickFilter = function () { window.asgPickRender(); };
+      window.asgPickRender = function () {
+        const host = document.getElementById('asg-pick-list');
+        if (!host) return;
+        const qEl = document.getElementById('asg-pick-q');
+        const q = String((qEl && qEl.value) || '').trim();
+        const allow = (typeof window.__scopeAllowsFacility === 'function') ? window.__scopeAllowsFacility : null;
+        const rows = (window.__asgPickCache || []).filter(function (u) {
+          if (allow && u.facilityId && !allow(u.facilityId)) return false;
+          return !q || u.name.indexOf(q) > -1;
+        });
+        host.innerHTML = rows.length ? rows.map(function (u) {
+          const fac = (typeof getFacilityName === 'function' && u.facilityId) ? getFacilityName(u.facilityId) : (u.facilityId || '');
+          return '<button type="button" onclick="window.asgPickChoose && window.asgPickChoose(&quot;' + u.userId + '&quot;)" class="w-full text-right rounded-xl border border-slate-200 px-3 py-2 mb-1 bg-white">' +
+            '<div class="text-sm font-extrabold text-slate-900">' + u.name + '</div>' +
+            '<div class="text-[11px] text-slate-500">' + (fac || '-') + ' • ' + (u.roleLabel || u.role || '') + '</div></button>';
+        }).join('') : '<p class="text-[11px] text-slate-500 p-2">مفيش حد بالاسم ده في نطاقك.</p>';
+      };
+      window.asgPickChoose = function (id) {
+        const u = (window.__asgPickCache || []).filter(function (x) { return String(x.userId) === String(id); })[0];
+        if (!u) return;
+        const nm = document.getElementById('asg-f-name');
+        if (nm) nm.value = u.name;
+        const btn = document.getElementById('asg-f-name-btn');
+        if (btn) btn.textContent = u.name;
+        const fac = document.getElementById('asg-f-fac');
+        if (fac && u.facilityId) { fac.value = u.facilityId; }
+        const role = document.getElementById('asg-f-role');
+        if (role) {
+          const want = u.roleLabel || u.role || '';
+          const has = Array.prototype.some.call(role.options, function (o) { return o.value === want; });
+          if (has) role.value = want;
+          else if (u.role && Array.prototype.some.call(role.options, function (o) { return o.value === u.role; })) role.value = u.role;
+        }
+        window.asgPickClose();
+      };
       window.asgSave = function () {
         if (!canCreate()) return asgErr('التكليفات بتتكتب من مدير نظم المعلومات بالمنشأة.', null);
         const title = (document.getElementById('asg-f-title')?.value || '').trim();
@@ -19526,5 +19592,17 @@ window.nzRefreshFacilities = async function () {
   } catch (e) { return false; }
 };
 </script>
+<div id="asg-pick" class="hidden fixed inset-0 z-[9999] bg-slate-900/50 p-3">
+  <div class="mx-auto max-w-md bg-white rounded-2xl shadow-xl flex flex-col" style="max-height:88vh">
+    <div class="flex items-center gap-2 p-3 border-b border-slate-200">
+      <div class="font-extrabold text-sm text-slate-900">اختار الموظف</div>
+      <button type="button" onclick="window.asgPickClose && window.asgPickClose()" class="ms-auto w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold">&times;</button>
+    </div>
+    <div class="p-3">
+      <input id="asg-pick-q" type="search" placeholder="ابحث بالاسم..." oninput="window.asgPickFilter && window.asgPickFilter()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <div id="asg-pick-list" class="px-3 pb-3 overflow-y-auto" style="max-height:60vh"></div>
+  </div>
+</div>
 </body>
 </html>
