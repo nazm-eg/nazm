@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.114";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.115";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -4925,7 +4925,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const asset = (bc && bc !== '__manual__') ? (state.assets || []).find((a) => a.barcode === bc) : null;
       let list = supplyInventory();
       if (track === 'toner_req') list = list.filter((i) => i.category === 'أحبار');
-      else if (track === 'consumable_req') list = list.filter((i) => i.category !== 'أحبار');
+      else if (track === 'consumable_req') list = list.filter((i) => i.category !== 'أحبار' && i.category !== 'أجهزة');
       const before = list.length;
       const fitted = list.filter((i) => supplyFitsDevice(i, asset));
       // لو مفيش صنف مطابق للجهاز، منسيبش الطلب يتوقف — بنعرض كل الأصناف مع تنبيه
