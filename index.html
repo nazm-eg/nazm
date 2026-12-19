@@ -47,9 +47,9 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.49";</script>
-  <script src="./version.js?v=1.9"></script>
-  <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.50";</script>
+  <script src="./version.js?v=2.0"></script>
+  <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="nazm-icon-16.png" />
@@ -568,6 +568,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           </button>
           <button type="button" id="cloud-sync-retry" onclick="if(window.nzSyncRetryNow)window.nzSyncRetryNow();else if(typeof triggerCloudSyncNow==='function')triggerCloudSyncNow();" class="hidden h-9 inline-flex items-center gap-1 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold cursor-pointer" title="فيه تغييرات لسه ماوصلتش للسيرفر — اضغط للمحاولة الآن">محاولة الآن</button>
           <div id="cloud-sync-pending" class="hidden text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 rounded-lg px-2 py-1 max-w-[280px] truncate"></div>
+
+          <!-- تنبيهات الموبايل: زر مختصر في شريط الرأس -->
+          <button type="button" id="nz-push-chip" onclick="window.nzPushChipTap && window.nzPushChipTap()" title="تنبيهات الموبايل على الجهاز ده" class="hidden h-9 shrink-0 inline-flex items-center gap-1 px-2.5 rounded-xl bg-teal-900 hover:bg-teal-800 border border-teal-700 text-teal-100 font-bold text-[11px] whitespace-nowrap cursor-pointer">
+            <span aria-hidden="true">🔔</span><span id="nz-push-chip-label">غير مفعلة</span>
+          </button>
 
           <!-- أيقونة جرس الإشعارات الخاصة بكل مستخدم -->
           <div id="header-notif-wrapper" class="relative hidden">
@@ -9080,7 +9085,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=1.9"></script>
+  <script src="./version.js?v=2.0"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2;}}catch(e){}</script>
 <script>
 // شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
@@ -9109,7 +9114,7 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js?v=2.0"></script>
-  <script src="pwa.js?v=2.3"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
+  <script src="pwa.js?v=2.4"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
     // =========================================================
