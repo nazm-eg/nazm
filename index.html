@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.57";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.58";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9135,7 +9135,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=2.0"></script>
+  <script src="sync.js?v=2.1"></script>
   <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -10323,9 +10323,73 @@ window.nzAbout = function () {
       }
       const deviceFacility = (barcode) => { const a = assetOf(barcode); return a ? a.facilityId : null; };
 
-      function write(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* تجاهل */ } }
+      // ===== حفظ على السيرفر (حضور + مأموريات) مع الاحتفاظ بنسخة محلية =====
+      const SYNCED_KEY = 'att_synced_ids_v1';
+      function syncedIds() { try { return JSON.parse(localStorage.getItem(SYNCED_KEY) || '[]'); } catch (e) { return []; } }
+      function markSynced(ids) {
+        try { const cur = new Set(syncedIds()); ids.forEach((i) => cur.add(i)); localStorage.setItem(SYNCED_KEY, JSON.stringify([...cur].slice(-500))); } catch (e) { /* تجاهل */ }
+      }
+      function staffSession() { try { return !!(state.session && state.session.mode === 'staff' && !state.session.demo); } catch (e) { return false; } }
+      function pushRows(collection, rows) {
+        if (!staffSession() || !window.SB?.db || !rows.length) return Promise.resolve();
+        const payload = rows.map((r) => ({ collection, id: String(r.id), data: r }));
+        return window.SB.db.from('hd_records')
+          .upsert(payload, { onConflict: 'collection,id' })
+          .then((res) => { if (!res || !res.error) markSynced(rows.map((r) => r.id)); return res; })
+          .catch(() => null);
+      }
+      function pushAttendance(d) {
+        try {
+          const done = new Set(syncedIds());
+          const scans = (d.scans || []).filter((r) => r && r.id && !done.has(r.id));
+          const errands = (d.errands || []).filter((r) => r && r.id && !done.has(r.id));
+          if (scans.length) pushRows('attendance', scans);
+          if (errands.length) pushRows('missions', errands);
+        } catch (e) { /* تجاهل */ }
+      }
+      // رفع السجلات القديمة مرة واحدة ثم مسح النسخة المحلية منها (مع الإبقاء على إعدادات المواقع)
+      window.attMigrateLocal = function () {
+        if (!staffSession()) return;
+        try {
+          const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+          if (!d || (!(d.scans || []).length && !(d.errands || []).length)) return;
+          const scans = (d.scans || []).slice(), errands = (d.errands || []).slice();
+          Promise.all([pushRows('attendance', scans), pushRows('missions', errands)]).then(() => {
+            const done = new Set(syncedIds());
+            const left = { ...d, scans: [], errands: [] };
+            const pendingScans = scans.filter((r) => !done.has(r.id));
+            const pendingErrands = errands.filter((r) => !done.has(r.id));
+            left.scans = pendingScans; left.errands = pendingErrands;
+            try { localStorage.setItem(KEY, JSON.stringify(left)); } catch (e) { /* تجاهل */ }
+          });
+        } catch (e) { /* تجاهل */ }
+      };
+
+      function write(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* تجاهل */ } try { pushAttendance(d); } catch (e) { /* تجاهل */ } }
+      function serverRows() {
+        try {
+          const sc = Array.isArray(state.attendance) ? state.attendance : [];
+          const ms = Array.isArray(state.missions) ? state.missions : [];
+          return { scans: sc.map((r) => r.data || r), errands: ms.map((r) => r.data || r) };
+        } catch (e) { return { scans: [], errands: [] }; }
+      }
+      function mergeById(local, server) {
+        const seen = new Set(); const out = [];
+        (server || []).forEach((r) => { if (r && r.id && !seen.has(r.id)) { seen.add(r.id); out.push(r); } });
+        (local || []).forEach((r) => { if (r && r.id && !seen.has(r.id)) { seen.add(r.id); out.push(r); } });
+        return out;
+      }
       function read() {
-        try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && v.scans) { v.errands = v.errands || []; v.facilities = v.facilities || Object.assign({}, SEED_FACS); return v; } } catch (e) { /* تجاهل */ }
+        try {
+          const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+          if (v && v.scans) {
+            v.errands = v.errands || []; v.facilities = v.facilities || Object.assign({}, SEED_FACS);
+            const srv = serverRows();
+            if (srv.scans.length) v.scans = mergeById(v.scans, srv.scans);
+            if (srv.errands.length) v.errands = mergeById(v.errands, srv.errands);
+            return v;
+          }
+        } catch (e) { /* تجاهل */ }
         const seeded = {
           demo: true,
           scans: [
@@ -10827,6 +10891,13 @@ window.nzAbout = function () {
       };
 
       window.attEntry = function () { if (isManager()) window.attShowManager(); else window.attShowEmployee(); };
+      // رفع سجلات الحضور والمأموريات المحلية بعد الدخول (مرة واحدة لكل سجل)
+      try {
+        const runMig = () => { try { window.attMigrateLocal && window.attMigrateLocal(); } catch (e) { /* تجاهل */ } };
+        addEventListener('sb:login', () => setTimeout(runMig, 2500));
+        setTimeout(() => { try { if (state.session && state.session.mode === 'staff') runMig(); } catch (e) { /* تجاهل */ } }, 6000);
+      } catch (e) { /* تجاهل */ }
+
       window.attOpen = function () { window.attEntry(); window.scrollTo(0, 0); };
       window.attBack = function () {
         document.getElementById('att-shell')?.classList.add('hidden');
@@ -10844,7 +10915,7 @@ window.nzAbout = function () {
         const data = read();
         const me = myPerson();
         const asset = assetOf(barcode);
-        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null };
+        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: (asset && asset.facilityId) || me.facilityId || null };
         data.scans.push(scan);
         write(data);
         attScans(); attStatus(); attMyScore();
