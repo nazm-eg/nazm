@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.30";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.31";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -12689,7 +12689,13 @@ window.nzAbout = function () {
       }
       window.scOutPickItem = function (v) {
         pick.out.item = v || '';
-        pick.out.barcode = '';
+        // سيب الجهاز المختار لو الصنف الجديد بيركب عليه، وامسحه بس لو مش بيركب
+        var keepBc = pick.out.barcode;
+        if (keepBc) {
+          var kd = deviceOf(keepBc);
+          if (!kd || !fitsDevice(pick.out.item, kd)) keepBc = '';
+        }
+        pick.out.barcode = keepBc;
         pick.out.mode = '';
         paintOutPath();
         const r = document.getElementById('sc-out-receiver');
@@ -12753,6 +12759,12 @@ window.nzAbout = function () {
         let dev = null;
         let facilityId = '';
         if (mode === 'device') {
+          // لو الحالة مش محفوظة، خد الجهاز من القائمة أو من خانة الباركود اللي قدام المستخدم
+          if (!st.barcode) {
+            const bcSel = (document.getElementById('sc-out-dev')?.value || '').trim();
+            const bcInp = (document.getElementById('sc-out-bc')?.value || '').trim();
+            st.barcode = bcSel || bcInp;
+          }
           dev = st.barcode ? deviceOf(st.barcode) : null;
           if (!dev) return showBanner('الصنف ده بيتركب على جهاز — اختار الجهاز.', 'error');
           const models = compatOf(code);
