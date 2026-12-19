@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.91";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.92";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3720,7 +3720,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     window.renderNotifications = renderNotifications;
 
     /* ===== مؤشر «متصل الآن» ===== */
-    const NZ_PRESENCE_ONLINE_MS = 120000;
+    /* نافذة «متصل الآن»: ٥ دقايق مش دقيقتين — المتصفح بيبطّئ المؤقت في التابات الخلفية،
+       فبدل ما الشخص يختفي من العدّاد عند حد تاني ويظهر عند نفسه، نسمح بفواقد نبضة واحدة أو اتنين */
+    const NZ_PRESENCE_ONLINE_MS = 300000;
     const NZ_PRESENCE_HEARTBEAT_MS = 45000;
     const NZ_PRESENCE_REFRESH_MS = 30000;
 
@@ -3814,6 +3816,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       return h + ' ساعة' + (m2 ? ' و' + m2 + ' دقيقة' : '');
     }
 
+    function nzPresenceCanSeeFullRoster() {
+      try {
+        if (typeof window.nzPlainEmployee === 'function' && window.nzPlainEmployee()) return false;
+        return !!(window.SB && window.SB.presenceReady);
+      } catch (e) { return false; }
+    }
     function nzPresenceCanSeeList() {
       try {
         return !!(state.session && (state.session.role === 'admin' || hasPermission('admin_panel') || hasPermission('users_manage')));
@@ -3822,6 +3830,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
     function nzRenderPresence() {
       const list = nzPresenceOnlineList();
+      // الموظف العادي مش مسموح له يقرأ صفوف حضور زمايله، فالعدّاد عنده بيبقى ١ دايمًا — نخفيه بدل ما نعرض رقم غلط
+      const chipEl = document.getElementById('nz-presence-chip');
+      if (chipEl) chipEl.classList.toggle('hidden', !nzPresenceCanSeeFullRoster());
       const countEl = document.getElementById('nz-presence-count');
       if (countEl) countEl.textContent = String(list.length);
       const panelCount = document.getElementById('nz-presence-panel-count');
@@ -3982,6 +3993,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) { nzPresenceHeartbeat(); nzPresenceRefresh(); }
       });
+      window.addEventListener('focus', () => { nzPresenceHeartbeat(); nzPresenceRefresh(); });
       window.addEventListener('pagehide', nzPresenceMarkOffline);
       window.addEventListener('beforeunload', nzPresenceMarkOffline);
       window.addEventListener('resize', nzPositionPresencePanel);
