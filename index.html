@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.64";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.65";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -557,7 +557,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <div>
             <div class="text-sm sm:text-base font-black tracking-tight">نُظُم</div>
             <div class="text-[11px] text-teal-100 font-bold">إدارة نظم المعلومات والتحول الرقمي</div>
-            <div id="brand-entity-line" class="text-[11px] text-teal-200 brand-entity">الهيئة العامة للرعاية الصحية — فرع السويس</div>
+            <div id="brand-entity-line" class="text-[11px] text-teal-200 brand-entity"><span class="nz-entity-full">الهيئة العامة للرعاية الصحية — فرع السويس</span><span class="nz-entity-short">فرع السويس</span></div>
             <div class="flex flex-wrap items-center gap-2 mt-1">
               <button type="button" id="app-version-badge" onclick="window.nzAbout&&window.nzAbout()" title="حول" class="px-2 py-0.5 rounded-full bg-teal-800 text-teal-100 text-[10px] font-extrabold border border-teal-600 cursor-pointer">الإصدار <span id="app-version-text">v1.0</span></button>
             <script>try{var __av=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null)||(window.APP_CONFIG&&window.APP_CONFIG.APP_VERSION);if(__av){var __avEl=document.getElementById('app-version-text');if(__avEl)__avEl.textContent=__av;}}catch(e){}</script>
@@ -19020,6 +19020,9 @@ window.nzActivatePendingProfile = async function (user) {
   body{overflow-x:clip !important;overflow-y:visible !important}
   #main-app-shell > header{position:sticky !important;top:var(--nz-bar-h,56px) !important;z-index:32 !important;transition:box-shadow .15s ease}
   #main-top-nav{top:calc(var(--nz-bar-h,56px) + var(--nz-hdr-h,0px)) !important}
+  #brand-entity-line .nz-entity-short{display:none}
+  body.nz-hdr-compact #brand-entity-line .nz-entity-full{display:none}
+  body.nz-hdr-compact #brand-entity-line .nz-entity-short{display:inline}
   body.nz-hdr-compact #main-app-shell > header > div{padding:0 8px !important;height:48px !important;flex-wrap:nowrap !important;align-items:center !important;gap:6px !important;overflow:hidden !important;justify-content:space-between !important}
   body.nz-hdr-compact #main-app-shell > header > div > div:first-child{flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;gap:5px !important}
   body.nz-hdr-compact #main-app-shell > header > div > div:first-child > div{display:flex !important;flex-direction:row !important;align-items:center !important;gap:6px !important;min-width:0 !important;overflow:hidden !important;margin:0 !important}
@@ -19057,19 +19060,15 @@ window.nzActivatePendingProfile = async function (user) {
       root.setProperty('--nz-sticky-h', px(barH + hdrH + navH + backH + 10));
     } catch (e) { /* تجاهل */ }
   }
-  function setEntity(compact) {
-    var el = document.getElementById('brand-entity-line');
-    if (!el) return;
-    if (ENTITY_FULL === null) ENTITY_FULL = el.textContent;
-    el.textContent = compact ? 'فرع السويس' : ENTITY_FULL;
-  }
+  function setEntity() { /* النص بيتغيّر بـCSS — مفيش إعادة كتابة أثناء السكرول */ }
   var raf = 0;
   function apply() {
     raf = 0;
     var shell = document.getElementById('main-app-shell');
     var appOn = !!(shell && !shell.classList.contains('hidden'));
-    var compact = appOn && window.scrollY > 40;
     var was = document.body.classList.contains('nz-hdr-compact');
+    // منطقة فاصلة: ندخل الوضع المضغوط بعد 70px ونخرج تحتها بـ25px — يمنع التذبذب والرعشة
+    var compact = appOn && (was ? window.scrollY > 25 : window.scrollY > 70);
     if (compact !== was) {
       document.body.classList.toggle('nz-hdr-compact', compact);
       setEntity(compact);
