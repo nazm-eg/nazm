@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.96";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.97";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -3028,15 +3028,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       ].join(';') + ';';
       const hdr = document.querySelector('header');
       if (hdr && hdr.parentElement) {
-        // تحت الهيدر مباشرة وجوه المحتوى (مش طافي فوق أي زرار)
         hdr.insertAdjacentElement('afterend', el);
-      } else {
-        el.style.position = 'fixed';
-        el.style.top = '72px';
-        el.style.left = '50%';
-        el.style.transform = 'translateX(-50%)';
-        el.style.zIndex = '9999';
       }
+      el.style.position = 'fixed';
+      el.style.top = '8px';
+      el.style.left = '50%';
+      el.style.transform = 'translateX(-50%)';
+      el.style.margin = '0';
+      el.style.zIndex = '2147483000';
       el.classList.remove('hidden');
       el.style.display = 'flex';
       clearTimeout(window._toastTimer);
@@ -14701,7 +14700,8 @@ window.nzAbout = function () {
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">المنشأة</label>' + facField + '</div>' +
           '<div class="grid grid-cols-2 gap-2">' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">اسم المكلّف</label>' +
-          '<input id="asg-f-name" maxlength="80" placeholder="م. أحمد كمال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+          '<input id="asg-f-name" list="asg-names" maxlength="80" placeholder="م. أحمد كمال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+          '<datalist id="asg-names">' + (Array.isArray(state.users) ? state.users.map(function (u) { return '<option value="' + String(u.name || '').replace(/"/g, '&quot;') + '"></option>'; }).join('') : '') + '</datalist></div>' +
           '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">دوره</label>' +
           '<select id="asg-f-role" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-xs">' + roles + '</select></div>' +
           '</div>' +
@@ -14716,14 +14716,43 @@ window.nzAbout = function () {
           '</div>';
       }
 
+      function asgNorm(v) {
+        return String(v || '').trim()
+          .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+          .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+          .replace(/\u0649/g, '\u064A')
+          .replace(/\u0629/g, '\u0647')
+          .replace(/\s+/g, ' ')
+          .toLowerCase();
+      }
+      function asgErr(msg, fieldId) {
+        showBanner(msg, 'error');
+        let box = document.getElementById('asg-f-err');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'asg-f-err';
+          box.className = 'text-[11px] font-extrabold text-rose-800 bg-rose-50 border border-rose-300 rounded-xl px-3 py-2 mt-2';
+          const btn = document.querySelector('button[onclick*="asgSave"]');
+          if (btn && btn.parentElement) btn.parentElement.insertBefore(box, btn);
+          else document.body.appendChild(box);
+        }
+        box.textContent = msg;
+        box.style.display = '';
+        const f = fieldId ? document.getElementById(fieldId) : null;
+        if (f) {
+          try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
+      }
+
       window.asgSave = function () {
-        if (!canCreate()) return showBanner('التكليفات بتتكتب من مدير نظم المعلومات بالمنشأة.', 'error');
+        if (!canCreate()) return asgErr('التكليفات بتتكتب من مدير نظم المعلومات بالمنشأة.', null);
         const title = (document.getElementById('asg-f-title')?.value || '').trim();
         const details = (document.getElementById('asg-f-details')?.value || '').trim();
         const name = (document.getElementById('asg-f-name')?.value || '').trim();
         const roleLabel = (document.getElementById('asg-f-role')?.value || '').trim();
-        if (!title) return showBanner('اكتب المطلوب في التكليف.', 'error');
-        if (!name) return showBanner('اكتب اسم المكلّف.', 'error');
+        const errBox0 = document.getElementById('asg-f-err'); if (errBox0) { errBox0.style.display = 'none'; }
+        if (!title) return asgErr('اكتب المطلوب في التكليف.', 'asg-f-title');
+        if (!name) return asgErr('اكتب اسم المكلّف.', 'asg-f-name');
         const a = {
           id: '', type: form.type, title, details,
           createdAt: new Date().toISOString(),
@@ -14735,15 +14764,19 @@ window.nzAbout = function () {
         if (form.type === 'training') {
           const target = parseInt(document.getElementById('asg-f-target')?.value || '', 10);
           const deadline = document.getElementById('asg-f-deadline')?.value || '';
-          if (!(target >= 1)) return showBanner('حدد عدد المطلوب تدريبهم.', 'error');
-          if (!deadline) return showBanner('حدد آخر موعد للتدريب.', 'error');
+          if (!(target >= 1)) return asgErr('حدد عدد المطلوب تدريبهم.', 'asg-f-target');
+          if (!deadline) return asgErr('حدد آخر موعد للتدريب.', 'asg-f-deadline');
           a.target = target; a.achieved = 0; a.deadline = deadline;
         }
         if (!(state.session && state.session.demo)) {
           // حفظ حقيقي على جدول assignments
           const db = window.SB && window.SB.db;
           const meS = me();
-          const targetUser = (state.users || []).filter(function (u) { return String(u.name) === String(name); })[0];
+          const allUsers = Array.isArray(state.users) ? state.users : [];
+          const nq = asgNorm(name);
+          let nameMatches = allUsers.filter(function (u) { return asgNorm(u.name) === nq; });
+          if (!nameMatches.length) nameMatches = allUsers.filter(function (u) { return asgNorm(u.name).indexOf(nq) > -1; });
+          const targetUser = nameMatches.length === 1 ? nameMatches[0] : null;
           const rowIns = {
             kind: form.type, title: title, details: details,
             facility_id: meS.facilityId || ((state.facilities && state.facilities[0]) ? state.facilities[0].id : 'FAC-01'),
@@ -14754,11 +14787,18 @@ window.nzAbout = function () {
             deadline: a.deadline || null,
             status: 'open', target: a.target || 0, achieved: 0
           };
-          if (!rowIns.assigned_to) return showBanner('مش لاقي حساب «' + name + '» على السيرفر — اكتب اسم مستخدم مسجل.', 'error');
-          if (!rowIns.created_by) return showBanner('الجلسة مش مربوطة بحساب على السيرفر.', 'error');
-          if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+          if (!nameMatches.length) {
+            const sample = allUsers.slice(0, 5).map(function (u) { return u.name; }).filter(Boolean).join('، ');
+            return asgErr('مفيش حساب بالاسم «' + name + '» على السيرفر.' + (sample ? ' من الأسماء المسجلة: ' + sample : ''), 'asg-f-name');
+          }
+          if (nameMatches.length > 1) {
+            return asgErr('في ' + nameMatches.length + ' حسابات بالاسم «' + name + '»: ' + nameMatches.map(function (u) { return u.name; }).join('، ') + ' — اكتب الاسم كامل عشان يتحدد الحساب.', 'asg-f-name');
+          }
+          if (!rowIns.assigned_to) return asgErr('مش لاقي حساب «' + name + '» على السيرفر — اكتب اسم مسجل.', 'asg-f-name');
+          if (!rowIns.created_by) return asgErr('الجلسة مش مربوطة بحساب على السيرفر.', null);
+          if (!db) return asgErr('اتصال قاعدة البيانات غير جاهز.', null);
           db.from('assignments').insert([rowIns]).then(function (r) {
-            if (r.error) { showBanner('مش قادر أحفظ التكليف على السيرفر: ' + r.error.message, 'error'); return; }
+            if (r.error) { asgErr('مش قادر أحفظ التكليف على السيرفر: ' + r.error.message, null); return; }
             showBanner('تم إرسال التكليف إلى ' + name + ' — محفوظ على السيرفر.');
             if (window.nzAsgLoad) window.nzAsgLoad();
             asgGo('hub');
