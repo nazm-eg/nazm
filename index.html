@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.83";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.84";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -7735,13 +7735,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       renderReports();
     }
 
-    function switchReportSubTab(subTabName) {
+    function switchReportSubTab(subTabName, quiet) {
       // منع أي رابط مباشر لتقرير مش مسموح بالدور الحالي
       try {
         var nzMap = { overview: 'tickets', outages: 'downtime', inventory: 'stock', equipment: 'demand', staff: 'eval' };
         var nzK = nzMap[subTabName || 'overview'];
         if (nzK && typeof window.nzCanSeeReport === 'function' && !window.nzCanSeeReport(nzK)) {
-          if (typeof showBanner === 'function') showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error');
+          if (!quiet && typeof showBanner === 'function') showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error');
           return;
         }
       } catch (e) { /* تجاهل */ }
@@ -8211,7 +8211,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       if (!summaryGrid) return;
 
       updateReportDateRangeLabel();
-      switchReportSubTab(state.activeReportSubTab || 'overview');
+      /* النداء الداخلي بيسكت: الدور اللي مش من حقه يشوف التقارير مايتقاش برسالة خطأ عند التحميل */
+      switchReportSubTab(state.activeReportSubTab || 'overview', true);
 
       const scopedTickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
       const scopedOutages = getFilteredOutagesForReport();
