@@ -47,7 +47,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-18.40";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-18.41";</script>
   <script src="./version.js?v=1.9"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6125,6 +6125,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div><div class="text-slate-500">المكلف بالتنفيذ</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(t.assignee || 'فريق الدعم الفني')}</div></div>
           </div>
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            ${(t.track === 'consumable_req' || t.track === 'toner_req') && t.requestStatus === 'approved' && window.nzSupplyCanIssue && window.nzSupplyCanIssue() ? `
+            <button type="button" onclick="nzSupplyDispense('${t.id}')" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">صرف الطلب من المخزن</button>
+            ` : ''}
             ${(t.track === 'consumable_req' || t.track === 'toner_req') && window.nzSupplyCanDecide && window.nzSupplyCanDecide() && (!t.requestStatus || t.requestStatus === 'pending') ? `
             <button type="button" onclick="nzSupplyDecide('${t.id}', true)" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 cursor-pointer">اعتماد الطلب</button>
             <button type="button" onclick="nzSupplyDecide('${t.id}', false)" class="px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-extrabold hover:bg-rose-800 cursor-pointer">رفض الطلب</button>
@@ -18898,6 +18901,67 @@ window.nzSupplyDecide = async function (ticketId, approve) {
     } catch (e) { /* الإشعار مش حرج */ }
     showBanner(approve ? 'تم اعتماد الطلب — جاهز لصرف المخزن.' : 'تم رفض الطلب وتم إبلاغ صاحب الطلب بالسبب.');
     setTimeout(function () { try { location.reload(); } catch (e) {} }, 1200);
+  } catch (e) { showBanner('حصل خطأ: ' + e.message, 'error'); }
+};
+</script>
+<script>
+window.nzSupplyCanIssue = function () {
+  try { return typeof hasPermission === 'function' && (hasPermission('inventory_manage') || hasPermission('admin_panel')); } catch (e) { return false; }
+};
+window.nzSupplyDispense = async function (ticketId) {
+  try {
+    const db = window.SB && window.SB.db;
+    if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+    const rd = await db.from('hd_records').select('data').eq('collection', 'tickets').eq('id', ticketId).maybeSingle();
+    if (rd.error || !rd.data) return showBanner('مش قادر أقرأ الطلب.', 'error');
+    const t = rd.data.data || {};
+    if (t.requestStatus !== 'approved') return showBanner('الطلب مش معتمد لسه.', 'error');
+    const code = t.itemId || '';
+    const qty = Math.max(1, parseInt(t.qty || '1', 10) || 1);
+    if (!code) return showBanner('الطلب مش محدد فيه صنف.', 'error');
+    const ir = await db.from('hd_records').select('data').eq('collection', 'inventory').eq('id', code).maybeSingle();
+    if (ir.error || !ir.data) return showBanner('الصنف مش موجود في مخزن السيرفر.', 'error');
+    const item = ir.data.data || {};
+    const before = Number(item.qty) || 0;
+    if (before < qty) return showBanner('المتاح في المخزن (' + before + ') أقل من الكمية المطلوبة (' + qty + ').', 'error');
+    const after = before - qty;
+    const now = new Date().toISOString();
+    const nowTxt = getCurrentFormattedDateTime();
+    const s2 = state.session || {};
+    const up = await db.from('hd_records').upsert([{ collection: 'inventory', id: code, data: Object.assign({}, item, { qty: after }) }], { onConflict: 'collection,id' });
+    if (up.error) return showBanner('مش قادر أخصم من الرصيد: ' + up.error.message, 'error');
+    const mvId = 'OUT-' + Date.now();
+    const mv = {
+      id: mvId, idempotencyKey: mvId, itemCode: code, itemId: code,
+      itemName: item.name || code, quantity: qty, movementType: 'issue',
+      unitPrice: Number(item.price) || 0,
+      quantityBefore: before, quantityAfter: after,
+      performedAt: now, performedBy: s2.userId || '', performedByName: s2.name || '',
+      facilityId: t.facilityId || item.facilityId || null,
+      notes: 'صرف طلب مستلزمات ' + ticketId + ' · استلم: ' + (t.requesterName || '')
+    };
+    const mvRes = await db.from('hd_records').upsert([{ collection: 'inventory_movements', id: mvId, data: mv }], { onConflict: 'collection,id' });
+    if (mvRes.error) return showBanner('اتخصم الرصيد بس الحركة مش اتسجلت: ' + mvRes.error.message, 'error');
+    const upd = Object.assign({}, t, {
+      status: 'تم الصرف — مغلق',
+      requestStatus: 'dispensed',
+      dispensedBy: s2.name || '', dispensedAt: nowTxt, dispenseMovementId: mvId,
+      solution: 'تم صرف ' + qty + ' من ' + (item.name || code) + ' من المخزن.'
+    });
+    upd.history = (t.history || []).concat([{ at: nowTxt, actor: s2.name || '', action: 'صرف الطلب من المخزن (' + qty + ')' }]);
+    const tu = await db.from('hd_records').upsert([{ collection: 'tickets', id: ticketId, data: upd }], { onConflict: 'collection,id' });
+    if (tu.error) return showBanner('الرصيد اتصرف بس الطلب مش اتحدّث: ' + tu.error.message, 'error');
+    try {
+      const nid = 'NTF-' + Date.now();
+      await db.from('hd_records').insert([{ collection: 'notifications', id: nid, data: {
+        id: nid, text: 'تم صرف طلبك ' + ticketId + ' — ' + qty + ' ' + (item.unit || '') + ' من ' + (item.name || code),
+        time: nowTxt, createdAt: nowTxt, read: false, notificationType: 'supply_request',
+        targetType: 'ticket', targetId: ticketId, audience: 'user',
+        userId: t.requesterUserId || '', facilityId: t.facilityId || '', senderName: s2.name || ''
+      } }]);
+    } catch (e) { /* مش حرج */ }
+    showBanner('تم صرف الطلب — الرصيد بقى ' + after + '.');
+    setTimeout(function () { try { location.reload(); } catch (e) {} }, 1400);
   } catch (e) { showBanner('حصل خطأ: ' + e.message, 'error'); }
 };
 </script>
