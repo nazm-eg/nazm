@@ -108,14 +108,46 @@
     });
   }
 
+  /* طباعة داخل iframe مخفي: للتابلت والموبايل اللي بيقفل النوافذ المنبثقة */
+  function iframePrint(html) {
+    var f = document.createElement('iframe');
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(f);
+    var d = f.contentWindow.document;
+    d.open(); d.write(html); d.close();
+    var tries = 0;
+    var t = setInterval(function () {
+      tries++;
+      if (f.contentWindow.__nzPrintReady || tries > 30) {
+        clearInterval(t);
+        try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { /* تجاهل */ }
+        setTimeout(function () { try { f.parentNode.removeChild(f); } catch (e) {} }, 60000);
+      }
+    }, 100);
+  }
+
   function open(o) {
-    ensureFonts().then(function () {
-      var w = window.open('', '_blank');
-      if (!w) return;
-      w.document.open();
-      w.document.write(build(o));
-      w.document.close();
-      w.focus();
+    /* النافذة تتفتح فورًا داخل ضغطة المستخدم — لو اتفتحت بعد await المتصفح بيفتحها فاضية (about:blank) */
+    var w = null;
+    try { w = window.open('', '_blank'); } catch (e) { w = null; }
+    function writeNow() {
+      var html = build(o);
+      var ok = false;
+      if (w && !w.closed) {
+        try {
+          w.document.open();
+          w.document.write(html);
+          w.document.close();
+          w.focus();
+          ok = !!(w.document.body && w.document.body.childNodes.length > 0);
+        } catch (e) { ok = false; }
+      }
+      if (!ok) {
+        try { if (w && !w.closed) w.close(); } catch (e) { /* تجاهل */ }
+        iframePrint(html);
+        return;
+      }
       var tries = 0;
       var t = setInterval(function () {
         tries++;
@@ -124,7 +156,9 @@
           try { w.print(); } catch (e) { /* تجاهل */ }
         }
       }, 100);
-    });
+    }
+    if (window.NZ_PRINT_FONT) writeNow();
+    else ensureFonts().then(writeNow);
   }
 
   window.NZPrintKit = { build: build, open: open, esc: esc, ensureFonts: ensureFonts, css: css };
