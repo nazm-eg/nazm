@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.154";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.155";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -18419,7 +18419,7 @@ window.nzAbout = function () {
     let actions = '';
     if (canApprove() && r.status === 'pending' && !isOwnRequest(r)) {
       if (true) {
-        actions = '<div class="flex flex-wrap items-center gap-2 pt-1">' +
+        actions = '<div onclick="event.stopPropagation()" class="flex flex-wrap items-center gap-2 pt-1">' +
           '<input id="sr-approve-qty-' + esc(r.id) + '" type="number" min="1" max="999" value="' + qty + '" class="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />' +
           '<button type="button" onclick="srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">اعتماد</button>' +
           '<button type="button" onclick="srDecide(\'' + esc(r.id) + '\', false)" class="px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer">رفض</button>' +
@@ -18427,12 +18427,12 @@ window.nzAbout = function () {
       }
     }
     if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
-      actions += '<div class="pt-1"><button type="button" onclick="srDispense(\'' + esc(r.id) + '\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">صرف ' + (approved || qty) + ' ' + esc(unit) + '</button></div>';
+      actions += '<div onclick="event.stopPropagation()" class="pt-1"><button type="button" onclick="srDispense(\'' + esc(r.id) + '\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">صرف ' + (approved || qty) + ' ' + esc(unit) + '</button></div>';
     }
     if (r.status === 'pending' && isOwnRequest(r)) {
       actions += '<div class="text-[10px] text-slate-500 pt-1">طلبك محتاج اعتماد الإشراف — مش هتقدر تعتمده أو تصرفه بنفسك.</div>';
     }
-    return '<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 space-y-1">' +
+    return '<div onclick="srDetails(\'' + esc(r.id) + '\')" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 space-y-1 cursor-pointer">' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
         '<div class="flex flex-wrap items-center gap-2">' +
           '<span class="font-extrabold text-sm text-teal-950">' + esc(r.itemName || (it && it.name) || r.itemId) + '</span>' +
@@ -18555,6 +18555,8 @@ window.nzAbout = function () {
       facilityId: facilityId,
       itemId: itemId,
       itemName: it.name || itemId,
+      deptId: String(S().departmentId || ''),
+      deptName: (typeof getDepartmentName === 'function' ? getDepartmentName(S().departmentId) : '') || '',
       qtyRequested: qty,
       qtyApproved: 0,
       status: 'pending',
@@ -18583,6 +18585,43 @@ window.nzAbout = function () {
     }
     showBanner('تم إرسال الطلب — أمين المخزن هيشوفه على أي جهاز.');
     window.srRender();
+  };
+
+  // كارت الطلب يفتح شاشة تفاصيل — كل اللي اتطلب في مكان واحد
+  window.srDetails = function (id) {
+    const r = reqs().find((x) => String(x.id) === String(id));
+    if (!r) return;
+    let m = document.getElementById('sr-details-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sr-details-modal';
+      m.className = 'fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center';
+      m.innerHTML = '<div class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl max-h-[85vh] overflow-y-auto"><div id="sr-details-body" class="p-4 space-y-2"></div></div>';
+      m.addEventListener('click', function (e) { if (e.target === m) m.classList.add('hidden'); });
+      document.body.appendChild(m);
+    }
+    const it = itemOf(r.itemId);
+    const unit = (it && it.unit) || '';
+    const dept = r.deptName || (r.deptId ? (typeof getDepartmentName === 'function' ? getDepartmentName(r.deptId) : r.deptId) : '—');
+    const row = (k, v) => '<div class="flex items-start justify-between gap-3 text-xs border-b border-slate-100 pb-1"><span class="text-slate-500 font-bold">' + k + '</span><span class="font-extrabold text-slate-900 text-left">' + v + '</span></div>';
+    document.getElementById('sr-details-body').innerHTML =
+      '<div class="flex items-center justify-between gap-2">' +
+        '<div class="font-extrabold text-sm text-teal-950">تفاصيل الطلب <bdi dir="ltr">' + esc(r.id) + '</bdi></div>' +
+        '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold cursor-pointer">إغلاق</button>' +
+      '</div>' +
+      row('الصنف', esc(r.itemName || (it && it.name) || r.itemId)) +
+      row('الكمية المطلوبة', String(Number(r.qtyRequested) || 0) + ' ' + esc(unit)) +
+      (Number(r.qtyApproved) ? row('الكمية المعتمدة', String(Number(r.qtyApproved)) + ' ' + esc(unit)) : '') +
+      row('الحالة', statusChip(r.status)) +
+      row('مقدّم الطلب', esc(personName(r.createdByName || r.createdBy))) +
+      row('المنشأة', esc(facName(r.facilityId))) +
+      row('القسم', esc(dept)) +
+      row('تاريخ الطلب', '<bdi dir="ltr">' + esc(r.createdAt || '—') + '</bdi>') +
+      (r.ticketId ? row('البلاغ المرتبط', '<bdi dir="ltr">' + esc(r.ticketId) + '</bdi>') : '') +
+      (r.decidedBy ? row(r.status === 'rejected' ? 'رفضه' : 'اعتمده', esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt || '') + '</bdi>') : '') +
+      (r.dispensedBy ? row('صرفه', esc(personName(r.dispensedBy)) + ' — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi>') : '') +
+      (r.note ? row('ملاحظة', esc(r.note)) : '');
+    m.classList.remove('hidden');
   };
 
   window.srDecide = function (id, approve) {
