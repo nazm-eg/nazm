@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.210";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.211";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14020,6 +14020,10 @@ window.nzAbout = function () {
         window.__nzInvTab = id;
         document.getElementById('sr-shell')?.classList.add('hidden');
         document.getElementById('sc-shell')?.classList.add('hidden');
+        const invPanelEl = document.querySelector('[data-tab-panel="inventory"]');
+        if (invPanelEl) {
+          invPanelEl.querySelectorAll('.nz-shell-nav').forEach(function (el) { el.style.setProperty('display', 'none', 'important'); });
+        }
         window.__srFromInv = false;
         const items = document.getElementById('nz-inv-items-wrap');
         const receipt = document.getElementById('inventory-receipt-box');
