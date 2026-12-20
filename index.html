@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.224";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.225";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19485,6 +19485,13 @@ window.nzAbout = function () {
       qtyRequested: qty,
       qtyApproved: 0,
       status: 'pending',
+      stage: (function () {
+        try {
+          const f = (state.facilities || []).find(function (x) { return String(x.id) === String(facilityId); }) || {};
+          const t = String(f.type || f.kind || '');
+          return (t.indexOf('مستشف') >= 0) ? 'awaiting_facility_it' : 'awaiting_general';
+        } catch (e) { return 'awaiting_general'; }
+      })(),
       decidedBy: '',
       decidedAt: '',
       note: note,
