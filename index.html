@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.151";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.152";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6246,7 +6246,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const sec = (title, inner, opts) => {
         const o = opts || {};
         const badge = o.badge ? `<span class="text-[11px] font-bold text-slate-500">${o.badge}</span>` : '';
-        return `<details class="nz-sec rounded-xl border border-slate-200 bg-white overflow-hidden"${o.open ? ' open' : ''}>
+        return `<details data-sec="${o.id || ''}" ontoggle="nzSecToggle(this)" class="nz-sec rounded-xl border border-slate-200 bg-white overflow-hidden"${o.open ? ' open' : ''}>
             <summary class="px-3 py-2 cursor-pointer select-none flex items-center gap-2">
               <span class="text-sm font-extrabold text-slate-800">${title}</span>
               <span class="mr-auto flex items-center gap-2">${badge}<svg class="nz-chev w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
@@ -6254,43 +6254,61 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div class="px-3 pb-3 space-y-2">${inner}</div>
           </details>`;
       };
+      // ===== مرحلة التذكرة: سطر واحد + زرار أساسي واحد حسب الدور (تبسيط 2026-12-20) =====
+      const isStaff = (state.session && state.session.mode === 'staff');
+      const canDecide = !!(window.nzSupplyCanDecide && window.nzSupplyCanDecide());
+      const canIssue = !!(window.nzSupplyCanIssue && window.nzSupplyCanIssue());
+      const supplyTrack = (t.track === 'consumable_req' || t.track === 'toner_req');
+      const wo = t.workOrder || null;
+      const canRecv = (typeof canReceive === 'function') ? canReceive() : false;
+      const requesterId = String(t.requesterUserId || t.createdByUserId || '');
+      const isRequester = !!requesterId && requesterId === String((state.session && state.session.userId) || '');
+      let stage = '', stageOwner = '', action = null;
+      if (stClosed) {
+        stage = 'مغلقة'; stageOwner = t.resolver || 'الدعم الفني';
+      } else if (supplyTrack) {
+        if (t.requestStatus === 'rejected') {
+          stage = 'مرفوض'; stageOwner = (t.supportReview && t.supportReview.by) || 'المشرف';
+        } else if (t.requestStatus === 'approved') {
+          stage = 'بانتظار صرف المخزن'; stageOwner = 'أمين المخزن';
+          if (canIssue) action = { label: 'صرف الطلب من المخزن', fn: "nzSupplyDispense('" + t.id + "')", cls: 'bg-teal-700 text-white' };
+        } else {
+          stage = 'بانتظار اعتماد الطلب'; stageOwner = 'المشرف / مدير المنشأة';
+          if (canDecide) action = { label: 'اعتماد الطلب', fn: "nzSupplyDecide('" + t.id + "', true)", cls: 'bg-emerald-700 text-white' };
+        }
+      } else if (wo && wo.status === 'مُنجَز') {
+        stage = 'تم التنفيذ — بانتظار الإغلاق'; stageOwner = wo.receivedBy || 'الفني';
+      } else if (wo && wo.status && wo.status !== 'جديد') {
+        stage = 'جاري التنفيذ'; stageOwner = wo.receivedBy || 'الفني';
+        if (canRecv) action = { label: 'تسجيل الإنجاز', fn: "nzWoComplete('" + t.id + "')", cls: 'bg-emerald-700 text-white' };
+      } else if (wo) {
+        stage = 'أمر شغل صادر'; stageOwner = wo.receivedBy || 'بانتظار استلام الفني';
+        if (canRecv) action = { label: 'استلام الأمر', fn: "nzWoReceive('" + t.id + "')", cls: 'bg-sky-700 text-white' };
+      } else {
+        stage = 'جديدة — بانتظار البدء'; stageOwner = 'الدعم الفني';
+        if (isStaff) action = { label: 'بدء العمل (أمر الشغل)', fn: "nzWoPrint('" + t.id + "')", cls: 'bg-teal-700 text-white' };
+      }
+      if (!action && isRequester && !stClosed) action = { label: 'متابعة الطلب', fn: "nzOpenSec('hist')", cls: 'bg-white border border-slate-300 text-slate-800' };
+      const stageChip = stClosed ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+        : (t.requestStatus === 'rejected' ? 'bg-rose-100 text-rose-900 border-rose-300' : 'bg-amber-100 text-amber-900 border-amber-300');
+      const rejectBtn = (supplyTrack && !stClosed && (!t.requestStatus || t.requestStatus === 'pending') && canDecide)
+        ? `<button type="button" onclick="nzSupplyDecide('${t.id}', false)" class="px-3 py-2 rounded-xl border border-rose-300 bg-white text-rose-800 text-xs font-extrabold cursor-pointer">رفض</button>` : '';
+      const woPanel = (!supplyTrack && ['hw_fault', 'app_issue', 'asset_move'].indexOf(String(t.track || '')) > -1) ? renderWorkOrderPanel(t) : '';
       document.getElementById('modal-ticket-body').innerHTML = `
         <div class="rounded-xl border border-slate-200 p-3 space-y-2">
-          <div class="flex flex-wrap items-center gap-2 text-[11px]">
-            <span class="px-2 py-0.5 rounded-full border font-extrabold ${stCls}">${escapeEquipmentHtml(stTxt)}</span>
-            <span class="font-bold text-slate-700">${TRACK_LABELS[t.track] || t.track || ''}</span>
-            <span class="text-slate-500">• ${escapeEquipmentHtml(getFacilityName(t.facilityId))}</span>
-            <span class="text-slate-500">• ${escapeEquipmentHtml(getDepartmentName(t.departmentId))}</span>
-            <span class="text-slate-400 mr-auto" dir="ltr">${escapeEquipmentHtml(t.createdAt || '')}</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full border font-extrabold text-xs ${stageChip}">${escapeEquipmentHtml(stage)}</span>
+            <span class="text-xs font-bold text-slate-700">عند: ${escapeEquipmentHtml(stageOwner)}</span>
+            <span class="text-[11px] text-slate-400 mr-auto" dir="ltr">${escapeEquipmentHtml(t.id)} • ${escapeEquipmentHtml(t.createdAt || '')}</span>
           </div>
           <div class="text-sm font-extrabold text-slate-900 leading-6">${escapeEquipmentHtml(t.summary || '-')}</div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-50 rounded-lg p-2">
-            <div><div class="text-slate-500">الجهاز</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(devLine)}</div></div>
-            <div><div class="text-slate-500">السيريال</div><div class="font-bold text-slate-900" dir="ltr">${escapeEquipmentHtml(idn.serial || '—')}</div></div>
-            <div><div class="text-slate-500">المكان</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(assetLocationText(idn) || manualPlace || '—')}</div></div>
-            <div><div class="text-slate-500">المكلف بالتنفيذ</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(t.assignee || 'فريق الدعم الفني')}</div></div>
-          </div>
-          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-            ${(t.track === 'consumable_req' || t.track === 'toner_req') && t.requestStatus === 'approved' && window.nzSupplyCanIssue && window.nzSupplyCanIssue() ? `
-            <button type="button" onclick="nzSupplyDispense('${t.id}')" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">صرف الطلب من المخزن</button>
-            ` : ''}
-            ${(t.track === 'consumable_req' || t.track === 'toner_req') && window.nzSupplyCanDecide && window.nzSupplyCanDecide() && (!t.requestStatus || t.requestStatus === 'pending') ? `
-            <button type="button" onclick="nzSupplyDecide('${t.id}', true)" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 cursor-pointer">اعتماد الطلب</button>
-            <button type="button" onclick="nzSupplyDecide('${t.id}', false)" class="px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-extrabold hover:bg-rose-800 cursor-pointer">رفض الطلب</button>
-            ` : ''}
-            <button type="button" onclick="nzWoPrint('${t.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold hover:bg-teal-800 cursor-pointer">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 3h10v4H7V3Zm-2 5h14a2 2 0 0 1 2 2v6h-4v5H7v-5H3v-6a2 2 0 0 1 2-2Zm4 9h6v4H9v-4Z"/></svg>
-              أمر الشغل
-            </button>
-            <button type="button" onclick="printTicketById('${t.id}')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold hover:bg-slate-50 cursor-pointer">طباعة التذكرة</button>
-          </div>
+          <div class="text-[11px] text-slate-600">${escapeEquipmentHtml(devLine)} • ${escapeEquipmentHtml(getFacilityName(t.facilityId))} • ${escapeEquipmentHtml(getDepartmentName(t.departmentId))}</div>
+          ${(action || rejectBtn) ? `<div class="flex flex-wrap items-center gap-2 pt-1">
+            ${action ? `<button type="button" onclick="${action.fn}" class="px-4 py-2.5 rounded-xl text-sm font-extrabold cursor-pointer ${action.cls}">${escapeEquipmentHtml(action.label)}</button>` : ''}
+            ${rejectBtn}
+          </div>` : ''}
         </div>
-        ${renderWorkOrderPanel(t)}
-        ${partsHtml ? sec('قطع الغيار والمستلزمات من المخزن', partsHtml, { badge: 'طلب وصرف' }) : ''}
-        ${(writeoffHtml || String(t.solution || '').trim()) ? sec('التشخيص والإصلاح', `
-            ${String(t.solution || '').trim() ? `<div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 text-xs"><span class="font-bold">وصف الإصلاح:</span> ${escapeEquipmentHtml(t.solution)}${t.resolver ? ` <span class="text-slate-500">— ${escapeEquipmentHtml(t.resolver)}${t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : ''}</span>` : ''}</div>` : '<div class="text-xs text-slate-500">لسه مفيش وصف إصلاح مسجل.</div>'}
-            ${writeoffHtml}
-          `) : ''}
+        ${woPanel}
         ${sec('بيانات البلاغ', `
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div><span class="text-slate-500 font-bold">المُبلّغ:</span> ${escapeEquipmentHtml(t.requesterName || '-')}</div>
@@ -6299,20 +6317,25 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <div><span class="text-slate-500 font-bold">القسم:</span> ${escapeEquipmentHtml(getDepartmentName(t.departmentId))}</div>
               <div><span class="text-slate-500 font-bold">المسار:</span> ${TRACK_LABELS[t.track] || t.track || '-'}</div>
               <div><span class="text-slate-500 font-bold">الحالة:</span> ${escapeEquipmentHtml(stTxt)}</div>
-              <div><span class="text-slate-500 font-bold">ربط حساب الفني:</span> ${t.assigneeUserId ? 'مرتبط بحساب مستخدم' : 'لم يتم ربط حساب فني بعد'}</div>
+              <div><span class="text-slate-500 font-bold">المكلف بالتنفيذ:</span> ${escapeEquipmentHtml(t.assignee || 'فريق الدعم الفني')}</div>
               <div><span class="text-slate-500 font-bold">منفذ الإغلاق:</span> ${escapeEquipmentHtml(t.resolver || 'لم يتم الإغلاق بعد')}</div>
-              <div><span class="text-slate-500 font-bold">تاريخ التسجيل:</span> <span dir="ltr">${escapeEquipmentHtml(t.createdAt || '-')}</span></div>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"><span class="font-bold">العطل / الوصف:</span> ${escapeEquipmentHtml(t.summary || '-')}</div>
-          `, { badge: 'البيانات الكاملة' })}
-        ${sec('الجهاز والأصل', assetDeviceBlockHtml(idn))}
-        ${assignHtml ? sec('إسناد التذكرة لفني', assignHtml) : ''}
+            <div class="pt-1"><button type="button" onclick="printTicketById('${t.id}')" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold hover:bg-slate-50 cursor-pointer">طباعة التذكرة</button></div>
+          `, { id: 'data', badge: 'البيانات الكاملة' })}
+        ${sec('الجهاز والأصل', assetDeviceBlockHtml(idn), { id: 'dev', badge: [idn.type, idn.brand, idn.model].filter(Boolean).join(' ') || 'بدون جهاز' })}
+        ${assignHtml ? sec('إسناد التذكرة لفني', assignHtml, { id: 'assign' }) : ''}
+        ${partsHtml ? sec('قطع الغيار والمستلزمات من المخزن', partsHtml, { id: 'parts', badge: 'طلب وصرف' }) : ''}
+        ${(writeoffHtml || String(t.solution || '').trim()) ? sec('التشخيص والإصلاح', `
+            ${String(t.solution || '').trim() ? `<div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 text-xs"><span class="font-bold">وصف الإصلاح:</span> ${escapeEquipmentHtml(t.solution)}${t.resolver ? ` <span class="text-slate-500">— ${escapeEquipmentHtml(t.resolver)}${t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : ''}</span>` : ''}</div>` : '<div class="text-xs text-slate-500">لسه مفيش وصف إصلاح مسجل.</div>'}
+            ${writeoffHtml}
+          `, { id: 'fix' }) : ''}
         ${sec('سجل الإجراءات', `
             <div class="space-y-1 max-h-64 overflow-y-auto">
               ${hist.length ? hist.map((h) => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs"><bdi dir="ltr">${escapeEquipmentHtml(h.at)}</bdi> — <b>${escapeEquipmentHtml(h.actor)}</b>: ${escapeEquipmentHtml(h.action)}</div>`).join('') : '<div class="text-xs text-slate-500">مفيش إجراءات مسجلة.</div>'}
             </div>
-          `, { badge: hist.length + ' إجراء' })}
-        ${equipHtml ? sec('طلب جهاز جديد', equipHtml) : ''}
+          `, { id: 'hist', badge: hist.length + ' إجراء' })}
+        ${equipHtml ? sec('طلب جهاز جديد', equipHtml, { id: 'equip' }) : ''}
       `;
       try { if (t.workOrder && typeof window.nzCompanyInfo === 'function') window.nzCompanyInfo(t.id); } catch (e) { /* تجاهل */ }
       document.getElementById('ticket-details-modal').classList.remove('hidden');
@@ -6377,6 +6400,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         showBanner('تم تنفيذ الإسناد، لكن تعذر تحديث العرض: ' + e.message, 'error');
       }
     }
+
+    // قسم واحد مفتوح في المرة — أي قسم يفتح يقفل اللي قبله، وأي زرار يقدر يفتح قسم بالاسم
+    window.nzSecToggle = function (el) {
+      try {
+        if (!el || !el.open) return;
+        document.querySelectorAll('#modal-ticket-body details.nz-sec').forEach(function (d) { if (d !== el) d.open = false; });
+      } catch (e) { /* تجاهل */ }
+    };
+    window.nzOpenSec = function (id) {
+      try {
+        const d = document.querySelector('#modal-ticket-body details[data-sec="' + id + '"]');
+        if (!d) return;
+        d.open = true;
+        d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) { /* تجاهل */ }
+    };
 
     function closeTicketDetailsModal() {
       document.getElementById('ticket-details-modal').classList.add('hidden');
