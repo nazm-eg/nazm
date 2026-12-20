@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.144";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.145";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -13088,7 +13088,19 @@ window.nzAbout = function () {
 
       // ===== وارد =====
       function paintIn() {
-        fillSel('sc-in-item', items().map((i) => ({ v: i.code, t: i.name + ' (' + i.unit + ') — المتاح: ' + i.stock })), document.getElementById('sc-in-item')?.value);
+        const inList = items();
+        fillSel('sc-in-item', inList.map((i) => ({ v: i.code, t: i.code + ' — ' + i.name + ' (' + i.unit + ') — المتاح: ' + i.stock })), document.getElementById('sc-in-item')?.value);
+        /* لو الأصناف لسه ماوصلتش من السيرفر، بنجيبها ونعيد تعبئة القايمة بدل ما تفضل فاضية */
+        if (!inList.length && window.SB && window.SB.db) {
+          window.SB.db.from('hd_records').select('id,data').eq('collection', 'inventory').then(function (res) {
+            const rows = (res && res.data) || [];
+            const list = rows.map(function (r) {
+              const d = r.data || {};
+              return { v: r.id, t: r.id + ' — ' + (d.name || r.id) + ' (' + (d.unit || 'قطعة') + ') — المتاح: ' + (Number(d.qty) || 0) };
+            }).sort(function (a, b) { return a.v.localeCompare(b.v); });
+            if (list.length) fillSel('sc-in-item', list, document.getElementById('sc-in-item')?.value);
+          }).catch(function () { });
+        }
         const d = document.getElementById('sc-in-date');
         if (d && !d.value) d.value = today();
         const list = read().ins.slice().sort(byAt).reverse().slice(0, 6);
