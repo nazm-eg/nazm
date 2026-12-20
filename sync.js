@@ -447,30 +447,71 @@
 
   /* ---------- إدارة المستخدمين (أدمن) ---------- */
   // دالة حفظ المستخدمين وصلاحياتهم.
+  /* ---------- إضافة/تعديل مستخدم: مسار واحد واضح ---------- */
+  // اسم المستخدم: بنصلّح المدخل بدل ما نرفضه (مسافة، حروف كبيرة، عربي)
+  function nzCleanUsername(raw) {
+    let v = String(raw || '').trim().toLowerCase();
+    v = v.replace(/\s+/g, '.');
+    v = v.replace(/[^a-z0-9._-]/g, '');
+    v = v.replace(/\.{2,}/g, '.').replace(/^[._-]+|[._-]+$/g, '');
+    return v;
+  }
+  // الأدوار اللي لازم تكون متعينة على منشأة
+  const NZ_FACILITY_ROLES = ['facility_manager', 'facility_storekeeper', 'digital_transformation_facility', 'it_manager', 'technician'];
+  function nzFacilityLabel(fid) {
+    const f = (state.facilities || []).find((x) => String(x.id) === String(fid));
+    return f ? f.name : String(fid);
+  }
+  // خطأ واضح بالعربي بدل نص الخدمة الجاف
+  function nzSaveErrText(e, stage) {
+    const raw = String((e && e.message) || e || '');
+    if (/HTTP 401|JWT|expired|invalid.*token/i.test(raw)) return 'الجلسة انتهت. سجّل خروج ودخول تاني وبعدين احفظ.';
+    if (/HTTP 403|Admin permission required|not_admin/i.test(raw)) return 'الحساب اللي داخل مش مدير نظام، فمش من حقه يضيف مستخدمين.';
+    if (/already|exists|duplicate/i.test(raw)) return 'اسم المستخدم ده متسجل قبل كده — غيّره وجرّب.';
+    if (/password/i.test(raw)) return 'كلمة المرور مرفوضة من السيرفر (لازم 6 أحرف على الأقل).';
+    if (/insert_profile/i.test(raw)) return 'الحساب اتعمل بس بياناته (الدور/المنشأة) ما اتحفظتش، فالسيرفر رجّع كل حاجة زي ما كانت. جرّب تاني.';
+    return (stage ? ('[' + stage + '] ') : '') + (raw || 'خطأ غير معروف');
+  }
+
   window.saveUserWithPermissions = async function (event) {
     event.preventDefault();
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     if (!(await assertSessionMatchesScreen())) return;
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
     const perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
-    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة', employee: 'موظف' };
     const roleSelEl = document.getElementById('usr-role');
     const pickedRoleText = roleSelEl && roleSelEl.selectedOptions && roleSelEl.selectedOptions[0] ? roleSelEl.selectedOptions[0].textContent.trim() : '';
-    const roleLabel = pickedRoleText || roleLabels[role];
-    if (!roleLabel) return showBanner('اختر الدور الوظيفي للمستخدم.', 'error');
+    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة التحول الرقمي بالمنشأة', facility_manager: 'مدير المنشأة', technician: 'مسؤول الدعم الفني بالمنشأة', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'المشرف العام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة', branch_technician: 'مسؤول الدعم الفني بالفرع', employee: 'موظف' };
+    const roleLabel = pickedRoleText || roleLabels[role] || role;
+    // ---- التحقق بالترتيب، وكل رسالة بتقول الحقل الناقص بالاسم ----
+    if (!name) return showBanner('ناقص: اسم الموظف. اكتب اسم الشخص كامل وبعدين احفظ.', 'error');
+    if (!role || !roleLabels[role]) return showBanner('ناقص: الدور الوظيفي. اختار الدور من قايمة «الدور الوظيفي» وبعدين احفظ.', 'error');
+    const usernameRaw = (state.users.find((u) => u.id === editId) || {}).username || val('usr-username');
+    const username = nzCleanUsername(usernameRaw);
+    if (!username || username.length < 3) return showBanner('ناقص: اسم المستخدم. اكتب اسم دخول بالإنجليزي (3 حروف على الأقل، زي ahmed.ismail).', 'error');
+    if (!/^[a-z0-9._-]{3,30}$/.test(username)) return showBanner('اسم المستخدم لازم 3 إلى 30 حرف إنجليزي صغير/أرقام و . _ - بس.', 'error');
+    // ---- الفرع/المنشأة ----
     let fac = [];
     let brs = [];
     if (role === 'branch_supervisor') {
       const b = val('usr-single-branch') || (state.branches && state.branches[0] ? state.branches[0].id : '');
       if (b) brs = [b];
       fac = [];
-    } else if (role === 'facility_manager' || role === 'facility_storekeeper' || role === 'digital_transformation_facility') { const f = val('usr-single-facility') || state.facilities[0]?.id; if (f) fac = [f]; }
-    else fac = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value);
-    const existing = state.users.find((u) => u.id === editId);
-    const username = (existing ? existing.username : val('usr-username')).toLowerCase();
-    if (!name || !username) return;
-    if (!/^[a-z0-9._-]{3,30}$/.test(username)) return showBanner('اسم المستخدم: حروف إنجليزية صغيرة وأرقام و . _ - فقط (3 إلى 30).', 'error');
+    } else if (NZ_FACILITY_ROLES.indexOf(role) >= 0) {
+      const one = val('usr-single-facility');
+      const many = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value).filter(Boolean);
+      fac = many.length ? many : (one ? [one] : []);
+    } else {
+      fac = Array.from(document.querySelectorAll('.usr-fac-chk:checked')).map((el) => el.value).filter(Boolean);
+    }
+    if (NZ_FACILITY_ROLES.indexOf(role) >= 0 && !fac.length) {
+      return showBanner('ناقص: المنشأة. الدور «' + roleLabel + '» لازم يكون متعين على منشأة — اختار المنشأة من القايمة تحت خانة الدور وبعدين احفظ.', 'error');
+    }
+    const where = role === 'branch_supervisor'
+      ? ('فرع ' + (((state.branches || []).find((b) => String(b.id) === String(brs[0])) || {}).name || brs[0] || '—'))
+      : (fac.length ? (fac.map(nzFacilityLabel).join('، ')) : 'كل المنشآت');
     const data = { name, role, roleLabel, facilityIds: fac, branchIds: brs, permissions: perms };
+    const permsNote = perms.length ? (' — ' + perms.length + ' صلاحية') : ' — بدون صلاحيات إضافية (الشاشات الأساسية بس)';
     try {
       if (pass && pass.length < 6) throw new Error('كلمة المرور 6 أحرف على الأقل.');
       if (editId) {
@@ -478,7 +519,7 @@
         if (error) throw error;
         if (pass) { const r = await db.rpc('hd_admin_set_password', { target: editId, new_password: pass }); if (r.error) throw r.error; }
       } else {
-        if (!pass) throw new Error('أدخل كلمة مرور (6 أحرف على الأقل) للمستخدم الجديد.');
+        if (!pass) throw new Error('ناقص: كلمة المرور. اكتب 6 أحرف على الأقل للمستخدم الجديد.');
         // db.functions.invoke يرسل توكن الجلسة الحالية تلقائيًا في Authorization
         const { data: res, error: fe } = await db.functions.invoke('admin-create-user', {
           body: { username, password: pass, profileData: data }
@@ -488,21 +529,24 @@
           try {
             const status = fe.context && fe.context.status;
             const j = await fe.context.json();
-            detail = `HTTP ${status} — ` + (j.stage ? `[${j.stage}] ${j.message}` : (j.message || JSON.stringify(j)));
-          } catch (_) { /* خطأ شبكة/CORS: لا يوجد رد قابل للقراءة */ }
+            detail = nzSaveErrText(new Error(j.message || JSON.stringify(j)), j.stage) + ' (HTTP ' + status + ')';
+          } catch (_) { detail = nzSaveErrText(fe); }
           throw new Error(detail);
         }
-        if (!res || res.ok !== true) throw new Error((res && res.message) || 'رد غير متوقع من الدالة');
+        if (!res || res.ok !== true) throw new Error(nzSaveErrText(new Error((res && res.message) || 'رد غير متوقع من الدالة'), res && res.stage));
       }
       await loadUsers();
       resetUserForm();
       populateSelectOptions();
       renderAdminUsersTable();
       recordProgramActivity(`حفظ صلاحيات المستخدم (${name}) — الدور: ${roleLabel}`);
-      showBanner(`تم حفظ المستخدم (${name}) بصلاحياته (${perms.length} صلاحية)`);
+      const head = editId ? ('تم تحديث المستخدم ' + name) : ('تم إنشاء المستخدم ' + name);
+      showBanner(head + ' بدور ' + roleLabel + ' على ' + where + ' — اسم الدخول: ' + username + permsNote);
+      const st = document.getElementById('usr-form-status');
+      if (st) { st.textContent = head + ' بدور ' + roleLabel + ' على ' + where + ' — اسم الدخول: ' + username + permsNote; st.classList.remove('hidden'); }
     } catch (e) {
       console.error('saveUser failed:', e);
-      showBanner('تعذر الحفظ: ' + window.nzAdminErr(e), 'error');
+      showBanner('تعذر الحفظ: ' + (String(e && e.message || '').indexOf('ناقص:') === 0 || /الجلسة انتهت|مدير نظام|متسجل قبل|مرفوضة|رجّع كل حاجة/.test(String(e && e.message || '')) ? e.message : nzSaveErrText(e)), 'error');
     }
   };
 
