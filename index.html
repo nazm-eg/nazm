@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.196";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.197";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14138,8 +14138,15 @@ window.nzAbout = function () {
             '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200" colspan="3">الإجمالي</th>' +
             '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200">' + tot(invList.map(function (i) { return { quantity: qtyOf(i) }; })).toLocaleString('en-US') + '</th>' +
             '<th class="p-2 bg-slate-50 border border-slate-200" colspan="2"></th>')) +
-        section('حركة المخزن', 'وارد ' + sumIn.length + ' • صرف ' + sumOut.length + ' • تحويل ' + sumMove.length,
-          '<div class="grid grid-cols-3 gap-2 mb-2">' + kpi('إجمالي الوارد', tot(sumIn).toLocaleString('en-US')) + kpi('إجمالي المصروف', tot(sumOut).toLocaleString('en-US')) + kpi('إجمالي التحويل', tot(sumMove).toLocaleString('en-US')) + '</div>' +
+        section('ملخص حركة المخزن', 'في الفترة المحددة',
+          table(th('النوع') + th('عدد الحركات') + th('إجمالي الكمية'),
+            '<tr>' + td('وارد', 'font-extrabold text-emerald-800') + td(sumIn.length.toLocaleString('en-US')) + td(tot(sumIn).toLocaleString('en-US'), 'font-bold') + '</tr>' +
+            '<tr>' + td('صرف', 'font-extrabold text-rose-800') + td(sumOut.length.toLocaleString('en-US')) + td(tot(sumOut).toLocaleString('en-US'), 'font-bold') + '</tr>' +
+            '<tr>' + td('تحويل', 'font-extrabold text-slate-700') + td(sumMove.length.toLocaleString('en-US')) + td(tot(sumMove).toLocaleString('en-US'), 'font-bold') + '</tr>',
+            '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200">الإجمالي</th>' +
+            '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200">' + (sumIn.length + sumOut.length + sumMove.length).toLocaleString('en-US') + '</th>' +
+            '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200">' + (tot(sumIn) + tot(sumOut) + tot(sumMove)).toLocaleString('en-US') + '</th>')) +
+        section('حركة المخزن', 'كل الحركات بالتفصيل — ' + mv.length + ' حركة',
           table(th('التاريخ') + th('النوع') + th('الكود') + th('الصنف') + th('الكمية') + th('المنشأة') + th('بواسطة'), mvRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="7">مفيش حركة في الفترة دي</td></tr>')) +
         section('الصرف لكل منشأة', 'من حركة الصرف في الفترة',
           table(th('المنشأة') + th('الكمية المصروفة'), facRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="2">مفيش صرف مسجل</td></tr>')) +
