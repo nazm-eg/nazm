@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.219";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.220";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19526,18 +19526,45 @@ window.nzAbout = function () {
         '<div class="font-extrabold text-sm text-teal-950">تفاصيل الطلب <bdi dir="ltr">' + esc(r.id) + '</bdi></div>' +
         '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\'" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold cursor-pointer">إغلاق</button>';
     document.getElementById('sr-details-body').innerHTML =
+      (function () {
+        let msg = '', tone = 'bg-amber-50 border-amber-300 text-amber-900';
+        if (r.status === 'pending') {
+          msg = 'مستني اعتماد <b>المشرف العام</b> — الطلب مش متاح للصرف لحد ما يعتمد.';
+          if (!canApprove()) msg += '<div class="mt-1 text-[11px] font-bold">مالكش إجراء على الطلب ده في المرحلة الحالية — المسؤول عن الاعتماد: المشرف العام.</div>';
+        } else if (r.status === 'approved') {
+          tone = 'bg-emerald-50 border-emerald-300 text-emerald-900';
+          msg = 'معتمد وجاهز للصرف.' + (canIssue() ? ' اضغط «صرف» تحت.' : ' الصرف مسؤولية أمين المخزن.');
+        } else if (r.status === 'dispensed') {
+          tone = 'bg-slate-50 border-slate-300 text-slate-800';
+          msg = 'اتصرف — العملية مكتملة.';
+        } else if (r.status === 'rejected') {
+          tone = 'bg-rose-50 border-rose-300 text-rose-900';
+          msg = 'مرفوض — مفيش إجراء تاني عليه.';
+        }
+        return msg ? '<div class="rounded-xl border px-3 py-2 text-[12px] font-bold leading-5 ' + tone + '">' + msg + '</div>' : '';
+      })() +
       row('الصنف', esc(r.itemName || (it && it.name) || r.itemId)) +
       row('الكمية المطلوبة', String(Number(r.qtyRequested) || 0) + ' ' + esc(unit)) +
       (Number(r.qtyApproved) ? row('الكمية المعتمدة', String(Number(r.qtyApproved)) + ' ' + esc(unit)) : '') +
       row('الحالة', statusChip(r.status)) +
-      row('مقدّم الطلب', esc(personName(r.createdByName || r.createdBy))) +
+      row('مقدّم الطلب', esc(personName(r.createdByName || r.createdBy)) + (dept && dept !== '—' ? ' — ' + esc(dept) : '') + ' — <bdi dir="ltr">' + esc(r.createdAt || '') + '</bdi>') +
       row('المنشأة', esc(facName(r.facilityId))) +
       (dept && dept !== '—' ? row('القسم', esc(dept)) : '') +
       row('تاريخ الطلب', '<bdi dir="ltr">' + esc(r.createdAt || '—') + '</bdi>') +
       (r.ticketId ? row('البلاغ المرتبط', '<a href="#" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';if(window.openTicketDetails)window.openTicketDetails(\'' + esc(r.ticketId) + '\');return false;" class="text-teal-800 underline font-extrabold"><bdi dir="ltr">' + esc(r.ticketId) + '</bdi></a>') : '') +
       (r.decidedBy ? row(r.status === 'rejected' ? 'رفضه' : 'اعتمده', esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt || '') + '</bdi>') : '') +
       (r.dispensedBy ? row('صرفه', esc(personName(r.dispensedBy)) + ' — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi>') : '') +
-      (r.note ? row('ملاحظة', esc(r.note)) : '') +
+      '<div class="mt-1 text-[11px] font-extrabold text-teal-950">الاعتمادات</div>' +
+      '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] space-y-1">' +
+        '<div class="flex justify-between gap-2"><span class="text-slate-600">اعتماد المشرف العام</span><span class="font-extrabold ' + (r.decidedAt ? 'text-emerald-800' : 'text-amber-800') + '">' + (r.decidedAt ? ('تم — ' + esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt) + '</bdi>') : 'منتظر') + '</span></div>' +
+      '</div>' +
+      '<div class="mt-1 text-[11px] font-extrabold text-teal-950">الصرف</div>' +
+      '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px]">' +
+        (r.dispensedBy || r.dispensedAt
+          ? ('<span class="text-slate-600">صرفه: </span><span class="font-extrabold">' + esc(personName(r.dispensedBy)) + '</span> — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi> — كمية ' + Number(r.qtyApproved || r.qtyRequested || 0) + ' ' + esc(unit))
+          : '<span class="text-slate-600 font-bold">لم يتم الصرف بعد.</span>') +
+      '</div>' +
+      (r.note ? row('ملاحظات', esc(r.note)) : '') +
       (function () {
         let btns = '';
         if (canApprove() && r.status === 'pending' && !isOwnRequest(r)) {
