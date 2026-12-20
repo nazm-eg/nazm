@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.164";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.165";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6325,6 +6325,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <span class="text-xs font-bold text-slate-700">عند: ${escapeEquipmentHtml(stageOwner)}</span>
             <span class="text-[11px] text-slate-400 mr-auto" dir="ltr">${escapeEquipmentHtml(t.id)} • ${escapeEquipmentHtml(t.createdAt || '')}</span>
           </div>
+          ${(typeof window.nzBarcodeSvg === 'function' && window.nzBarcodeSvg(t.id, 36)) ? '<div style="max-width:250px;margin:2px auto 0;text-align:center">' + window.nzBarcodeSvg(t.id, 36) + '</div>' : ''}
           <div class="text-sm font-extrabold text-slate-900 leading-6">${escapeEquipmentHtml(t.summary || '-')}</div>
           <div class="text-[11px] text-slate-600">${escapeEquipmentHtml(devLine)} • ${escapeEquipmentHtml(getFacilityName(t.facilityId))} • ${escapeEquipmentHtml(getDepartmentName(t.departmentId))}</div>
           ${(action || rejectBtn) ? `<div class="flex flex-wrap items-center gap-2 pt-1">
@@ -6998,6 +6999,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         window.nzBarcodeRoute(v);
       }
     });
+
+    // باركود Code128 كـ SVG جاهز للعرض أو الطباعة
+    window.nzBarcodeSvg = function (text, height) {
+      try {
+        if (typeof JsBarcode !== 'function') return '';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        JsBarcode(svg, String(text || ''), { format: 'CODE128', displayValue: true, height: height || 40, width: 1.4, margin: 2, fontSize: 11 });
+        return svg.outerHTML;
+      } catch (e) { return ''; }
+    };
 
     function startBarcodeScanner(targetInputId) {
       stopBarcodeScanner();
