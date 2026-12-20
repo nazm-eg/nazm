@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.240";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.241";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -2428,7 +2428,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
-                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير نظم المعلومات بالمنشأة</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option></select>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة التحول الرقمي بالمنشأة</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option></select>
               </div>
               <div id="usr-facilities-assignment-box" class="space-y-2 sm:col-span-1 lg:col-span-3"></div>
             </div>
@@ -2615,7 +2615,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
-    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'general_supervisor',label:'مشرف عام (كل التقارير — عرض فقط)'},{role:'it_manager',label:'مدير نظم المعلومات بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'employee',label:'موظف'},{role:'technician',label:'مهندس الدعم الفني'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
+    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'general_supervisor',label:'مشرف عام (كل التقارير — عرض فقط)'},{role:'it_manager',label:'مدير إدارة التحول الرقمي بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'employee',label:'موظف'},{role:'technician',label:'مسؤول الدعم الفني بالمنشأة'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
     ROLE_LABELS.employee = 'موظف';
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
@@ -2639,6 +2639,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       'مسؤول التحول الرقمي بالمنشأة': 'digital_transformation_facility',
       'مسؤول تحول رقمي بالمنشأة': 'digital_transformation_facility',
       'مدير نظم المعلومات بالمنشأة': 'it_manager',
+      'مدير إدارة التحول الرقمي بالمنشأة': 'it_manager',
+      'مدير التحول الرقمي بالمنشأة': 'it_manager',
       'مدير إدارة النظم بالمنشأة': 'it_manager',
       'مدير نظم المعلومات بالمنشاة': 'it_manager',
       'مدير إدارة النظم': 'it_manager',
@@ -17885,7 +17887,7 @@ window.nzAbout = function () {
     ['branch_supervisor', 'المشرف العام'],
     ['digital_transformation', 'التحول الرقمي بالفرع'],
     ['digital_transformation_facility', 'التحول الرقمي بالمنشآت'],
-    ['it_manager', 'مدير نظم المعلومات بالمنشأة']
+    ['it_manager', 'مدير إدارة التحول الرقمي بالمنشأة']
   ];
   const PRIO = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
   const roleKey = () => (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : state.session.role) || state.session.role;
@@ -19331,7 +19333,7 @@ window.nzAbout = function () {
   function syncNow() { try { if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
   function activity(txt) { try { if (typeof recordProgramActivity === 'function') recordProgramActivity(txt); } catch (e) { /* تجاهل */ } }
   const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير نظم المنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
-  const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: 'مدير نظم المعلومات بالمنشأة', awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
+  const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: 'مدير إدارة التحول الرقمي بالمنشأة', awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
   function stageOf(r) {
     if (r && r.status === 'dispensed') return 'dispensed';
     if (r && r.status === 'rejected') return 'rejected';
