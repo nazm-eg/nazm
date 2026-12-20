@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.231";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.232";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14107,7 +14107,7 @@ window.nzAbout = function () {
       const body = rows.length
         ? rows.map(function (x) {
             return '<tr>' +
-              '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(x.at).replace('T', ' ').slice(0, 16) + '</bdi></td>' +
+              '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + nzLocalTime(x.at) + '</bdi></td>' +
               '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (x.req || '—') + '</bdi></td>' +
               '<td class="p-2 text-[11px] border border-slate-200">' + (x.name || '—') + '</td>' +
               '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (x.code || '') + '</bdi></td>' +
@@ -14182,7 +14182,7 @@ window.nzAbout = function () {
         list.map(function (m) {
           const lbl = LBL[String(m.type)] || 'حركة';
           return '<tr>' +
-            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(m.performedAt || '').replace('T', ' ').slice(0, 16) + '</bdi></td>' +
+            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + nzLocalTime(m.performedAt || m.at) + '</bdi></td>' +
             '<td class="p-2 text-[11px] border border-slate-200"><span class="px-2 py-0.5 rounded-full font-extrabold ' + (COLOR[String(m.type)] || 'bg-slate-100 text-slate-700') + '">' + lbl + '</span></td>' +
             '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (m.itemCode || '') + '</bdi></td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.itemName || '-') + '</td>' +
@@ -14328,7 +14328,7 @@ window.nzAbout = function () {
         const kindMap = { in: 'وارد', receipt: 'وارد', issue: 'صرف', transfer: 'تحويل', install: 'تركيب', adjust: 'تسوية', stocktake: 'جرد' };
         const kind = kindMap[t] || (t ? 'حركة (' + t + ')' : '-');
         const cls = ['in', 'receipt'].indexOf(t) >= 0 ? 'text-emerald-800 font-extrabold' : (t === 'issue' ? 'text-rose-800 font-extrabold' : 'text-slate-700 font-extrabold');
-        return '<tr>' + td('<bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi>') + td(kind, cls) +
+        return '<tr>' + td('<bdi dir="ltr">' + nzLocalTime(m.performedAt || m.at) + '</bdi>') + td(kind, cls) +
           td('<bdi dir="ltr">' + (m.itemCode || m.itemId || '') + '</bdi>') + td(m.itemName || '-') +
           td(Number(m.quantity || m.qty || 0).toLocaleString('en-US') + ' ' + unitOf(m.itemCode || m.itemId), 'font-bold') +
           td(facNameOf(m.facilityId)) + td(m.performedByName || '-') + '</tr>';
@@ -14462,7 +14462,7 @@ window.nzAbout = function () {
           const newBadge = isNew ? ' <span class="inline-block px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900 text-[9px] font-extrabold">جديد</span>' : '';
           const dupBadge = dup ? ' <span class="inline-block px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-extrabold">مكرر ×' + refCount[refRaw] + '</span>' : '';
           return '<tr' + rowBg + '>' +
-            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi>' + newBadge + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + nzLocalTime(m.performedAt || m.at) + '</bdi>' + newBadge + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.itemName || '-') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (m.itemCode || m.itemId || '') + '</bdi></td>' +
             '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Number(m.quantity || m.qty || 0).toLocaleString('en-US') + '</td>' +
@@ -19659,6 +19659,21 @@ window.nzAbout = function () {
     m.classList.remove('hidden');
   };
 
+  function nzLocalTime(v) {
+    if (!v) return '';
+    const str = String(v);
+    try {
+      const d = new Date(str.length === 16 ? str.replace(' ', 'T') : str);
+      if (!isNaN(d.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+        const g = {};
+        parts.forEach(function (p) { g[p.type] = p.value; });
+        return g.year + '-' + g.month + '-' + g.day + ' ' + g.hour + ':' + g.minute;
+      }
+    } catch (e) { /* تجاهل */ }
+    return str.replace('T', ' ').slice(0, 16);
+  }
+  window.nzLocalTime = nzLocalTime;
   function nzNotifyStage(r, stage) {
     try {
       const roleByStage = { awaiting_tech: 'technician', awaiting_facility_it: 'facility_manager', awaiting_general: 'branch_supervisor', ready: 'storekeeper', dispensed: null, rejected: null };
