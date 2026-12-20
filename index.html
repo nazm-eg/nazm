@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.148";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.149";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6224,7 +6224,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       }
       document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة #${t.id}`;
       const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
-      const devLine = [idn.type, idn.brand, idn.model].filter(Boolean).join(' ') || 'بدون جهاز مسجل';
+      const manualPlace = String(t.deviceManualPlace || '').trim() ||
+        (String(t.track || '').indexOf('toner') === 0 ? String(t.itemName || '').replace('حبر طابعة — ', '').replace('حبر طابعة', '').trim() : '');
+      const devLine = [idn.type, idn.brand, idn.model].filter(Boolean).join(' ') || (manualPlace ? manualPlace : 'بدون جهاز مسجل');
       const stTxt = String(t.status || '-');
       const stClosed = stTxt === 'مغلق' || stTxt.indexOf('تمت استعادة') > -1;
       const stCls = stClosed ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300';
@@ -6265,7 +6267,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-50 rounded-lg p-2">
             <div><div class="text-slate-500">الجهاز</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(devLine)}</div></div>
             <div><div class="text-slate-500">السيريال</div><div class="font-bold text-slate-900" dir="ltr">${escapeEquipmentHtml(idn.serial || '—')}</div></div>
-            <div><div class="text-slate-500">المكان</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(assetLocationText(idn) || '—')}</div></div>
+            <div><div class="text-slate-500">المكان</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(assetLocationText(idn) || manualPlace || '—')}</div></div>
             <div><div class="text-slate-500">المكلف بالتنفيذ</div><div class="font-bold text-slate-900">${escapeEquipmentHtml(t.assignee || 'فريق الدعم الفني')}</div></div>
           </div>
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
@@ -9579,6 +9581,7 @@ window.nzAbout = function () {
       }
 
       let rqUnregistered = false;
+      window.__rqPickedBarcode = '';
 
       window.rqUnregisteredDevice = function () {
         rqUnregistered = true;
@@ -9639,6 +9642,7 @@ window.nzAbout = function () {
       }
 
       window.rqPickPrinter = function (barcode) {
+        window.__rqPickedBarcode = String(barcode || '');
         const a = (state.assets || []).find((x) => String(x.barcode) === String(barcode));
         const input = rqEl('rq-item');
         if (input && a) {
@@ -9704,7 +9708,7 @@ window.nzAbout = function () {
             '<div id="rq-dev-list" class="space-y-2"></div></div>' +
             '<div class="grid grid-cols-3 gap-2">' +
               '<div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">أو اكتب الطابعة / مكانها</label>' +
-              '<input id="rq-item" type="text" maxlength="120" placeholder="مثال: طابعة الاستقبال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+              '<input id="rq-item" type="text" maxlength="120" oninput="window.__rqPickedBarcode=\'\'" placeholder="مثال: طابعة الاستقبال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
               '<div><label class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>' +
               '<input id="rq-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
             '</div>';
@@ -9851,6 +9855,8 @@ window.nzAbout = function () {
           const printer = rqVal('rq-item');
           itemName = printer ? ('حبر طابعة — ' + printer) : 'حبر طابعة';
           qty = rqQty('rq-qty');
+          /* لو الطابعة اتاختارت من القايمة، بنربط التذكرة بالأصل نفسه */
+          if (window.__rqPickedBarcode) barcode = window.__rqPickedBarcode;
         }
         if (track === 'consumable_req') {
           itemName = rqVal('rq-item');
@@ -9902,6 +9908,7 @@ window.nzAbout = function () {
           departmentId: departmentId,
           assetBarcode: barcode,
           assetInfo: barcode ? assetIdentityOf(barcode) : null,
+          deviceManualPlace: barcode ? '' : (track === 'toner_req' ? rqVal('rq-item') : ''),
           itemId: itemId,
           itemName: itemName,
           qty: qty,
