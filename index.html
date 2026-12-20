@@ -17047,6 +17047,7 @@ window.nzAbout = function () {
       { id: 'tq', label: 'طلبات منشأتي', track: true, allow: () => (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state.session && normalizeRoleKey(state.session.role) === 'technician') && typeof window.tqShowQueue === 'function', run: () => switchTab('tq') },
       { id: 'dashboard', label: 'لوحة المتابعة', perm: 'dashboard', run: () => switchTab('dashboard') },
       { id: 'att', label: 'الحضور والمواقع', fn: 'attOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('att') : true, run: () => window.attOpen && window.attOpen() },
+      { id: 'rst', label: 'الورديات والروستر', fn: 'rstOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('rst') : true, run: () => window.rstOpen && window.rstOpen() },
       { id: 'asg', label: 'التكليفات', fn: 'asgOpen', badge: 'asg-top-badge', allow: () => window.nzNavAllow ? window.nzNavAllow('asg') : true, run: () => window.asgOpen && window.asgOpen() }
     ] },
     { id: 'tickets', label: 'البلاغات', color: '#b45309', subs: [
@@ -17111,9 +17112,9 @@ window.nzAbout = function () {
       if (p('admin_panel')) return null;
       if (role === 'storekeeper') return ['inventory', 'st'];
       if (role === 'technician') return ['dashboard', 'tq', 'tickets', 'dt', 'att', 'asg', 'assets', 'st', 'ntf'];
-      if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
-      if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
-      if (role === 'it_manager') return ['dashboard', 'tickets', 'dt', 'att', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
+      if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
+      if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'rst', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
+      if (role === 'it_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
       if (role === 'digital_transformation' || role === 'digital_transformation_facility') return ['dashboard', 'tickets', 'dt', 'att', 'asg', 'reports', 'stats', 'db', 'st', 'ntf'];
       if (role === 'employee') return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
       return null;
@@ -19771,6 +19772,261 @@ window.nzRefreshFacilities = async function () {
     };
   }
 })();
+</script>
+<script id="nz-roster-js">
+/* ===== الورديات والروستر — شاشة واحدة ثابتة الشكل لكل الأدوار المسموح لها ===== */
+(function () {
+  'use strict';
+  var DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var PRESETS = [
+    { k: '5d', label: '٥ أيام (حد–خميس) ٨–٤', start: '08:00', end: '16:00', days: [0, 1, 2, 3, 4], cycle: '' },
+    { k: '5d12', label: '٥ أيام (حد–خميس) ٨–٨', start: '08:00', end: '20:00', days: [0, 1, 2, 3, 4], cycle: '' },
+    { k: '6d', label: '٦ أيام (حد–خميس + سبت) ٨–٤', start: '08:00', end: '16:00', days: [0, 1, 2, 3, 4, 6], cycle: '' },
+    { k: 'w1w1', label: 'أسبوع شغل / أسبوع راحة', start: '08:00', end: '16:00', days: [0, 1, 2, 3, 4, 6], cycle: 'w1w1' },
+    { k: 'w13', label: 'أسبوع شغل / ٣ أيام راحة', start: '08:00', end: '16:00', days: [0, 1, 2, 3, 4, 6], cycle: 'w13' },
+    { k: 'night', label: 'وردية ليل ٨ م–٨ ص', start: '20:00', end: '08:00', days: [0, 1, 2, 3, 4, 6], cycle: '' }
+  ];
+
+  function el(id) { return document.getElementById(id); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function banner(msg, type) { try { if (typeof window.showBanner === 'function') window.showBanner(msg, type || 'ok'); } catch (e) { } }
+  function db() { return (window.SB && window.SB.db) ? window.SB.db : null; }
+
+  function canEdit() {
+    try {
+      var role = (typeof normalizeRoleKey === 'function' && state && state.session) ? normalizeRoleKey(state.session.role) : '';
+      if (role === 'facility_manager' || role === 'it_manager' || role === 'branch_supervisor') return true;
+      if (typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('users_manage'))) return true;
+      return false;
+    } catch (e) { return false; }
+  }
+
+  function scopeOk(facId) {
+    try {
+      if (typeof window.__scopeAllowsFacility === 'function' && facId) return !!window.__scopeAllowsFacility(facId);
+      return true;
+    } catch (e) { return true; }
+  }
+
+  function people() {
+    var list = [];
+    try { list = (typeof window.nzPeopleList === 'function' ? window.nzPeopleList() : []) || []; } catch (e) { list = []; }
+    return list.filter(function (p) { return p && p.userId && (!p.facilityId || scopeOk(p.facilityId)); });
+  }
+
+  function norm(r) {
+    r = r || {};
+    return {
+      start: r.start || '',
+      end: r.end || '',
+      days: Array.isArray(r.days) ? r.days.slice() : [],
+      cycle: r.cycle || '',
+      from: r.from || '',
+      to: r.to || '',
+      publishedAt: r.publishedAt || '',
+      by: r.by || ''
+    };
+  }
+
+  var STATE = { rows: [], facs: {}, loaded: false, facFilter: '' };
+
+  function shell() {
+    var s = el('rst-shell');
+    if (s) return s;
+    s = document.createElement('div');
+    s.id = 'rst-shell';
+    s.setAttribute('dir', 'rtl');
+    s.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#f1f5f9;overflow:auto;padding:0 0 40px;';
+    s.innerHTML =
+      '<div style="position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+      '<b style="font-size:16px">الورديات والروستر</b>' +
+      '<span id="rst-sub" style="opacity:.8;font-size:12px"></span>' +
+      '<span style="flex:1"></span>' +
+      '<button id="rst-close" type="button" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer">رجوع</button>' +
+      '</div>' +
+      '<div style="max-width:1100px;margin:14px auto;padding:0 12px">' +
+      '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<label style="font-size:13px;color:#334155">دورة جاهزة</label>' +
+      '<select id="rst-preset" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;min-width:230px">' +
+      PRESETS.map(function (p) { return '<option value="' + p.k + '">' + esc(p.label) + '</option>'; }).join('') +
+      '</select>' +
+      '<button id="rst-apply-all" type="button" style="background:#0f766e;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer">طبّق على الكل</button>' +
+      '<button id="rst-copy" type="button" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer">انسخ روستر الشهر اللي فات</button>' +
+      '<span style="flex:1"></span>' +
+      '<button id="rst-save" type="button" style="background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer">حفظ</button>' +
+      '<button id="rst-publish" type="button" style="background:#b45309;color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer">نشر الروستر</button>' +
+      '</div>' +
+      '<div id="rst-body" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden"></div>' +
+      '<div id="rst-hint" style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.8"></div>' +
+      '</div>';
+    document.body.appendChild(s);
+    el('rst-close').addEventListener('click', function () { s.remove(); });
+    el('rst-apply-all').addEventListener('click', applyAll);
+    el('rst-copy').addEventListener('click', copyLastMonth);
+    el('rst-save').addEventListener('click', function () { save(false); });
+    el('rst-publish').addEventListener('click', function () { save(true); });
+    return s;
+  }
+
+  function render() {
+    var body = el('rst-body');
+    if (!body) return;
+    var rows = STATE.rows;
+    if (!rows.length) {
+      body.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b">مفيش موظفين في نطاقك.</div>';
+      return;
+    }
+    var html = '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
+      '<thead><tr style="background:#f8fafc;color:#334155">' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">الموظف</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">منشأة</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">من</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">إلى</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">أيام الشغل</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">الحالة</th>' +
+      '</tr></thead><tbody>';
+    rows.forEach(function (r, i) {
+      html += '<tr style="border-bottom:1px solid #f1f5f9">' +
+        '<td style="padding:8px 10px">' + esc(r.name) + '<div style="font-size:11px;color:#94a3b8">' + esc(r.roleLabel || r.role || '') + '</div></td>' +
+        '<td style="padding:8px 10px;color:#64748b">' + esc(r.facName || r.facilityId || '—') + '</td>' +
+        '<td style="padding:8px 10px"><input data-i="' + i + '" data-f="start" type="time" value="' + esc(r.shift.start) + '" style="border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td>' +
+        '<td style="padding:8px 10px"><input data-i="' + i + '" data-f="end" type="time" value="' + esc(r.shift.end) + '" style="border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td>' +
+        '<td style="padding:8px 10px">' + DAY_NAMES.map(function (d, di) {
+          var on = r.shift.days.indexOf(di) >= 0;
+          return '<label style="display:inline-flex;align-items:center;gap:3px;margin-inline-end:8px;font-size:12px;color:' + (on ? '#0f766e' : '#94a3b8') + '"><input data-i="' + i + '" data-d="' + di + '" type="checkbox" ' + (on ? 'checked' : '') + '>' + d + '</label>';
+        }).join('') + '</td>' +
+        '<td style="padding:8px 10px;font-size:12px;color:' + (r.shift.publishedAt ? '#0f766e' : '#b45309') + '">' + (r.shift.publishedAt ? 'منشور' : 'مسودة') + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+    body.querySelectorAll('input[data-f]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var r = STATE.rows[+inp.getAttribute('data-i')];
+        if (r) r.shift[inp.getAttribute('data-f')] = inp.value;
+      });
+    });
+    body.querySelectorAll('input[data-d]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var r = STATE.rows[+cb.getAttribute('data-i')];
+        if (!r) return;
+        var d = +cb.getAttribute('data-d');
+        var at = r.shift.days.indexOf(d);
+        if (cb.checked && at < 0) r.shift.days.push(d);
+        if (!cb.checked && at >= 0) r.shift.days.splice(at, 1);
+        r.shift.days.sort();
+      });
+    });
+    var hint = el('rst-hint');
+    if (hint) hint.innerHTML = 'الوردية بتحدد امتى الموظف «مفروض» يكون موجود. الأيام المعلّمة هي أيام شغله، والباقي راحة. «نشر الروستر» بيخلي الموظف يشوف مواعيده.';
+  }
+
+  function applyAll() {
+    var p = PRESETS.filter(function (x) { return x.k === (el('rst-preset') || {}).value; })[0] || PRESETS[0];
+    STATE.rows.forEach(function (r) {
+      r.shift.start = p.start;
+      r.shift.end = p.end;
+      r.shift.days = p.days.slice();
+      r.shift.cycle = p.cycle || '';
+    });
+    render();
+    banner('اتطبّقت «' + p.label + '» على ' + STATE.rows.length + ' موظف — لسه محتاج تحفظ.', 'ok');
+  }
+
+  function copyLastMonth() {
+    var n = 0;
+    STATE.rows.forEach(function (r) {
+      var h = (r.data && Array.isArray(r.data.rosterHistory)) ? r.data.rosterHistory[r.data.rosterHistory.length - 1] : null;
+      if (!h) return;
+      r.shift.start = h.start || r.shift.start;
+      r.shift.end = h.end || r.shift.end;
+      r.shift.days = Array.isArray(h.days) ? h.days.slice() : r.shift.days;
+      r.shift.cycle = h.cycle || '';
+      n++;
+    });
+    render();
+    banner(n ? ('اتنسخ روستر ' + n + ' موظف من آخر نسخة محفوظة — لسه محتاج تحفظ.') : 'مفيش نسخة قديمة محفوظة لسه.', n ? 'ok' : 'error');
+  }
+
+  function load() {
+    var d = db();
+    if (!d) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
+    var ps = people();
+    var facIds = {};
+    ps.forEach(function (p) { (p.facilityIds || []).forEach(function (f) { facIds[f] = 1; }); });
+    var facs = {};
+    try {
+      (state.facilities || []).forEach(function (f) { facs[f.id] = f.name || f.id; });
+    } catch (e) { }
+    STATE.facs = facs;
+    d.from('hd_profiles').select('id,data').in('id', ps.map(function (p) { return p.userId; })).then(function (res) {
+      var byId = {};
+      ((res && res.data) || []).forEach(function (row) { byId[row.id] = row.data || {}; });
+      STATE.rows = ps.map(function (p) {
+        var data = byId[p.userId] || {};
+        return {
+          userId: p.userId, name: p.name, role: p.role, roleLabel: p.roleLabel,
+          facilityId: p.facilityId, facName: facs[p.facilityId] || p.facilityId || '',
+          data: data, shift: norm(data.roster)
+        };
+      });
+      STATE.loaded = true;
+      var sub = el('rst-sub');
+      if (sub) sub.textContent = STATE.rows.length + ' موظف';
+      render();
+    }).catch(function (e) {
+      banner('تعذّر تحميل الروستر: ' + (e && e.message ? e.message : ''), 'error');
+    });
+  }
+
+  function save(publish) {
+    var d = db();
+    if (!d) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
+    var now = new Date().toISOString();
+    var who = '';
+    try { who = (state.session && (state.session.userName || state.session.username)) || ''; } catch (e) { }
+    var jobs = STATE.rows.map(function (r) {
+      var data = Object.assign({}, r.data || {});
+      var hist = Array.isArray(data.rosterHistory) ? data.rosterHistory.slice() : [];
+      var prev = data.roster || null;
+      var next = Object.assign({}, r.shift);
+      if (publish) next.publishedAt = now;
+      else next.publishedAt = r.shift.publishedAt || '';
+      next.by = who;
+      if (prev && (prev.start !== next.start || prev.end !== next.end || String(prev.days) !== String(next.days))) {
+        hist.push({ start: prev.start, end: prev.end, days: prev.days, cycle: prev.cycle, savedAt: prev.publishedAt || prev.savedAt || now });
+        if (hist.length > 24) hist = hist.slice(hist.length - 24);
+      }
+      data.roster = next;
+      data.rosterHistory = hist;
+      r.data = data;
+      r.shift = norm(next);
+      return d.from('hd_profiles').update({ data: data }).eq('id', r.userId);
+    });
+    Promise.all(jobs).then(function (res) {
+      var bad = (res || []).filter(function (x) { return x && x.error; });
+      render();
+      if (bad.length) banner('اتحفظ ' + (STATE.rows.length - bad.length) + ' من ' + STATE.rows.length + ' — فيه صفوف مرفوضة (صلاحية؟).', 'error');
+      else banner(publish ? ('اتحفظ ونُشر روستر ' + STATE.rows.length + ' موظف.') : ('اتحفظ روستر ' + STATE.rows.length + ' موظف.'), 'ok');
+    }).catch(function (e) {
+      banner('فشل الحفظ: ' + (e && e.message ? e.message : ''), 'error');
+    });
+  }
+
+  window.rstOpen = function () {
+    if (!canEdit()) { banner('الروستر لمدير المنشأة أو مسؤول النظم أو المشرف العام.', 'error'); return; }
+    try { document.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.classList.add('hidden'); }); } catch (e) { }
+    shell();
+    window.scrollTo(0, 0);
+    if (!STATE.loaded) load(); else render();
+  };
+  window.rstClose = function () { var s = el('rst-shell'); if (s) s.remove(); };
+  window.rstShiftOf = function (userId) {
+    var r = STATE.rows.filter(function (x) { return x.userId === String(userId); })[0];
+    return r ? r.shift : null;
+  };
+})();
+
 </script>
 </body>
 </html>
