@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.193";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.194";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -13972,12 +13972,13 @@ window.nzAbout = function () {
       }).sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); });
       if (!list.length) { box.innerHTML = '<div class="text-[11px] text-slate-500 text-center p-4">مفيش حركة في الفترة دي</div>'; return; }
       box.innerHTML = list.map(function (m) {
-        const inn = String(m.movementType || m.type || '') === 'in' || String(m.movementType || '') === 'receipt';
+        const mt = String(m.movementType || m.type || '');
+        const inn = mt === 'in' || mt === 'receipt';
         const qty = Number(m.quantity || m.qty || 0);
         return '<div class="rounded-2xl border border-slate-200 bg-white p-3 flex items-start gap-3">' +
           '<div class="min-w-0 flex-1 space-y-1">' +
             '<div class="flex flex-wrap items-center gap-2 text-[11px]">' +
-              '<span class="px-2 py-0.5 rounded-full font-extrabold ' + (inn ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900') + '">' + (inn ? 'وارد' : 'صرف') + '</span>' +
+              '<span class="px-2 py-0.5 rounded-full font-extrabold ' + (inn ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900') + '">' + ({ in: 'وارد', receipt: 'وارد', issue: 'صرف', transfer: 'تحويل', install: 'تركيب', adjust: 'تسوية', stocktake: 'جرد' }[mt] || (mt ? 'حركة (' + mt + ')' : '-')) + '</span>' +
               '<span class="font-black text-teal-950" dir="ltr">' + (m.itemCode || '') + '</span>' +
             '</div>' +
             '<div class="text-[13px] font-bold text-slate-900 leading-5">' + (m.itemName || '') + ' × ' + qty + '</div>' +
@@ -14105,7 +14106,8 @@ window.nzAbout = function () {
 
       const mvRows = mv.slice().sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); }).map(function (m) {
         const t = String(m.movementType || m.type || '');
-        const kind = ['in', 'receipt'].indexOf(t) >= 0 ? 'وارد' : (t === 'issue' ? 'صرف' : (t === 'transfer' ? 'تحويل' : t || '-'));
+        const kindMap = { in: 'وارد', receipt: 'وارد', issue: 'صرف', transfer: 'تحويل', install: 'تركيب', adjust: 'تسوية', stocktake: 'جرد' };
+        const kind = kindMap[t] || (t ? 'حركة (' + t + ')' : '-');
         const cls = ['in', 'receipt'].indexOf(t) >= 0 ? 'text-emerald-800 font-extrabold' : (t === 'issue' ? 'text-rose-800 font-extrabold' : 'text-slate-700 font-extrabold');
         return '<tr>' + td('<bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi>') + td(kind, cls) +
           td('<bdi dir="ltr">' + (m.itemCode || m.itemId || '') + '</bdi>') + td(m.itemName || '-') +
