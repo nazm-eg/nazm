@@ -26,8 +26,10 @@
 
   function css() {
     return fontCSS() +
-      '@page{size:A4 portrait;margin:15mm}' +
-      '*{box-sizing:border-box}html,body{margin:0;padding:0}' +
+      /* الهامش بيتعمل من padding على body عشان يبان نفسه في المعاينة والطباعة، و@page بصفر عشان مايتضاعفش */
+      '@page{size:A4 portrait;margin:0}' +
+      '*{box-sizing:border-box}html{margin:0;padding:0}' +
+      'body{margin:0;padding:14mm 14mm 12mm}' +
       /* عرض واحد متسق لكل البلوكات ومتوسّط: مفيش جدول أو كارت بعرض مختلف عن الترويسة */
       'html{width:100%!important}body{width:100%!important;max-width:100%!important;margin:0 auto!important}' +
       'body>div,body>table,body>h1,body>h2{width:100%!important;max-width:100%!important}' +
@@ -48,7 +50,7 @@
       'h2{font-family:"Almarai",sans-serif;font-size:11.5pt;font-weight:700;margin:0 0 1.8mm;break-after:avoid;page-break-after:avoid}' +
       'h2 span{display:inline-block;border-right:3.5pt solid #0f766e;padding-right:2.5mm}' +
       'table{width:100%;border-collapse:collapse;margin-bottom:4mm;table-layout:fixed;page-break-inside:avoid}' +
-      'th,td{border:.75pt solid #94a3b8;padding:1.8mm 2mm;font-size:10pt;text-align:center;vertical-align:middle;font-family:"Almarai",sans-serif;font-weight:400}' +
+      'th,td{border:.75pt solid #94a3b8;padding:2mm 2.6mm;font-size:10pt;text-align:center;vertical-align:middle;font-family:"Almarai",sans-serif;font-weight:400;word-break:break-word;overflow-wrap:anywhere}' +
       'th.t,td.t{text-align:right;white-space:normal;word-break:break-word}' +
       'td.nw{white-space:nowrap}' +
       'thead th{background:#0f766e;color:#fff;font-weight:700;font-family:"Almarai",sans-serif}' +
