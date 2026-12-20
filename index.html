@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.163";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.164";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -5617,6 +5617,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const firstReq = linkedReq[0];
       // نبدأ بالصنف المطلوب على التذكرة وكميته — يعدّلها لو اتصرف أقل
       if (firstReq && firstReq.itemId) addPartRow(String(firstReq.itemId), Number(firstReq.qtyApproved || firstReq.qtyRequested || 1));
+      else if (partsBox) partsBox.innerHTML = '<div class="text-[11px] text-slate-500">مفيش قطع مطلوبة على التذكرة دي</div>';
       if (addPartBtn) addPartBtn.onclick = () => addPartRow('', 1);
       const btn = m.querySelector('#nz-close-confirm');
       if (btn) {
