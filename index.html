@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.167";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.168";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6250,7 +6250,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         (String(t.track || '').indexOf('toner') === 0 ? String(t.itemName || '').replace('حبر طابعة — ', '').replace('حبر طابعة', '').trim() : '');
       const devLine = [idn.type, idn.brand, idn.model].filter(Boolean).join(' ') || (manualPlace ? manualPlace : 'بدون جهاز مسجل');
       const stTxt = String(t.status || '-');
-      const stClosed = stTxt === 'مغلق' || stTxt.indexOf('تمت استعادة') > -1;
+      const stClosed = stTxt.indexOf('مغلق') > -1 || stTxt.indexOf('تمت استعادة') > -1 || stTxt.indexOf('مرفوض') > -1;
       const stCls = stClosed ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300';
       const hist = Array.isArray(t.history) ? t.history : [];
       const partsHtml = ((typeof window.nzTicketStoreSection === 'function') ? window.nzTicketStoreSection(t.id) : '') + ((typeof window.nzUserRequestSection === 'function') ? window.nzUserRequestSection(t) : '') + ((typeof window.nzSysAcctSection === 'function') ? window.nzSysAcctSection(t) : '');
