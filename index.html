@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.168";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.170";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -5693,7 +5693,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         return;
       }
 
-      container.innerHTML = filtered
+      const countHtml = '<div class="text-[11px] font-bold text-slate-500 px-1">' + filtered.length + ' بلاغ</div>';
+      container.innerHTML = countHtml + filtered
         .map((t) => {
           const isRestoredAppCompact = t.track === 'app_issue' && (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'));
           if (isRestoredAppCompact) {
@@ -5714,34 +5715,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             `;
           }
 
-          const isClosed = t.status === 'مغلق';
+          const isClosed = String(t.status || '').indexOf('مغلق') > -1 || String(t.status || '').indexOf('تمت استعادة') > -1;
+          const chip = isClosed ? 'bg-emerald-100 text-emerald-900' : (String(t.status || '').indexOf('مرفوض') > -1 ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-900');
           return `
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-              <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                  <span class="font-black text-teal-950">#${t.id}</span>
-                  <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 font-bold">${TRACK_LABELS[t.track]}</span>
-                  <span class="px-2.5 py-0.5 rounded-full ${isClosed ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'} font-bold">${t.status}</span>
+            <div class="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm flex items-start gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-full ${chip} font-extrabold">${t.status || '-'}</span>
+                  <span class="font-black text-teal-950" dir="ltr">#${t.id}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${TRACK_LABELS[t.track] || ''}</span>
                 </div>
-                <div class="text-sm font-bold text-slate-900">${t.summary}</div>
-                <div class="text-xs text-slate-500">
-                  ${getFacilityName(t.facilityId)} • ${getDepartmentName(t.departmentId)} • المكلف: ${t.assignee || 'فريق الدعم الفني'} • المُبلّغ: ${t.requesterName} (${t.createdAt})
+                <div class="text-[13px] font-bold text-slate-900 leading-5 break-words">${t.summary || '-'}</div>
+                <div class="text-[11px] text-slate-500 leading-5 break-words">
+                  ${getFacilityName(t.facilityId)} • ${getDepartmentName(t.departmentId)} • ${t.requesterName || '-'} • <bdi dir="ltr">${t.createdAt || ''}</bdi>
                 </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                ${
-                  t.track === 'app_issue' && !isClosed
-                    ? `<button type="button" onclick="restoreAppTicketSystem('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer">تسجيل استعادة السيستم وإغلاق التذكرة</button>`
-                    : ''
-                }
-                ${
-                  t.track !== 'app_issue' && t.track !== 'new_device_req' && !isClosed && hasPermission('tickets_manage')
-                    ? `<button type="button" onclick="window.askCloseTicket && window.askCloseTicket('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">إغلاق البلاغ</button>`
-                    : ''
-                }
-                <button type="button" onclick="printTicketById('${t.id}')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 cursor-pointer">طباعة</button>
-                <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">التفاصيل</button>
-              </div>
+              <button type="button" onclick="openTicketDetailsModal('${t.id}')" class="shrink-0 px-3 py-2 rounded-xl bg-teal-800 text-white text-[11px] font-extrabold cursor-pointer">فتح</button>
             </div>
           `;
         })
@@ -18516,38 +18505,16 @@ window.nzAbout = function () {
     const it = itemOf(r.itemId);
     const unit = (it && it.unit) || '';
     const qty = Number(r.qtyRequested) || 0;
-    const approved = Number(r.qtyApproved) || 0;
-    let actions = '';
-    if (canApprove() && r.status === 'pending' && !isOwnRequest(r)) {
-      if (true) {
-        actions = '<div onclick="event.stopPropagation()" class="flex flex-wrap items-center gap-2 pt-1">' +
-          '<input id="sr-approve-qty-' + esc(r.id) + '" type="number" min="1" max="999" value="' + qty + '" class="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />' +
-          '<button type="button" onclick="srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">اعتماد</button>' +
-          '<button type="button" onclick="srDecide(\'' + esc(r.id) + '\', false)" class="px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer">رفض</button>' +
-          '</div>';
-      }
-    }
-    if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
-      actions += '<div onclick="event.stopPropagation()" class="pt-1"><button type="button" onclick="srDispense(\'' + esc(r.id) + '\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">صرف ' + (approved || qty) + ' ' + esc(unit) + '</button></div>';
-    }
-    if (r.status === 'pending' && isOwnRequest(r)) {
-      actions += '<div class="text-[10px] text-slate-500 pt-1">طلبك محتاج اعتماد الإشراف — مش هتقدر تعتمده أو تصرفه بنفسك.</div>';
-    }
-    return '<div onclick="srDetails(\'' + esc(r.id) + '\')" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 space-y-1 cursor-pointer">' +
-      '<div class="flex flex-wrap items-center justify-between gap-2">' +
-        '<div class="flex flex-wrap items-center gap-2">' +
-          '<span class="font-extrabold text-sm text-teal-950">' + esc(r.itemName || (it && it.name) || r.itemId) + '</span>' +
-          statusChip(r.status) +
-          '<span class="text-[11px] text-slate-600">الكمية: <b>' + qty + '</b>' + (approved && approved !== qty ? ' • المعتمد: <b>' + approved + '</b>' : '') + ' ' + esc(unit) + '</span>' +
+    return '<div onclick="srDetails(\'' + esc(r.id) + '\')" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-3 flex items-start gap-3 cursor-pointer">' +
+      '<div class="min-w-0 flex-1 space-y-1">' +
+        '<div class="flex flex-wrap items-center gap-2 text-[11px]">' + statusChip(r.status) +
+          '<span class="font-black text-teal-950" dir="ltr">' + esc(r.id) + '</span>' +
         '</div>' +
-        '<div class="text-[11px] text-slate-500"><bdi dir="ltr">' + esc(r.createdAt || '') + '</bdi></div>' +
+        '<div class="text-[13px] font-bold text-slate-900 leading-5 break-words">' + esc(r.itemName || (it && it.name) || r.itemId) + ' × ' + qty + ' ' + esc(unit) + '</div>' +
+        '<div class="text-[11px] text-slate-500 leading-5 break-words">' + esc(facName(r.facilityId)) + ' • ' + esc(personName(r.createdByName || r.createdBy)) + ' • <bdi dir="ltr">' + esc(r.createdAt || '') + '</bdi></div>' +
       '</div>' +
-      '<div class="text-[11px] text-slate-600">' + esc(facName(r.facilityId)) + ' • طلبه: <b>' + esc(personName(r.createdByName || r.createdBy)) + '</b>' + (r.ticketId ? ' • بلاغ: <bdi dir="ltr">' + esc(r.ticketId) + '</bdi>' : '') + '</div>' +
-      (r.note ? '<div class="text-[11px] text-slate-600">ملاحظة: ' + esc(r.note) + '</div>' : '') +
-      (r.decidedBy ? '<div class="text-[11px] text-slate-600">' + (r.status === 'rejected' ? 'رفضه: ' : 'اعتمده: ') + '<b>' + esc(personName(r.decidedBy)) + '</b> — <bdi dir="ltr">' + esc(r.decidedAt || '') + '</bdi></div>' : '') +
-      (r.dispensedBy ? '<div class="text-[11px] text-emerald-800">صرفه: <b>' + esc(personName(r.dispensedBy)) + '</b> — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi></div>' : '') +
-      actions +
-      '</div>';
+      '<button type="button" onclick="event.stopPropagation();srDetails(\'' + esc(r.id) + '\')" class="shrink-0 px-3 py-2 rounded-xl bg-teal-800 text-white text-[11px] font-extrabold cursor-pointer">فتح</button>' +
+    '</div>';
   }
 
   window.srRender = function () {
@@ -18741,7 +18708,18 @@ window.nzAbout = function () {
       (r.ticketId ? row('البلاغ المرتبط', '<bdi dir="ltr">' + esc(r.ticketId) + '</bdi>') : '') +
       (r.decidedBy ? row(r.status === 'rejected' ? 'رفضه' : 'اعتمده', esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt || '') + '</bdi>') : '') +
       (r.dispensedBy ? row('صرفه', esc(personName(r.dispensedBy)) + ' — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi>') : '') +
-      (r.note ? row('ملاحظة', esc(r.note)) : '');
+      (r.note ? row('ملاحظة', esc(r.note)) : '') +
+      (function () {
+        let btns = '';
+        if (canApprove() && r.status === 'pending' && !isOwnRequest(r)) {
+          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
+                  '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDecide(\'' + esc(r.id) + '\', false)" class="px-3 py-2 rounded-xl border border-rose-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
+        }
+        if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
+          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
+        }
+        return btns ? '<div class="flex flex-wrap items-center gap-2 pt-1">' + btns + '</div>' : '';
+      })();
     m.classList.remove('hidden');
   };
 
