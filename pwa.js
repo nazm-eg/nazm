@@ -194,7 +194,48 @@
     chip.classList.toggle('border-amber-400', st.tone === 'off');
     chip.classList.toggle('border-rose-400', st.tone === 'blocked');
     if (st.tone === 'off') nzPushReconcileSaved();
+    nzPushBarRefresh(st);
   };
+
+  /* شريط حالة التنبيهات تحت الهيدر — لكل مستخدم مسجل، بيقول حالته هو */
+  function nzPushBarRefresh(st) {
+    const bar = document.getElementById('nz-pushbar');
+    if (!bar) return;
+    const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
+    if (!isStaff) { bar.classList.add('hidden'); return; }
+    const lbl = document.getElementById('nz-pushbar-label');
+    const btn = document.getElementById('nz-pushbar-btn');
+    const dot = document.getElementById('nz-pushbar-dot');
+    bar.classList.remove('hidden');
+    if (!lbl || !btn || !dot) return;
+    const tone = (st && st.tone) || 'off';
+    if (tone === 'on') {
+      lbl.textContent = 'التنبيهات مفعلة على الجهاز ده ✓';
+      lbl.style.color = '#065f46';
+      dot.style.background = '#10b981';
+      btn.textContent = 'إعادة تسجيل الجهاز';
+      btn.style.background = '#0f766e';
+      btn.style.display = '';
+      return;
+    }
+    if (tone === 'blocked') {
+      lbl.textContent = 'تنبيهات الموبايل محظورة من إعدادات المتصفح على الجهاز ده';
+      lbl.style.color = '#9f1239';
+      dot.style.background = '#f43f5e';
+      btn.textContent = 'إزاي أسمح بالإشعارات؟';
+      btn.style.background = '#9f1239';
+      btn.style.display = '';
+      return;
+    }
+    if (tone === 'muted') { bar.classList.add('hidden'); return; }
+    lbl.textContent = 'تنبيهات الموبايل مش مفعلة على الجهاز ده — فعّلها عشان يوصلك تنبيه والبرنامج مقفول';
+    lbl.style.color = '#92400e';
+    dot.style.background = '#f59e0b';
+    btn.textContent = 'تفعيل التنبيهات';
+    btn.style.background = '#0f766e';
+    btn.style.display = '';
+  }
+  window.nzPushBarRefresh = function () { try { nzPushBarRefresh(nzPushChipState()); } catch (e) { /* تجاهل */ } };
 
   // لو الجهاز عنده اشتراك حقيقي قائم بالفعل، نعتبره مفعّل حتى لو العلم المحلي اتمسح
   function nzPushReconcileSaved() {
@@ -224,9 +265,10 @@
 
   window.nzPushCardRefresh = function () {
     try { window.nzPushChipRefresh(); } catch (e) { /* تجاهل */ }
+    const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
+    try { nzPushBarRefresh(nzPushChipState()); } catch (e) { /* تجاهل */ }
     const card = document.getElementById('nz-push-card');
     if (!card) return;
-    const isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff' && !state.session.demo);
     card.classList.toggle('hidden', !isStaff);
     if (!isStaff) return;
     const stateEl = document.getElementById('nz-push-card-state');
