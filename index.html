@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.156";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.157";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -18544,6 +18544,14 @@ window.nzAbout = function () {
     const ticketId = g('sr-ticket');
     if (!itemId) return showBanner('اختار صنف الأول.', 'error');
     if (!Number.isFinite(qty) || qty < 1) return showBanner('الكمية لازم تكون 1 أو أكتر.', 'error');
+    // حماية من التكرار: دوسة واحدة بس، ونفس الصنف مش مرتين في نفس الدقيقة
+    if (window.__srSending) return showBanner('الطلب ده اتبعت خلاص، استنى شوية.', 'error');
+    const sameMinute = reqs().some((r) => String(r.createdBy) === meId() && String(r.itemId) === String(itemId) && String(r.createdAt || '') === nowStr());
+    if (sameMinute) return showBanner('الطلب ده اتبعت خلاص، استنى شوية.', 'error');
+    window.__srSending = true;
+    const srBtn = document.querySelector('#sr-shell button[onclick="srSubmit()"]');
+    if (srBtn) { srBtn.disabled = true; srBtn.classList.add('opacity-50', 'cursor-not-allowed'); }
+    const srDone = () => { window.__srSending = false; if (srBtn) { srBtn.disabled = false; srBtn.classList.remove('opacity-50', 'cursor-not-allowed'); } };
     const it = itemOf(itemId) || ((window.__srCatalog || []).find((x) => String(x.code) === String(itemId)) || null);
     if (!it) return showBanner('الصنف مش موجود في المخزن.', 'error');
     const s = S();
@@ -18580,9 +18588,11 @@ window.nzAbout = function () {
     }
     window.srRender();
     if (!ok) {
+      srDone();
       showBanner('الطلب ما وصلش للسيرفر — أمين المخزن مش هيشوفه. جرّب تاني، ولو فضل كده كلّم الدعم الفني.', 'error');
       return;
     }
+    srDone();
     showBanner('تم إرسال الطلب — أمين المخزن هيشوفه على أي جهاز.');
     window.srRender();
   };
