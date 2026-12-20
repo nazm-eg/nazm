@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.254";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.255";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9679,6 +9679,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       if (!role) return showBanner('اختار الدور الوظيفي الأول.', 'error');
       if (!ROLE_LABELS[role]) return showBanner('الدور المختار مش معروف — اختار من القايمة تاني.', 'error');
       const facilityIds = Array.from(document.querySelectorAll('#usr-facilities-assignment-box input[type=checkbox]:checked')).map((c) => c.value).filter(Boolean);
+      const needsFacility = ['facility_manager', 'facility_storekeeper', 'it_manager', 'digital_transformation_facility', 'technician'].indexOf(role) >= 0;
+      if (needsFacility && !facilityIds.length) return showBanner('الدور ' + (ROLE_LABELS[role] || role) + ' لازم يكون متعين على منشأة واحدة على الأقل — علّم على منشأة من قايمة «ربط بالمنشآت الصحية» تحت.', 'error');
       const permissions = Array.from(document.querySelectorAll('#usr-permissions-checkboxes input[type=checkbox]:checked')).map((c) => c.value).filter(Boolean);
       const db = window.SB && window.SB.db;
       if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز — استنى ثانية وجرّب تاني.', 'error');
