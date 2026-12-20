@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.162";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.163";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -5593,7 +5593,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         row.className = 'flex items-center gap-2';
         const sel = document.createElement('select');
         sel.className = 'flex-1 rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]';
-        const opts = ['<option value="">— اختر صنف —</option>'].concat((state.inventory || []).map((i) => '<option value="' + String(i.code) + '">' + (i.code + ' — ' + (i.name || '')) + ' (متاح ' + Number(i.qty || 0) + ')</option>'));
+        // أصناف طلب المخزن المرتبط بالتذكرة دي بس — مش كل المخزن
+        const linked = (state.store_requests || []).filter((r) => String(r.ticketId || '') === String(t.id) && String(r.status || '') !== 'rejected');
+        const linkedCodes = linked.map((r) => String(r.itemId || '')).filter(Boolean);
+        const invList = (state.inventory || []).filter((i) => linkedCodes.indexOf(String(i.code)) > -1);
+        const opts = linkedCodes.length
+          ? ['<option value="">— اختر صنف —</option>'].concat(invList.map((i) => '<option value="' + String(i.code) + '">' + (i.code + ' — ' + (i.name || '')) + ' (متاح ' + Number(i.qty || 0) + ')</option>'))
+          : ['<option value="">مفيش قطع مطلوبة على التذكرة دي</option>'];
         sel.innerHTML = opts.join('');
         if (code) sel.value = code;
         const q = document.createElement('input');
@@ -5607,6 +5613,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         partsBox.appendChild(row);
       };
       if (partsBox) partsBox.innerHTML = '';
+      const linkedReq = (state.store_requests || []).filter((r) => String(r.ticketId || '') === String(t.id) && String(r.status || '') !== 'rejected');
+      const firstReq = linkedReq[0];
+      // نبدأ بالصنف المطلوب على التذكرة وكميته — يعدّلها لو اتصرف أقل
+      if (firstReq && firstReq.itemId) addPartRow(String(firstReq.itemId), Number(firstReq.qtyApproved || firstReq.qtyRequested || 1));
       if (addPartBtn) addPartBtn.onclick = () => addPartRow('', 1);
       const btn = m.querySelector('#nz-close-confirm');
       if (btn) {
