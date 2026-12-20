@@ -17035,8 +17035,8 @@ window.nzAbout = function () {
     wo: 'M21.7 5.3 18.4 8.6l-3-3 3.3-3.3a6 6 0 0 0-7.6 7.1L3 17.5V21h3.5l8.1-8.1a6 6 0 0 0 7.1-7.6Z',
     co: 'M3 21V8l6-3v3l6-3v6h6v10H3Zm4-2h3v-2H7v2Zm0-4h3v-2H7v2Zm0-4h3V9H7v2Zm5 8h3v-2h-3v2Zm0-4h3v-2h-3v2Z',
     apps: 'M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3 6.8 3.8L12 11.9 5.2 8.1 12 4.3Z',
-    inventory: 'M3 7 12 3l9 4v10l-9 4-9-4V7Zm9 2.3L5.6 6.5 12 8.8l6.4-2.3L12 9.3Z',
-    st: 'M7 4h10l1 3h3v2h-2l-2 9H7L5 9H3V7h3l1-3Zm1.3 5 .9 5h5.6l.9-5H8.3Z',
+    inventory: 'M12 3 4 7v10l8 4 8-4V7l-8-4Zm0 2.2 5.8 2.9L12 11 6.2 8.1 12 5.2ZM6 9.9l5 2.5v6.1l-5-2.5V9.9Zm7 8.6v-6.1l5-2.5v6.1l-5 2.5Z',
+    st: 'M9 2h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2V3a1 1 0 0 1 1-1Zm0 2H7v15h10V4h-2v1H9V4Zm1 6h6v2h-6v-2Zm0 4h4v2h-4v-2Z',
     sc: 'M4 20V4h2v14h14v2H4Zm4-3V9h3v8H8Zm5 0V6h3v11h-3Z',
     db: 'M4 4h16v4H4V4Zm0 6h16v4H4v-4Zm0 6h16v4H4v-4Z',
     stats: 'M11 3v18H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7Zm2 0h6a1 1 0 0 1 1 1v6h-7V3Zm0 9h7v8a1 1 0 0 1-1 1h-6v-9Z',
@@ -17189,7 +17189,7 @@ window.nzAbout = function () {
     wrap.innerHTML = subs.map((s) => {
       const on = s.id === sel.sub;
       const badge = s.badge ? '<span id="' + s.badge + '" class="hidden min-w-4 h-4 px-1 rounded-md bg-rose-600 text-white text-[9px] font-extrabold leading-4 text-center"></span>' : '';
-      const ico = I[s.id] ? '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="currentColor" aria-hidden="true"><path d="' + I[s.id] + '"/></svg>' : '';
+      const ico = I[s.id] ? '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="currentColor" aria-hidden="true" style="color:' + (on ? '#0f766e' : '#64748b') + '"><path d="' + I[s.id] + '"/></svg>' : '';
       return '<button type="button" data-nav-sub="' + s.id + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition border ' +
         (on ? 'bg-white text-teal-900 border-teal-700 shadow-sm' : 'text-slate-600 border-transparent hover:bg-slate-50') + '">' +
         ico + '<span>' + s.label + '</span>' + badge + '</button>';
