@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.263";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.264";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -714,6 +714,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         </div>
       </div>
     </header>
+    <!-- شريط حالة تنبيهات الموبايل: ظاهر لكل المستخدمين المسجلين، مش جوه شاشة الإدارة -->
+    <div id="nz-pushbar" class="hidden no-print" style="background:#fff;border-bottom:1px solid #e2e8f0">
+      <div class="max-w-7xl mx-auto px-3 py-2 flex items-center gap-2 justify-between flex-wrap" dir="rtl">
+        <div class="flex items-center gap-2 text-[12px] font-extrabold" id="nz-pushbar-text" style="color:#0f172a">
+          <span id="nz-pushbar-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b"></span>
+          <span id="nz-pushbar-label">جارٍ التحقق من تنبيهات الموبايل...</span>
+        </div>
+        <button type="button" id="nz-pushbar-btn" onclick="window.nzPushCardAction && window.nzPushCardAction()" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-[12px] font-extrabold cursor-pointer">تفعيل التنبيهات</button>
+      </div>
+    </div>
 
     <!-- شريط التبويبات -->
     <nav id="main-top-nav" class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
@@ -9786,7 +9796,7 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js?v=3.4"></script>
-  <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
+  <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
