@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.159";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.160";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6310,7 +6310,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             ${rejectBtn}
           </div>` : ''}
         </div>
-        ${woPanel}
+        <div class="flex gap-1 pt-1">
+          <button type="button" onclick="nzTicketTab('summary')" data-tk="summary" class="nz-tk-tab flex-1 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-900 text-white cursor-pointer">الملخص</button>
+          <button type="button" onclick="nzTicketTab('details')" data-tk="details" class="nz-tk-tab flex-1 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white border border-slate-300 text-slate-700 cursor-pointer">التفاصيل</button>
+          <button type="button" onclick="nzTicketTab('log')" data-tk="log" class="nz-tk-tab flex-1 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white border border-slate-300 text-slate-700 cursor-pointer">السجل</button>
+        </div>
+        <div id="nz-tk-p-details" class="hidden space-y-2">
+          ${woPanel}
         ${sec('بيانات البلاغ', `
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div><span class="text-slate-500 font-bold">المُبلّغ:</span> ${escapeEquipmentHtml(t.requesterName || '-')}</div>
@@ -6324,20 +6330,23 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"><span class="font-bold">العطل / الوصف:</span> ${escapeEquipmentHtml(t.summary || '-')}</div>
             <div class="pt-1"><button type="button" onclick="printTicketById('${t.id}')" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold hover:bg-slate-50 cursor-pointer">طباعة التذكرة</button></div>
-          `, { id: 'data', badge: 'البيانات الكاملة', open: stClosed })}
-        ${sec('الجهاز والأصل', assetDeviceBlockHtml(idn), { id: 'dev', badge: devLine, open: stClosed })}
-        ${assignHtml ? sec('إسناد التذكرة لفني', assignHtml, { id: 'assign' }) : ''}
-        ${partsHtml ? sec('قطع الغيار والمستلزمات من المخزن', partsHtml, { id: 'parts', badge: 'طلب وصرف' }) : ''}
+          `, { id: 'data', open: true })}
+        ${sec('الجهاز والأصل', assetDeviceBlockHtml(idn), { id: 'dev', badge: devLine, open: true })}
+        ${assignHtml ? sec('إسناد التذكرة لفني', assignHtml, { id: 'assign', open: true }) : ''}
+        ${partsHtml ? sec('قطع الغيار والمستلزمات من المخزن', partsHtml, { id: 'parts', badge: 'طلب وصرف', open: true }) : ''}
+        ${equipHtml ? sec('طلب جهاز جديد', equipHtml, { id: 'equip', open: true }) : ''}
+        </div>
+        <div id="nz-tk-p-log" class="hidden space-y-2">
         ${(writeoffHtml || String(t.solution || '').trim()) ? sec('التشخيص والإصلاح', `
             ${String(t.solution || '').trim() ? `<div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 text-xs"><span class="font-bold">وصف الإصلاح:</span> ${escapeEquipmentHtml(t.solution)}${t.resolver ? ` <span class="text-slate-500">— ${escapeEquipmentHtml(t.resolver)}${t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : ''}</span>` : ''}</div>` : '<div class="text-xs text-slate-500">لسه مفيش وصف إصلاح مسجل.</div>'}
             ${writeoffHtml}
-          `, { id: 'fix' }) : ''}
+          `, { id: 'fix', open: true }) : ''}
         ${sec('سجل الإجراءات', `
             <div class="space-y-1 max-h-64 overflow-y-auto">
               ${hist.length ? hist.map((h) => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs"><bdi dir="ltr">${escapeEquipmentHtml(h.at)}</bdi> — <b>${escapeEquipmentHtml(h.actor)}</b>: ${escapeEquipmentHtml(h.action)}</div>`).join('') : '<div class="text-xs text-slate-500">مفيش إجراءات مسجلة.</div>'}
             </div>
-          `, { id: 'hist', badge: hist.length + ' إجراء', open: stClosed })}
-        ${equipHtml ? sec('طلب جهاز جديد', equipHtml, { id: 'equip' }) : ''}
+          `, { id: 'hist', badge: hist.length + ' إجراء', open: true })}
+        </div>
       `;
       try { if (t.workOrder && typeof window.nzCompanyInfo === 'function') window.nzCompanyInfo(t.id); } catch (e) { /* تجاهل */ }
       document.getElementById('ticket-details-modal').classList.remove('hidden');
@@ -6410,6 +6419,25 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         document.querySelectorAll('#modal-ticket-body details.nz-sec').forEach(function (d) { if (d !== el) d.open = false; });
       } catch (e) { /* تجاهل */ }
     };
+    // تابات جوه التذكرة بدل الأقسام المطوية: الملخص / التفاصيل / السجل
+    window.nzTicketTab = function (id) {
+      try {
+        ['summary', 'details', 'log'].forEach(function (k) {
+          const p = document.getElementById('nz-tk-p-' + k);
+          if (p) p.classList.toggle('hidden', k !== id);
+          const b = document.querySelector('#modal-ticket-body .nz-tk-tab[data-tk="' + k + '"]');
+          if (!b) return;
+          const on = k === id;
+          b.classList.toggle('bg-teal-900', on);
+          b.classList.toggle('text-white', on);
+          b.classList.toggle('bg-white', !on);
+          b.classList.toggle('border', !on);
+          b.classList.toggle('border-slate-300', !on);
+          b.classList.toggle('text-slate-700', !on);
+        });
+      } catch (e) { /* تجاهل */ }
+    };
+
     window.nzOpenSec = function (id) {
       try {
         const d = document.querySelector('#modal-ticket-body details[data-sec="' + id + '"]');
