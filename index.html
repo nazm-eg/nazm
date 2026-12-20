@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.201";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.202";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1179,7 +1179,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <h2 id="sc-item-title" class="text-lg font-extrabold text-teal-950">إضافة صنف</h2>
               <p id="sc-item-sub" class="text-xs text-slate-500 mt-1"></p>
             </div>
-            <button type="button" onclick="window.scGo && window.scGo('link')" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
+            <button type="button" onclick="window.scItemBack && window.scItemBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع للأصناف</button>
           </div>
           <div id="sc-item-body" class="space-y-2"></div>
         </div>
@@ -7206,6 +7206,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         renderDashboard();
         recordProgramActivity('إضافة صنف للمخزن: ' + name + ' (' + code + ') برصيد افتتاحي ' + qty);
         showBanner('تمت إضافة الصنف (' + name + ') بكود ' + code + ' وتسجيل رصيده الافتتاحي.');
+        if (window.scItemExit) window.scItemExit();
       } catch (error) {
         console.error('create inventory item:', error);
         if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'إضافة صنف للمخزن'); }
@@ -14419,6 +14420,19 @@ window.nzAbout = function () {
       openPrintableReportWindow('تقرير المخزن — ' + rangeTxt, clean, css);
     };
 
+    window.scItemExit = function () {
+      formOpen = false; curItem = '';
+      document.getElementById('sc-shell')?.classList.add('hidden');
+      const panel = document.querySelector('[data-tab-panel="inventory"]');
+      if (panel) panel.classList.remove('hidden');
+      if (window.nzInvTab) window.nzInvTab('items');
+      window.scrollTo(0, 0);
+    };
+    window.scItemBack = function () {
+      const dirty = !!(String(formName || '').trim() || String(formBrand || '').trim() || Number(formQty || 0) > 0);
+      if (dirty && !window.confirm('فيه بيانات متكتبة لسه ما اتحفظتش — تسيبها؟')) return;
+      window.scItemExit();
+    };
     window.scItemNew = function () { if (window.nzInvLoadLists) window.nzInvLoadLists(true); curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
       window.scItemEdit = function (code) { curItem = code; formOpen = true; formKind = (itemOf(code).kind || 'ink'); formName = itemOf(code).name; formUnit = itemOf(code).unit; formNature = natureOf(code); formModels = compatOf(code).slice(); formTypes = compatTypesOf(code).slice(); formBrand = itemOf(code).brand || ''; formQty = Number(itemOf(code).stock) || 0; scShow('item'); };
       window.scFormAddType = function (t) {
@@ -14544,7 +14558,10 @@ window.nzAbout = function () {
                 '<div class="flex flex-wrap gap-1">' + typeChips + chips + '</div>' +
                 '<p class="text-[10px] text-slate-500">الأنواع للمستهلكات العامة (كابل شبكة لكمبيوتر)، والموديلات للأحبار والدرامات. بيتحفظ الموديل مش الباركود — أي جهاز تاني من نفس الموديل هيتصفّى عليه تلقائيًا. لو الصنف مش مربوط بأي حاجة، بيظهر لكل الأجهزة.</p>'
               : '<p class="text-[10px] text-slate-500">صنف بيتصرف للمنشأة — مش محتاج أجهزة.</p>') +
-            '<button type="button" onclick="window.scItemSave && window.scItemSave()" class="w-full px-3 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">' + (editing ? 'حفظ التعديل' : 'حفظ الصنف') + '</button>' +
+            '<div class="flex gap-2">' +
+              '<button type="button" onclick="window.scItemSave && window.scItemSave()" class="flex-1 px-3 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">' + (editing ? 'حفظ التعديل' : 'حفظ الصنف') + '</button>' +
+              '<button type="button" onclick="window.scItemBack && window.scItemBack()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold cursor-pointer">إلغاء</button>' +
+            '</div>' +
             '</div>';
       }
       window.scItemSave = async function () {
@@ -14592,7 +14609,7 @@ window.nzAbout = function () {
           code = nextCode(kind);
           const brand = (document.getElementById('sc-f-brand')?.value || '').trim() || 'عام';
           const initQty = Math.max(0, Number(document.getElementById('sc-f-qty')?.value || 0) || 0);
-          const category = kind === 'ink' ? 'أحبار' : (kind === 'part' ? 'قطع غيار' : 'مستلزمات');
+          const category = KIND_AR[kind] || 'مستلزمات';
           const item = { code: code, category: category, name: name, brand: brand, qty: initQty, minQty: 3, unit: unit };
           if (priceVal != null) item.price = priceVal;
           let persisted = false;
@@ -14615,8 +14632,8 @@ window.nzAbout = function () {
             ? ('تمت إضافة ' + name + ' بالكود ' + code + ' ورصيده الابتدائي ' + initQty + ' ' + unit + '.')
             : ('اتحفظ الصنف على الجهاز بس — إضافته لقاعدة البيانات فشلت: ' + (dbError || 'مفيش اتصال')), persisted ? 'ok' : 'error');
         }
-        curItem = code; formOpen = false;
-        paintItem();
+        if (editing) { curItem = code; formOpen = false; paintItem(); }
+        else { if (window.scItemExit) window.scItemExit(); }
       };
       window.scItemLabelHtml = function (code) {
         const it = itemOf(code);
