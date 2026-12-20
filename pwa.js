@@ -425,6 +425,32 @@
       return { ok: false, reason: 'save_failed_0' };
     }
   };
+  /* الخروج من جهاز مشترك: نشيل اشتراك الجهاز من السيرفر ونلغي الاشتراك المحلي،
+     عشان اللي يدخل بعده مايستلمش تنبيهات اللي قبله. */
+  window.nazmPushUnsubscribe = async function () {
+    try {
+      const cfg = pushCfg();
+      if (!cfg.url || !cfg.key) return { ok: false };
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return { ok: true, none: true };
+      let token = cfg.key;
+      try {
+        const sess = await window.SB?.db?.auth?.getSession?.();
+        token = (sess && sess.data && sess.data.session && sess.data.session.access_token) || cfg.key;
+      } catch (e) { /* تجاهل */ }
+      try {
+        await fetch(cfg.url + '/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(sub.endpoint), {
+          method: 'DELETE',
+          headers: { apikey: cfg.key, Authorization: 'Bearer ' + token }
+        });
+      } catch (e) { /* تجاهل */ }
+      try { await sub.unsubscribe(); } catch (e) { /* تجاهل */ }
+      try { localStorage.removeItem(PUSH_FLAG); } catch (e) { /* تجاهل */ }
+      return { ok: true };
+    } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
+  };
+
   async function syncPushSilently() {
     if (!pushAllowed()) return;
     if (!(window.Notification && Notification.permission === 'granted')) return;
