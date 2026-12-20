@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.260";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.261";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -9785,7 +9785,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=3.2"></script>
+  <script src="sync.js?v=3.3"></script>
   <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -11192,7 +11192,8 @@ window.nzAbout = function () {
           (Array.isArray(state.missions) ? state.missions : []).forEach((r) => add(r.userId, r.userName || r.name, r.role, r.roleLabel, r.facilityId));
           if (real.length) return real;
         } catch (e) { /* تجاهل */ }
-        return (DEMO.people || []).slice();
+        /* مفيش بيانات وهمية في جلسة حقيقية: لو مفيش قايمة من الداتا، القايمة فاضية */
+        return (state.session && state.session.demo) ? (DEMO.people || []).slice() : [];
       };
       window.nzFindPerson = function (userId) {
         const list = window.nzPeopleList ? window.nzPeopleList() : [];
