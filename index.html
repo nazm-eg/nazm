@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.139";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.140";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -20031,7 +20031,7 @@ window.nzRefreshFacilities = async function () {
 
 <style id="nz-fix-mobile-css">
 @media (max-width:640px){
-  #nav-subs{display:flex;flex-wrap:wrap;overflow:visible!important;row-gap:6px}
+  #nav-subs{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;row-gap:6px;height:auto!important}
   #nav-subs > button{flex:0 1 auto;max-width:100%}
   #rst-body table,#rst-body thead,#rst-body tbody,#rst-body tr,#rst-body td{display:block;width:100%}
   #rst-body thead{display:none}
