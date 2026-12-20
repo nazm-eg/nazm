@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.216";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.217";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1999,8 +1999,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <th class="p-3">كود الصنف</th>
                   <th class="p-3">الفئة</th>
                   <th class="p-3">اسم الصنف</th>
-                  <th class="p-3">الماركة</th>
+                  <th class="p-3 text-[11px]">الماركة</th>
                   <th class="p-3">الرصيد الحالي</th>
+                  <th class="p-3">آخر وارد</th>
+                  <th class="p-3">آخر صرف</th>
                   <th class="p-3">الحالة</th>
                 </tr>
               </thead>
@@ -7232,8 +7234,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3 font-mono font-bold text-teal-900">${escapeEquipmentHtml(item.code)}</td>
                   <td class="p-3">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
-                  <td class="p-3">${escapeEquipmentHtml(item.brand)}</td>
+                  <td class="p-3 text-[11px] text-slate-600">${escapeEquipmentHtml(item.brand)}</td>
                   <td class="p-3 font-extrabold">${nzQtyText(Number(item.qty)||0)}</td>
+                  <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
+                  <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 rounded-full font-bold ${
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
@@ -7243,11 +7247,34 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               `;
             })
             .join('')
-        : '<tr><td colspan="6" class="p-4 text-center text-slate-500">لا توجد أصناف في المخزن.</td></tr>';
+        : '<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد أصناف في المخزن.</td></tr>';
+      if (!Object.keys(window.__nzLastMoves || {}).length && window.nzLoadLastMoves) { window.nzLoadLastMoves(true); }
       populateInventoryWorkflowItemOptions();
       loadInventoryWorkflowPanels();
       loadStocktakes();
     }
+
+    // آخر وارد وآخر صرف لكل صنف — من جدول الحركات الحقيقي
+    window.__nzLastMoves = window.__nzLastMoves || {};
+    window.nzLoadLastMoves = async function (rerender) {
+      try {
+        const r = await window.SB.db.from('inventory_stock_movements')
+          .select('item_id,movement_type,quantity_delta,created_at').order('created_at', { ascending: false }).limit(1000);
+        if (!r.error && Array.isArray(r.data)) {
+          const map = {};
+          r.data.forEach(function (m) {
+            const k = String(m.item_id);
+            map[k] = map[k] || {};
+            const t = String(m.movement_type);
+            const isIn = (t === 'receipt' || t === 'in');
+            if (isIn && !map[k].in) map[k].in = { qty: Number(m.quantity_delta || 0), at: String(m.created_at || '').slice(0, 10) };
+            if (!isIn && !map[k].out) map[k].out = { qty: Number(m.quantity_delta || 0), at: String(m.created_at || '').slice(0, 10) };
+          });
+          window.__nzLastMoves = map;
+        }
+      } catch (e) {}
+      if (rerender) { try { renderInventory(); } catch (e) {} }
+    };
 
     function renderAppsAndOutages() {
       const appsGrid = document.getElementById('apps-cards-grid');
@@ -14223,8 +14250,12 @@ window.nzAbout = function () {
         const st = qtyOf(i) <= 0 ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-extrabold">خلص</span>'
           : (qtyOf(i) <= minOf(i) ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold">تحت الحد</span>'
             : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold">متاح</span>');
+        const lm = (window.__nzLastMoves || {})[String(i.code || i.id)] || {};
+        const lastIn = lm.in ? (Math.abs(lm.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + lm.in.at + '</bdi>') : '—';
+        const lastOut = lm.out ? (Math.abs(lm.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + lm.out.at + '</bdi>') : '—';
         return '<tr>' + td('<bdi dir="ltr">' + (i.code || i.id || '') + '</bdi>') + td(i.name || '-') + td(i.category || '-') +
-          td(qtyOf(i).toLocaleString('en-US') + ' ' + (i.unit || ''), 'font-bold') + td(minOf(i).toLocaleString('en-US')) + td(st) + '</tr>';
+          td(qtyOf(i).toLocaleString('en-US') + ' ' + (i.unit || ''), 'font-bold') + td(minOf(i).toLocaleString('en-US')) +
+          td(lastIn) + td(lastOut) + td(st) + '</tr>';
       }).join('');
 
       const mvRows = mv.slice().sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); }).map(function (m) {
@@ -14271,10 +14302,10 @@ window.nzAbout = function () {
             kpi('متصرفة', String(dispensed.length)) + kpi('إجمالي الطلبات', String(reqs.length)) +
           '</div>') +
         section('رصيد الأصناف', invList.length + ' صنف — من الأقل للأعلى',
-          table(th('الكود') + th('الصنف') + th('الفئة') + th('الرصيد') + th('حد أدنى') + th('الحالة'), invRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="6">مفيش أصناف مطابقة</td></tr>',
+          table(th('الكود') + th('الصنف') + th('الفئة') + th('الرصيد') + th('حد أدنى') + th('آخر وارد') + th('آخر صرف') + th('الحالة'), invRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="8">مفيش أصناف مطابقة</td></tr>',
             '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200" colspan="3">الإجمالي</th>' +
             '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200">' + tot(invList.map(function (i) { return { quantity: qtyOf(i) }; })).toLocaleString('en-US') + '</th>' +
-            '<th class="p-2 bg-slate-50 border border-slate-200" colspan="2"></th>')) +
+            '<th class="p-2 bg-slate-50 border border-slate-200" colspan="4"></th>')) +
         section('ملخص حركة المخزن', 'في الفترة المحددة',
           table(th('النوع') + th('عدد الحركات') + th('إجمالي الكمية'),
             '<tr>' + td('وارد', 'font-extrabold text-emerald-800') + td(sumIn.length.toLocaleString('en-US')) + td(tot(sumIn).toLocaleString('en-US'), 'font-bold') + '</tr>' +
