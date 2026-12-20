@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>رسالة — نُظُم</title>
 <link rel="manifest" href="./manifest.webmanifest" />
+<script src="./config.js"></script>
 <style>
   :root{--navy:#0f172a;--teal:#0f766e;--line:#e2e8f0;--amber:#c9971c}
   *{box-sizing:border-box}
@@ -48,17 +49,13 @@
 </div>
 <script>
 (function () {
+  /* الخصوصية أولًا: الصفحة دي بتفتح من غير تسجيل دخول، فمبتعرضش أي تفاصيل
+     (نص الإشعار، المرسل، العنصر المرتبط) غير بعد ما نتأكد إن اللي فاتحها
+     مسجّل دخول وعنده حق يقرا الإشعار ده — والتحقق الحقيقي في RLS على السيرفر. */
   var q = new URLSearchParams(location.search);
   var id = q.get('n') || '';
-  var t = q.get('t') || '';
-  var b = q.get('b') || '';
-  var s = q.get('s') || '';
-  var ts = q.get('ts') || '';
-  var prio = q.get('p') || '';
-  var target = q.get('target') || '';
-  var targetId = q.get('tid') || '';
 
-  function set(id, v) { var el = document.getElementById(id); if (el && v) el.textContent = v; }
+  function set(elId, v) { var el = document.getElementById(elId); if (el && v) el.textContent = v; }
   function fmt(iso) {
     try {
       var d = new Date(iso);
@@ -68,16 +65,15 @@
       return hm + ' — ' + dt;
     } catch (e) { return iso; }
   }
-  document.title = (t || 'رسالة') + ' — نُظُم';
-  set('n-title', t); set('n-body', b); set('n-sender', s); set('n-time', ts ? fmt(ts) : '');
-  if (prio === 'important' || prio === 'urgent') {
-    document.getElementById('n-prio-wrap').style.display = '';
-    set('n-prio', prio === 'urgent' ? 'عاجل' : 'مهم');
-  }
+
+  document.title = 'إشعار — نُظُم';
+  set('n-title', 'إشعار من نُظُم');
+  set('n-body', 'سجّل الدخول للبرنامج لعرض تفاصيل الإشعار. التفاصيل مش بتظهر على الشاشة دي قبل تسجيل الدخول.');
+  set('n-sender', '—');
+  set('n-time', '—');
 
   function enterUrl() {
     var u = './index.html?notif=' + encodeURIComponent(id || '');
-    if (target === 'ticket' && targetId) u += '&t=' + encodeURIComponent(targetId);
     return u;
   }
   document.getElementById('n-enter').addEventListener('click', function () { location.href = enterUrl(); });
@@ -86,23 +82,46 @@
     setTimeout(function () { location.replace('./'); }, 250);
   });
 
-  /* لو الإشعار متسجل في الداتا، بنجيب النص الكامل والمرسل والوقت منه (أدق من اللي جاي في التنبيه) */
-  if (id && window.fetch) {
-    var cfg = window.APP_CONFIG || {};
-    if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-      fetch(cfg.SUPABASE_URL + '/rest/v1/hd_records?collection=eq.notifications&id=eq.' + encodeURIComponent(id) + '&select=data', {
-        headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY }
-      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
-        var d = rows && rows[0] && rows[0].data;
-        if (!d) return;
-        if (d.title) set('n-title', d.title);
-        if (d.body) set('n-body', d.body); else if (d.text) set('n-body', d.text);
-        if (d.senderName) set('n-sender', d.senderName);
-        if (d.createdAt) set('n-time', fmt(d.createdAt));
-        if (d.targetType) { target = d.targetType; targetId = d.targetId || targetId; }
-      }).catch(function () { /* تجاهل */ });
-    }
+  function projectRef() {
+    try {
+      var cfg = window.APP_CONFIG || {};
+      var m = /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(cfg.SUPABASE_URL || '');
+      return m ? m[1] : '';
+    } catch (e) { return ''; }
   }
+  function sessionToken() {
+    try {
+      var ref = projectRef();
+      if (!ref) return '';
+      var raw = localStorage.getItem('sb-' + ref + '-auth-token');
+      if (!raw) return '';
+      var o = JSON.parse(raw);
+      return (o && (o.access_token || (o.currentSession && o.currentSession.access_token))) || '';
+    } catch (e) { return ''; }
+  }
+
+  // التفاصيل بتتحمّل بس لو فيه جلسة، والسيرفر (RLS) هو اللي بيقرر لو المستخدم من حقه يشوفها
+  function loadDetails() {
+    var cfg = window.APP_CONFIG || {};
+    var token = sessionToken();
+    if (!id || !token || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+    fetch(cfg.SUPABASE_URL + '/rest/v1/hd_records?collection=eq.notifications&id=eq.' + encodeURIComponent(id) + '&select=data', {
+      headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token }
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+      var d = rows && rows[0] && rows[0].data;
+      if (!d) return; // مش من حقه أو مش موجود — تفضل الصفحة عامة
+      if (d.title) set('n-title', d.title);
+      set('n-body', d.body || d.text || '');
+      if (d.senderName) set('n-sender', d.senderName);
+      if (d.createdAt) set('n-time', fmt(d.createdAt));
+      if (d.priority === 'important' || d.priority === 'urgent') {
+        document.getElementById('n-prio-wrap').style.display = '';
+        set('n-prio', d.priority === 'urgent' ? 'عاجل' : 'مهم');
+      }
+      document.title = (d.title || 'إشعار') + ' — نُظُم';
+    }).catch(function () { /* تفضل عامة */ });
+  }
+  loadDetails();
 })();
 </script>
 </body>
