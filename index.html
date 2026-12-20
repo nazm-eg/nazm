@@ -59,7 +59,36 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.258";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.259";</script>
+<script>
+/* ============================================================
+   مصدر واحد لأسماء الأدوار الوظيفية.
+   أي تغيير في اسم دور (أو إضافة دور) بيتم هنا وبس — كل الشاشات
+   والرسائل والشارات والعناوين بتقرأ من هنا.
+   ============================================================ */
+window.NZ_ROLES = {
+  admin: 'مدير النظام',
+  branch_supervisor: 'المشرف العام بالفرع',
+  facility_manager: 'مدير المنشأة',
+  it_manager: 'مدير إدارة التحول الرقمي بالمنشأة',
+  digital_transformation: 'مسؤول التحول الرقمي بالفرع',
+  digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة',
+  branch_technician: 'مسؤول الدعم الفني بالفرع',
+  technician: 'مسؤول الدعم الفني بالمنشأة',
+  storekeeper: 'أمين المخزن',
+  facility_storekeeper: 'أمين مخزن المنشأة',
+  general_supervisor: 'مشرف عام (كل التقارير — عرض فقط)',
+  employee: 'موظف'
+};
+/* ترتيب ظهور الأدوار في القوايم */
+window.NZ_ROLE_ORDER = ['admin','branch_supervisor','facility_manager','it_manager','digital_transformation','digital_transformation_facility','branch_technician','technician','storekeeper','facility_storekeeper'];
+/* الأدوار اللي لازم تكون متعينة على منشأة واحدة */
+window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician'];
+window.NZ_ROLE_LABEL = function (key, fallback) {
+  var k = String(key == null ? '' : key).trim();
+  return (window.NZ_ROLES && window.NZ_ROLES[k]) || fallback || k || '';
+};
+</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -2428,7 +2457,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
-                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="branch_supervisor">المشرف العام بالفرع</option><option value="facility_manager">مدير المنشأة</option><option value="it_manager">مدير إدارة التحول الرقمي بالمنشأة</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option><option value="branch_technician">مسؤول الدعم الفني بالفرع</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option></select>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option></select>
               </div>
               <div id="usr-facilities-assignment-box" class="space-y-2 sm:col-span-1 lg:col-span-3"></div>
             </div>
@@ -2616,9 +2645,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
-    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'branch_supervisor',label:'المشرف العام بالفرع'},{role:'facility_manager',label:'مدير المنشأة'},{role:'it_manager',label:'مدير إدارة التحول الرقمي بالمنشأة'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'},{role:'branch_technician',label:'مسؤول الدعم الفني بالفرع'},{role:'technician',label:'مسؤول الدعم الفني بالمنشأة'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'general_supervisor',label:'مشرف عام (كل التقارير — عرض فقط)'},{role:'employee',label:'موظف'}];
-    const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
-    ROLE_LABELS.employee = 'موظف';
+    // أسماء الأدوار بتيجي من المصدر الواحد (window.NZ_ROLES فوق) — مفيش نسخة تانية هنا
+    const ROLE_DEFS = Object.keys(window.NZ_ROLES).map((r) => ({ role: r, label: window.NZ_ROLES[r] }));
+    const ROLE_LABELS = Object.assign({}, window.NZ_ROLES);
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
     const ROLE_ALIASES = {
       // أسماء الأدوار كما تظهر في شاشة المستخدمين (نفس تسميات ROLE_DEFS)
@@ -4220,10 +4249,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try {
         const sel = document.getElementById('usr-role');
         if (!sel) return;
-        if (sel.options.length < 2) {
-          const order = ['admin','branch_supervisor','facility_manager','it_manager','digital_transformation','digital_transformation_facility','branch_technician','technician','storekeeper','facility_storekeeper'];
-          sel.innerHTML = '<option value="">اختر الدور الوظيفي</option>' + order.map(function (k) { return '<option value="' + k + '">' + (ROLE_LABELS[k] || k) + '</option>'; }).join('');
-        }
+        // القايمة بتتبني من نفس مصدر أسماء الأدوار كل مرة (آمنة تتكرر، وبتحافظ على الاختيار الحالي)
+        const keep = sel.value;
+        sel.innerHTML = '<option value="">اختر الدور الوظيفي</option>' + window.NZ_ROLE_ORDER.map(function (k) {
+          return '<option value="' + k + '">' + window.NZ_ROLE_LABEL(k) + '</option>';
+        }).join('');
+        if (keep) sel.value = keep;
         sel.disabled = false;
         sel.style.pointerEvents = 'auto';
       } catch (e) { /* تجاهل */ }
@@ -9363,16 +9394,16 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     function inferRoleFromPermissions(perms = []) {
       const list = Array.isArray(perms) ? perms : [];
       if (list.includes('admin_panel')) {
-        return { role: 'admin', roleLabel: 'مدير النظام العام' };
+        return { role: 'admin', roleLabel: window.NZ_ROLE_LABEL('admin') };
       }
       if (list.includes('support_team_manage') && list.includes('assignments_manage')) {
-        return { role: 'it_manager', roleLabel: 'مدير إدارة الدعم الفني' };
+        return { role: 'it_manager', roleLabel: window.NZ_ROLE_LABEL('it_manager') };
       }
       if (list.includes('assignments_manage')) {
         return { role: 'work_order_manager', roleLabel: 'مسؤول أوامر الشغل' };
       }
       if (list.includes('requests_approve') && !list.includes('tickets_manage') && !list.includes('inventory_manage')) {
-        return { role: 'facility_manager', roleLabel: 'مدير منشأة' };
+        return { role: 'facility_manager', roleLabel: window.NZ_ROLE_LABEL('facility_manager') };
       }
       if (list.includes('inventory_manage') && !list.includes('tickets_manage')) {
         return { role: 'storekeeper', roleLabel: 'أمين المخزن الرئيسي' };
@@ -9754,7 +9785,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=3.0"></script>
+  <script src="sync.js?v=3.1"></script>
   <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -19440,7 +19471,7 @@ window.nzAbout = function () {
   function syncNow() { try { if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
   function activity(txt) { try { if (typeof recordProgramActivity === 'function') recordProgramActivity(txt); } catch (e) { /* تجاهل */ } }
   const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير نظم المنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
-  const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: 'مدير إدارة التحول الرقمي بالمنشأة', awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
+  const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: window.NZ_ROLE_LABEL('it_manager'), awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
   function stageOf(r) {
     if (r && r.status === 'dispensed') return 'dispensed';
     if (r && r.status === 'rejected') return 'rejected';
