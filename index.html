@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.246";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.248";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -9606,6 +9606,59 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         })
         .join('');
     }
+
+    // حفظ المستخدم والصلاحيات — كان الزرار بينادي دالة مش موجودة خالص، فمكانش بيحصل أي حاجة
+    window.saveUserWithPermissions = async function (event) {
+      if (event && event.preventDefault) event.preventDefault();
+      const val = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+      const name = val('usr-name');
+      const username = val('usr-username').toLowerCase();
+      const pwd = val('usr-password');
+      const role = val('usr-role');
+      const editId = val('usr-edit-id');
+      if (!name) return showBanner('اكتب اسم الموظف الأول.', 'error');
+      if (!username) return showBanner('اكتب اسم المستخدم (username) الأول.', 'error');
+      if (!/^[a-z0-9._-]{3,}$/.test(username)) return showBanner('اسم المستخدم لازم يكون 3 حروف على الأقل وبحروف إنجليزية صغيرة/أرقام بس.', 'error');
+      if (!editId && pwd.length < 6) return showBanner('كلمة المرور لازم 6 أحرف على الأقل.', 'error');
+      if (!role) return showBanner('اختار الدور الوظيفي الأول.', 'error');
+      if (!ROLE_LABELS[role]) return showBanner('الدور المختار مش معروف — اختار من القايمة تاني.', 'error');
+      const facilityIds = Array.from(document.querySelectorAll('#usr-facilities-assignment-box input[type=checkbox]:checked')).map((c) => c.value).filter(Boolean);
+      const permissions = Array.from(document.querySelectorAll('#usr-permissions-checkboxes input[type=checkbox]:checked')).map((c) => c.value).filter(Boolean);
+      const db = window.SB && window.SB.db;
+      if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز — استنى ثانية وجرّب تاني.', 'error');
+      const branchId = (state.session && state.session.branchId) || ((state.branches || [])[0] || {}).id || 'BR-01';
+      const profileData = {
+        name: name, role: role, roleLabel: ROLE_LABELS[role] || role,
+        facilityIds: facilityIds, branchId: branchId,
+        permissions: permissions, mustChangePassword: !editId
+      };
+      try {
+        if (editId) {
+          const cur = await db.from('hd_profiles').select('data').eq('id', editId).maybeSingle();
+          const merged = Object.assign({}, (cur && cur.data && cur.data.data) || {}, profileData);
+          const r = await db.from('hd_profiles').update({ data: merged }).eq('id', editId);
+          if (r.error) throw r.error;
+          showBanner('تم تحديث بيانات المستخدم ' + name + '.');
+        } else {
+          const res = await db.functions.invoke('admin-create-user', { body: { username: username, password: pwd, profileData: profileData } });
+          if (res.error) throw new Error(res.error.message || 'فشل إنشاء الحساب');
+          if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.message) || 'دالة إنشاء المستخدم رجّعت رد غير متوقع');
+          const uid = res.data.user_id;
+          try { await db.from('hd_profiles').update({ data: profileData }).eq('id', uid); } catch (e2) { /* البروفايل اتعمل جوه الدالة */ }
+          showBanner('تم إنشاء المستخدم ' + name + ' باسم الدخول ' + username + ' — يقدر يدخل بكلمة المرور اللي كتبتها.');
+        }
+        try {
+          const all = await db.from('hd_profiles').select('id,username,data').order('username');
+          if (!all.error && Array.isArray(all.data)) {
+            state.users = all.data.map((r) => Object.assign({ id: r.id, username: r.username }, r.data || {}));
+            try { renderAdminUsersTable(); } catch (e) {}
+          }
+        } catch (e3) { /* تجاهل */ }
+        if (window.resetUserForm) window.resetUserForm();
+      } catch (err) {
+        showBanner('الحفظ فشل: ' + (err && err.message ? err.message : 'خطأ غير معروف'), 'error');
+      }
+    };
 
     function addNewFacility(event) {
       event.preventDefault();
