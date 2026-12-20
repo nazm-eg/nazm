@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.209";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.210";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14283,15 +14283,37 @@ window.nzAbout = function () {
     window.nzInvRenderReceipts = async function () {
       const box = document.getElementById('nz-receipt-log');
       if (!box) return;
-      if (!(state.inventory_movements || []).length) {
-        box.innerHTML = '<div class="text-[11px] text-slate-500 p-3">جاري تحميل سجل الوارد…</div>';
-        await window.nzInvRepLoad();
+      let src = [];
+      try {
+        const r = await window.SB.db.from('inventory_stock_movements')
+          .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at')
+          .eq('movement_type', 'receipt').order('created_at', { ascending: false }).limit(500);
+        if (!r.error && Array.isArray(r.data)) src = r.data.map(function (m) {
+          return { id: m.id, itemCode: m.item_id, itemId: m.item_id, quantity: m.quantity_delta,
+                   referenceNumber: m.reference_number, notes: m.notes, performedAt: m.created_at,
+                   performedBy: m.performed_by, movementType: m.movement_type,
+                   quantityBefore: m.quantity_before, quantityAfter: m.quantity_after };
+        });
+      } catch (e) {}
+      if (!src.length) {
+        if (!(state.inventory_movements || []).length) { await window.nzInvRepLoad(); }
+        src = (state.inventory_movements || []).filter(function (m) {
+          const t = String(m.movementType || m.type || '');
+          return t === 'in' || t === 'receipt';
+        });
       }
-      const F = window.__rcFilters;
-      const all = (state.inventory_movements || []).filter(function (m) {
-        const t = String(m.movementType || m.type || '');
-        return t === 'in' || t === 'receipt';
+      const nameOf = {};
+      (state.staff || state.users || []).forEach(function (u) { if (u && u.id) nameOf[u.id] = u.name || u.fullName || ''; });
+      src = src.map(function (m) {
+        if (!m.itemName) {
+          const it = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(m.itemCode); });
+          if (it) m.itemName = it.name;
+        }
+        if (!m.performedByName) m.performedByName = nameOf[m.performedBy] || '—';
+        return m;
       });
+      const F = window.__rcFilters;
+      const all = src;
       const list = all.filter(function (m) {
         const d = String(m.performedAt || m.at || '').slice(0, 10);
         if (F.from && d && d < F.from) return false;
