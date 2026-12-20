@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.243";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.244";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -4526,15 +4526,27 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           if (!tag) return;
           kid.classList.toggle('hidden', tag !== id);
         });
+        const COLORS = { notifs: '#0f766e', facilities: '#075985', systems: '#0f172a', users: '#065f46' };
+        const TINTS = { notifs: ['#f0fdfa', '#0f766e', '#99f6e4'], facilities: ['#f0f9ff', '#075985', '#bae6fd'], systems: ['#f1f5f9', '#0f172a', '#cbd5e1'], users: ['#ecfdf5', '#065f46', '#a7f3d0'] };
         Array.prototype.forEach.call(panel.querySelectorAll('#nz-admin-tabs button'), function (b) {
-          const on = b.getAttribute('data-nzadm') === id;
-          b.className = 'nz-adm-tab group flex items-start gap-3 text-right px-3.5 py-3 rounded-2xl border cursor-pointer transition-all duration-150 ' +
-            (on ? (b.getAttribute('data-on') || 'bg-teal-800 text-white border-teal-800') + ' shadow-lg ring-2 ring-offset-1 ring-teal-900/20'
-                : 'bg-white border-slate-200 hover:shadow-md hover:-translate-y-[1px]');
+          const key = b.getAttribute('data-nzadm');
+          const on = key === id;
+          const c = COLORS[key] || '#0f766e';
+          const tint = TINTS[key] || TINTS.notifs;
+          b.className = 'nz-adm-tab group flex items-start gap-3 text-right px-3.5 py-3 rounded-2xl border cursor-pointer';
+          b.style.transition = 'all .15s ease';
+          b.style.background = on ? c : '#ffffff';
+          b.style.borderColor = on ? c : '#e2e8f0';
+          b.style.boxShadow = on ? '0 10px 22px -10px ' + c + '99' : '0 1px 2px rgba(15,23,42,.04)';
           const t = b.querySelector('.nz-adm-title'), sub = b.querySelector('.nz-adm-sub'), ico = b.querySelector('.nz-adm-ico');
-          if (t) t.className = 'nz-adm-title block text-[12.5px] font-extrabold leading-5 ' + (on ? 'text-white' : 'text-slate-800');
-          if (sub) sub.className = 'nz-adm-sub block text-[9.5px] font-bold leading-4 mt-0.5 ' + (on ? 'text-white/80' : 'text-slate-500');
-          if (ico) ico.className = 'nz-adm-ico shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl border ' + (on ? 'bg-white/15 text-white border-white/30' : (b.getAttribute('data-chip') || 'bg-slate-100 text-slate-700 border-slate-300'));
+          if (t) { t.className = 'nz-adm-title block text-[12.5px] font-extrabold leading-5'; t.style.color = on ? '#ffffff' : '#1e293b'; }
+          if (sub) { sub.className = 'nz-adm-sub block text-[9.5px] font-bold leading-4 mt-0.5'; sub.style.color = on ? 'rgba(255,255,255,.82)' : '#64748b'; }
+          if (ico) {
+            ico.className = 'nz-adm-ico shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl border';
+            ico.style.background = on ? 'rgba(255,255,255,.16)' : tint[0];
+            ico.style.color = on ? '#ffffff' : tint[1];
+            ico.style.borderColor = on ? 'rgba(255,255,255,.35)' : tint[2];
+          }
         });
         if (id === 'notifs') {
           try {
