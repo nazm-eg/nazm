@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.147";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.148";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1765,7 +1765,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div class="font-extrabold text-slate-900">بيانات الجهاز الأساسية</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div><label class="mb-1 block text-xs font-bold text-slate-700">المنشأة *</label><select id="new-asset-facility" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select></div>
-              <div><label class="mb-1 block text-xs font-bold text-slate-700">القسم / الإدارة</label><select id="new-asset-department" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">القسم / الإدارة</label><div class="flex gap-1"><select id="new-asset-department" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select><button type="button" onclick="window.nzAddDept(document.getElementById('new-asset-facility').value)" title="إضافة قسم للمنشأة المختارة" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button></div></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">نوع الجهاز *</label><input id="new-asset-type" required maxlength="100" placeholder="حاسب مكتبي / لابتوب / طابعة / سويتش..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الشركة المصنعة *</label><input id="new-asset-brand" required maxlength="100" placeholder="Dell / HP / Lenovo / Cisco..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الموديل *</label><input id="new-asset-model" required maxlength="160" placeholder="اسم الموديل ورقمه" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
@@ -3210,14 +3210,27 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const NA = '<span class="text-slate-400">غير مسجل</span>';
       const val = (v, ltr) => '<span class="font-bold text-slate-900 text-xs text-left" ' + (ltr ? 'dir="ltr"' : '') + '>' + (String(v || '').trim() || NA) + '</span>';
       const row = (label, html) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + label + '</span>' + html + '</div>';
+      const recA = (state.assets || []).find((x) => String(x.barcode || '') === String(idn.barcode || ''));
+      const deptName = (function () {
+        const did = String((recA && recA.departmentId) || idn.departmentId || '');
+        if (!did) return '';
+        const d = (state.departments || []).find((x) => String(x.id) === did);
+        return d ? d.name : '';
+      })();
+      const statusTxt = (function () {
+        try { if (recA && typeof nzAssetStatusView === 'function') { const v = nzAssetStatusView(recA); if (v && v.label) return v.label; } } catch (e) { }
+        return (recA && recA.status) || '';
+      })();
       return '<div class="pt-2 mt-1 border-t border-slate-100">' +
-        '<div class="text-[11px] font-extrabold text-teal-900 mb-1">بيانات الجهاز</div>' +
+        '<div class="text-[11px] font-extrabold text-teal-900 mb-1">بيانات الجهاز المسجلة <span class="font-normal text-slate-500">(للقراءة فقط)</span></div>' +
+        (idn.barcode ? row('كود الأصل', val(idn.barcode, true)) : '') +
         row('النوع', val(idn.type)) +
         row('الماركة', val(idn.brand)) +
         row('الموديل', val(idn.model)) +
         row('الرقم المسلسل', val(idn.serial, true)) +
-        row('الموقع', val(assetLocationText(idn))) +
-        (idn.barcode ? row('الباركود', val(idn.barcode, true)) : '') +
+        row('القسم', val(deptName)) +
+        row('المكان داخل المنشأة', val(assetLocationText(idn))) +
+        row('الحالة', val(statusTxt)) +
         '</div>';
     }
 
@@ -6399,13 +6412,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         facilitySelect.innerHTML = allowedFacilities.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
         facilitySelect.disabled = allowedFacilities.length === 0;
         facilitySelect.value = allowedFacilities.some((f) => f.id === currentFacility) ? currentFacility : (allowedFacilities[0]?.id || '');
+        if (!facilitySelect.__nzDeptSync) {
+          facilitySelect.__nzDeptSync = true;
+          facilitySelect.addEventListener('change', function () { try { populateAssetFormOptions(); } catch (e) { } });
+        }
       }
       if (departmentSelect) {
         /* بنحافظ على القسم اللي المستخدم اختاره — إعادة بناء القايمة كانت بترجّعه «غير محدد» */
         const currentDept = departmentSelect.value;
+        const facNow = facilitySelect ? facilitySelect.value : '';
+        const depts = (typeof window.nzDeptsForFacility === 'function') ? window.nzDeptsForFacility(facNow) : (state.departments || []);
         departmentSelect.innerHTML = '<option value="">غير محدد</option>' +
-          state.departments.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
-        if (currentDept && state.departments.some((d) => d.id === currentDept)) departmentSelect.value = currentDept;
+          depts.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+        if (currentDept && depts.some((d) => d.id === currentDept)) departmentSelect.value = currentDept;
       }
       if (filterSelect) {
         const label = hasPermission('admin_panel') ? 'كل المنشآت' : 'كل منشآتي المسندة';
@@ -9533,14 +9552,18 @@ window.nzAbout = function () {
           if (printersOnly && String(a.type || '').indexOf('طابعة') === -1) return;
           counts.set(a.departmentId, (counts.get(a.departmentId) || 0) + 1);
         });
-        const opts = (state.departments || []).map((d) => {
+        const deptList = (typeof window.nzDeptsForFacility === 'function') ? window.nzDeptsForFacility(facId) : (state.departments || []);
+        const opts = deptList.map((d) => {
           const n = counts.get(d.id) || 0;
           const unit = printersOnly ? 'طابعة' : 'جهاز';
           const none = printersOnly ? 'لا طابعات مسجلة' : 'لا أجهزة مسجلة';
           return '<option value="' + d.id + '">' + d.name + ' — ' + (n ? (n + ' ' + unit) : none) + '</option>';
         }).join('');
         return '<div><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الإدارة</label>' +
-          '<select id="rq-dept" onchange="rqRenderDeptDevices()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select></div>';
+          '<div class="flex gap-1">' +
+          '<select id="rq-dept" onchange="rqRenderDeptDevices()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select>' +
+          '<button type="button" onclick="window.nzAddDept(\'' + facId + '\', \'rq\')" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button>' +
+          '</div></div>';
       }
 
       function rqDeptAssets(kind) {
@@ -20259,6 +20282,60 @@ window.nzRefreshFacilities = async function () {
     shell();
     window.scrollTo(0, 0);
     load();
+  };
+})();
+
+</script>
+<script id="nz-depts-js">
+/* ===== أقسام كل منشأة على حدة ===== */
+(function () {
+  'use strict';
+  function db() { return (window.SB && window.SB.db) ? window.SB.db : null; }
+  function banner(m, t) { try { if (typeof window.showBanner === 'function') window.showBanner(m, t || 'ok'); } catch (e) { } }
+
+  /* أقسام المنشأة: أي قسم مالوش منشأة (القديم) بيفضل ظاهر في كل المنشآت */
+  window.nzDeptsForFacility = function (facilityId) {
+    var all = [];
+    try { all = (typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []; } catch (e) { all = []; }
+    var fid = String(facilityId || '');
+    return all.filter(function (d) {
+      if (!d) return false;
+      var df = String(d.facilityId || '');
+      return !df || !fid || df === fid;
+    });
+  };
+
+  window.nzAddDept = function (facilityId, where) {
+    var d = db();
+    if (!d) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
+    var fid = String(facilityId || '');
+    if (!fid) { banner('اختر المنشأة الأول.', 'error'); return; }
+    var name = (prompt('اسم القسم الجديد في المنشأة دي:') || '').trim();
+    if (!name) return;
+    var list = [];
+    try { list = (typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []; } catch (e) { list = []; }
+    var maxN = 0;
+    list.forEach(function (x) {
+      var m = String(x.id || '').match(/^DEPT-(\d+)$/);
+      if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
+    });
+    var nid = 'DEPT-' + String(maxN + 1).padStart(2, '0');
+    var row = { id: nid, name: name, facilityId: fid, createdAt: new Date().toISOString() };
+    d.from('hd_records').insert([{ collection: 'departments', id: nid, data: row }]).then(function (res) {
+      if (res && res.error) { banner('مش قادر أضيف القسم: ' + res.error.message, 'error'); return; }
+      banner('اتضاف قسم «' + name + '» للمنشأة.');
+      var done = function () {
+        try {
+          if (where === 'rq') {
+            var sel = document.getElementById('rq-dept');
+            if (typeof window.rqRenderDeptDevices === 'function' && sel) { sel.value = nid; window.rqRenderDeptDevices(); }
+          } else if (typeof populateAssetFormOptions === 'function') { populateAssetFormOptions(); }
+        } catch (e) { }
+      };
+      if (typeof window.refreshCloudData === 'function') {
+        Promise.resolve(window.refreshCloudData()).then(done).catch(done);
+      } else { done(); }
+    }).catch(function (e) { banner('مش قادر أضيف القسم: ' + (e && e.message ? e.message : ''), 'error'); });
   };
 })();
 
