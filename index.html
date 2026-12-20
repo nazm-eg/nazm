@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.221";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.222";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14083,11 +14083,14 @@ window.nzAbout = function () {
       const nameOf = {};
       (state.staff || state.users || []).forEach(function (u) { if (u && u.id) nameOf[u.id] = u.name || u.fullName || ''; });
       let rows = [];
-      if (!(state.inventory_movements || []).length && window.nzInvRepLoad) { try { await window.nzInvRepLoad(true); } catch (e1) {} }
-      (state.inventory_movements || []).forEach(function (m) {
-        const t = String(m.movementType || m.type || '');
-        if (t === 'issue' || t === 'dispense') rows.push({ at: m.performedAt || m.at || '', code: m.itemCode || m.itemId || '', name: m.itemName || '', qty: Number(m.quantity || m.qty || 0), by: m.performedByName || nameOf[m.performedBy] || '—', facility: m.facilityId || '', req: m.requestId || '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
-      });
+      try {
+        const r0 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(500);
+        if (!r0.error && Array.isArray(r0.data)) r0.data.map(function (x) { return x.data; }).filter(Boolean).forEach(function (m) {
+          const t = String(m.movementType || m.type || '');
+          if (t !== 'issue' && t !== 'dispense') return;
+          rows.push({ at: m.performedAt || m.at || '', code: m.itemCode || m.itemId || '', name: m.itemName || '', qty: Number(m.quantity || m.qty || 0), by: m.performedByName || nameOf[m.performedBy] || '—', facility: m.facilityId || '', req: m.requestId || '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
+        });
+      } catch (e1) {}
       try {
         const r = await window.SB.db.from('inventory_stock_movements').select('item_id,movement_type,quantity_delta,created_at,performed_by,notes').in('movement_type', ['issue', 'dispense']).order('created_at', { ascending: false }).limit(500);
         if (!r.error && Array.isArray(r.data)) r.data.forEach(function (m) {
