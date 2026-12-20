@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.255";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.256";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -4569,7 +4569,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         tickets: _sOk('tickets'),
         assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager' || hasPermission('lab_radiology_manage')) && _sOk('assets'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _sOk('apps'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage')) || normalizeRoleKey(state.session.role) === 'it_manager') && _sOk('inventory'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _sOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _sOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _sOk('admin')
       };
