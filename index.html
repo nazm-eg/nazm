@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.218";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.219";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14077,10 +14077,51 @@ window.nzAbout = function () {
       } catch (e) { /* تجاهل */ }
     };
 
+    window.nzInvRenderIssued = async function () {
+      const box = document.getElementById('sr-list');
+      if (!box) return;
+      const nameOf = {};
+      (state.staff || state.users || []).forEach(function (u) { if (u && u.id) nameOf[u.id] = u.name || u.fullName || ''; });
+      let rows = [];
+      (state.inventory_movements || []).forEach(function (m) {
+        const t = String(m.movementType || m.type || '');
+        if (t === 'issue' || t === 'dispense') rows.push({ at: m.performedAt || m.at || '', code: m.itemCode || m.itemId || '', name: m.itemName || '', qty: Number(m.quantity || m.qty || 0), by: m.performedByName || nameOf[m.performedBy] || '—', facility: m.facilityId || '', req: m.requestId || '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
+      });
+      try {
+        const r = await window.SB.db.from('inventory_stock_movements').select('item_id,movement_type,quantity_delta,created_at,performed_by,notes').in('movement_type', ['issue', 'dispense']).order('created_at', { ascending: false }).limit(500);
+        if (!r.error && Array.isArray(r.data)) r.data.forEach(function (m) {
+          rows.push({ at: m.created_at, code: m.item_id, name: '', qty: Number(m.quantity_delta || 0), by: nameOf[m.performed_by] || '—', facility: '', req: '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
+        });
+      } catch (e) {}
+      rows.forEach(function (x) {
+        if (!x.name) { const it = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(x.code); }); x.name = (it && it.name) || ''; }
+      });
+      rows.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+      const head = '<thead><tr>' + ['التاريخ', 'رقم الطلب', 'الصنف', 'الكود', 'الكمية', 'المنشأة', 'مين صرف', 'البلاغ المرتبط'].map(function (h) {
+        return '<th class="p-2 text-[11px] font-extrabold bg-teal-800 text-white border border-teal-900">' + h + '</th>';
+      }).join('') + '</tr></thead>';
+      const body = rows.length
+        ? rows.map(function (x) {
+            return '<tr>' +
+              '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(x.at).replace('T', ' ').slice(0, 16) + '</bdi></td>' +
+              '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (x.req || '—') + '</bdi></td>' +
+              '<td class="p-2 text-[11px] border border-slate-200">' + (x.name || '—') + '</td>' +
+              '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (x.code || '') + '</bdi></td>' +
+              '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Math.abs(x.qty).toLocaleString('en-US') + '</td>' +
+              '<td class="p-2 text-[11px] border border-slate-200">' + (x.facility || '—') + '</td>' +
+              '<td class="p-2 text-[11px] border border-slate-200">' + (x.by || '—') + '</td>' +
+              '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (x.ticket || '—') + '</bdi></td>' +
+            '</tr>';
+          }).join('')
+        : '<tr><td colspan="8" class="p-4 text-center text-[11px] text-slate-600">مفيش طلبات اتصرفت في الفترة دي. <button type="button" onclick="window.__srPeriod=\'all\';window.srRender();window.nzInvRenderIssued();" class="mr-2 px-2 py-1 rounded-lg border border-teal-600 text-teal-800 bg-white text-[10px] font-extrabold cursor-pointer">كل الفترات</button></td></tr>';
+      box.innerHTML = '<table class="w-full border-collapse text-right">' + head + '<tbody>' + body + '</tbody></table>';
+    };
+
     window.nzInvReq = function (which) {
       window.__srFromInv = true;
       if (window.srOpen) window.srOpen();
       if (window.srSetTab) window.srSetTab(which || 'incoming');
+      if (which === 'issued' && window.nzInvRenderIssued) setTimeout(function () { window.nzInvRenderIssued(); }, 500);
       Array.prototype.forEach.call(document.querySelectorAll('#sr-tabs'), function (el) {
         el.classList.add('hidden'); el.style.setProperty('display', 'none', 'important');
       });
