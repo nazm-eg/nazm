@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.165";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.167";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6293,7 +6293,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           stage = 'مرفوض'; stageOwner = (t.supportReview && t.supportReview.by) || 'المشرف';
         } else if (t.requestStatus === 'approved') {
           stage = 'بانتظار صرف المخزن'; stageOwner = 'أمين المخزن';
-          if (canIssue) action = { label: 'صرف الطلب من المخزن', fn: "nzSupplyDispense('" + t.id + "')", cls: 'bg-teal-700 text-white' };
+          if (canIssue) action = { label: 'صرف الطلب من المخزن', fn: "nzOpenDispenseSheet('" + t.id + "')", cls: 'bg-teal-700 text-white' };
         } else {
           stage = 'بانتظار اعتماد الطلب'; stageOwner = 'المشرف / مدير المنشأة';
           if (canDecide) action = { label: 'اعتماد الطلب', fn: "nzSupplyDecide('" + t.id + "', true)", cls: 'bg-emerald-700 text-white' };
@@ -19986,8 +19986,73 @@ window.nzSupplyDecide = async function (ticketId, approve) {
 window.nzSupplyCanIssue = function () {
   try { return typeof hasPermission === 'function' && (hasPermission('inventory_manage') || hasPermission('admin_panel')); } catch (e) { return false; }
 };
+// طلبات الحبر/المستلزمات القديمة اتعملت من شاشة الطلب من غير كود صنف — بنحدد الصنف من اسم الجهاز
+window.nzResolveRequestItem = function (t) {
+  try {
+    if (!t) return null;
+    const inv = (state.inventory || []);
+    if (t.itemId) return inv.find(function (i) { return String(i.code) === String(t.itemId); }) || null;
+    const raw = String(t.itemName || '');
+    const tokens = (raw.match(/[A-Za-z]+[\- ]?\d{2,4}|\d{2,4}[A-Za-z]+/g) || []).map(function (x) { return x.replace(/\s/g, '').toLowerCase(); });
+    const isInk = String(t.track || '').indexOf('toner') === 0;
+    let cands = inv.filter(function (i) {
+      const n = String(i.name || '').toLowerCase();
+      return tokens.some(function (tk) { return tk && n.indexOf(tk) > -1; });
+    });
+    if (!cands.length && isInk) {
+      cands = inv.filter(function (i) {
+        const n = String(i.name || '').toLowerCase();
+        return n.indexOf('حبر') > -1 || String(i.kind || '') === 'ink';
+      });
+    }
+    return cands[0] || null;
+  } catch (e) { return null; }
+};
+// شاشة صرف بسيطة: الصنف والكمية والمتاح، وبعدها تأكيد
+window.nzOpenDispenseSheet = function (ticketId) {
+  try {
+    const t = ((state.tickets || [])).find(function (x) { return String(x.id) === String(ticketId); });
+    if (!t) return showBanner('التذكرة مش موجودة.', 'error');
+    const it = window.nzResolveRequestItem(t);
+    let m = document.getElementById('nz-dispense-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'nz-dispense-modal';
+      m.className = 'hidden fixed inset-0 z-[80] bg-slate-950/75 flex items-center justify-center p-3';
+      m.setAttribute('dir', 'rtl');
+      document.body.appendChild(m);
+    }
+    const avail = it ? Number(it.qty || 0) : 0;
+    const qty = Number(t.qty || 1) || 1;
+    m.innerHTML = '<div class="w-full max-w-sm rounded-2xl bg-white shadow-2xl p-4 space-y-3">' +
+      '<div class="font-extrabold text-sm text-teal-950">صرف الطلب <bdi dir="ltr">' + String(t.id) + '</bdi></div>' +
+      '<div class="text-[11px] text-slate-600">' + (it ? ('الصنف: <b>' + (it.name || it.code) + '</b> • المتاح: <b>' + avail + '</b> ' + (it.unit || '')) : 'مفيش صنف محدد على الطلب') + '</div>' +
+      '<label class="block text-[11px] font-bold text-slate-700">الكمية المصروفة<input id="nz-disp-qty" type="number" min="1" value="' + qty + '" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>' +
+      '<div class="flex items-center gap-2 justify-end">' +
+        '<button type="button" id="nz-disp-cancel" class="px-3 py-2 rounded-xl border border-slate-300 text-[11px] font-extrabold text-slate-700 cursor-pointer">إلغاء</button>' +
+        '<button type="button" id="nz-disp-ok" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">تأكيد الصرف</button>' +
+      '</div></div>';
+    m.querySelector('#nz-disp-cancel').onclick = function () { m.classList.add('hidden'); };
+    m.querySelector('#nz-disp-ok').onclick = async function () {
+      const q = Number((document.getElementById('nz-disp-qty') || {}).value || 0);
+      if (!it) { showBanner('الطلب مش محدد فيه صنف — حدد الصنف من المخزن الأول.', 'error'); return; }
+      if (!q || q < 1) { showBanner('الكمية لازم تكون 1 أو أكتر.', 'error'); return; }
+      if (q > avail) { showBanner('المتاح في المخزن (' + avail + ') أقل من الكمية (' + q + ').', 'error'); return; }
+      m.classList.add('hidden');
+      const t2 = Object.assign({}, t, { itemId: it.code, qty: String(q) });
+      await window.nzSupplyDispenseWith(t2);
+    };
+    m.classList.remove('hidden');
+  } catch (e) { showBanner('تعذر فتح شاشة الصرف: ' + e.message, 'error'); }
+};
+window.nzSupplyDispenseWith = async function (t) {
+  const id = String(t.id);
+  const prev = ((state.tickets || []).find(function (x) { return String(x.id) === id; })) || {};
+  Object.assign(prev, { itemId: t.itemId, qty: t.qty });
+  return window.nzSupplyDispense(id);
+};
 window.nzSupplyDispense = async function (ticketId) {
-  const _t0 = (state.tickets || []).find(function (x) { return String(x.id) === String(ticketId); });
+  const _t0 = ((window.state && window.state.tickets) || state.tickets || []).find(function (x) { return String(x.id) === String(ticketId); });
   if (_t0 && window.nzTicketLocked && window.nzTicketLocked(_t0)) { showBanner('التذكرة مغلقة — مفيش صرف عليها.', 'error'); return; }
   try {
     const db = window.SB && window.SB.db;
@@ -19996,9 +20061,10 @@ window.nzSupplyDispense = async function (ticketId) {
     if (rd.error || !rd.data) return showBanner('مش قادر أقرأ الطلب.', 'error');
     const t = rd.data.data || {};
     if (t.requestStatus !== 'approved') return showBanner('الطلب مش معتمد لسه.', 'error');
-    const code = t.itemId || '';
+    const resolved = window.nzResolveRequestItem(t);
+    const code = String(t.itemId || (resolved && resolved.code) || '');
     const qty = Math.max(1, parseInt(t.qty || '1', 10) || 1);
-    if (!code) return showBanner('الطلب مش محدد فيه صنف.', 'error');
+    if (!code) return showBanner('الطلب مش محدد فيه صنف — افتح الطلب وحدد الصنف من المخزن الأول.', 'error');
     const ir = await db.from('hd_records').select('data').eq('collection', 'inventory').eq('id', code).maybeSingle();
     if (ir.error || !ir.data) return showBanner('الصنف مش موجود في مخزن السيرفر.', 'error');
     const item = ir.data.data || {};
