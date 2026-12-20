@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.158";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.159";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6293,7 +6293,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         : (t.requestStatus === 'rejected' ? 'bg-rose-100 text-rose-900 border-rose-300' : 'bg-amber-100 text-amber-900 border-amber-300');
       const rejectBtn = (supplyTrack && !stClosed && (!t.requestStatus || t.requestStatus === 'pending') && canDecide)
         ? `<button type="button" onclick="nzSupplyDecide('${t.id}', false)" class="px-3 py-2 rounded-xl border border-rose-300 bg-white text-rose-800 text-xs font-extrabold cursor-pointer">رفض</button>` : '';
-      const woPanel = (!supplyTrack && ['hw_fault', 'app_issue', 'asset_move'].indexOf(String(t.track || '')) > -1) ? renderWorkOrderPanel(t) : '';
+      const woPanel = (!stClosed && !supplyTrack && ['hw_fault', 'app_issue', 'asset_move'].indexOf(String(t.track || '')) > -1) ? renderWorkOrderPanel(t) : '';
+      // التذكرة المغلقة تقرير للعرض بس: زرار واحد للطباعة، ومفيش أي إجراء
+      if (stClosed) action = { label: 'طباعة / تصدير PDF', fn: "printTicketById('" + t.id + "')", cls: 'bg-white border border-slate-300 text-slate-800' };
       document.getElementById('modal-ticket-body').innerHTML = `
         <div class="rounded-xl border border-slate-200 p-3 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
@@ -6322,8 +6324,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"><span class="font-bold">العطل / الوصف:</span> ${escapeEquipmentHtml(t.summary || '-')}</div>
             <div class="pt-1"><button type="button" onclick="printTicketById('${t.id}')" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold hover:bg-slate-50 cursor-pointer">طباعة التذكرة</button></div>
-          `, { id: 'data', badge: 'البيانات الكاملة' })}
-        ${sec('الجهاز والأصل', assetDeviceBlockHtml(idn), { id: 'dev', badge: devLine })}
+          `, { id: 'data', badge: 'البيانات الكاملة', open: stClosed })}
+        ${sec('الجهاز والأصل', assetDeviceBlockHtml(idn), { id: 'dev', badge: devLine, open: stClosed })}
         ${assignHtml ? sec('إسناد التذكرة لفني', assignHtml, { id: 'assign' }) : ''}
         ${partsHtml ? sec('قطع الغيار والمستلزمات من المخزن', partsHtml, { id: 'parts', badge: 'طلب وصرف' }) : ''}
         ${(writeoffHtml || String(t.solution || '').trim()) ? sec('التشخيص والإصلاح', `
@@ -6334,7 +6336,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div class="space-y-1 max-h-64 overflow-y-auto">
               ${hist.length ? hist.map((h) => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs"><bdi dir="ltr">${escapeEquipmentHtml(h.at)}</bdi> — <b>${escapeEquipmentHtml(h.actor)}</b>: ${escapeEquipmentHtml(h.action)}</div>`).join('') : '<div class="text-xs text-slate-500">مفيش إجراءات مسجلة.</div>'}
             </div>
-          `, { id: 'hist', badge: hist.length + ' إجراء' })}
+          `, { id: 'hist', badge: hist.length + ' إجراء', open: stClosed })}
         ${equipHtml ? sec('طلب جهاز جديد', equipHtml, { id: 'equip' }) : ''}
       `;
       try { if (t.workOrder && typeof window.nzCompanyInfo === 'function') window.nzCompanyInfo(t.id); } catch (e) { /* تجاهل */ }
@@ -17563,6 +17565,8 @@ window.nzAbout = function () {
   function findTicket(id) { return (state.tickets || []).find((x) => x.id === id) || null; }
 
   window.nzEnsureWorkOrder = function (ticketId) {
+    const _lk = (state.tickets || []).find(function (x) { return String(x.id) === String(ticketId); });
+    if (_lk && window.nzTicketLocked && window.nzTicketLocked(_lk)) return null;
     const t = findTicket(ticketId);
     if (!t) { showBanner('تعذر العثور على التذكرة المطلوبة.', 'error'); return null; }
     if (t.workOrder) return t.workOrder;
@@ -17819,6 +17823,8 @@ window.nzAbout = function () {
 
   // الطباعة: المسودة تفتح المعاينة الأول، والبعت خلاص بيطبع
   window.nzWoPrint = function (ticketId) {
+    const _tk = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
+    if (_tk && window.nzTicketLocked && window.nzTicketLocked(_tk)) { showBanner('التذكرة مغلقة — للعرض والطباعة بس، مينفعش يتعمل عليها أمر شغل.', 'error'); return; }
     const t0 = findTicket(ticketId);
     const existed = !!(t0 && t0.workOrder);
     const wo = window.nzEnsureWorkOrder(ticketId);
@@ -17902,6 +17908,11 @@ window.nzAbout = function () {
   }
 
   // ===== لوحة أمر الشغل جوه تفاصيل التذكرة =====
+  // التذكرة المغلقة/المنتهية للعرض بس — أي إجراء عليها مرفوض
+  window.nzTicketLocked = function (t) {
+    const st = String((t && t.status) || '');
+    return st.indexOf('مغلق') > -1 || st.indexOf('تمت استعادة') > -1 || st.indexOf('مرفوض') > -1 || st === 'منتهية';
+  };
   window.renderWorkOrderPanel = function (t) {
     const wo = t && t.workOrder;
     const chip = (st) => '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (STATUS_CLS[st] || STATUS_CLS['جديد']) + '">' + esc(st) + '</span>';
@@ -19846,6 +19857,8 @@ window.nzSupplyCanDecide = function () {
   try { return typeof hasPermission === 'function' && (hasPermission('requests_approve') || hasPermission('admin_panel')); } catch (e) { return false; }
 };
 window.nzSupplyDecide = async function (ticketId, approve) {
+  const _t1 = (state.tickets || []).find(function (x) { return String(x.id) === String(ticketId); });
+  if (_t1 && window.nzTicketLocked && window.nzTicketLocked(_t1)) { showBanner('التذكرة مغلقة — مفيش قرار عليها.', 'error'); return; }
   try {
     const db = window.SB && window.SB.db;
     if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
@@ -19884,6 +19897,8 @@ window.nzSupplyCanIssue = function () {
   try { return typeof hasPermission === 'function' && (hasPermission('inventory_manage') || hasPermission('admin_panel')); } catch (e) { return false; }
 };
 window.nzSupplyDispense = async function (ticketId) {
+  const _t0 = (state.tickets || []).find(function (x) { return String(x.id) === String(ticketId); });
+  if (_t0 && window.nzTicketLocked && window.nzTicketLocked(_t0)) { showBanner('التذكرة مغلقة — مفيش صرف عليها.', 'error'); return; }
   try {
     const db = window.SB && window.SB.db;
     if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
