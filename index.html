@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.200";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.201";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -13913,6 +13913,70 @@ window.nzAbout = function () {
 
       // ===== إضافة وتعديل صنف: الكود والباركود بيتولدوا لوحدهم =====
       const KIND_AR = { ink: 'حبر', supply: 'مستلزمات', part: 'قطع غيار' };
+      // قوايم الفئة وأسماء الأصناف — من الداتابيز، مش من المتصفح
+      window.__nzCats = window.__nzCats || [];
+      window.__nzNames = window.__nzNames || [];
+      function catKindOf(c) {
+        const n = String(c.name || '').trim();
+        if (n === 'أحبار' || n === 'حبر') return 'ink';
+        if (n === 'مستلزمات') return 'supply';
+        if (n === 'قطع غيار') return 'part';
+        return 'c_' + String(c.id || n).replace(/[^A-Za-z0-9_]/g, '');
+      }
+      window.nzInvLoadLists = async function (repaint) {
+        try {
+          const [c, n] = await Promise.all([
+            window.SB.db.from('inventory_categories').select('id,name,prefix').order('name'),
+            window.SB.db.from('inventory_item_names').select('id,name').order('name')
+          ]);
+          if (!c.error && c.data) window.__nzCats = c.data;
+          if (!n.error && n.data) window.__nzNames = n.data;
+          (window.__nzCats || []).forEach(function (cat) {
+            const k = catKindOf(cat);
+            KIND_AR[k] = cat.name;
+            if (cat.prefix) PREFIX[k] = String(cat.prefix).toUpperCase();
+          });
+        } catch (e) { console.warn('inv lists', e); }
+        if (repaint && formOpen && typeof paintItem === 'function') paintItem();
+      };
+      window.scCatNew = function () { const b = document.getElementById('sc-cat-new-row'); if (b) b.classList.remove('hidden'); const i = document.getElementById('sc-cat-new-name'); if (i) i.focus(); };
+      window.scCatSave = async function () {
+        const inp = document.getElementById('sc-cat-new-name');
+        const name = (inp && inp.value || '').trim();
+        if (!name) return showBanner('اكتب اسم الفئة الجديدة.', 'error');
+        if ((window.__nzCats || []).some(function (c) { return String(c.name).trim() === name; })) {
+          return showBanner('الفئة دي موجودة بالفعل.', 'error');
+        }
+        const id = 'CAT-' + Date.now().toString(36).toUpperCase();
+        const prefix = (name.replace(/[^\u0621-\u064Aa-zA-Z]/g, '').slice(0, 3) || 'ITM');
+        const prefixEn = (/^[a-zA-Z]/.test(prefix) ? prefix : 'ITM').toUpperCase();
+        const { error } = await window.SB.db.from('inventory_categories').insert({ id: id, name: name, prefix: prefixEn });
+        if (error) { showBanner('تعذر حفظ الفئة: ' + (error.message || error), 'error'); return; }
+        await window.nzInvLoadLists(false);
+        formKind = catKindOf({ id: id, name: name });
+        if (inp) inp.value = '';
+        document.getElementById('sc-cat-new-row')?.classList.add('hidden');
+        paintItem();
+        showBanner('تمت إضافة الفئة «' + name + '» وحفظها لكل المستخدمين.');
+      };
+      window.scNameNew = function () { const b = document.getElementById('sc-name-new-row'); if (b) b.classList.remove('hidden'); const i = document.getElementById('sc-name-new-value'); if (i) i.focus(); };
+      window.scNameSave = async function () {
+        const inp = document.getElementById('sc-name-new-value');
+        const name = (inp && inp.value || '').trim();
+        if (!name) return showBanner('اكتب اسم الصنف الجديد.', 'error');
+        if ((window.__nzNames || []).some(function (x) { return String(x.name).trim() === name; })) {
+          return showBanner('الاسم ده موجود بالفعل في القايمة.', 'error');
+        }
+        const id = 'ITN-' + Date.now().toString(36).toUpperCase();
+        const { error } = await window.SB.db.from('inventory_item_names').insert({ id: id, name: name });
+        if (error) { showBanner('تعذر حفظ الاسم: ' + (error.message || error), 'error'); return; }
+        await window.nzInvLoadLists(false);
+        formName = name;
+        if (inp) inp.value = '';
+        document.getElementById('sc-name-new-row')?.classList.add('hidden');
+        paintItem();
+        showBanner('تمت إضافة اسم الصنف «' + name + '» وحفظه لكل المستخدمين.');
+      };
       const PREFIX = { ink: 'INK', supply: 'CNS', part: 'SPR' };
       let curItem = '';
       let formOpen = false;
@@ -14355,7 +14419,7 @@ window.nzAbout = function () {
       openPrintableReportWindow('تقرير المخزن — ' + rangeTxt, clean, css);
     };
 
-    window.scItemNew = function () { curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
+    window.scItemNew = function () { if (window.nzInvLoadLists) window.nzInvLoadLists(true); curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
       window.scItemEdit = function (code) { curItem = code; formOpen = true; formKind = (itemOf(code).kind || 'ink'); formName = itemOf(code).name; formUnit = itemOf(code).unit; formNature = natureOf(code); formModels = compatOf(code).slice(); formTypes = compatTypesOf(code).slice(); formBrand = itemOf(code).brand || ''; formQty = Number(itemOf(code).stock) || 0; scShow('item'); };
       window.scFormAddType = function (t) {
         if (!t) return;
@@ -14409,7 +14473,12 @@ window.nzAbout = function () {
         const code = editing ? curItem : nextCode(formKind);
         if (title) title.textContent = editing ? 'تعديل صنف' : 'إضافة صنف';
         if (sub) sub.textContent = editing ? 'الكود والباركود مش بيتغيروا عند التعديل.' : 'الكود والباركود بيتولدوا تلقائيًا — مفيش خانة كود.';
-        const kinds = ['ink', 'supply', 'part'].map((k) => '<option value="' + k + '"' + (formKind === k ? ' selected' : '') + '>' + KIND_AR[k] + '</option>').join('');
+        const catRows = (window.__nzCats && window.__nzCats.length)
+          ? window.__nzCats.map(function (c) { return { k: catKindOf(c), label: c.name }; })
+          : [{ k: 'ink', label: 'أحبار' }, { k: 'supply', label: 'مستلزمات' }, { k: 'part', label: 'قطع غيار' }];
+        const kinds = catRows.map(function (c) {
+          return '<option value="' + esc(c.k) + '"' + (formKind === c.k ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+        }).join('');
         const nats = ['device', 'facility', 'both'].map((k) => '<option value="' + k + '"' + (nat === k ? ' selected' : '') + '>' + NATURE_LABEL[k] + '</option>').join('');
         const devList = devices().filter((d) => inScope(d.facilityId));
         const typeOpts = Array.from(new Set(devList.map((d) => typeFamily(d)).filter(Boolean)))
@@ -14432,10 +14501,21 @@ window.nzAbout = function () {
           : '<span class="text-[10px] text-slate-400">لسه مفيش جهاز مربوط.</span>';
         box.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">' +
             '<label class="block text-[11px] font-bold text-slate-700">اسم الصنف</label>' +
-            '<input id="sc-f-name" value="' + esc(formName || '') + '" oninput="window.scItemField && window.scItemField(\'name\', this.value)" placeholder="مثال: حبر طابعة HP 26A أسود" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<input id="sc-f-name" list="sc-name-list" value="' + esc(formName || '') + '" oninput="window.scItemField && window.scItemField(\'name\', this.value)" placeholder="اختار من القايمة أو اكتب اسم جديد" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<datalist id="sc-name-list">' + (window.__nzNames || []).map(function (n) { return '<option value="' + esc(n.name) + '"></option>'; }).join('') + '</datalist>' +
+            '<button type="button" onclick="window.scNameNew && window.scNameNew()" class="w-full px-2 py-1.5 rounded-lg border border-teal-600 text-teal-800 bg-white text-[10px] font-extrabold cursor-pointer">+ اسم جديد في القايمة</button>' +
+            '<div id="sc-name-new-row" class="hidden flex gap-1">' +
+              '<input id="sc-name-new-value" placeholder="اسم الصنف الجديد" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />' +
+              '<button type="button" onclick="window.scNameSave && window.scNameSave()" class="px-2 py-1.5 rounded-lg bg-teal-700 text-white text-[10px] font-extrabold cursor-pointer">حفظ الاسم</button>' +
+            '</div>' +
             '<div class="grid grid-cols-2 gap-2">' +
               '<div><label class="block text-[11px] font-bold text-slate-700">الفئة</label>' +
-                '<select id="sc-f-kind" onchange="window.scItemKind && window.scItemKind(this.value)" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]">' + kinds + '</select></div>' +
+                '<select id="sc-f-kind" onchange="window.scItemKind && window.scItemKind(this.value)" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]">' + kinds + '</select>' +
+                '<button type="button" onclick="window.scCatNew && window.scCatNew()" class="mt-1 w-full px-2 py-1.5 rounded-lg border border-teal-600 text-teal-800 bg-white text-[10px] font-extrabold cursor-pointer">+ فئة جديدة</button>' +
+                '<div id="sc-cat-new-row" class="hidden flex gap-1 mt-1">' +
+                  '<input id="sc-cat-new-name" placeholder="اسم الفئة" class="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />' +
+                  '<button type="button" onclick="window.scCatSave && window.scCatSave()" class="px-2 py-1.5 rounded-lg bg-teal-700 text-white text-[10px] font-extrabold cursor-pointer">حفظ</button>' +
+                '</div></div>' +
               '<div><label class="block text-[11px] font-bold text-slate-700">الوحدة</label>' +
                 '<input id="sc-f-unit" list="sc-units" value="' + esc(formUnit || '') + '" oninput="window.scItemField && window.scItemField(\'unit\', this.value)" placeholder="عبوة / لفة / رزمة" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]" />' +
                 '<datalist id="sc-units"><option value="عبوة"></option><option value="لفة"></option><option value="رزمة"></option><option value="قطعة"></option><option value="علبة"></option></datalist></div>' +
