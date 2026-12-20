@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-20-264';
+let V = 'nazm-2026-12-20-265';
 // اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
 self.__NAZM_CACHE = V;
 const SHELL = [
@@ -42,6 +42,9 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: 'نُظُم', body: e.data ? e.data.text() : '' }; }
   const title = d.title || 'نُظُم';
   const url = d.url || './';
+  // بنشيل مع التنبيه كل اللي صفحة الرسالة محتاجاه، عشان تفتح والبرنامج مقفول
+  var nid = d.nid || d.notifId || '';
+  if (!nid) { var mm = /[?&]notif=([^&]+)/.exec(url || ''); if (mm) nid = decodeURIComponent(mm[1]); }
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     icon: './nazm-icon-192.png',
@@ -50,12 +53,36 @@ self.addEventListener('push', (e) => {
     lang: 'ar',
     tag: d.tag || 'nazm',
     renotify: true,
-    data: { url: url }
+    data: {
+      url: url,
+      nid: nid,
+      title: title,
+      body: d.body || '',
+      sender: d.sender || d.senderName || '',
+      at: d.createdAt || d.at || new Date().toISOString(),
+      priority: d.priority || '',
+      targetType: d.targetType || '',
+      targetId: d.targetId || ''
+    }
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = (e.notification.data && e.notification.data.url) || './';
+  const dd = e.notification.data || {};
+  // الضغط على التنبيه بيفتح صفحة الرسالة الأول (فيها العنوان والنص كامل وزرارين)، مش البرنامج على طول
+  let target = dd.url || './';
+  if (dd.title || dd.nid) {
+    const p = new URLSearchParams();
+    if (dd.nid) p.set('n', dd.nid);
+    if (dd.title) p.set('t', dd.title);
+    if (dd.body) p.set('b', dd.body);
+    if (dd.sender) p.set('s', dd.sender);
+    if (dd.at) p.set('ts', dd.at);
+    if (dd.priority) p.set('p', dd.priority);
+    if (dd.targetType) p.set('target', dd.targetType);
+    if (dd.targetId) p.set('tid', dd.targetId);
+    target = './notif.html?' + p.toString();
+  }
   e.waitUntil((async () => {
     const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     const app = list.find((c) => c.url.indexOf(self.registration.scope) === 0);
