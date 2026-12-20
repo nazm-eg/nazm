@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.187";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.188";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6994,21 +6994,43 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (typeof startBarcodeScanner !== 'function') { showBanner('ماسح الكاميرا مش متاح في النسخة دي — اكتب الرقم في خانة البحث.', 'error'); return; }
       startBarcodeScanner('nz-scan-buf');
     };
-    window.nzBarcodeRoute = function (raw) {
+    // كل محاولة سكان لازم تنتهي بحاجة: تفتح التذكرة نفسها، أو رسالة عربية سطر واحد. مفيش تنقّل لقايمة.
+    window.nzBarcodeRoute = async function (raw) {
       const v = String(raw || '').trim();
-      if (!v) return;
+      if (!v) { showBanner('مفيش قراءة من الكاميرا — جرب تاني أو اكتب الرقم.', 'error'); return; }
       const up = v.toUpperCase();
-      const t = (state.tickets || []).find((x) => String(x.id || '').toUpperCase() === up);
-      if (t) { try { openTicketDetailsModal(t.id); } catch (e) { showBanner('التذكرة مش متاحة لحسابك.', 'error'); } return; }
-      const a = (state.assets || []).find((x) => String(x.barcode || '').toUpperCase() === up);
-      if (a) {
+      const isTicketCode = up.indexOf('TKT-') === 0;
+      const isAssetCode = up.indexOf('AST-') === 0;
+
+      if (isTicketCode) {
+        let t = (state.tickets || []).find((x) => String(x.id || '').toUpperCase() === up);
+        if (!t && window.SB && window.SB.db) {
+          try {
+            const r = await window.SB.db.from('hd_records').select('data').eq('collection', 'tickets').eq('id', up).maybeSingle();
+            if (!r.error && r.data && r.data.data) {
+              t = r.data.data;
+              state.tickets = state.tickets || [];
+              if (!state.tickets.some((x) => String(x.id) === String(t.id))) state.tickets.push(t);
+            }
+          } catch (e) { /* الشبكة وقعت — تحت بنقول الرسالة */ }
+        }
+        if (!t) { showBanner('مفيش تذكرة بالرقم ده', 'error'); return; }
+        const ok = openTicketDetailsModal(t.id);
+        if (ok === false) showBanner('مفيش تذكرة بالرقم ده', 'error');
+        return;
+      }
+
+      if (isAssetCode) {
+        const a = (state.assets || []).find((x) => String(x.barcode || '').toUpperCase() === up);
+        if (!a) { showBanner('مفيش جهاز بالباركود ده', 'error'); return; }
         try { if (typeof switchTab === 'function') switchTab('assets'); } catch (e) { /* تجاهل */ }
         const inp = document.getElementById('asset-scan-input');
         if (inp) { inp.value = a.barcode; inp.dispatchEvent(new Event('input', { bubbles: true })); }
         showBanner('الجهاز ' + a.barcode + ' — تحت كل بلاغاته');
         return;
       }
-      showBanner('الباركود ده مش مسجل', 'error');
+
+      showBanner('ده مش كود تذكرة ولا جهاز', 'error');
     };
     document.addEventListener('input', function (e) {
       if (e.target && e.target.id === 'nz-scan-buf') {
