@@ -63,7 +63,9 @@
     try {
       var d = new Date(iso);
       if (isNaN(d.getTime())) return iso;
-      return d.toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+      var hm = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      var dt = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+      return hm + ' — ' + dt;
     } catch (e) { return iso; }
   }
   document.title = (t || 'رسالة') + ' — نُظُم';
