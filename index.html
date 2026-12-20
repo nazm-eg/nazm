@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.181";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.182";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -18562,6 +18562,7 @@ window.nzAbout = function () {
       return d >= cutoff;
     };
     if (t === 'incoming') return scoped.filter((r) => r.status === 'pending' || r.status === 'approved');
+    if (t === 'awaiting_approval') return scoped.filter((r) => r.status === 'pending');
     if (t === 'issued') return scoped.filter((r) => r.status === 'dispensed' && inPeriod(r));
     if (t === 'mine_issued') return mineOnly.filter((r) => r.status === 'dispensed' && inPeriod(r));
     if (t === 'all') return isAdminPerm() ? scoped : mineOnly;
@@ -18670,7 +18671,8 @@ window.nzAbout = function () {
       } else {
         tabs = [{ id: 'mine', label: 'طلباتي' }, { id: 'mine_issued', label: 'اللي اتصرف من طلباتي' }];
       }
-      if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات واردة' }, { id: 'issued', label: 'اللي صرفته' }, { id: 'all', label: 'كل الطلبات' }];
+      if (canApprove() && !canIssue()) tabs = [{ id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
+      if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات واردة' }, { id: 'issued', label: 'اللي صرفته' }, { id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
       if (tabs.every((t) => t.id !== tab)) tab = canIssue() ? 'incoming' : 'mine';
       tabsEl.innerHTML = tabs.map((t) => {
         const n = visibleList(t.id).length;
@@ -18697,7 +18699,14 @@ window.nzAbout = function () {
       const pending = canManage()
         ? all.filter((r) => r.status === 'pending' && canSeeFacility(r.facilityId))
         : all.filter((r) => r.status === 'pending' && String(r.createdBy) === meId());
-      subEl.textContent = pending.length ? (pending.length + ' طلب بانتظار') : 'مفيش طلبات بانتظار';
+      if (canIssue()) {
+        const scopedAll = reqs().filter((r) => canSeeFacility(r.facilityId));
+        const awaiting = scopedAll.filter((r) => r.status === 'pending').length;
+        const ready = scopedAll.filter((r) => r.status === 'approved').length;
+        subEl.textContent = awaiting + ' مستنية اعتماد • ' + ready + ' جاهزة للصرف';
+      } else {
+        subEl.textContent = pending.length ? (pending.length + ' طلب بانتظار') : 'مفيش طلبات بانتظار';
+      }
     }
     const listEl = document.getElementById('sr-list');
     if (listEl) {
@@ -18708,7 +18717,8 @@ window.nzAbout = function () {
         '<div class="text-[11px] text-emerald-800 mt-1">' + esc(sent.item || '') + ' — كمية ' + esc(String(sent.qty || '')) + ' • <bdi dir="ltr">' + esc(sent.at || '') + '</bdi> • أمين المخزن هيشوفه على أي جهاز.</div>' +
         '<button type="button" onclick="window.__srLastSent=null;window.srRender()" class="mt-2 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-emerald-900 text-[11px] font-extrabold cursor-pointer">طلب تاني</button>' +
         '</div>' : '';
-      const emptyMsg = tab === 'issued' ? 'مفيش طلبات اتصرفت في الفترة دي.'
+      const emptyMsg = tab === 'awaiting_approval' ? 'مفيش طلبات مستنية اعتماد دلوقتي.'
+        : tab === 'issued' ? 'مفيش طلبات اتصرفت في الفترة دي.'
         : tab === 'mine_issued' ? 'مفيش طلبات اتصرفت من طلباتك في الفترة دي.'
         : tab === 'incoming' ? 'مفيش طلبات مستنية صرف دلوقتي.'
         : 'مفيش طلبات هنا لسه. أول طلب من الفورم فوق هيظهر لأمين المخزن على أي جهاز.';
@@ -18880,7 +18890,7 @@ window.nzAbout = function () {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
                   '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDecide(\'' + esc(r.id) + '\', false)" class="px-3 py-2 rounded-xl border border-rose-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
-        if (canIssue() && (r.status === 'pending' || r.status === 'approved') && !isOwnRequest(r)) {
+        if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
         }
         return btns ? '<div class="flex flex-wrap items-center gap-2 pt-1">' + btns + '</div>' : '';
@@ -18918,8 +18928,7 @@ window.nzAbout = function () {
     if (!r) return;
     if (isOwnRequest(r)) return showBanner('مش مسموح تصرف طلب انت اللي عملته — محتاج أمين مخزن تاني.', 'error');
     if (r.status === 'dispensed') return showBanner('الطلب ده اتصرف قبل كده — مفيش خصم تاني.', 'error');
-    if (r.status !== 'approved' && r.status !== 'pending') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
-    if (r.status === 'pending' && !Number(r.qtyApproved)) r.qtyApproved = Number(r.qtyRequested) || 0;
+    if (r.status !== 'approved') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
     const it = itemOf(r.itemId);
     if (!it) return showBanner('الصنف مش موجود في المخزن دلوقتي.', 'error');
     const qty = Number(r.qtyApproved || r.qtyRequested || 0);
