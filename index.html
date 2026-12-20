@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.157";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.158";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -18473,7 +18473,14 @@ window.nzAbout = function () {
     const listEl = document.getElementById('sr-list');
     if (listEl) {
       const rows = visibleList().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-      listEl.innerHTML = rows.length ? rows.map(card).join('') : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">مفيش طلبات هنا لسه. أول طلب من الفورم فوق هيظهر لأمين المخزن على أي جهاز.</div>';
+      const sent = window.__srLastSent;
+      const sentHtml = sent ? '<div class="rounded-2xl bg-emerald-50 border border-emerald-300 p-3">' +
+        '<div class="text-sm font-extrabold text-emerald-900">تم إرسال طلبك رقم <bdi dir="ltr">' + esc(sent.id) + '</bdi></div>' +
+        '<div class="text-[11px] text-emerald-800 mt-1">' + esc(sent.item || '') + ' — كمية ' + esc(String(sent.qty || '')) + ' • <bdi dir="ltr">' + esc(sent.at || '') + '</bdi> • أمين المخزن هيشوفه على أي جهاز.</div>' +
+        '<button type="button" onclick="window.__srLastSent=null;window.srRender()" class="mt-2 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-emerald-900 text-[11px] font-extrabold cursor-pointer">طلب تاني</button>' +
+        '</div>' : '';
+      listEl.innerHTML = (sentHtml + (rows.length ? rows.map(card).join('') :
+        '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">مفيش طلبات هنا لسه. أول طلب من الفورم فوق هيظهر لأمين المخزن على أي جهاز.</div>'));
     }
     const decEl = document.getElementById('sr-decisions');
     if (decEl) {
@@ -18550,8 +18557,9 @@ window.nzAbout = function () {
     if (sameMinute) return showBanner('الطلب ده اتبعت خلاص، استنى شوية.', 'error');
     window.__srSending = true;
     const srBtn = document.querySelector('#sr-shell button[onclick="srSubmit()"]');
-    if (srBtn) { srBtn.disabled = true; srBtn.classList.add('opacity-50', 'cursor-not-allowed'); }
-    const srDone = () => { window.__srSending = false; if (srBtn) { srBtn.disabled = false; srBtn.classList.remove('opacity-50', 'cursor-not-allowed'); } };
+    const srBtnLabel = srBtn ? srBtn.textContent : '';
+    if (srBtn) { srBtn.disabled = true; srBtn.classList.add('opacity-50', 'cursor-not-allowed'); srBtn.textContent = 'جارٍ الإرسال…'; }
+    const srDone = () => { window.__srSending = false; if (srBtn) { srBtn.disabled = false; srBtn.classList.remove('opacity-50', 'cursor-not-allowed'); srBtn.textContent = srBtnLabel; } };
     const it = itemOf(itemId) || ((window.__srCatalog || []).find((x) => String(x.code) === String(itemId)) || null);
     if (!it) return showBanner('الصنف مش موجود في المخزن.', 'error');
     const s = S();
@@ -18593,7 +18601,9 @@ window.nzAbout = function () {
       return;
     }
     srDone();
-    showBanner('تم إرسال الطلب — أمين المخزن هيشوفه على أي جهاز.');
+    window.__srLastSent = { id: row.id, item: row.itemName, qty: qty, at: row.createdAt };
+    tab = 'mine';
+    showBanner('تم إرسال الطلب رقم ' + row.id + ' — أمين المخزن هيشوفه على أي جهاز.');
     window.srRender();
   };
 
