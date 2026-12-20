@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.188";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.189";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6096,7 +6096,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         ['القسم', getDepartmentName(t.departmentId)],
         ['المُبلّغ', `${t.requesterName || '-'}${t.requesterPhone ? ' (' + t.requesterPhone + ')' : ''}`],
         ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
-        ['منفذ الإغلاق', t.resolver || 'لم يتم الإغلاق بعد'],
+        ['منفذ الإغلاق', (function () {
+          const closed = String(t.status || '').indexOf('مغلق') > -1 || String(t.status || '').indexOf('تمت استعادة') > -1 || String(t.status || '').indexOf('مرفوض') > -1;
+          const hist = Array.isArray(t.history) ? t.history.slice().reverse() : [];
+          const lastActor = hist.find((h) => String(h && h.actor || '').trim());
+          const who = String(t.resolver || t.dispensedBy || t.closedBy || (lastActor && lastActor.actor) || '').trim();
+          const when = String(t.resolvedAt || t.dispensedAt || t.closedAt || (lastActor && lastActor.at) || '').trim();
+          if (!closed) return 'لم يتم الإغلاق بعد';
+          if (!who) return '—';
+          return who + (when ? ' — ' + when : '');
+        })()],
         ['تاريخ التسجيل', t.createdAt || '-']
       ];
       const bcSvg = (function () {
@@ -9493,7 +9502,7 @@ window.nzAbout = function () {
     });
   </script>
   <script src="sync.js?v=2.9"></script>
-  <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.8"></script>
+  <script src="pwa.js?v=2.6"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=1.9"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
@@ -20308,13 +20317,15 @@ window.nzSupplyDispense = async function (ticketId) {
     };
     const mvRes = await db.from('hd_records').upsert([{ collection: 'inventory_movements', id: mvId, data: mv }], { onConflict: 'collection,id' });
     if (mvRes.error) return showBanner('اتخصم الرصيد بس الحركة مش اتسجلت: ' + mvRes.error.message, 'error');
+    const actorName = s2.name || s2.userName || s2.roleLabel || (s2.userId ? 'مستخدم ' + String(s2.userId).slice(0, 6) : '');
     const upd = Object.assign({}, t, {
       status: 'تم الصرف — مغلق',
       requestStatus: 'dispensed',
-      dispensedBy: s2.name || '', dispensedAt: nowTxt, dispenseMovementId: mvId,
+      dispensedBy: actorName, dispensedAt: nowTxt, dispenseMovementId: mvId,
+      resolver: actorName, resolverUserId: s2.userId || '', resolvedAt: nowTxt,
       solution: 'تم صرف ' + qty + ' من ' + (item.name || code) + ' من المخزن.'
     });
-    upd.history = (t.history || []).concat([{ at: nowTxt, actor: s2.name || '', action: 'صرف الطلب من المخزن (' + qty + ')' }]);
+    upd.history = (t.history || []).concat([{ at: nowTxt, actor: actorName, action: 'صرف الطلب من المخزن (' + qty + ')' }]);
     const tu = await db.from('hd_records').upsert([{ collection: 'tickets', id: ticketId, data: upd }], { onConflict: 'collection,id' });
     if (tu.error) return showBanner('الرصيد اتصرف بس الطلب مش اتحدّث: ' + tu.error.message, 'error');
     try {
