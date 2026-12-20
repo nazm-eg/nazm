@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.185";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.186";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6974,6 +6974,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
 
     function stopBarcodeScanner() {
+      try { clearTimeout(state.qrNoReadTimer); } catch (e) { /* تجاهل */ }
       const modal = document.getElementById('qr-scanner-modal');
       modal?.classList.add('hidden');
       const scanner = state.qrScanner;
@@ -7053,20 +7054,44 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       state.qrScanner = scannerInstance;
       state.qrScannerActive = false;
 
+      // باركود التذاكر Code128 عرضه أكبر من مربع QR — لازم إطار عريض والفورمات المسموحة صريحة
+      const scanFormats = (typeof Html5QrcodeSupportedFormats !== 'undefined') ? [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ] : undefined;
+      const scanConfig = {
+        fps: 10,
+        qrbox: (vw, vh) => ({ width: Math.max(120, Math.floor(vw * 0.9)), height: Math.max(80, Math.floor(Math.min(vh * 0.4, 240))) }),
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+      };
+      if (scanFormats) scanConfig.formatsToSupport = scanFormats;
+      try { clearTimeout(state.qrNoReadTimer); } catch (e) { /* تجاهل */ }
+      state.qrNoReadTimer = setTimeout(() => {
+        if (state.qrScanner === scannerInstance) {
+          showBanner('مفيش قراءة للباركود — قرّب الكاميرا من الباركود أو استخدم الإدخال اليدوي.', 'error');
+        }
+      }, 25000);
       scannerInstance
         .start(
           { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
+          scanConfig,
           (decodedText) => {
-            if (state.qrTargetInputId) {
-              const inp = document.getElementById(state.qrTargetInputId);
-              if (inp) {
-                inp.value = decodedText.trim();
-                inp.dispatchEvent(new Event('input'));
-              }
-            }
+            try { clearTimeout(state.qrNoReadTimer); } catch (e) { /* تجاهل */ }
+            const value = String(decodedText || '').trim();
+            const inp = state.qrTargetInputId ? document.getElementById(state.qrTargetInputId) : null;
             stopBarcodeScanner();
-            showBanner(`تم مسح الباركود: ${decodedText}`);
+            if (!inp) {
+              showBanner('الباركود اتقرأ (' + value + ') بس الشاشة اللي محتاجة الرقم مش مفتوحة — افتح شاشة البحث وجرب تاني.', 'error');
+              return;
+            }
+            inp.value = value;
+            inp.dispatchEvent(new Event('input'));
+            if (typeof inp.focus === 'function') inp.focus();
+            showBanner('تم مسح الباركود: ' + value);
           },
           () => {}
         )
@@ -13880,8 +13905,9 @@ window.nzAbout = function () {
       window.__srFromInv = true;
       if (window.srOpen) window.srOpen();
       if (window.srSetTab) window.srSetTab(which || 'incoming');
-      const inner = document.getElementById('sr-tabs');
-      if (inner) { inner.classList.add('hidden'); inner.style.display = 'none'; }
+      Array.prototype.forEach.call(document.querySelectorAll('#sr-tabs'), function (el) {
+        el.classList.add('hidden'); el.style.display = 'none';
+      });
       Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
         const on = b.getAttribute('data-inv') === ('req-' + (which === 'issued' ? 'out' : 'in'));
         b.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (on ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100');
@@ -18708,8 +18734,9 @@ window.nzAbout = function () {
       }
     }
     if (window.__srFromInv) {
-      const innerTabs = document.getElementById('sr-tabs');
-      if (innerTabs) { innerTabs.classList.add('hidden'); innerTabs.style.display = 'none'; }
+      Array.prototype.forEach.call(document.querySelectorAll('#sr-tabs'), function (el) {
+        el.classList.add('hidden'); el.style.display = 'none';
+      });
     }
     const subEl = document.getElementById('sr-sub');
     if (subEl) {
