@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.235";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.236";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14088,7 +14088,7 @@ window.nzAbout = function () {
         if (!r0.error && Array.isArray(r0.data)) r0.data.map(function (x) { return x.data; }).filter(Boolean).forEach(function (m) {
           const t = String(m.movementType || m.type || '');
           if (t !== 'issue' && t !== 'dispense') return;
-          rows.push({ mvId: m.id || '', at: m.performedAt || m.at || '', code: m.itemCode || m.itemId || '', name: m.itemName || '', qty: Number(m.quantity || m.qty || 0), by: m.performedByName || nameOf[m.performedBy] || '—', facility: m.facilityId || '', req: m.requestId || '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
+          rows.push({ mvId: m.id || '', byId: m.performedBy || '', at: m.performedAt || m.at || '', code: m.itemCode || m.itemId || '', name: m.itemName || '', qty: Number(m.quantity || m.qty || 0), by: m.performedByName || nameOf[m.performedBy] || '—', facility: m.facilityId || '', req: m.requestId || '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
         });
       } catch (e1) {}
       try {
@@ -14106,6 +14106,12 @@ window.nzAbout = function () {
         if (!x.facility && x.req && reqFac[String(x.req)]) x.facility = reqFac[String(x.req)];
         // البلاغ المرتبط: لو مش مكتوب في ملاحظات الحركة، نجيبه من التذكرة اللي الحركة دي صرفها
         if (!x.ticket && x.mvId && ticketByMv[String(x.mvId)]) x.ticket = ticketByMv[String(x.mvId)];
+        // بعض الحركات القديمة بتحط رقم البلاغ في خانة رقم الطلب — نفصلهم
+        if (x.req && /^TKT-/.test(String(x.req))) { if (!x.ticket) x.ticket = x.req; x.req = ''; }
+        if (!x.by || x.by === '—') {
+          const u = (state.users || state.staff || []).find(function (u) { return String(u.id) === String(x.byId || ''); });
+          if (u && u.name) x.by = u.name;
+        }
       });
       rows.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
       const head = '<thead><tr>' + ['التاريخ', 'رقم الطلب', 'الصنف', 'الكود', 'الكمية', 'المنشأة', 'مين صرف', 'البلاغ المرتبط'].map(function (h) {
