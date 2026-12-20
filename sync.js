@@ -444,6 +444,8 @@
     }
     try { sessionStorage.removeItem('nazm_demo_user'); } catch (e) { /* تجاهل */ }
     try { if (typeof window.nzPresenceMarkOffline === 'function') await window.nzPresenceMarkOffline(); } catch (e) { /* تجاهل */ }
+    /* جهاز مشترك: نشيل اشتراك التنبيهات بتاع الجهاز قبل الخروج */
+    try { if (typeof window.nazmPushUnsubscribe === 'function') await window.nazmPushUnsubscribe(); } catch (e) { /* تجاهل */ }
     state.session = gateSession();
     if (wasDemo) { applySessionPermissions(); return; }
     if (SB.ch) { db.removeChannel(SB.ch); SB.ch = null; }
