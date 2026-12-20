@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.267";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.268";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -3625,6 +3625,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     // إشعارات الموبايل: بنقرا رد السيرفر بدل ما نبلع الخطأ، عشان المستخدم يعرف الحقيقة.
     window.__nzPushLast = null;
     window.nazmPushNotify = async function (payload) {
+      // الإرسال بقى على السيرفر: trigger على إدخال الإشعار بينادي دالة push-dispatch.
+      // أي استدعاء من هنا بقى ممنوع (كان بيسبب تنبيه مكرر، وكان بيفشل لأي حساب مش مدير).
+      return { ok: true, status: 200, serverSide: true, reason: 'server_side' };
       const stamp = new Date().toISOString();
       try {
         if (!payload) return { ok: false, reason: 'no_payload' };
@@ -3806,25 +3809,34 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
 
     function nzPositionNotifDropdown() {
+      // اللوحة بتتحاذى مع زرار الجرس وبتتقص جوه حدود الشاشة على أي مقاس (RTL)
       const dd = document.getElementById('header-notif-dropdown');
       if (!dd || dd.classList.contains('hidden')) return;
-      if (window.innerWidth > 640) {
-        ['position', 'left', 'right', 'top', 'width', 'maxWidth', 'maxHeight', 'marginTop'].forEach((k) => { dd.style[k] = ''; });
-        return;
-      }
+      const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 640;
       const bell = document.querySelector('#header-notif-wrapper > button');
-      const r = bell ? bell.getBoundingClientRect() : { bottom: 56 };
-      const top = Math.max(8, Math.round(r.bottom + 8));
+      const r = bell ? bell.getBoundingClientRect() : { bottom: 56, right: vw - 12, left: vw - 48 };
+      const margin = 8;
+      const wide = vw >= 640;
+      const width = wide ? Math.min(360, vw - margin * 2) : (vw - margin * 2);
+      let left = Math.round((r.right || vw - 12) - width);
+      left = Math.max(margin, Math.min(left, vw - width - margin));
+      const top = Math.max(margin, Math.round((r.bottom || 56) + 8));
       dd.style.position = 'fixed';
-      dd.style.left = '8px';
-      dd.style.right = '8px';
-      dd.style.width = 'auto';
-      dd.style.maxWidth = 'none';
       dd.style.top = top + 'px';
+      dd.style.left = left + 'px';
+      dd.style.right = 'auto';
+      dd.style.width = width + 'px';
+      dd.style.maxWidth = (vw - margin * 2) + 'px';
       dd.style.marginTop = '0';
-      dd.style.maxHeight = 'calc(100vh - ' + (top + 12) + 'px)';
+      dd.style.maxHeight = Math.max(160, vh - top - 12) + 'px';
       const list = document.getElementById('header-notif-dropdown-list');
-      if (list) list.style.maxHeight = 'calc(100vh - ' + (top + 56) + 'px)';
+      if (list) {
+        list.style.maxHeight = Math.max(120, vh - top - 64) + 'px';
+        list.style.overflowY = 'auto';
+        list.style.overflowX = 'hidden';
+      }
+      dd.style.overflowX = 'hidden';
     }
 
     function toggleHeaderNotifDropdown() {
