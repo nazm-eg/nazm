@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.192";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.193";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1972,6 +1972,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-extrabold text-teal-950">تقارير المخزن</div>
               <button type="button" onclick="nzInvPrintReport()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة / PDF</button>
+              <button type="button" onclick="nzInvExportCsv()" class="px-3 py-2 rounded-xl border border-teal-700 text-teal-800 bg-white text-[11px] font-extrabold cursor-pointer">تصدير Excel (CSV)</button>
             </div>
             <div id="nz-inv-reports" class="space-y-2"></div>
           </div>
@@ -14158,6 +14159,40 @@ window.nzAbout = function () {
           table(th('#') + th('الصنف') + th('الكمية'), topRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="3">مفيش صرف مسجل</td></tr>')) +
         section('سجل الطلبات', 'آخر 50 طلب في الفترة',
           table(th('رقم الطلب') + th('الصنف') + th('الكمية') + th('الحالة') + th('المنشأة') + th('التاريخ'), reqRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="6">مفيش طلبات في الفترة دي</td></tr>'));
+    };
+
+    window.nzInvExportCsv = function (returnOnly) {
+      const box = document.getElementById('nz-inv-reports');
+      if (!box) return '';
+      const tables = Array.prototype.slice.call(box.querySelectorAll('table'));
+      if (!tables.length) { if (!returnOnly) showBanner('مفيش بيانات في التقرير للتصدير.', 'error'); return ''; }
+      const lines = [];
+      tables.forEach(function (t) {
+        const sec = t.closest ? t.closest('.rounded-2xl') : null;
+        const titleEl = sec ? sec.querySelector('.text-xs.font-extrabold') : null;
+        const title = titleEl ? titleEl.textContent.trim() : '';
+        if (title) lines.push('"' + title.replace(/"/g, '""') + '"');
+        Array.prototype.forEach.call(t.querySelectorAll('tr'), function (tr) {
+          const cells = Array.prototype.slice.call(tr.children).map(function (c) {
+            return '"' + String(c.innerText || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"';
+          }).filter(function (v) { return v !== '""'; });
+          if (cells.length) lines.push(cells.join(','));
+        });
+        lines.push('');
+      });
+      const csv = '\uFEFF' + lines.join('\r\n');
+      if (returnOnly) return csv;
+      try {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'تقرير-المخزن-' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 2000);
+        showBanner('تم تصدير التقرير كملف CSV يفتح في Excel.');
+      } catch (e) { showBanner('التصدير مش متاح في المتصفح ده.', 'error'); }
+      return csv;
     };
 
     window.nzInvPrintReport = function () {
