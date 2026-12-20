@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.199";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.200";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -7396,6 +7396,18 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           window.__inventoryReceiptKeys = window.__inventoryReceiptKeys || {};
         const reference=document.getElementById('receipt-reference')?.value.trim()||'';
         const notes=document.getElementById('receipt-notes')?.value.trim()||'';
+        if(reference){
+          const prev=(state.inventory_movements||[]).filter(function(m){
+            const t=String(m.movementType||m.type||'');
+            return (t==='in'||t==='receipt') && String(m.referenceNumber||m.reference||'').trim()===reference;
+          });
+          if(prev.length){
+            const p0=prev[0];
+            const when=String(p0.performedAt||p0.at||'').replace('T',' ').slice(0,16);
+            const msg='الرقم ده متسجل قبل كده في '+when+' — '+(p0.itemName||'')+' '+(p0.itemCode||'')+' بكمية '+Number(p0.quantity||0)+'\n\nمتأكد إنك عايز تسجّله تاني؟';
+            if(!window.confirm(msg)){ if(button) button.disabled=false; return; }
+          }
+        }
         const scope=[code,qty,reference,notes].join('|');
         const key=window.__inventoryReceiptKeys[scope] ||
           ('RCV-'+Date.now()+'-'+Math.random().toString(36).slice(2,9));
@@ -14212,6 +14224,11 @@ window.nzAbout = function () {
         return (it && it.unit) || '';
       };
       const totalQty = list.reduce(function (a, m) { return a + Number(m.quantity || m.qty || 0); }, 0);
+      const refCount = {};
+      list.forEach(function (m) {
+        const r = String(m.referenceNumber || m.reference || '').trim();
+        if (r) refCount[r] = (refCount[r] || 0) + 1;
+      });
       if (!list.length) {
         box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">مفيش وارد مسجل في الفترة دي.</div>';
         return;
@@ -14223,14 +14240,18 @@ window.nzAbout = function () {
           }).join('') +
         '</tr></thead><tbody>' +
         list.map(function (m) {
-          const ref = [m.referenceNumber || m.reference || '', m.supplier || ''].filter(Boolean).join(' — ') || (m.notes || '—');
-          return '<tr>' +
+          const refRaw = String(m.referenceNumber || m.reference || '').trim();
+          const dup = !!(refRaw && refCount[refRaw] > 1);
+          const ref = [refRaw, m.supplier || ''].filter(Boolean).join(' — ') || (m.notes || '—');
+          const rowBg = dup ? ' style="background:#fef3c7"' : '';
+          const dupBadge = dup ? ' <span class="inline-block px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-extrabold">مكرر ×' + refCount[refRaw] + '</span>' : '';
+          return '<tr' + rowBg + '>' +
             '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi></td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.itemName || '-') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (m.itemCode || m.itemId || '') + '</bdi></td>' +
             '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Number(m.quantity || m.qty || 0).toLocaleString('en-US') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (unitOf(m.itemCode || m.itemId) || '—') + '</td>' +
-            '<td class="p-2 text-[11px] border border-slate-200">' + (ref || '—') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (ref || '—') + dupBadge + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.performedByName || '-') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200 text-center"><button type="button" onclick="nzInvReverseReceipt(\'' + (m.id || '') + '\')" class="px-2 py-1 rounded-lg border border-rose-300 bg-white text-[10px] font-extrabold text-rose-700 cursor-pointer">عكس</button></td>' +
           '</tr>';
