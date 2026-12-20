@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.204";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.205";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19215,6 +19215,14 @@ window.nzAbout = function () {
       if (panel) panel.classList.remove('hidden');
       if (sr) sr.classList.remove('hidden');
       var sc = document.getElementById('sc-shell'); if (sc) sc.classList.add('hidden');
+      // تحت صف التابات مفيش داعي لشريط «المخزن» الغامق ولا زرار رجوع — التابات هي التنقل
+      if (sr) {
+        Array.prototype.forEach.call(sr.children, function (ch) {
+          var t = (ch.className || '');
+          if (t.indexOf('nz-shell-nav') >= 0) ch.classList.add('hidden');
+          if (t.indexOf('sticky top-0') >= 0) ch.classList.add('hidden');
+        });
+      }
       window.__srPeriod = 'all';
     }
     const subEl = document.getElementById('sr-sub');
