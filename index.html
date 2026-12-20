@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.171";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.172";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -18417,14 +18417,15 @@ window.nzAbout = function () {
     const f = myFacilities();
     return !f.length || f.indexOf(fid) > -1;
   }
-  function visibleList() {
+  function visibleList(which) {
+    const t = which || tab;
     const scoped = reqs().filter((r) => canSeeFacility(r.facilityId));
-    const mineOnly = reqs().filter((r) => String(r.createdBy) === meId());
-    if (tab === 'incoming') return scoped.filter((r) => r.status === 'pending');
-    if (tab === 'to_issue') return scoped.filter((r) => r.status === 'approved');
-    if (tab === 'issued') return scoped.filter((r) => r.status === 'dispensed' && String(r.dispensedBy || '') === meName());
-    if (tab === 'approved_by_me') return scoped.filter((r) => String(r.decidedBy || '') === meName());
-    if (tab === 'all') return isAdminPerm() ? scoped : mineOnly;
+    const mineOnly = scoped.filter((r) => String(r.createdBy) === meId());
+    if (t === 'incoming') return scoped.filter((r) => r.status === 'pending');
+    if (t === 'to_issue') return scoped.filter((r) => r.status === 'approved');
+    if (t === 'issued') return scoped.filter((r) => r.status === 'dispensed' && String(r.dispensedBy || '') === meName());
+    if (t === 'approved_by_me') return scoped.filter((r) => String(r.decidedBy || '') === meName());
+    if (t === 'all') return isAdminPerm() ? scoped : mineOnly;
     return mineOnly;
   }
   let decisionsLimit = 5;
@@ -18527,8 +18528,11 @@ window.nzAbout = function () {
       if (canIssue()) tabs.push({ id: 'issued', label: 'اللي صرفتها' });
       if (canApprove()) tabs.push({ id: 'approved_by_me', label: 'اللي اعتمدتها' });
       if (isAdminPerm()) tabs.push({ id: 'all', label: 'كل الطلبات' });
-      if (tabs.every((t) => t.id !== tab)) tab = canIssue() ? 'incoming' : 'mine';
-      tabsEl.innerHTML = tabs.map((t) => '<button type="button" onclick="srSetTab(\'' + t.id + '\')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer ' + (tab === t.id ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100') + '">' + t.label + '</button>').join('');
+      if (tabs.every((t) => t.id !== tab)) tab = canIssue() ? 'to_issue' : 'mine';
+      tabsEl.innerHTML = tabs.map((t) => {
+        const n = visibleList(t.id).length;
+        return '<button type="button" onclick="srSetTab(\'' + t.id + '\')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (tab === t.id ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100') + '">' + t.label + ' <span class="' + (tab === t.id ? 'text-teal-200' : 'text-slate-400') + '">(' + n + ')</span></button>';
+      }).join('');
     }
     renderForm();
     const subEl = document.getElementById('sr-sub');
@@ -18580,7 +18584,7 @@ window.nzAbout = function () {
   window.srOpen = function (ticketId) {
     const el = shell();
     if (ticketId) formTicketId = String(ticketId);
-    tab = canManage() ? 'facility' : (canIssue() ? 'incoming' : 'mine');
+    tab = canManage() ? 'facility' : (canIssue() ? 'to_issue' : 'mine');
     document.querySelectorAll('[data-tab-panel]').forEach((x) => x.classList.add('hidden'));
     el.classList.remove('hidden');
     document.getElementById('main-top-nav')?.classList.remove('hidden');
