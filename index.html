@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.230";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.231";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19238,6 +19238,8 @@ window.nzAbout = function () {
   const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير نظم المنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
   const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: 'مدير نظم المنشأة', awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
   function stageOf(r) {
+    if (r && r.status === 'dispensed') return 'dispensed';
+    if (r && r.status === 'rejected') return 'rejected';
     if (r && r.stage) return String(r.stage);
     if (!r) return 'awaiting_general';
     if (r.status === 'pending') return 'awaiting_general';
@@ -19326,7 +19328,10 @@ window.nzAbout = function () {
           '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-extrabold">' + esc(stageLabel(r)) + '</span>' +
         '</div>' +
         '<div class="text-[13px] font-bold text-slate-900 leading-5 break-words">' + esc(r.itemName || (it && it.name) || r.itemId) + ' × ' + qty + ' ' + esc(unit) + '</div>' +
-        '<div class="text-[11px] text-slate-500 leading-5 break-words">' + esc(facName(r.facilityId)) + ' • ' + esc(personName(r.createdByName || r.createdBy)) + ' • <bdi dir="ltr">' + esc(r.createdAt || '') + '</bdi></div>' +
+        '<div class="text-[11px] text-slate-500 leading-5 break-words">' + esc(facName(r.facilityId)) + ' • ' + esc(personName(r.createdByName || r.createdBy)) + ' • طلب: <bdi dir="ltr">' + esc(r.createdAt || '') + '</bdi></div>' +
+        (r.status === 'dispensed' && (r.dispensedAt || r.dispensedBy)
+          ? '<div class="text-[11px] font-extrabold text-emerald-800 leading-5 break-words">اتصرف: <bdi dir="ltr">' + esc(r.dispensedAt || '—') + '</bdi> • صرفه: ' + esc(personName(r.dispensedBy) || '—') + ' • كمية ' + Number(r.qtyDispensed || r.qtyApproved || r.qtyRequested || 0) + ' ' + esc(unit) + '</div>'
+          : '') +
       '</div>' +
       '<button type="button" onclick="event.stopPropagation();srDetails(\'' + esc(r.id) + '\')" class="shrink-0 px-3 py-2 rounded-xl bg-teal-800 text-white text-[11px] font-extrabold cursor-pointer">فتح</button>' +
     '</div>';
@@ -19760,6 +19765,8 @@ window.nzAbout = function () {
     } catch (err) { return showBanner('حركة الصرف اتسجلت لكن الرصيد ماتحدثش: ' + err.message, 'error'); }
     it.qty = stock - qty;
     r.status = 'dispensed';
+    r.stage = 'dispensed';
+    r.qtyDispensed = qty;
     r.dispensedBy = meName();
     r.dispensedAt = nowStr();
     r.dispenseMovementId = mvId;
