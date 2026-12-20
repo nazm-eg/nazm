@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.214";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.215";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14100,18 +14100,21 @@ window.nzAbout = function () {
       if (!list.length) { box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">مفيش حركة في الفترة دي.</div>'; return; }
       const inQty = list.filter(function (m) { return ['receipt', 'in'].indexOf(String(m.type)) >= 0; }).reduce(function (a, m) { return a + Number(m.quantity || 0); }, 0);
       const outQty = list.filter(function (m) { return ['receipt', 'in'].indexOf(String(m.type)) < 0; }).reduce(function (a, m) { return a + Number(m.quantity || 0); }, 0);
-      box.innerHTML = '<table class="w-full border-collapse text-right">' +
-        '<thead><tr>' + ['التاريخ', 'النوع', 'الكود', 'الصنف', 'الكمية', 'الوحدة', 'الإيصال', 'بواسطة'].map(function (h) {
+      const CAP = '<div class="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-[11px] font-bold text-sky-900 leading-5">كل سطر هنا حركة واحدة على المخزن: <b>وارد</b> بيزوّد الرصيد، <b>صرف</b> بيقلله، <b>تحويل</b> بينقل بين المخازن، <b>تركيب</b> معناه القطعة ركبت على جهاز، و<b>تسوية</b> تصحيح رصيد بعد الجرد.</div>';
+      const COLOR = { receipt: 'bg-emerald-100 text-emerald-900', in: 'bg-emerald-100 text-emerald-900', issue: 'bg-rose-100 text-rose-900', transfer: 'bg-sky-100 text-sky-900', install: 'bg-violet-100 text-violet-900', adjust: 'bg-amber-100 text-amber-900', stocktake: 'bg-slate-200 text-slate-800' };
+      box.innerHTML = CAP + '<table class="w-full border-collapse text-right">' +
+        '<thead><tr>' + ['التاريخ', 'النوع', 'الكود', 'الصنف', 'الكمية', 'أثر الرصيد', 'الوحدة', 'الإيصال', 'بواسطة'].map(function (h) {
           return '<th class="p-2 text-[11px] font-extrabold bg-teal-800 text-white border border-teal-900">' + h + '</th>';
         }).join('') + '</tr></thead><tbody>' +
         list.map(function (m) {
           const lbl = LBL[String(m.type)] || 'حركة';
           return '<tr>' +
             '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(m.performedAt || '').replace('T', ' ').slice(0, 16) + '</bdi></td>' +
-            '<td class="p-2 text-[11px] border border-slate-200 font-extrabold">' + lbl + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200"><span class="px-2 py-0.5 rounded-full font-extrabold ' + (COLOR[String(m.type)] || 'bg-slate-100 text-slate-700') + '">' + lbl + '</span></td>' +
             '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (m.itemCode || '') + '</bdi></td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.itemName || '-') + '</td>' +
-            '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Number(m.quantity || 0).toLocaleString('en-US') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Math.abs(Number(m.quantity || 0)).toLocaleString('en-US') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200 font-extrabold ' + (['receipt','in'].indexOf(String(m.type)) >= 0 ? 'text-emerald-700' : 'text-rose-700') + '" dir="ltr">' + (['receipt','in'].indexOf(String(m.type)) >= 0 ? '+' : '-') + Math.abs(Number(m.quantity || 0)).toLocaleString('en-US') + (m.after != null ? ' → ' + Number(m.after).toLocaleString('en-US') : '') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.unit || '—') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.referenceNumber || '—') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.performedByName || '—') + '</td>' +
@@ -14119,7 +14122,7 @@ window.nzAbout = function () {
         }).join('') +
         '</tbody><tfoot><tr>' +
           '<th class="p-2 text-[11px] font-extrabold bg-slate-100 border border-slate-300" colspan="4">الإجمالي — ' + list.length + ' حركة</th>' +
-          '<th class="p-2 text-[11px] font-extrabold bg-slate-100 border border-slate-300">داخل ' + inQty.toLocaleString('en-US') + ' / خارج ' + outQty.toLocaleString('en-US') + '</th>' +
+          '<th class="p-2 text-[11px] font-extrabold bg-slate-100 border border-slate-300" colspan="2">داخل ' + inQty.toLocaleString('en-US') + ' / خارج ' + outQty.toLocaleString('en-US') + '</th>' +
           '<th class="p-2 bg-slate-100 border border-slate-300" colspan="3"></th>' +
         '</tr></tfoot></table>';
     };
