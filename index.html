@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.170";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.171";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -18521,12 +18521,13 @@ window.nzAbout = function () {
     const tabsEl = document.getElementById('sr-tabs');
     if (tabsEl) {
       const tabs = [{ id: 'mine', label: 'طلباتي' }];
-      if (canApprove()) tabs.push({ id: 'incoming', label: 'طلبات واردة' });
+      // أمين المخزن لازم يشوف الطلبات الواردة كمان — كان بيشوف عدّاد 11 وقايمة فاضية
+      if (canApprove() || canIssue()) tabs.push({ id: 'incoming', label: 'طلبات واردة' });
       if (canIssue()) tabs.push({ id: 'to_issue', label: 'مستنية صرف' });
       if (canIssue()) tabs.push({ id: 'issued', label: 'اللي صرفتها' });
       if (canApprove()) tabs.push({ id: 'approved_by_me', label: 'اللي اعتمدتها' });
       if (isAdminPerm()) tabs.push({ id: 'all', label: 'كل الطلبات' });
-      if (tabs.every((t) => t.id !== tab)) tab = 'mine';
+      if (tabs.every((t) => t.id !== tab)) tab = canIssue() ? 'incoming' : 'mine';
       tabsEl.innerHTML = tabs.map((t) => '<button type="button" onclick="srSetTab(\'' + t.id + '\')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer ' + (tab === t.id ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100') + '">' + t.label + '</button>').join('');
     }
     renderForm();
@@ -18579,7 +18580,7 @@ window.nzAbout = function () {
   window.srOpen = function (ticketId) {
     const el = shell();
     if (ticketId) formTicketId = String(ticketId);
-    tab = canManage() ? 'facility' : 'mine';
+    tab = canManage() ? 'facility' : (canIssue() ? 'incoming' : 'mine');
     document.querySelectorAll('[data-tab-panel]').forEach((x) => x.classList.add('hidden'));
     el.classList.remove('hidden');
     document.getElementById('main-top-nav')?.classList.remove('hidden');
