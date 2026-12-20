@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.179";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.180";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1882,7 +1882,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <button type="button" data-inv="reports" onclick="nzInvTab('reports')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">تقارير المخزن</button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div id="nz-inv-items-actions" class="flex flex-wrap items-center gap-3">
             <button type="button" onclick="window.scItemNew && window.scItemNew()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">+ إضافة صنف للمخزن</button>
             <p class="text-[11px] text-slate-500">الفورم الموحّد: الفئة، الاسم، الماركة، الوحدة، طبيعة الصنف، الرصيد الابتدائي، والربط بنوع/موديل الجهاز.</p>
           </div>
@@ -1939,7 +1939,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div id="inventory-adjustment-history-list" class="space-y-2 text-xs"></div>
           </div>
 
-          <div id="inventory-stocktake-box" class="rounded-xl border border-sky-200 bg-sky-50/40 p-4 space-y-3">
+          <div id="inventory-stocktake-box" class="hidden rounded-xl border border-sky-200 bg-sky-50/40 p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="font-extrabold text-sky-950">الجرد الثلاثي للمخزن</div>
@@ -4416,7 +4416,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         const codeInput = document.getElementById('new-inv-code');
         if (codeInput) codeInput.disabled = true;
       }
-      document.getElementById('inventory-receipt-box')?.classList.toggle('hidden', !canOperateInventory);
+      document.getElementById('inventory-receipt-box')?.classList.toggle('hidden', !canOperateInventory || window.__nzInvTab !== 'in');
       // طلبات تعديل المخزن اتشالت من الواجهة — الأصناف والوارد بس
       document.getElementById('inventory-adjustment-box')?.classList.add('hidden');
       document.getElementById('inventory-adjustment-review-box')?.classList.add('hidden');
@@ -13853,13 +13853,18 @@ window.nzAbout = function () {
     window.nzInvTab = function (id) {
       try {
         if (id === 'req') { if (window.srOpen) window.srOpen(); return; }
+        window.__nzInvTab = id;
         const items = document.getElementById('nz-inv-items-wrap');
         const receipt = document.getElementById('inventory-receipt-box');
         const moves = document.getElementById('nz-inv-pane-moves');
         const reps = document.getElementById('nz-inv-pane-reports');
-        [items, receipt, moves, reps].forEach(function (el) { if (el) el.classList.add('hidden'); });
+        const itemsAct = document.getElementById('nz-inv-items-actions');
+        const stocktake = document.getElementById('inventory-stocktake-box');
+        [items, receipt, moves, reps, itemsAct, stocktake].forEach(function (el) { if (el) el.classList.add('hidden'); });
         if (id === 'items' && items) items.classList.remove('hidden');
+        if (id === 'items' && itemsAct) itemsAct.classList.remove('hidden');
         if (id === 'in' && receipt) receipt.classList.remove('hidden');
+        if (id === 'reports' && stocktake) stocktake.classList.remove('hidden');
         if (id === 'moves' && moves) { moves.classList.remove('hidden'); window.nzInvRenderMoves(); moves.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         if (id === 'reports' && reps) { reps.classList.remove('hidden'); window.nzInvRenderReports(); reps.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
