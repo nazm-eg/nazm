@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.198";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.199";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1898,6 +1898,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <button type="submit" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white">تسجيل الوارد وزيادة الرصيد</button>
             </form>
             <p class="text-[11px] text-emerald-900">تُسجل كل إضافة كحركة وارد، ولا تُعامل كتعديل يدوي على الرصيد.</p>
+            <div id="nz-receipt-done" class="hidden rounded-xl border border-emerald-400 bg-white p-3 space-y-1"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="text-xs font-extrabold text-teal-950">سجل الوارد</div>
+              <button type="button" onclick="window.nzInvPrintReceipts && window.nzInvPrintReceipts()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة / PDF</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="date" value="" onchange="window.__rcFilters.from=this.value;nzInvRenderReceipts()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
+              <input type="date" value="" onchange="window.__rcFilters.to=this.value;nzInvRenderReceipts()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
+              <input type="search" oninput="window.__rcFilters.item=this.value;nzInvRenderReceipts()" placeholder="الصنف أو الكود" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px] w-40" />
+              <input type="search" oninput="window.__rcFilters.ref=this.value;nzInvRenderReceipts()" placeholder="رقم الإيصال أو المورد" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px] w-44" />
+              <button type="button" onclick="window.__rcFilters={from:'',to:'',item:'',ref:''};nzInvRenderReceipts()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] font-extrabold text-slate-700 cursor-pointer">إعادة ضبط</button>
+            </div>
+            <div id="nz-receipt-log" class="overflow-x-auto"></div>
           </div>
 
           <div id="inventory-adjustment-box" class="hidden rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
@@ -7374,6 +7387,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const code=document.getElementById('receipt-item-code')?.value;
       const qty=Number(document.getElementById('receipt-qty')?.value);
       if(!code || !Number.isFinite(qty) || qty<=0) return showBanner('اختر الصنف وأدخل كمية وارد صحيحة.','error');
+      const doneBox=document.getElementById('nz-receipt-done'); if(doneBox){doneBox.classList.add('hidden');doneBox.innerHTML='';}
+      const beforeItem=(state.inventory||[]).find(x=>String(x.code||x.id)===String(code))||{};
+      const beforeQty=Number(beforeItem.qty||0);
+      const beforeName=beforeItem.name||'';
       const button=event.submitter; if(button) button.disabled=true;
       try {
           window.__inventoryReceiptKeys = window.__inventoryReceiptKeys || {};
@@ -7392,7 +7409,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if(error) throw error;
         delete window.__inventoryReceiptKeys[scope];
         await refreshInventoryItemFromCloud(code);
+        const afterItem=(state.inventory||[]).find(x=>String(x.code||x.id)===String(code))||{};
+        const afterQty=Number(afterItem.qty!=null?afterItem.qty:beforeQty+qty);
+        const unit=afterItem.unit||beforeItem.unit||'';
         document.getElementById('inventory-receipt-form')?.reset();
+        const box=document.getElementById('nz-receipt-done');
+        if(box){
+          box.classList.remove('hidden');
+          box.innerHTML = '<div class="text-xs font-extrabold text-emerald-800">'+(data?.replayed?'الحركة دي مسجلة قبل كده — مفيش تكرار.':'تم تسجيل الوارد بنجاح')+'</div>'+
+            '<div class="text-[13px] font-bold text-slate-900">تم إضافة '+qty.toLocaleString('en-US')+' '+unit+' — '+(beforeName||code)+' <bdi dir="ltr" class="text-slate-600">('+code+')</bdi></div>'+
+            '<div class="text-[12px] text-slate-700">الرصيد كان '+beforeQty.toLocaleString('en-US')+' وأصبح <b>'+afterQty.toLocaleString('en-US')+'</b> '+unit+'</div>'+
+            '<div class="text-[11px] text-slate-500">التاريخ: <bdi dir="ltr">'+new Date().toLocaleString('en-GB')+'</bdi></div>';
+        }
+        if(window.nzInvRenderReceipts) await window.nzInvRenderReceipts();
         showBanner(data?.replayed?'تم التعرف على حركة الوارد السابقة دون تكرار.':'تم تسجيل الوارد وزيادة رصيد الصنف بنجاح.');
         recordProgramActivity('تسجيل وارد مخزن للصنف '+code+' بكمية '+qty);
       } catch(e) {
@@ -13908,7 +13937,7 @@ window.nzAbout = function () {
         [items, receipt, moves, reps, itemsAct, stocktake].forEach(function (el) { if (el) el.classList.add('hidden'); });
         if (id === 'items' && items) items.classList.remove('hidden');
         if (id === 'items' && itemsAct) itemsAct.classList.remove('hidden');
-        if (id === 'in' && receipt) receipt.classList.remove('hidden');
+        if (id === 'in' && receipt) { receipt.classList.remove('hidden'); if (window.nzInvRenderReceipts) window.nzInvRenderReceipts(); }
         if (id === 'reports' && stocktake) stocktake.classList.remove('hidden');
         if (id === 'moves' && moves) { moves.classList.remove('hidden'); window.nzInvRenderMoves(); moves.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         if (id === 'reports' && reps) { reps.classList.remove('hidden'); window.nzInvRenderReports(); reps.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -14154,6 +14183,102 @@ window.nzAbout = function () {
           table(th('#') + th('الصنف') + th('الكمية'), topRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="3">مفيش صرف مسجل</td></tr>')) +
         section('سجل الطلبات', 'آخر 50 طلب في الفترة',
           table(th('رقم الطلب') + th('الصنف') + th('الكمية') + th('الحالة') + th('المنشأة') + th('التاريخ'), reqRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="6">مفيش طلبات في الفترة دي</td></tr>'));
+    };
+
+    window.__rcFilters = window.__rcFilters || { from: '', to: '', item: '', ref: '' };
+
+    window.nzInvRenderReceipts = async function () {
+      const box = document.getElementById('nz-receipt-log');
+      if (!box) return;
+      if (!(state.inventory_movements || []).length) {
+        box.innerHTML = '<div class="text-[11px] text-slate-500 p-3">جاري تحميل سجل الوارد…</div>';
+        await window.nzInvRepLoad();
+      }
+      const F = window.__rcFilters;
+      const all = (state.inventory_movements || []).filter(function (m) {
+        const t = String(m.movementType || m.type || '');
+        return t === 'in' || t === 'receipt';
+      });
+      const list = all.filter(function (m) {
+        const d = String(m.performedAt || m.at || '').slice(0, 10);
+        if (F.from && d && d < F.from) return false;
+        if (F.to && d && d > F.to) return false;
+        if (F.item && (String(m.itemName || '') + ' ' + String(m.itemCode || m.itemId || '')).toLowerCase().indexOf(F.item.toLowerCase()) === -1) return false;
+        if (F.ref && (String(m.referenceNumber || m.reference || '') + ' ' + String(m.supplier || '') + ' ' + String(m.notes || '')).toLowerCase().indexOf(F.ref.toLowerCase()) === -1) return false;
+        return true;
+      }).sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); });
+      const unitOf = function (code) {
+        const it = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(code); });
+        return (it && it.unit) || '';
+      };
+      const totalQty = list.reduce(function (a, m) { return a + Number(m.quantity || m.qty || 0); }, 0);
+      if (!list.length) {
+        box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">مفيش وارد مسجل في الفترة دي.</div>';
+        return;
+      }
+      box.innerHTML = '<table class="w-full border-collapse">' +
+        '<thead><tr>' +
+          ['التاريخ', 'الصنف', 'الكود', 'الكمية', 'الوحدة', 'الإيصال / المورد', 'بواسطة', ''].map(function (t) {
+            return '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">' + t + '</th>';
+          }).join('') +
+        '</tr></thead><tbody>' +
+        list.map(function (m) {
+          const ref = [m.referenceNumber || m.reference || '', m.supplier || ''].filter(Boolean).join(' — ') || (m.notes || '—');
+          return '<tr>' +
+            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi></td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (m.itemName || '-') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (m.itemCode || m.itemId || '') + '</bdi></td>' +
+            '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Number(m.quantity || m.qty || 0).toLocaleString('en-US') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (unitOf(m.itemCode || m.itemId) || '—') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (ref || '—') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (m.performedByName || '-') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200 text-center"><button type="button" onclick="nzInvReverseReceipt(\'' + (m.id || '') + '\')" class="px-2 py-1 rounded-lg border border-rose-300 bg-white text-[10px] font-extrabold text-rose-700 cursor-pointer">عكس</button></td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody><tfoot><tr>' +
+          '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200" colspan="3">الإجمالي — ' + list.length + ' حركة</th>' +
+          '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200">' + totalQty.toLocaleString('en-US') + '</th>' +
+          '<th class="p-2 bg-slate-50 border border-slate-200" colspan="4"></th>' +
+        '</tr></tfoot></table>';
+    };
+
+    window.nzInvReverseReceipt = async function (movementId) {
+      const m = (state.inventory_movements || []).find(function (x) { return String(x.id) === String(movementId); });
+      if (!m) { showBanner('مش لاقي الحركة دي — حدّث الصفحة.', 'error'); return; }
+      const item = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(m.itemCode || m.itemId); }) || {};
+      const qty = Number(m.quantity || m.qty || 0);
+      const reason = prompt('سبب عكس الوارد (' + qty + ' ' + (item.unit || '') + ' من ' + (m.itemName || '') + '):', 'وارد مسجل بالغلط');
+      if (reason === null) return;
+      if (!String(reason).trim()) { showBanner('لازم تكتب سبب العكس.', 'error'); return; }
+      const cur = Number(item.qty || 0);
+      const target = Math.max(0, cur - qty);
+      try {
+        const { error } = await window.SB.db.from('inventory_adjustment_requests').insert({
+          item_id: m.itemCode || m.itemId, item_code: m.itemCode || m.itemId, item_name: m.itemName || '',
+          current_values: { qty: cur },
+          proposed_values: { qty: target, reversalOf: m.id, reversalQty: qty },
+          reason: 'عكس وارد: ' + String(reason).trim(),
+          requested_by: state.session.userId
+        });
+        if (error) throw error;
+        showBanner('تم إرسال طلب عكس الوارد للمدير — الرصيد هيتعدل بعد الموافقة.');
+        recordProgramActivity('طلب عكس وارد للصنف ' + (m.itemCode || '') + ' بكمية ' + qty);
+      } catch (e) {
+        if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(e)) { window.nzRpcWarn(e, 'عكس الوارد'); }
+        else { showBanner('تعذر إرسال طلب العكس: ' + (e.message || e), 'error'); }
+      }
+    };
+
+    window.nzInvPrintReceipts = function () {
+      const box = document.getElementById('nz-receipt-log');
+      if (!box || !box.innerHTML.trim()) { showBanner('مفيش سجل وارد للطباعة.', 'error'); return; }
+      if (typeof openPrintableReportWindow !== 'function') { showBanner('الطباعة مش جاهزة — أعد تحميل الصفحة.', 'error'); return; }
+      const F = window.__rcFilters || {};
+      const rangeTxt = (F.from || F.to) ? ('الفترة: ' + (F.from || 'البداية') + ' ← ' + (F.to || 'النهارده')) : 'كل الفترات';
+      const css = '@page{size:A4 portrait;margin:0}body{padding:14mm 14mm 12mm!important}' +
+        'table{width:100%!important;border-collapse:collapse}th,td{border:.75pt solid #94a3b8;padding:2mm 2.6mm;font-size:9pt}' +
+        'thead th{background:#0f766e;color:#fff}tfoot th,tfoot td{background:#f1f5f9;font-weight:700}';
+      openPrintableReportWindow('سجل الوارد — ' + rangeTxt, box.innerHTML, css);
     };
 
     window.nzInvExportCsv = function (returnOnly) {
