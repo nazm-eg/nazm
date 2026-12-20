@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.262";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.263";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -18115,6 +18115,15 @@ window.nzAbout = function () {
     };
     state.notifications.unshift(n);
     persistNotif(n);
+    /* الإشعار لازم يتكتب على السيرفر — localStorage لوحده بيخليه على جهاز المرسل بس */
+    let savedToServer = false;
+    try {
+      const dbs = window.SB && window.SB.db;
+      if (!dbs) throw new Error('no-db');
+      const { error } = await dbs.from('hd_records').insert([{ collection: 'notifications', id: n.id, data: n }]);
+      savedToServer = !error;
+      if (error) showBanner('الإشعار اتحفظ على الجهاز بس — السيرفر رفضه: ' + error.message, 'error');
+    } catch (e) { showBanner('الإشعار اتحفظ على الجهاز بس — مفيش اتصال بالسيرفر.', 'error'); }
     if (state.session && state.session.demo) { try { window.__nazmDemoSave && window.__nazmDemoSave(); } catch (e) { /* تجاهل */ } } else { try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
     try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
     window.ntfRender();
