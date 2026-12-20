@@ -5,7 +5,7 @@
   'use strict';
   if (window.NZPrintKit) return;
 
-  var PAGE_MM = 267;   /* 297 - (15 + 15) */
+  var PAGE_MM = 271;   /* 297 - (14 + 12) */
   var FOOT_MM = 8;
 
   function esc(s) {
@@ -66,7 +66,8 @@
       '.sig div{flex:1;border-top:.75pt solid #334155;padding-top:2.5mm;font-size:10pt;font-weight:700;text-align:center}' +
       '.sig small{display:block;font-weight:400;color:#475569;font-size:9pt;margin-top:1mm}' +
       '.meta{margin-top:4mm;font-size:8pt;color:#475569;text-align:center}' +
-      '.nzfoot{position:absolute;right:0;left:0;font-size:8pt;color:#475569;text-align:center}';
+      '.nzfoot{position:absolute;right:0;left:0;font-size:8pt;color:#475569;text-align:center}' +
+      '@media screen{.nzfoot{display:none}}';
   }
 
   function footScript() {
