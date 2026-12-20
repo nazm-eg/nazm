@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.227";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.228";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14235,6 +14235,7 @@ window.nzAbout = function () {
         box.innerHTML = '<div class="text-[11px] text-slate-500 text-center p-4">جاري تحميل بيانات المخزن…</div>';
         await window.nzInvRepLoad();
       }
+      window.__invRepFilters = window.__invRepFilters || { from: '', to: '', item: '', facility: '' };
       const F = window.__invRepFilters;
       const inv = state.inventory || [];
       const mvAll = state.inventory_movements || [];
