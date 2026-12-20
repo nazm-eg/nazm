@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.213";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.214";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19431,42 +19431,48 @@ window.nzAbout = function () {
     if (!m) {
       m = document.createElement('div');
       m.id = 'sr-details-modal';
-      m.className = 'fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center';
-      m.innerHTML = '<div style="max-width:28rem;margin:0 auto" class="w-full bg-white rounded-t-2xl sm:rounded-2xl max-h-[85vh] overflow-y-auto shadow-2xl"><div id="sr-details-body" class="p-4 space-y-2"></div></div>';
-      m.addEventListener('click', function (e) { if (e.target === m) m.classList.add('hidden'); });
+      m.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+      m.innerHTML = '<div style="width:100%;max-width:34rem;margin:0 auto;background:#fff;border-radius:16px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,.3)">' +
+          '<div id="sr-details-head" style="flex:0 0 auto;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px"></div>' +
+          '<div id="sr-details-body" style="flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:6px"></div>' +
+          '<div id="sr-details-foot" style="flex:0 0 auto;padding:12px 16px;border-top:1px solid #e2e8f0;background:#fff;display:flex;flex-wrap:wrap;gap:8px"></div>' +
+        '</div>';
+      m.addEventListener('click', function (e) { if (e.target === m) m.style.display = 'none'; });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var mm = document.getElementById('sr-details-modal'); if (mm) mm.style.display = 'none'; } });
       document.body.appendChild(m);
     }
+    m.style.display = 'flex';
     const it = itemOf(r.itemId);
     const unit = (it && it.unit) || '';
     const dept = r.deptName || (r.deptId ? (typeof getDepartmentName === 'function' ? getDepartmentName(r.deptId) : r.deptId) : '—');
     const row = (k, v) => '<div class="flex items-start justify-between gap-3 text-xs border-b border-slate-100 pb-1"><span class="text-slate-500 font-bold">' + k + '</span><span class="font-extrabold text-slate-900 text-left">' + v + '</span></div>';
-    document.getElementById('sr-details-body').innerHTML =
-      '<div class="flex items-center justify-between gap-2">' +
+    document.getElementById('sr-details-head').innerHTML =
         '<div class="font-extrabold text-sm text-teal-950">تفاصيل الطلب <bdi dir="ltr">' + esc(r.id) + '</bdi></div>' +
-        '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold cursor-pointer">إغلاق</button>' +
-      '</div>' +
+        '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\'" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold cursor-pointer">إغلاق</button>';
+    document.getElementById('sr-details-body').innerHTML =
       row('الصنف', esc(r.itemName || (it && it.name) || r.itemId)) +
       row('الكمية المطلوبة', String(Number(r.qtyRequested) || 0) + ' ' + esc(unit)) +
       (Number(r.qtyApproved) ? row('الكمية المعتمدة', String(Number(r.qtyApproved)) + ' ' + esc(unit)) : '') +
       row('الحالة', statusChip(r.status)) +
       row('مقدّم الطلب', esc(personName(r.createdByName || r.createdBy))) +
       row('المنشأة', esc(facName(r.facilityId))) +
-      row('القسم', esc(dept)) +
+      (dept && dept !== '—' ? row('القسم', esc(dept)) : '') +
       row('تاريخ الطلب', '<bdi dir="ltr">' + esc(r.createdAt || '—') + '</bdi>') +
-      (r.ticketId ? row('البلاغ المرتبط', '<bdi dir="ltr">' + esc(r.ticketId) + '</bdi>') : '') +
+      (r.ticketId ? row('البلاغ المرتبط', '<a href="#" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';if(window.openTicketDetails)window.openTicketDetails(\'' + esc(r.ticketId) + '\');return false;" class="text-teal-800 underline font-extrabold"><bdi dir="ltr">' + esc(r.ticketId) + '</bdi></a>') : '') +
       (r.decidedBy ? row(r.status === 'rejected' ? 'رفضه' : 'اعتمده', esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt || '') + '</bdi>') : '') +
       (r.dispensedBy ? row('صرفه', esc(personName(r.dispensedBy)) + ' — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi>') : '') +
       (r.note ? row('ملاحظة', esc(r.note)) : '') +
       (function () {
         let btns = '';
         if (canApprove() && r.status === 'pending' && !isOwnRequest(r)) {
-          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
-                  '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDecide(\'' + esc(r.id) + '\', false)" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
+          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
+                  '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', false)" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
         if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
-          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').classList.add(\'hidden\');srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
+          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
         }
-        return btns ? '<div class="flex flex-wrap items-center gap-2 pt-1">' + btns + '</div>' : '';
+        document.getElementById('sr-details-foot').innerHTML = btns;
+        return '';
       })();
     m.classList.remove('hidden');
   };
