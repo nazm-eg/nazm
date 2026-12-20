@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.145";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.147";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -6401,8 +6401,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         facilitySelect.value = allowedFacilities.some((f) => f.id === currentFacility) ? currentFacility : (allowedFacilities[0]?.id || '');
       }
       if (departmentSelect) {
+        /* بنحافظ على القسم اللي المستخدم اختاره — إعادة بناء القايمة كانت بترجّعه «غير محدد» */
+        const currentDept = departmentSelect.value;
         departmentSelect.innerHTML = '<option value="">غير محدد</option>' +
           state.departments.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+        if (currentDept && state.departments.some((d) => d.id === currentDept)) departmentSelect.value = currentDept;
       }
       if (filterSelect) {
         const label = hasPermission('admin_panel') ? 'كل المنشآت' : 'كل منشآتي المسندة';
@@ -6492,6 +6495,33 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (open) { populateAssetFormOptions(); document.getElementById('new-asset-type')?.focus(); }
     }
 
+    /* رسالة تحقق لازم تبان — الفورم طويل، فبنطلّع الرسالة ونودّي المستخدم على الخانة الناقصة */
+    function nzAssetWarn(msg, fieldId) {
+      showBanner(msg, 'error');
+      try {
+        const b = document.getElementById('app-banner') || document.querySelector('.nz-banner, #banner, [data-banner]');
+        if (b && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (fieldId) {
+          const f = document.getElementById(fieldId);
+          if (f) { try { f.focus({ preventScroll: false }); } catch (e) { } }
+        }
+      } catch (e) { }
+    }
+
+    /* لو المتصفح وقف الحفظ بسبب خانة مطلوبة، نوضّح للمستخدم بدل ما الزرار يبان كأنه مش شغال */
+    (function nzAssetFormGuard() {
+      var f = document.getElementById('asset-add-form');
+      if (!f || f.__nzGuard) return;
+      f.__nzGuard = true;
+      f.addEventListener('invalid', function (e) {
+        var el = e.target;
+        var label = el && el.closest('div') ? (el.closest('div').querySelector('label') || {}).textContent : '';
+        showBanner('لازم تكمّل: ' + ((label || 'خانة مطلوبة').trim()), 'error');
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus({ preventScroll: true }); } catch (err) { }
+      }, true);
+    })();
+
     async function addAssetRecord(event) {
       event.preventDefault();
       if (state.session.mode !== 'staff' || !hasPermission('assets_manage')) {
@@ -6500,9 +6530,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const val = (id) => (document.getElementById(id)?.value || '').trim();
       const facilityId = val('new-asset-facility');
       const permitted = getAssetFacilityScope().some((f) => f.id === facilityId);
-      if (!facilityId || !permitted) return showBanner('اختر منشأة من المنشآت المسندة إلى حسابك.', 'error');
+      if (!facilityId || !permitted) return nzAssetWarn('اختر منشأة من المنشآت المسندة إلى حسابك.', 'new-asset-facility');
       if (!['new-asset-building','new-asset-floor','new-asset-room','new-asset-location'].some((id) => val(id))) {
-        return showBanner('أدخل مكان الجهاز داخل المنشأة: المبنى أو الدور أو الغرفة أو الوصف التفصيلي.', 'error');
+        return nzAssetWarn('أدخل مكان الجهاز داخل المنشأة: المبنى أو الدور أو الغرفة أو الوصف التفصيلي.', 'new-asset-room');
       }
       const payload = {
         facilityId, departmentId: val('new-asset-department') || null,
@@ -6513,7 +6543,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         room: val('new-asset-room'), locationDetails: val('new-asset-location'), status: val('new-asset-status') || 'يعمل',
         purchaseDate: val('new-asset-purchase-date'), warrantyEnd: val('new-asset-warranty-end'), notes: val('new-asset-notes')
       };
-      if (!payload.type || !payload.brand || !payload.model) return showBanner('أدخل نوع الجهاز والشركة المصنعة والموديل.', 'error');
+      if (!payload.type || !payload.brand || !payload.model) return nzAssetWarn('أدخل نوع الجهاز والشركة المصنعة والموديل.', (!payload.type ? 'new-asset-type' : (!payload.brand ? 'new-asset-brand' : 'new-asset-model')));
       const submit = event.submitter;
       if (submit) submit.disabled = true;
       try {
