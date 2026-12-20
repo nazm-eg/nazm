@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.212";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.213";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1975,7 +1975,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <div class="flex flex-wrap items-center gap-2">
                 <input id="nz-mv-from" type="date" onchange="nzInvRenderMoves()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
                 <input id="nz-mv-to" type="date" onchange="nzInvRenderMoves()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
-                <input id="nz-mv-search" type="search" oninput="nzInvRenderMoves()" placeholder="بحث بالصنف" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
+                <input id="nz-mv-search" type="search" oninput="nzInvRenderMoves()" placeholder="بحث بالصنف أو الكود" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
+                <select id="nz-mv-type" onchange="nzInvRenderMoves()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]">
+                  <option value="">كل الأنواع</option><option value="receipt">وارد</option><option value="issue">صرف</option><option value="transfer">تحويل</option><option value="install">تركيب</option><option value="adjust">تسوية</option><option value="stocktake">جرد</option>
+                </select>
+                <button type="button" onclick="nzInvPrintMoves()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة / PDF</button>
               </div>
             </div>
             <div id="nz-mv-list" class="space-y-2"></div>
@@ -14062,69 +14066,71 @@ window.nzAbout = function () {
     window.nzInvRenderMoves = async function () {
       const box = document.getElementById('nz-mv-list');
       if (!box) return;
-      // الحركة بتتجاب من السيرفر مباشرة لو مش محمّلة في الحالة
-      if (!(state.inventory_movements || []).length && window.SB && window.SB.db && !window.__nzMvTried) {
-        window.__nzMvTried = true;
-        box.innerHTML = '<div class="text-[11px] text-slate-500 text-center p-4">جاري تحميل الحركة…</div>';
-        try {
-          const r = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(500);
-          if (!r.error && Array.isArray(r.data)) {
-            state.inventory_movements = r.data.map(function (x) { return x.data; }).filter(Boolean);
-          }
-        } catch (e) { /* تجاهل */ }
-      }
+      let rows = [];
+      try {
+        const r = await window.SB.db.from('inventory_stock_movements')
+          .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at')
+          .order('created_at', { ascending: false }).limit(500);
+        if (!r.error && Array.isArray(r.data)) rows = r.data.map(function (m) {
+          return { id: m.id, itemCode: m.item_id, quantity: m.quantity_delta, type: m.movement_type,
+                   referenceNumber: m.reference_number, notes: m.notes, performedBy: m.performed_by,
+                   performedAt: m.created_at, after: m.quantity_after };
+        });
+      } catch (e) {}
+      const nameOf = {};
+      (state.staff || state.users || []).forEach(function (u) { if (u && u.id) nameOf[u.id] = u.name || u.fullName || ''; });
+      rows.forEach(function (m) {
+        const it = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(m.itemCode); }) || {};
+        m.itemName = it.name || ''; m.unit = it.unit || '';
+        m.performedByName = nameOf[m.performedBy] || '—';
+      });
       const from = (document.getElementById('nz-mv-from') || {}).value || '';
       const to = (document.getElementById('nz-mv-to') || {}).value || '';
       const q = ((document.getElementById('nz-mv-search') || {}).value || '').trim().toLowerCase();
-      const list = (state.inventory_movements || []).filter(function (m) {
-        const at = String(m.performedAt || m.at || '').slice(0, 10);
+      const typeF = (document.getElementById('nz-mv-type') || {}).value || '';
+      const list = rows.filter(function (m) {
+        const at = String(m.performedAt || '').slice(0, 10);
         if (from && at && at < from) return false;
         if (to && at && at > to) return false;
+        if (typeF && String(m.type) !== typeF) return false;
         if (q && (String(m.itemName || '') + ' ' + String(m.itemCode || '')).toLowerCase().indexOf(q) === -1) return false;
         return true;
-      }).sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); });
-      if (!list.length) { box.innerHTML = '<div class="text-[11px] text-slate-500 text-center p-4">مفيش حركة في الفترة دي</div>'; return; }
-      box.innerHTML = list.map(function (m) {
-        const mt = String(m.movementType || m.type || '');
-        const inn = mt === 'in' || mt === 'receipt';
-        const qty = Number(m.quantity || m.qty || 0);
-        return '<div class="rounded-2xl border border-slate-200 bg-white p-3 flex items-start gap-3">' +
-          '<div class="min-w-0 flex-1 space-y-1">' +
-            '<div class="flex flex-wrap items-center gap-2 text-[11px]">' +
-              '<span class="px-2 py-0.5 rounded-full font-extrabold ' + (inn ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900') + '">' + ({ in: 'وارد', receipt: 'وارد', issue: 'صرف', transfer: 'تحويل', install: 'تركيب', adjust: 'تسوية', stocktake: 'جرد' }[mt] || (mt ? 'حركة (' + mt + ')' : '-')) + '</span>' +
-              '<span class="font-black text-teal-950" dir="ltr">' + (m.itemCode || '') + '</span>' +
-            '</div>' +
-            '<div class="text-[13px] font-bold text-slate-900 leading-5">' + (m.itemName || '') + ' × ' + qty + '</div>' +
-            '<div class="text-[11px] text-slate-500">' + (m.performedByName || m.by || '-') + ' • <bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi></div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
+      });
+      const LBL = { receipt: 'وارد', in: 'وارد', issue: 'صرف', transfer: 'تحويل', install: 'تركيب', adjust: 'تسوية', stocktake: 'جرد' };
+      if (!list.length) { box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">مفيش حركة في الفترة دي.</div>'; return; }
+      const inQty = list.filter(function (m) { return ['receipt', 'in'].indexOf(String(m.type)) >= 0; }).reduce(function (a, m) { return a + Number(m.quantity || 0); }, 0);
+      const outQty = list.filter(function (m) { return ['receipt', 'in'].indexOf(String(m.type)) < 0; }).reduce(function (a, m) { return a + Number(m.quantity || 0); }, 0);
+      box.innerHTML = '<table class="w-full border-collapse text-right">' +
+        '<thead><tr>' + ['التاريخ', 'النوع', 'الكود', 'الصنف', 'الكمية', 'الوحدة', 'الإيصال', 'بواسطة'].map(function (h) {
+          return '<th class="p-2 text-[11px] font-extrabold bg-teal-800 text-white border border-teal-900">' + h + '</th>';
+        }).join('') + '</tr></thead><tbody>' +
+        list.map(function (m) {
+          const lbl = LBL[String(m.type)] || 'حركة';
+          return '<tr>' +
+            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + String(m.performedAt || '').replace('T', ' ').slice(0, 16) + '</bdi></td>' +
+            '<td class="p-2 text-[11px] border border-slate-200 font-extrabold">' + lbl + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200"><bdi dir="ltr">' + (m.itemCode || '') + '</bdi></td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (m.itemName || '-') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Number(m.quantity || 0).toLocaleString('en-US') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (m.unit || '—') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (m.referenceNumber || '—') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + (m.performedByName || '—') + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody><tfoot><tr>' +
+          '<th class="p-2 text-[11px] font-extrabold bg-slate-100 border border-slate-300" colspan="4">الإجمالي — ' + list.length + ' حركة</th>' +
+          '<th class="p-2 text-[11px] font-extrabold bg-slate-100 border border-slate-300">داخل ' + inQty.toLocaleString('en-US') + ' / خارج ' + outQty.toLocaleString('en-US') + '</th>' +
+          '<th class="p-2 bg-slate-100 border border-slate-300" colspan="3"></th>' +
+        '</tr></tfoot></table>';
     };
 
-    // ===== تقارير المخزن: بيانات من السيرفر، جداول برأس ووحدات وإجماليات، فلترة وطباعة =====
-    window.__invRepFilters = window.__invRepFilters || { from: '', to: '', item: '', facility: '' };
-
-    window.nzInvRepLoad = async function (force) {
-      const db = window.SB && window.SB.db;
-      if (!db) return false;
-      const need = force || !(state.inventory || []).length || !(state.inventory_movements || []).length || !(state.store_requests || []).length;
-      if (!need) return true;
-      try {
-        const [inv, mv, rq] = await Promise.all([
-          db.from('hd_records').select('data').eq('collection', 'inventory').limit(1000),
-          db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000),
-          db.from('hd_records').select('data').eq('collection', 'store_requests').limit(1000)
-        ]);
-        if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
-        if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
-        if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean);
-        return true;
-      } catch (e) { return false; }
-    };
-
-    window.nzInvRepFilter = function (key, value) {
-      window.__invRepFilters[key] = value || '';
-      window.nzInvRenderReports();
+    window.nzInvPrintMoves = function () {
+      const box = document.getElementById('nz-mv-list');
+      if (!box || !box.querySelector('table')) { showBanner('مفيش حركة للطباعة.', 'error'); return; }
+      const css = '@page{size:A4 landscape;margin:0}body{padding:14mm 14mm 12mm!important}' +
+        'table{width:100%!important;border-collapse:collapse}th,td{border:.75pt solid #94a3b8;padding:2mm 2.6mm;font-size:9pt}' +
+        'thead th{background:#0f766e;color:#fff}tfoot th{background:#f1f5f9;font-weight:700}';
+      openPrintableReportWindow('حركة المخزن', box.innerHTML, css);
     };
 
     window.nzInvRenderReports = async function () {
