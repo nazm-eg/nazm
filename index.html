@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.141";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.142";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -2617,6 +2617,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       { key: 'support_team_manage', label: 'إدارة فريق الدعم الفني ومتابعة الأداء' },
       { key: 'assignments_manage', label: 'توزيع المهام وأوامر الشغل ومتابعتها' },
       { key: 'reports_view', label: 'عرض وطباعة التقارير' },
+      { key: 'attendance_daily_view', label: 'متابعة الحضور اليومية' },
       { key: 'admin_panel', label: 'لوحة التحكم والصلاحيات' },
       { key: 'branch_approve', label: 'اعتماد الصرف على مستوى الفرع' },
       { key: 'work_orders_receive', label: 'استقبال أوامر الشغل من كل المنشآت' },
@@ -17040,7 +17041,9 @@ window.nzAbout = function () {
     sc: 'M4 20V4h2v14h14v2H4Zm4-3V9h3v8H8Zm5 0V6h3v11h-3Z',
     db: 'M4 4h16v4H4V4Zm0 6h16v4H4v-4Zm0 6h16v4H4v-4Z',
     stats: 'M11 3v18H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7Zm2 0h6a1 1 0 0 1 1 1v6h-7V3Zm0 9h7v8a1 1 0 0 1-1 1h-6v-9Z',
-    ntf: 'M12 2a6 6 0 0 0-6 6v4.6L4 17h16l-2-4.4V8a6 6 0 0 0-6-6Zm-2 17a2 2 0 0 0 4 0h-4Z'
+    ntf: 'M12 2a6 6 0 0 0-6 6v4.6L4 17h16l-2-4.4V8a6 6 0 0 0-6-6Zm-2 17a2 2 0 0 0 4 0h-4Z',
+    rst: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v5.6l4 2.4-.9 1.6-5.1-3V7h2Z',
+    attd: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm.9 4.6v4.3l3.6 2.1-.8 1.4-4.6-2.7V7.6h1.8Z'
   };
   const GROUPS = [
     { id: 'monitor', label: 'المتابعة', color: '#0f766e', subs: [
@@ -17048,6 +17051,7 @@ window.nzAbout = function () {
       { id: 'dashboard', label: 'لوحة المتابعة', perm: 'dashboard', run: () => switchTab('dashboard') },
       { id: 'att', label: 'الحضور والمواقع', fn: 'attOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('att') : true, run: () => window.attOpen && window.attOpen() },
       { id: 'rst', label: 'الورديات والروستر', fn: 'rstOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('rst') : true, run: () => window.rstOpen && window.rstOpen() },
+      { id: 'attd', label: 'المتابعة اليومية', fn: 'attdOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('attd') : true, run: () => window.attdOpen && window.attdOpen() },
       { id: 'asg', label: 'التكليفات', fn: 'asgOpen', badge: 'asg-top-badge', allow: () => window.nzNavAllow ? window.nzNavAllow('asg') : true, run: () => window.asgOpen && window.asgOpen() }
     ] },
     { id: 'tickets', label: 'البلاغات', color: '#b45309', subs: [
@@ -17112,9 +17116,9 @@ window.nzAbout = function () {
       if (p('admin_panel')) return null;
       if (role === 'storekeeper') return ['inventory', 'st'];
       if (role === 'technician') return ['dashboard', 'tq', 'tickets', 'dt', 'att', 'asg', 'assets', 'st', 'ntf'];
-      if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
-      if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'rst', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
-      if (role === 'it_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
+      if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
+      if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
+      if (role === 'it_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
       if (role === 'digital_transformation' || role === 'digital_transformation_facility') return ['dashboard', 'tickets', 'dt', 'att', 'asg', 'reports', 'stats', 'db', 'st', 'ntf'];
       if (role === 'employee') return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
       return null;
@@ -20008,9 +20012,33 @@ window.nzRefreshFacilities = async function () {
       render();
       if (bad.length) banner('اتحفظ ' + (STATE.rows.length - bad.length) + ' من ' + STATE.rows.length + ' — فيه صفوف مرفوضة (صلاحية؟).', 'error');
       else banner(publish ? ('اتحفظ ونُشر روستر ' + STATE.rows.length + ' موظف.') : ('اتحفظ روستر ' + STATE.rows.length + ' موظف.'), 'ok');
+      if (publish) notifyRoster(now, who);
     }).catch(function (e) {
       banner('فشل الحفظ: ' + (e && e.message ? e.message : ''), 'error');
     });
+  }
+
+  /* إشعار كل موظف بمواعيده أول ما الروستر يتنشر */
+  function notifyRoster(now, who) {
+    var d = db(); if (!d) return;
+    var stamp = Date.now();
+    var rows = STATE.rows.filter(function (r) { return r.userId && (r.shift.start || r.shift.end); }).map(function (r, i) {
+      var days = (r.shift.days || []).map(function (x) { return DAY_NAMES[x]; }).join('، ');
+      var nid = 'NTF-RST-' + stamp + '-' + i;
+      return {
+        collection: 'notifications', id: nid, data: {
+          id: nid,
+          text: 'مواعيد شغلك اتنشرت: من ' + (r.shift.start || '—') + ' إلى ' + (r.shift.end || '—') + (days ? (' — أيام: ' + days) : ''),
+          time: now, createdAt: now, read: false, notificationType: 'roster',
+          targetType: 'roster', targetId: r.userId, audience: 'user',
+          userId: r.userId, facilityId: r.facilityId || '', senderName: who || ''
+        }
+      };
+    });
+    if (!rows.length) return;
+    d.from('hd_records').insert(rows).then(function (res) {
+      if (res && res.error) banner('الروستر اتحفظ بس الإشعارات مابعتتش: ' + res.error.message, 'error');
+    }).catch(function () { });
   }
 
   window.rstOpen = function () {
@@ -20043,5 +20071,155 @@ window.nzRefreshFacilities = async function () {
   #rst-body td:nth-child(4):before{content:"إلى: ";color:#64748b;font-size:11px}
 }
 </style>
+<script id="nz-attd-js">
+/* ===== المتابعة اليومية — مين المفروض موجود دلوقتي، ومين موجود فعلًا ===== */
+(function () {
+  'use strict';
+  var DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+  function el(id) { return document.getElementById(id); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function banner(m, t) { try { if (typeof window.showBanner === 'function') window.showBanner(m, t || 'ok'); } catch (e) { } }
+  function db() { return (window.SB && window.SB.db) ? window.SB.db : null; }
+
+  function canSee() {
+    try {
+      if (typeof hasPermission === 'function' && (hasPermission('attendance_daily_view') || hasPermission('admin_panel'))) return true;
+      var role = (typeof normalizeRoleKey === 'function' && state && state.session) ? normalizeRoleKey(state.session.role) : '';
+      return role === 'branch_supervisor';
+    } catch (e) { return false; }
+  }
+
+  function minutesOf(hhmm) {
+    var p = String(hhmm || '').split(':');
+    if (p.length < 2) return null;
+    var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    if (isNaN(h) || isNaN(m)) return null;
+    return h * 60 + m;
+  }
+
+  function inWindow(shift, nowMin) {
+    var a = minutesOf(shift && shift.start), b = minutesOf(shift && shift.end);
+    if (a == null || b == null) return null;
+    if (b > a) return nowMin >= a && nowMin <= b;
+    return nowMin >= a || nowMin <= b; /* وردية بتعدي منتصف الليل */
+  }
+
+  function todayIdx() { return new Date().getDay(); }
+
+  var STATE = { rows: [], loaded: false, at: '' };
+
+  function shell() {
+    var s = el('attd-shell');
+    if (s) return s;
+    s = document.createElement('div');
+    s.id = 'attd-shell';
+    s.setAttribute('dir', 'rtl');
+    s.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#f1f5f9;overflow:auto;padding:0 0 40px;';
+    s.innerHTML =
+      '<div style="position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+      '<b style="font-size:16px">المتابعة اليومية</b>' +
+      '<span id="attd-sub" style="opacity:.8;font-size:12px"></span>' +
+      '<span style="flex:1"></span>' +
+      '<button id="attd-refresh" type="button" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer">تحديث</button>' +
+      '<button id="attd-close" type="button" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer">رجوع</button>' +
+      '</div>' +
+      '<div style="max-width:1100px;margin:14px auto;padding:0 12px">' +
+      '<div id="attd-body" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden"></div>' +
+      '<div style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.8">«مفروض» معناها إن دلوقتي جوه وقت ورديته. «موجود» معناها إن عنده مسح باركود النهاردة. «مفيش قراءة» مش غياب — معناه مفيش بيانات كفاية.</div>' +
+      '</div>';
+    document.body.appendChild(s);
+    el('attd-close').addEventListener('click', function () { s.remove(); });
+    el('attd-refresh').addEventListener('click', function () { load(); });
+    return s;
+  }
+
+  function render() {
+    var body = el('attd-body');
+    if (!body) return;
+    var rows = STATE.rows.slice().sort(function (a, b) {
+      var ra = a.expected ? 0 : (a.present ? 1 : 2), rb = b.expected ? 0 : (b.present ? 1 : 2);
+      return ra - rb;
+    });
+    if (!rows.length) { body.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b">مفيش موظفين في نطاقك.</div>'; return; }
+    var html = '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
+      '<thead><tr style="background:#f8fafc;color:#334155">' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">الموظف</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">الوردية</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">آخر مسح</th>' +
+      '<th style="text-align:right;padding:10px;border-bottom:1px solid #e2e8f0">الحالة</th>' +
+      '</tr></thead><tbody>';
+    rows.forEach(function (r) {
+      var st = r.expected ? (r.present ? 'موجود وفي وقته' : 'مفروض موجود — مفيش مسح') : (r.present ? 'مسح بره وقته' : 'مش من ضمن ورديته النهاردة');
+      var tone = r.expected ? (r.present ? '#0f766e' : '#b45309') : '#64748b';
+      html += '<tr style="border-bottom:1px solid #f1f5f9">' +
+        '<td style="padding:8px 10px">' + esc(r.name) + '<div style="font-size:11px;color:#94a3b8">' + esc(r.roleLabel || '') + '</div></td>' +
+        '<td style="padding:8px 10px;color:#334155">' + (r.shift && r.shift.start ? (esc(r.shift.start) + ' – ' + esc(r.shift.end)) : '—') + '</td>' +
+        '<td style="padding:8px 10px;color:#334155">' + esc(r.lastScan || '—') + '</td>' +
+        '<td style="padding:8px 10px;font-weight:700;color:' + tone + '">' + st + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+    var sub = el('attd-sub');
+    if (sub) sub.textContent = rows.length + ' موظف · ' + DAY_NAMES[todayIdx()] + ' · ' + STATE.at;
+  }
+
+  function load() {
+    var d = db();
+    if (!d) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
+    var people = [];
+    try { people = (typeof window.nzPeopleList === 'function' ? window.nzPeopleList() : []) || []; } catch (e) { people = []; }
+    if (typeof window.__scopeAllowsFacility === 'function') {
+      people = people.filter(function (p) { return !p.facilityId || window.__scopeAllowsFacility(p.facilityId); });
+    }
+    var ids = people.map(function (p) { return p.userId; });
+    if (!ids.length) { STATE.rows = []; render(); return; }
+    var todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+    Promise.all([
+      d.from('hd_profiles').select('id,data').in('id', ids),
+      d.from('hd_records').select('id,data').eq('collection', 'attendance').gte('data->>at', todayStart.toISOString().slice(0, 10))
+    ]).then(function (out) {
+      var profs = {}, scans = {};
+      ((out[0] && out[0].data) || []).forEach(function (row) { profs[row.id] = row.data || {}; });
+      ((out[1] && out[1].data) || []).forEach(function (row) {
+        var s = row.data || {};
+        if (!s.userId) return;
+        var t = Date.parse(s.at || s.time || '');
+        if (isNaN(t)) return;
+        if (!scans[s.userId] || t > scans[s.userId]) scans[s.userId] = t;
+      });
+      var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      var di = todayIdx();
+      STATE.at = new Date().toLocaleTimeString('ar-EG').slice(0, 5);
+      STATE.rows = people.map(function (p) {
+        var data = profs[p.userId] || {};
+        var shift = data.roster || null;
+        var worksToday = shift && Array.isArray(shift.days) ? shift.days.indexOf(di) >= 0 : false;
+        var expected = worksToday ? inWindow(shift, nowMin) : false;
+        var last = scans[p.userId];
+        return {
+          userId: p.userId, name: p.name, roleLabel: p.roleLabel, shift: shift,
+          expected: !!expected, present: !!last,
+          lastScan: last ? new Date(last).toLocaleTimeString('ar-EG').slice(0, 5) : ''
+        };
+      });
+      STATE.loaded = true;
+      render();
+    }).catch(function (e) {
+      banner('تعذّر تحميل المتابعة: ' + (e && e.message ? e.message : ''), 'error');
+    });
+  }
+
+  window.attdOpen = function () {
+    if (!canSee()) { banner('المتابعة اليومية محتاجة صلاحية «متابعة الحضور اليومية» — اطلبها من مدير النظام.', 'error'); return; }
+    try { document.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.classList.add('hidden'); }); } catch (e) { }
+    shell();
+    window.scrollTo(0, 0);
+    load();
+  };
+})();
+
+</script>
 </body>
 </html>
