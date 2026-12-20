@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.222";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.223";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19208,6 +19208,18 @@ window.nzAbout = function () {
   }
   function syncNow() { try { if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
   function activity(txt) { try { if (typeof recordProgramActivity === 'function') recordProgramActivity(txt); } catch (e) { /* تجاهل */ } }
+  const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير نظم المنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
+  const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: 'مدير نظم المنشأة', awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
+  function stageOf(r) {
+    if (r && r.stage) return String(r.stage);
+    if (!r) return 'awaiting_general';
+    if (r.status === 'pending') return 'awaiting_general';
+    if (r.status === 'approved') return 'ready';
+    if (r.status === 'dispensed') return 'dispensed';
+    if (r.status === 'rejected') return 'rejected';
+    return 'awaiting_general';
+  }
+  function stageLabel(r) { return STAGE_LBL[stageOf(r)] || 'بانتظار اعتماد'; }
 
   let tab = 'mine';
   let formTicketId = '';
@@ -19532,9 +19544,11 @@ window.nzAbout = function () {
     document.getElementById('sr-details-body').innerHTML =
       (function () {
         let msg = '', tone = 'bg-amber-50 border-amber-300 text-amber-900';
+        const stg = stageOf(r);
         if (r.status === 'pending') {
-          msg = 'مستني اعتماد <b>المشرف العام</b> — الطلب مش متاح للصرف لحد ما يعتمد.';
-          if (!canApprove()) msg += '<div class="mt-1 text-[11px] font-bold">مالكش إجراء على الطلب ده في المرحلة الحالية — المسؤول عن الاعتماد: المشرف العام.</div>';
+          const role = STAGE_ROLE[stg] || 'المشرف العام';
+          msg = 'المرحلة الحالية: <b>' + (STAGE_LBL[stg] || 'بانتظار اعتماد') + '</b> — المسؤول: <b>' + role + '</b>. الطلب مش متاح للصرف لحد ما يعتمد.';
+          if (!canApprove()) msg += '<div class="mt-1 text-[11px] font-bold">مالكش إجراء على الطلب ده في المرحلة الحالية — المسؤول: ' + role + '.</div>';
         } else if (r.status === 'approved') {
           tone = 'bg-emerald-50 border-emerald-300 text-emerald-900';
           msg = 'معتمد وجاهز للصرف.' + (canIssue() ? ' اضغط «صرف» تحت.' : ' الصرف مسؤولية أمين المخزن.');
@@ -19560,7 +19574,7 @@ window.nzAbout = function () {
       (r.dispensedBy ? row('صرفه', esc(personName(r.dispensedBy)) + ' — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi>') : '') +
       '<div class="mt-1 text-[11px] font-extrabold text-teal-950">الاعتمادات</div>' +
       '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] space-y-1">' +
-        '<div class="flex justify-between gap-2"><span class="text-slate-600">اعتماد المشرف العام</span><span class="font-extrabold ' + (r.decidedAt ? 'text-emerald-800' : 'text-amber-800') + '">' + (r.decidedAt ? ('تم — ' + esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt) + '</bdi>') : 'منتظر') + '</span></div>' +
+        '<div class="flex justify-between gap-2"><span class="text-slate-600">' + esc(STAGE_LBL[stageOf(r)] || 'الاعتماد') + '</span><span class="font-extrabold ' + (r.decidedAt ? 'text-emerald-800' : 'text-amber-800') + '">' + (r.decidedAt ? ('تم — ' + esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt) + '</bdi>') : 'منتظر') + '</span></div>' +
       '</div>' +
       '<div class="mt-1 text-[11px] font-extrabold text-teal-950">الصرف</div>' +
       '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px]">' +
@@ -19596,9 +19610,11 @@ window.nzAbout = function () {
       if (!Number.isFinite(q) || q < 1) return showBanner('كمية الاعتماد غير صحيحة.', 'error');
       r.qtyApproved = q;
       r.status = 'approved';
+      r.stage = 'ready';
     } else {
       r.qtyApproved = 0;
       r.status = 'rejected';
+      r.stage = 'rejected';
     }
     r.decidedBy = meName();
     r.decidedAt = nowStr();
