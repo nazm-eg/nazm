@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.241";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.242";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -2428,7 +2428,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
-                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة التحول الرقمي بالمنشأة</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option></select>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="branch_supervisor">المشرف العام بالفرع</option><option value="facility_manager">مدير المنشأة</option><option value="it_manager">مدير إدارة التحول الرقمي بالمنشأة</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option><option value="branch_technician">مسؤول الدعم الفني بالفرع</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option></select>
               </div>
               <div id="usr-facilities-assignment-box" class="space-y-2 sm:col-span-1 lg:col-span-3"></div>
             </div>
@@ -2615,7 +2615,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     // =========================================================
     // 1) البيانات الأساسية للمنشآت والأقسام والتطبيقات والصلاحيات
     // =========================================================
-    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'general_supervisor',label:'مشرف عام (كل التقارير — عرض فقط)'},{role:'it_manager',label:'مدير إدارة التحول الرقمي بالمنشأة'},{role:'facility_manager',label:'مدير المنشأة'},{role:'employee',label:'موظف'},{role:'technician',label:'مسؤول الدعم الفني بالمنشأة'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'branch_supervisor',label:'مشرف عام بالفرع'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'}];
+    const ROLE_DEFS = [{role:'admin',label:'مدير النظام'},{role:'branch_supervisor',label:'المشرف العام بالفرع'},{role:'facility_manager',label:'مدير المنشأة'},{role:'it_manager',label:'مدير إدارة التحول الرقمي بالمنشأة'},{role:'digital_transformation',label:'مسؤول التحول الرقمي بالفرع'},{role:'digital_transformation_facility',label:'مسؤول التحول الرقمي بالمنشأة'},{role:'branch_technician',label:'مسؤول الدعم الفني بالفرع'},{role:'technician',label:'مسؤول الدعم الفني بالمنشأة'},{role:'storekeeper',label:'أمين المخزن'},{role:'facility_storekeeper',label:'أمين مخزن المنشأة'},{role:'general_supervisor',label:'مشرف عام (كل التقارير — عرض فقط)'},{role:'employee',label:'موظف'}];
     const ROLE_LABELS = Object.fromEntries(ROLE_DEFS.map((r) => [r.role, r.label]));
     ROLE_LABELS.employee = 'موظف';
     // أسماء بديلة للأدوار: بعض الحسابات مسجلة بالاسم الوظيفي بدل مفتاح الدور
@@ -2645,6 +2645,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       'مدير نظم المعلومات بالمنشاة': 'it_manager',
       'مدير إدارة النظم': 'it_manager',
       'مدير نظم المعلومات': 'it_manager',
+      'مسؤول الدعم الفني بالفرع': 'branch_technician',
+      'مسئول الدعم الفني بالفرع': 'branch_technician',
+      'مسؤول دعم فني بالفرع': 'branch_technician',
       'مسؤول الدعم الفني بالمنشأة': 'technician',
       'مسئول الدعم الفني بالمنشأة': 'technician',
       'مسؤول الدعم الفني': 'technician',
@@ -10947,7 +10950,7 @@ window.nzAbout = function () {
       };
 
       // ---- ربط الجلسة: لا يعمل إلا لدور مسؤول الدعم الفني ----
-      const tqIsTech = () => Boolean(state.session && state.session.mode === 'staff' && normalizeRoleKey(state.session.role) === 'technician');
+      const tqIsTech = () => Boolean(state.session && state.session.mode === 'staff' && (normalizeRoleKey(state.session.role) === 'technician' || normalizeRoleKey(state.session.role) === 'branch_technician'));
 
       const tqOrigApply = window.applySessionPermissions;
       window.applySessionPermissions = function () {
@@ -12088,7 +12091,7 @@ window.nzAbout = function () {
         if (typeof normalizeRoleKey !== 'function') return '';
         return normalizeRoleKey(s.role) || normalizeRoleKey(s.roleLabel) || '';
       };
-      const canTech = () => roleKey() === 'technician' || roleKey() === 'admin' || (typeof hasPermission === 'function' && hasPermission('support_team_manage'));
+      const canTech = () => roleKey() === 'technician' || roleKey() === 'branch_technician' || roleKey() === 'admin' || (typeof hasPermission === 'function' && hasPermission('support_team_manage'));
       // اسم اللي عمل الخطوة — مع توضيح إنه مدير النظام لو كده
       const actorName = () => {
         const n = String((state.session || {}).userName || '').trim();
@@ -18162,7 +18165,7 @@ window.nzAbout = function () {
   };
   const GROUPS = [
     { id: 'monitor', label: 'المتابعة', color: '#0f766e', subs: [
-      { id: 'tq', label: 'طلبات منشأتي', track: true, allow: () => (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state.session && normalizeRoleKey(state.session.role) === 'technician') && typeof window.tqShowQueue === 'function', run: () => switchTab('tq') },
+      { id: 'tq', label: 'طلبات منشأتي', track: true, allow: () => (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state.session && (normalizeRoleKey(state.session.role) === 'technician' || normalizeRoleKey(state.session.role) === 'branch_technician')) && typeof window.tqShowQueue === 'function', run: () => switchTab('tq') },
       { id: 'dashboard', label: 'لوحة المتابعة', perm: 'dashboard', run: () => switchTab('dashboard') },
       { id: 'att', label: 'الحضور والمواقع', fn: 'attOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('att') : true, run: () => window.attOpen && window.attOpen() },
       { id: 'rst', label: 'الورديات والروستر', fn: 'rstOpen', allow: () => window.nzNavAllow ? window.nzNavAllow('rst') : true, run: () => window.rstOpen && window.rstOpen() },
@@ -18251,7 +18254,7 @@ window.nzAbout = function () {
       var role = (typeof normalizeRoleKey === 'function' && state.session) ? normalizeRoleKey(state.session.role) : '';
       var lead = p('admin_panel') || p('users_manage');
       if (typeof window.nzScreenOk === 'function' && !window.nzScreenOk(id)) return false;
-      if (id === 'att') return lead || p('assignments_manage') || p('support_team_manage') || p('work_orders_receive') || role === 'branch_supervisor' || role === 'facility_manager' || role === 'technician' || role === 'digital_transformation_facility' || role === 'digital_transformation' || role === 'employee';
+      if (id === 'att') return lead || p('assignments_manage') || p('support_team_manage') || p('work_orders_receive') || role === 'branch_supervisor' || role === 'facility_manager' || (role === 'technician' || role === 'branch_technician') || role === 'digital_transformation_facility' || role === 'digital_transformation' || role === 'employee';
       if (id === 'asg') return true; // every employee sees his own assignments; the server returns only his rows
       if (id === 'db') return lead || p('reports_view');
       /* شاشات الإعداد (المستخدمون، الأدوار، المنشآت، الأقسام، الأنظمة، الشركات) لمدير النظام والمشرف العام بالفرع فقط */
