@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.160";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.162";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -78,6 +78,7 @@
   <!-- <script src="https://cdn.tailwindcss.com"></script> -->
   <!-- <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script> -->
   <script src="vendor-html5-qrcode.js"></script>
+  <script src="vendor-jsbarcode.js"></script>
   <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script> -->
   <script src="vendor-chart.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1684,6 +1685,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <h3 class="text-base font-extrabold text-slate-900">سجل التذاكر والبلاغات</h3>
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <input id="filter-ticket-search" type="search" oninput="renderTicketsList()" placeholder="ابحث برقم التذكرة..." class="rounded-xl border border-slate-300 px-3 py-2 bg-white w-48" />
+              <button type="button" onclick="nzScanLookup()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">مسح باركود</button>
               <select id="filter-ticket-track" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
                 <option value="all">كل المسارات</option>
                 <option value="hw_fault">عطل جهاز</option>
@@ -2489,6 +2491,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
   <!-- =========================================================
        3) النوافذ المنبثقة (مسح الباركود، تفاصيل التذكرة، طباعة الباركود)
   ========================================================== -->
+  <input id="nz-scan-buf" type="text" class="hidden" aria-hidden="true" />
   <div id="qr-scanner-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-white p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -6068,7 +6071,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         ['منفذ الإغلاق', t.resolver || 'لم يتم الإغلاق بعد'],
         ['تاريخ التسجيل', t.createdAt || '-']
       ];
-      const infoHtml =
+      const bcSvg = (function () {
+        try {
+          if (typeof JsBarcode !== 'function') return '';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          JsBarcode(svg, String(t.id), { format: 'CODE128', displayValue: true, height: 44, width: 1.6, margin: 4, fontSize: 12 });
+          return '<div style="text-align:center;margin:6px 0 10px">' + svg.outerHTML + '</div>';
+        } catch (e) { return ''; }
+      })();
+      const infoHtml = bcSvg +
         '<table><tbody>' +
         rows.map((r) => `<tr><th style="width:32%">${escapeEquipmentHtml(r[0])}</th><td>${escapeEquipmentHtml(r[1])}</td></tr>`).join('') +
         '</tbody></table>';
@@ -6947,6 +6958,35 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           .catch(() => {});
       }
     }
+
+    // مسح باركود للبحث: تذكرة → تفتح على طول، جهاز → شاشة الأصول مفلترة عليه، غير كده رسالة واضحة
+    window.nzScanLookup = function () {
+      if (typeof startBarcodeScanner !== 'function') { showBanner('ماسح الكاميرا مش متاح في النسخة دي — اكتب الرقم في خانة البحث.', 'error'); return; }
+      startBarcodeScanner('nz-scan-buf');
+    };
+    window.nzBarcodeRoute = function (raw) {
+      const v = String(raw || '').trim();
+      if (!v) return;
+      const up = v.toUpperCase();
+      const t = (state.tickets || []).find((x) => String(x.id || '').toUpperCase() === up);
+      if (t) { try { openTicketDetailsModal(t.id); } catch (e) { showBanner('التذكرة مش متاحة لحسابك.', 'error'); } return; }
+      const a = (state.assets || []).find((x) => String(x.barcode || '').toUpperCase() === up);
+      if (a) {
+        try { if (typeof switchTab === 'function') switchTab('assets'); } catch (e) { /* تجاهل */ }
+        const inp = document.getElementById('asset-scan-input');
+        if (inp) { inp.value = a.barcode; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        showBanner('الجهاز ' + a.barcode + ' — تحت كل بلاغاته');
+        return;
+      }
+      showBanner('الباركود ده مش مسجل', 'error');
+    };
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'nz-scan-buf') {
+        const v = e.target.value;
+        e.target.value = '';
+        window.nzBarcodeRoute(v);
+      }
+    });
 
     function startBarcodeScanner(targetInputId) {
       stopBarcodeScanner();
