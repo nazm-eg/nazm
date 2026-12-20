@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.236";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.237";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -7260,15 +7260,29 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try {
         const r = await window.SB.db.from('inventory_stock_movements')
           .select('item_id,movement_type,quantity_delta,created_at').order('created_at', { ascending: false }).limit(1000);
+        let r2 = { data: [] };
+        try { r2 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000); } catch (e2) { r2 = { data: [] }; }
         if (!r.error && Array.isArray(r.data)) {
           const map = {};
+          // الحركات المسجلة في hd_records (الصرف بيكتب هنا) — بنضمها مع جدول stock movements
+          (r2.data || []).forEach(function (row) {
+            const m = row.data || {};
+            const code = String(m.itemCode || m.itemId || '');
+            if (!code) return;
+            const t = String(m.movementType || m.type || '');
+            const at = String(m.performedAt || '');
+            map[code] = map[code] || {};
+            if ((t === 'receipt' || t === 'in') && (!map[code].in || String(map[code].in.at) < at)) map[code].in = { qty: Number(m.quantity || 0), at: at.slice(0, 10) };
+            if (t === 'issue' && (!map[code].out || String(map[code].out.at) < at)) map[code].out = { qty: Number(m.quantity || 0), at: at.slice(0, 10) };
+          });
           r.data.forEach(function (m) {
             const k = String(m.item_id);
             map[k] = map[k] || {};
             const t = String(m.movement_type);
             // وارد = استلام فقط. صرف = صرف فعلي فقط. التسويات والجرد بتيجي في تاب الحركة بس
-            if ((t === 'receipt' || t === 'in') && !map[k].in) map[k].in = { qty: Number(m.quantity_delta || 0), at: String(m.created_at || '').slice(0, 10) };
-            if (t === 'issue' && !map[k].out) map[k].out = { qty: Number(m.quantity_delta || 0), at: String(m.created_at || '').slice(0, 10) };
+            const at2 = String(m.created_at || '');
+            if ((t === 'receipt' || t === 'in') && (!map[k].in || String(map[k].in.at) < at2)) map[k].in = { qty: Number(m.quantity_delta || 0), at: at2.slice(0, 10) };
+            if (t === 'issue' && (!map[k].out || String(map[k].out.at) < at2)) map[k].out = { qty: Number(m.quantity_delta || 0), at: at2.slice(0, 10) };
           });
           window.__nzLastMoves = map;
         }
@@ -19283,6 +19297,7 @@ window.nzAbout = function () {
         '<div id="sr-period" class="hidden items-center gap-2"></div>' +
         '<div id="sr-stage-class" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>' +
         '<div id="sr-form"></div>' +
+        '<div id="sr-caption" class="hidden"></div>' +
         '<div id="sr-list" class="space-y-2"></div>' +
         '<div id="sr-decisions"></div>' +
       '</div>';
@@ -19346,6 +19361,7 @@ window.nzAbout = function () {
           ? '<div class="text-[11px] font-extrabold text-emerald-800 leading-5 break-words">اتصرف: <bdi dir="ltr">' + esc(r.dispensedAt || '—') + '</bdi> • صرفه: ' + esc(personName(r.dispensedBy) || '—') + ' • كمية ' + Number(r.qtyDispensed || r.qtyApproved || r.qtyRequested || 0) + ' ' + esc(unit) + '</div>'
           : '') +
       '</div>' +
+      (stageOf(r) === 'awaiting_tech' ? '<button type="button" onclick="event.stopPropagation();srSendForApproval(\'' + esc(r.id) + '\')" class="shrink-0 px-3 py-2 rounded-xl bg-amber-600 text-white text-[11px] font-extrabold cursor-pointer">إرسال للاعتماد</button>' : '') +
       '<button type="button" onclick="event.stopPropagation();srDetails(\'' + esc(r.id) + '\')" class="shrink-0 px-3 py-2 rounded-xl bg-teal-800 text-white text-[11px] font-extrabold cursor-pointer">فتح</button>' +
     '</div>';
   }
@@ -19356,12 +19372,12 @@ window.nzAbout = function () {
       // تابين بس لكل دور، ومفيش تابين معناهم نفس الحاجة
       let tabs;
       if (canIssue() || canApprove()) {
-        tabs = [{ id: 'incoming', label: 'طلبات واردة' }, { id: 'issued', label: 'اللي صرفته' }];
+        tabs = [{ id: 'incoming', label: 'طلبات محتاجة إجراء' }, { id: 'issued', label: 'سجل الصرف' }];
       } else {
         tabs = [{ id: 'mine', label: 'طلباتي' }, { id: 'mine_issued', label: 'اللي اتصرف من طلباتي' }];
       }
       if (canApprove() && !canIssue()) tabs = [{ id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
-      if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات واردة' }, { id: 'issued', label: 'اللي صرفته' }, { id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
+      if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات محتاجة إجراء' }, { id: 'issued', label: 'سجل الصرف' }, { id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
       if (tabs.every((t) => t.id !== tab)) tab = tabs[0].id;
       tabsEl.innerHTML = tabs.map((t) => {
         const n = visibleListBase(t.id).length;
@@ -19448,6 +19464,19 @@ window.nzAbout = function () {
         '<div class="text-[11px] text-emerald-800 mt-1">' + esc(sent.item || '') + ' — كمية ' + esc(String(sent.qty || '')) + ' • <bdi dir="ltr">' + esc(sent.at || '') + '</bdi> • أمين المخزن هيشوفه على أي جهاز.</div>' +
         '<button type="button" onclick="window.__srLastSent=null;window.srRender()" class="mt-2 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-emerald-900 text-[11px] font-extrabold cursor-pointer">طلب تاني</button>' +
         '</div>' : '';
+      const capEl = document.getElementById('sr-caption');
+      if (capEl) {
+        const caps = {
+          incoming: 'طلبات محتاجة إجراء منك: اعتماد أو صرف. الضغط على الطلب يفتح تفاصيله وأزراره.',
+          issued: 'سجل: حركات صرف خلصت وخرجت من المخزن. للعرض والطباعة فقط، مفيش أزرار إجراء هنا.',
+          mine_issued: 'سجل: طلباتك اللي اتصرفت. للعرض بس.',
+          awaiting_approval: 'طلبات مستنية اعتماد. افتح الطلب واضغط اعتماد أو رفض.',
+          all: 'كل الطلبات في نطاقك.'
+        };
+        capEl.textContent = caps[tab] || '';
+        capEl.className = 'text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5';
+        capEl.classList.toggle('hidden', !caps[tab]);
+      }
       const emptyMsg = tab === 'awaiting_approval' ? 'مفيش طلبات مستنية اعتماد دلوقتي.'
         : tab === 'issued' ? 'مفيش طلبات اتصرفت في الفترة دي.'
         : tab === 'mine_issued' ? 'مفيش طلبات اتصرفت من طلباتك في الفترة دي.'
@@ -19721,12 +19750,47 @@ window.nzAbout = function () {
   }
   window.nzNotifyStage = nzNotifyStage;
 
-  window.srDecide = function (id, approve) {
-    if (!canApprove()) return showBanner('الاعتماد بصلاحية المشرف العام أو مدير النظام.', 'error');
+  const isFacilityIT = () => roleKey() === 'digital_transformation_facility';
+  window.srSendForApproval = function (id) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
+    const st = stageOf(r);
+    if (st !== 'awaiting_tech') return showBanner('الطلب ده مش في مرحلة رأي الفني.', 'error');
+    if (!(isOwnRequest(r) || canManage() || isAdminPerm())) return showBanner('الإرسال للاعتماد متاح للفني اللي عمل الطلب أو مدير النظام.', 'error');
+    let next = 'awaiting_general';
+    try {
+      const f = (state.facilities || []).find(function (x) { return String(x.id) === String(r.facilityId); }) || {};
+      const t = String(f.type || f.kind || '');
+      next = (t.indexOf('مستشف') >= 0) ? 'awaiting_facility_it' : 'awaiting_general';
+    } catch (e) { next = 'awaiting_general'; }
+    r.stage = next;
+    r.sentForApprovalAt = nowStr();
+    r.sentForApprovalBy = meName();
+    activity('إرسال طلب مخزن للاعتماد: ' + (r.itemName || r.itemId));
+    nzNotifyStage(r, next);
+    syncNow();
+    showBanner('تم إرسال الطلب للاعتماد — ' + (STAGE_LBL[next] || next));
+    window.srRender();
+  };
+
+  window.srDecide = function (id, approve) {
+    const r = reqs().find((x) => String(x.id) === String(id));
+    if (!r) return;
+    const atFacilityStage = stageOf(r) === 'awaiting_facility_it';
+    if (!canApprove() && !(isFacilityIT() && atFacilityStage)) return showBanner('الاعتماد بصلاحية المشرف العام أو مدير النظام، أو مدير نظم المنشأة في مرحلته.', 'error');
     if (isOwnRequest(r)) return showBanner('مش مسموح تعتمد طلب انت اللي عملته.', 'error');
     if (r.status !== 'pending') return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
+    if (!canApprove() && atFacilityStage) {
+      r.stage = 'awaiting_general';
+      r.facilityApprovedBy = meName();
+      r.facilityApprovedAt = nowStr();
+      activity('اعتماد مدير نظم المنشأة لطلب مخزن: ' + (r.itemName || r.itemId));
+      nzNotifyStage(r, 'awaiting_general');
+      syncNow();
+      showBanner('تم اعتماد الطلب في مرحلتك — راح للمشرف العام.');
+      window.srRender();
+      return;
+    }
     if (approve) {
       const qtyEl = document.getElementById('sr-approve-qty-' + id);
       const q = Number(qtyEl && qtyEl.value ? qtyEl.value : r.qtyRequested);
