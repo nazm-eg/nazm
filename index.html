@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.189";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.190";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -13986,42 +13986,196 @@ window.nzAbout = function () {
       }).join('');
     };
 
-    window.nzInvRenderReports = function () {
+    // ===== تقارير المخزن: بيانات من السيرفر، جداول برأس ووحدات وإجماليات، فلترة وطباعة =====
+    window.__invRepFilters = window.__invRepFilters || { from: '', to: '', item: '', facility: '' };
+
+    window.nzInvRepLoad = async function (force) {
+      const db = window.SB && window.SB.db;
+      if (!db) return false;
+      const need = force || !(state.inventory || []).length || !(state.inventory_movements || []).length || !(state.store_requests || []).length;
+      if (!need) return true;
+      try {
+        const [inv, mv, rq] = await Promise.all([
+          db.from('hd_records').select('data').eq('collection', 'inventory').limit(1000),
+          db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(2000),
+          db.from('hd_records').select('data').eq('collection', 'store_requests').limit(1000)
+        ]);
+        if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
+        if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
+        if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean);
+        return true;
+      } catch (e) { return false; }
+    };
+
+    window.nzInvRepFilter = function (key, value) {
+      window.__invRepFilters[key] = value || '';
+      window.nzInvRenderReports();
+    };
+
+    window.nzInvRenderReports = async function () {
       const box = document.getElementById('nz-inv-reports');
       if (!box) return;
+      if (!(state.inventory || []).length) {
+        box.innerHTML = '<div class="text-[11px] text-slate-500 text-center p-4">جاري تحميل بيانات المخزن…</div>';
+        await window.nzInvRepLoad(true);
+      }
+      const F = window.__invRepFilters;
       const inv = state.inventory || [];
-      const mv = state.inventory_movements || [];
+      const mvAll = state.inventory_movements || [];
       const reqs2 = state.store_requests || [];
-      const low = inv.filter(function (i) { return Number(i.qty || 0) <= Number(i.minQty || 0); });
-      const out = inv.filter(function (i) { return Number(i.qty || 0) <= 0; });
-      const pending = reqs2.filter(function (r) { return String(r.status) === 'pending'; });
-      const ready = reqs2.filter(function (r) { return String(r.status) === 'approved'; });
-      const byFac = {};
-      mv.forEach(function (m) {
-        if (String(m.movementType || '') !== 'issue') return;
-        const f = m.facilityId || 'غير محدد';
-        byFac[f] = (byFac[f] || 0) + Number(m.quantity || 0);
-      });
-      const top = {};
-      mv.forEach(function (m) { if (String(m.movementType || '') === 'issue') top[m.itemName || m.itemCode || '-'] = (top[m.itemName || m.itemCode || '-'] || 0) + Number(m.quantity || 0); });
-      const topList = Object.keys(top).sort(function (a, b) { return top[b] - top[a]; }).slice(0, 5);
-      const card = function (title, rows) {
-        return '<div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-1">' +
-          '<div class="text-xs font-extrabold text-teal-950">' + title + '</div>' + rows + '</div>';
+      const facNameOf = function (id) {
+        try { if (typeof getFacilityName === 'function' && id) return getFacilityName(id); } catch (e) { /* تجاهل */ }
+        return id || 'غير محدد';
       };
-      const row = function (k, v) { return '<div class="flex items-center justify-between gap-2 text-[11px] border-b border-slate-100 pb-1"><span class="text-slate-500 font-bold">' + k + '</span><span class="font-extrabold text-slate-900">' + v + '</span></div>'; };
-      box.innerHTML =
-        card('طلبات مستنية', row('بانتظار الاعتماد', String(pending.length)) + row('معتمدة ومستنية صرف', String(ready.length))) +
-        card('أصناف محتاجة متابعة', row('خلصت من المخزن', String(out.length)) + row('تحت الحد الأدنى', String(low.length)) +
-          (low.slice(0, 5).map(function (i) { return row(i.name || i.code, Number(i.qty || 0) + ' / حد ' + Number(i.minQty || 0)); }).join('') || '<div class="text-[11px] text-slate-500">مفيش أصناف تحت الحد</div>')) +
-        card('صرف لكل منشأة', Object.keys(byFac).map(function (f) { return row(f, String(byFac[f])); }).join('') || '<div class="text-[11px] text-slate-500">مفيش صرف مسجل</div>') +
-        card('أكتر الأصناف صرفاً', topList.map(function (n) { return row(n, String(top[n])); }).join('') || '<div class="text-[11px] text-slate-500">مفيش صرف مسجل</div>');
+      const inRange = function (at) {
+        const d = String(at || '').slice(0, 10);
+        if (!d) return !F.from && !F.to;
+        if (F.from && d < F.from) return false;
+        if (F.to && d > F.to) return false;
+        return true;
+      };
+      const itemMatch = function (code, name) {
+        if (!F.item) return true;
+        return (String(code || '') + ' ' + String(name || '')).toLowerCase().indexOf(F.item.toLowerCase()) >= 0;
+      };
+      const facMatch = function (id) { return !F.facility || String(id || '') === String(F.facility); };
+
+      const mv = mvAll.filter(function (m) { return inRange(m.performedAt || m.at) && itemMatch(m.itemCode || m.itemId, m.itemName) && facMatch(m.facilityId); });
+      const reqs = reqs2.filter(function (r) { return inRange(r.createdAt) && itemMatch(r.itemId, r.itemName) && facMatch(r.facilityId); });
+      const invList = inv.filter(function (i) { return itemMatch(i.code || i.id, i.name); });
+
+      const qtyOf = function (i) { return Number(i.qty || 0); };
+      const minOf = function (i) { return Number(i.minQty || 0); };
+      const low = invList.filter(function (i) { return qtyOf(i) > 0 && qtyOf(i) <= minOf(i); });
+      const out = invList.filter(function (i) { return qtyOf(i) <= 0; });
+      const pending = reqs.filter(function (r) { return String(r.status) === 'pending'; });
+      const approved = reqs.filter(function (r) { return String(r.status) === 'approved'; });
+      const dispensed = reqs.filter(function (r) { return String(r.status) === 'dispensed'; });
+
+      const sumIn = mv.filter(function (m) { return ['in', 'receipt'].indexOf(String(m.movementType || m.type || '')) >= 0; });
+      const sumOut = mv.filter(function (m) { return String(m.movementType || m.type || '') === 'issue'; });
+      const sumMove = mv.filter(function (m) { return String(m.movementType || m.type || '') === 'transfer'; });
+      const tot = function (list) { return list.reduce(function (a, m) { return a + Number(m.quantity || m.qty || 0); }, 0); };
+
+      const byFac = {};
+      sumOut.forEach(function (m) { const k = facNameOf(m.facilityId); byFac[k] = (byFac[k] || 0) + Number(m.quantity || 0); });
+      const byItem = {};
+      sumOut.forEach(function (m) { const k = (m.itemName || m.itemCode || '-'); byItem[k] = (byItem[k] || 0) + Number(m.quantity || 0); });
+      const topList = Object.keys(byItem).sort(function (a, b) { return byItem[b] - byItem[a]; }).slice(0, 10);
+
+      const th = function (t) { return '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">' + t + '</th>'; };
+      const td = function (v, extra) { return '<td class="p-2 text-[11px] border border-slate-200 ' + (extra || '') + '">' + v + '</td>'; };
+      const table = function (head, rows, foot) {
+        return '<div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full border-collapse"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody>' +
+          (foot ? '<tfoot><tr>' + foot + '</tr></tfoot>' : '') + '</table></div>';
+      };
+      const unitOf = function (code) {
+        const it = inv.find(function (i) { return String(i.code || i.id) === String(code); });
+        return (it && it.unit) || '';
+      };
+
+      const filtersHtml = '<div class="flex flex-wrap items-center gap-2">' +
+        '<input type="date" value="' + F.from + '" onchange="nzInvRepFilter(\'from\',this.value)" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />' +
+        '<input type="date" value="' + F.to + '" onchange="nzInvRepFilter(\'to\',this.value)" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />' +
+        '<input type="search" value="' + F.item.replace(/"/g, '&quot;') + '" oninput="nzInvRepFilter(\'item\',this.value)" placeholder="الصنف أو الكود" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px] w-40" />' +
+        '<select onchange="nzInvRepFilter(\'facility\',this.value)" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]">' +
+          '<option value="">كل المنشآت</option>' +
+          (function () {
+            const ids = Array.from(new Set(mvAll.map(function (m) { return m.facilityId; }).concat(reqs2.map(function (r) { return r.facilityId; })).filter(Boolean)));
+            return ids.map(function (id) { return '<option value="' + id + '"' + (F.facility === id ? ' selected' : '') + '>' + facNameOf(id) + '</option>'; }).join('');
+          })() +
+        '</select>' +
+        '<button type="button" onclick="window.__invRepFilters={from:\'\',to:\'\',item:\'\',facility:\'\'};nzInvRenderReports()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] font-extrabold text-slate-700 cursor-pointer">إعادة ضبط</button>' +
+      '</div>';
+
+      const kpi = function (label, value, tone) {
+        return '<div class="rounded-xl border ' + (tone || 'border-slate-200 bg-white') + ' p-3">' +
+          '<div class="text-[10px] text-slate-500 font-bold">' + label + '</div>' +
+          '<div class="text-lg font-black text-slate-900">' + value + '</div></div>';
+      };
+
+      const invRows = invList.slice().sort(function (a, b) { return qtyOf(a) - qtyOf(b); }).map(function (i) {
+        const st = qtyOf(i) <= 0 ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-extrabold">خلص</span>'
+          : (qtyOf(i) <= minOf(i) ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold">تحت الحد</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold">متاح</span>');
+        return '<tr>' + td('<bdi dir="ltr">' + (i.code || i.id || '') + '</bdi>') + td(i.name || '-') + td(i.category || '-') +
+          td(qtyOf(i).toLocaleString('en-US') + ' ' + (i.unit || ''), 'font-bold') + td(minOf(i).toLocaleString('en-US')) + td(st) + '</tr>';
+      }).join('');
+
+      const mvRows = mv.slice().sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); }).map(function (m) {
+        const t = String(m.movementType || m.type || '');
+        const kind = ['in', 'receipt'].indexOf(t) >= 0 ? 'وارد' : (t === 'issue' ? 'صرف' : (t === 'transfer' ? 'تحويل' : t || '-'));
+        const cls = ['in', 'receipt'].indexOf(t) >= 0 ? 'text-emerald-800 font-extrabold' : (t === 'issue' ? 'text-rose-800 font-extrabold' : 'text-slate-700 font-extrabold');
+        return '<tr>' + td('<bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi>') + td(kind, cls) +
+          td('<bdi dir="ltr">' + (m.itemCode || m.itemId || '') + '</bdi>') + td(m.itemName || '-') +
+          td(Number(m.quantity || m.qty || 0).toLocaleString('en-US') + ' ' + unitOf(m.itemCode || m.itemId), 'font-bold') +
+          td(facNameOf(m.facilityId)) + td(m.performedByName || '-') + '</tr>';
+      }).join('');
+
+      const facRows = Object.keys(byFac).sort(function (a, b) { return byFac[b] - byFac[a]; }).map(function (f) {
+        return '<tr>' + td(f) + td(byFac[f].toLocaleString('en-US'), 'font-bold') + '</tr>';
+      }).join('');
+
+      const topRows = topList.map(function (n, idx) {
+        return '<tr>' + td(String(idx + 1)) + td(n) + td(byItem[n].toLocaleString('en-US'), 'font-bold') + '</tr>';
+      }).join('');
+
+      const reqRows = reqs.slice().sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); }).slice(0, 50).map(function (r) {
+        const st = String(r.status) === 'pending' ? 'بانتظار اعتماد' : (String(r.status) === 'approved' ? 'جاهز للصرف' : (String(r.status) === 'dispensed' ? 'متصرف' : (r.status || '-')));
+        return '<tr>' + td('<bdi dir="ltr">' + (r.id || '') + '</bdi>') + td(r.itemName || r.itemId || '-') +
+          td(Number(r.qtyRequested || 0).toLocaleString('en-US')) + td(st) + td(facNameOf(r.facilityId)) + td('<bdi dir="ltr">' + String(r.createdAt || '').slice(0, 16) + '</bdi>') + '</tr>';
+      }).join('');
+
+      const section = function (title, note, html) {
+        return '<div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-extrabold text-teal-950">' + title + '</div>' +
+          (note ? '<div class="text-[10px] text-slate-500">' + note + '</div>' : '') + '</div>' + html + '</div>';
+      };
+
+      box.innerHTML = filtersHtml +
+        '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
+          kpi('أصناف مسجلة', String(invList.length)) +
+          kpi('إجمالي الرصيد', tot(invList.map(function (i) { return { quantity: qtyOf(i) }; })).toLocaleString('en-US')) +
+          kpi('تحت الحد الأدنى', String(low.length), low.length ? 'border-amber-300 bg-amber-50' : '') +
+          kpi('خلص من المخزن', String(out.length), out.length ? 'border-rose-300 bg-rose-50' : '') +
+        '</div>' +
+        section('طلبات المخزن', 'في الفترة المحددة',
+          '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
+            kpi('بانتظار الاعتماد', String(pending.length)) + kpi('جاهزة للصرف', String(approved.length)) +
+            kpi('متصرفة', String(dispensed.length)) + kpi('إجمالي الطلبات', String(reqs.length)) +
+          '</div>') +
+        section('رصيد الأصناف', invList.length + ' صنف — من الأقل للأعلى',
+          table(th('الكود') + th('الصنف') + th('الفئة') + th('الرصيد') + th('حد أدنى') + th('الحالة'), invRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="6">مفيش أصناف مطابقة</td></tr>',
+            '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200" colspan="3">الإجمالي</th>' +
+            '<th class="p-2 text-right text-[11px] font-extrabold bg-slate-50 border border-slate-200">' + tot(invList.map(function (i) { return { quantity: qtyOf(i) }; })).toLocaleString('en-US') + '</th>' +
+            '<th class="p-2 bg-slate-50 border border-slate-200" colspan="2"></th>')) +
+        section('حركة المخزن', 'وارد ' + sumIn.length + ' • صرف ' + sumOut.length + ' • تحويل ' + sumMove.length,
+          '<div class="grid grid-cols-3 gap-2 mb-2">' + kpi('إجمالي الوارد', tot(sumIn).toLocaleString('en-US')) + kpi('إجمالي المصروف', tot(sumOut).toLocaleString('en-US')) + kpi('إجمالي التحويل', tot(sumMove).toLocaleString('en-US')) + '</div>' +
+          table(th('التاريخ') + th('النوع') + th('الكود') + th('الصنف') + th('الكمية') + th('المنشأة') + th('بواسطة'), mvRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="7">مفيش حركة في الفترة دي</td></tr>')) +
+        section('الصرف لكل منشأة', 'من حركة الصرف في الفترة',
+          table(th('المنشأة') + th('الكمية المصروفة'), facRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="2">مفيش صرف مسجل</td></tr>')) +
+        section('أكتر الأصناف صرفًا', 'أعلى 10 أصناف',
+          table(th('#') + th('الصنف') + th('الكمية'), topRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="3">مفيش صرف مسجل</td></tr>')) +
+        section('سجل الطلبات', 'آخر 50 طلب في الفترة',
+          table(th('رقم الطلب') + th('الصنف') + th('الكمية') + th('الحالة') + th('المنشأة') + th('التاريخ'), reqRows || '<tr><td class="p-3 text-[11px] text-slate-500" colspan="6">مفيش طلبات في الفترة دي</td></tr>'));
     };
 
     window.nzInvPrintReport = function () {
       const box = document.getElementById('nz-inv-reports');
       if (!box) return;
-      if (typeof openPrintableReportWindow === 'function') openPrintableReportWindow('تقرير المخزن', box.innerHTML);
+      if (typeof openPrintableReportWindow !== 'function') { showBanner('الطباعة مش جاهزة — أعد تحميل الصفحة.', 'error'); return; }
+      const F = window.__invRepFilters || {};
+      const rangeTxt = (F.from || F.to) ? ('الفترة: ' + (F.from || 'البداية') + ' ← ' + (F.to || 'النهارده')) : 'كل الفترات';
+      const clean = box.innerHTML
+        .replace(/<button[^>]*>[\s\S]*?<\/button>/g, '')
+        .replace(/<input[^>]*>/g, '')
+        .replace(/<select[\s\S]*?<\/select>/g, '');
+      const css = '@page{size:A4 portrait;margin:12mm}' +
+        'table{width:100%!important;border-collapse:collapse;margin-bottom:4mm}' +
+        'th,td{border:.75pt solid #94a3b8;padding:1.6mm 2mm;font-size:9pt}' +
+        'thead th{background:#0f766e;color:#fff}' +
+        'tfoot th,tfoot td{background:#f1f5f9;font-weight:700}';
+      openPrintableReportWindow('تقرير المخزن — ' + rangeTxt, clean, css);
     };
 
     window.scItemNew = function () { curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
