@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.228";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.229";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -19199,6 +19199,12 @@ window.nzAbout = function () {
     return !f.length || f.indexOf(fid) > -1;
   }
   function visibleList(which) {
+    const rows = visibleListBase(which);
+    const st = window.__srStage || '';
+    if (!st) return rows;
+    return rows.filter((r) => stageOf(r) === st);
+  }
+  function visibleListBase(which) {
     const t = which || tab;
     const scoped = reqs().filter((r) => canSeeFacility(r.facilityId));
     const mineOnly = scoped.filter((r) => String(r.createdBy) === meId());
@@ -19260,6 +19266,7 @@ window.nzAbout = function () {
       '<div class="p-3 max-w-[900px] mx-auto space-y-3">' +
         '<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-1 flex items-center gap-1" id="sr-tabs"></div>' +
         '<div id="sr-period" class="hidden items-center gap-2"></div>' +
+        '<div id="sr-stage-class" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>' +
         '<div id="sr-form"></div>' +
         '<div id="sr-list" class="space-y-2"></div>' +
         '<div id="sr-decisions"></div>' +
@@ -19339,8 +19346,28 @@ window.nzAbout = function () {
       if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات واردة' }, { id: 'issued', label: 'اللي صرفته' }, { id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
       if (tabs.every((t) => t.id !== tab)) tab = tabs[0].id;
       tabsEl.innerHTML = tabs.map((t) => {
-        const n = visibleList(t.id).length;
+        const n = visibleListBase(t.id).length;
         return '<button type="button" onclick="srSetTab(\'' + t.id + '\')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (tab === t.id ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100') + '">' + t.label + ' <span class="' + (tab === t.id ? 'text-teal-200' : 'text-slate-400') + '">(' + n + ')</span></button>';
+      }).join('');
+    }
+    const stageEl = document.getElementById('sr-stage-class');
+    if (stageEl) {
+      const base = visibleListBase();
+      const defs = [
+        ['', 'الكل'],
+        ['awaiting_tech', 'مستني رأي فني'],
+        ['awaiting_facility_it', 'رايح لمدير نظم المنشأة'],
+        ['awaiting_general', 'مستني المشرف العام'],
+        ['ready', 'رايح المخزن'],
+        ['dispensed', 'متصرف'],
+        ['rejected', 'مرفوض']
+      ];
+      const cur = window.__srStage || '';
+      stageEl.innerHTML = defs.map(function (d) {
+        const n = d[0] ? base.filter((r) => stageOf(r) === d[0]).length : base.length;
+        if (d[0] && !n && d[0] !== cur) return '';
+        const on = cur === d[0];
+        return '<button type="button" onclick="window.__srStage=' + "'" + d[0] + "'" + ';window.srRender()" class="whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold border cursor-pointer ' + (on ? 'bg-teal-900 text-white border-teal-900' : 'bg-white text-slate-700 border-slate-300') + '">' + d[1] + ' <span class="' + (on ? 'text-teal-200' : 'text-slate-400') + '">(' + n + ')</span></button>';
       }).join('');
     }
     renderForm();
@@ -19538,6 +19565,7 @@ window.nzAbout = function () {
       return;
     }
     srDone();
+    nzNotifyStage(row, row.stage);
     window.__srLastSent = { id: row.id, item: row.itemName, qty: qty, at: row.createdAt };
     tab = 'mine';
     showBanner('تم إرسال الطلب رقم ' + row.id + ' — أمين المخزن هيشوفه على أي جهاز.');
@@ -19627,6 +19655,40 @@ window.nzAbout = function () {
     m.classList.remove('hidden');
   };
 
+  function nzNotifyStage(r, stage) {
+    try {
+      const roleByStage = { awaiting_tech: 'technician', awaiting_facility_it: 'facility_manager', awaiting_general: 'branch_supervisor', ready: 'storekeeper', dispensed: null, rejected: null };
+      const roleId = roleByStage[stage];
+      if (!roleId || !r) return;
+      const now = new Date();
+      const title = 'طلب مخزن: ' + (STAGE_LBL[stage] || stage);
+      const body = (r.itemName || r.itemId || 'صنف') + ' — كمية ' + (r.qtyApproved || r.qtyRequested || '-') + ' — ' + (function () { try { return facNameOf ? '' : ''; } catch (e) { return ''; } })() + (r.facilityName || r.facilityId || '');
+      const n = {
+        id: 'NB-' + now.getTime() + '-' + Math.floor(Math.random() * 1000),
+        kind: 'broadcast',
+        title: title,
+        body: body,
+        text: title + ' — ' + body,
+        priority: 'important',
+        audience: { type: 'role', id: roleId },
+        senderId: state.session ? state.session.userId : null,
+        senderName: state.session ? state.session.userName : null,
+        createdAt: now.toISOString(),
+        time: now.toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        read: false,
+        facilityId: r.facilityId || null,
+        targetRole: roleId
+      };
+      state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+      state.notifications.unshift(n);
+      try { persistNotif(n); } catch (e) { /* تجاهل */ }
+      try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
+      try { window.ntfRender && window.ntfRender(); } catch (e) { /* تجاهل */ }
+      try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+    } catch (e) { /* تجاهل */ }
+  }
+  window.nzNotifyStage = nzNotifyStage;
+
   window.srDecide = function (id, approve) {
     if (!canApprove()) return showBanner('الاعتماد بصلاحية المشرف العام أو مدير النظام.', 'error');
     const r = reqs().find((x) => String(x.id) === String(id));
@@ -19640,10 +19702,12 @@ window.nzAbout = function () {
       r.qtyApproved = q;
       r.status = 'approved';
       r.stage = 'ready';
+      nzNotifyStage(r, 'ready');
     } else {
       r.qtyApproved = 0;
       r.status = 'rejected';
       r.stage = 'rejected';
+      nzNotifyStage(r, 'rejected');
     }
     r.decidedBy = meName();
     r.decidedAt = nowStr();
