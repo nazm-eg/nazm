@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.239";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.240";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -2428,7 +2428,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي</label>
-                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير إدارة الدعم الفني</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option></select>
+                <select id="usr-role" required onchange="onUserRoleChanged()" class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-950"><option value="">اختر الدور الوظيفي</option><option value="admin">مدير النظام</option><option value="it_manager">مدير نظم المعلومات بالمنشأة</option><option value="facility_manager">مدير المنشأة</option><option value="technician">مهندس الدعم الفني</option><option value="technician">مسؤول الدعم الفني بالمنشأة</option><option value="storekeeper">أمين المخزن</option><option value="facility_storekeeper">أمين مخزن المنشأة</option><option value="branch_supervisor">مشرف عام بالفرع</option><option value="digital_transformation">مسؤول التحول الرقمي بالفرع</option><option value="digital_transformation_facility">مسؤول التحول الرقمي بالمنشأة</option></select>
               </div>
               <div id="usr-facilities-assignment-box" class="space-y-2 sm:col-span-1 lg:col-span-3"></div>
             </div>
@@ -2639,6 +2639,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       'مسؤول التحول الرقمي بالمنشأة': 'digital_transformation_facility',
       'مسؤول تحول رقمي بالمنشأة': 'digital_transformation_facility',
       'مدير نظم المعلومات بالمنشأة': 'it_manager',
+      'مدير إدارة النظم بالمنشأة': 'it_manager',
+      'مدير نظم المعلومات بالمنشاة': 'it_manager',
+      'مدير إدارة النظم': 'it_manager',
       'مدير نظم المعلومات': 'it_manager',
       'مسؤول الدعم الفني بالمنشأة': 'technician',
       'مسئول الدعم الفني بالمنشأة': 'technician',
@@ -4531,7 +4534,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         tickets: _sOk('tickets'),
         assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager' || hasPermission('lab_radiology_manage')) && _sOk('assets'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _sOk('apps'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))) && _sOk('inventory'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage')) || normalizeRoleKey(state.session.role) === 'it_manager') && _sOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _sOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _sOk('admin')
       };
@@ -9397,7 +9400,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         return;
       }
 
-      if (role === 'facility_manager' || role === 'facility_storekeeper' || role === 'digital_transformation_facility') {
+      if (role === 'facility_manager' || role === 'facility_storekeeper' || role === 'digital_transformation_facility' || role === 'it_manager') {
         const chosen = selectedFacIds[0] || state.facilities[0]?.id || '';
         const who = role === 'facility_storekeeper' ? 'أمين مخزن المنشأة' : (role === 'digital_transformation_facility' ? 'مسؤول التحول الرقمي بالمنشأة' : 'مدير المنشأة');
         container.innerHTML = `
@@ -17881,7 +17884,8 @@ window.nzAbout = function () {
     ['it_manager', 'إدارة الدعم الفني'],
     ['branch_supervisor', 'المشرف العام'],
     ['digital_transformation', 'التحول الرقمي بالفرع'],
-    ['digital_transformation_facility', 'التحول الرقمي بالمنشآت']
+    ['digital_transformation_facility', 'التحول الرقمي بالمنشآت'],
+    ['it_manager', 'مدير نظم المعلومات بالمنشأة']
   ];
   const PRIO = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
   const roleKey = () => (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : state.session.role) || state.session.role;
@@ -19308,7 +19312,7 @@ window.nzAbout = function () {
       const cutoff = new Date(now.getTime() - days * 86400000).toISOString().slice(0, 10);
       return d >= cutoff;
     };
-    if (t === 'facility') return (canManage() || canApprove() || isAdminPerm()) ? scoped : mineOnly;
+    if (t === 'facility') return (canManage() || canApprove() || isAdminPerm() || isFacilityIT()) ? scoped : mineOnly;
     if (t === 'incoming') return scoped.filter((r) => r.status === 'pending' || r.status === 'approved');
     if (t === 'awaiting_approval') return scoped.filter((r) => r.status === 'pending');
     if (t === 'issued') return scoped.filter((r) => r.status === 'dispensed' && inPeriod(r));
@@ -19327,7 +19331,7 @@ window.nzAbout = function () {
   function syncNow() { try { if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
   function activity(txt) { try { if (typeof recordProgramActivity === 'function') recordProgramActivity(txt); } catch (e) { /* تجاهل */ } }
   const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير نظم المنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
-  const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: 'مدير نظم المنشأة', awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
+  const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: 'مدير نظم المعلومات بالمنشأة', awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
   function stageOf(r) {
     if (r && r.status === 'dispensed') return 'dispensed';
     if (r && r.status === 'rejected') return 'rejected';
@@ -19440,7 +19444,7 @@ window.nzAbout = function () {
       } else {
         tabs = [{ id: 'mine', label: 'طلباتي' }, { id: 'mine_issued', label: 'اللي اتصرف من طلباتي' }];
       }
-      if (canApprove() && !canIssue()) tabs = [{ id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
+      if ((canApprove() || isFacilityIT()) && !canIssue()) tabs = [{ id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
       if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات محتاجة إجراء' }, { id: 'issued', label: 'سجل الصرف' }, { id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
       if (tabs.every((t) => t.id !== tab)) tab = tabs[0].id;
       tabsEl.innerHTML = tabs.map((t) => {
@@ -19782,7 +19786,7 @@ window.nzAbout = function () {
   window.nzLocalTime = nzLocalTime;
   function nzNotifyStage(r, stage) {
     try {
-      const roleByStage = { awaiting_tech: 'technician', awaiting_facility_it: 'facility_manager', awaiting_general: 'branch_supervisor', ready: 'storekeeper', dispensed: null, rejected: null };
+      const roleByStage = { awaiting_tech: 'technician', awaiting_facility_it: 'it_manager', awaiting_general: 'branch_supervisor', ready: 'storekeeper', dispensed: null, rejected: null };
       const roleId = roleByStage[stage];
       if (!roleId || !r) return;
       const now = new Date();
@@ -19814,7 +19818,7 @@ window.nzAbout = function () {
   }
   window.nzNotifyStage = nzNotifyStage;
 
-  const isFacilityIT = () => roleKey() === 'digital_transformation_facility';
+  const isFacilityIT = () => roleKey() === 'digital_transformation_facility' || roleKey() === 'it_manager';
   window.srSendForApproval = function (id) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
