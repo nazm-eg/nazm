@@ -9,8 +9,8 @@ const SHELL = [
 // ممنوع تفعيل النسخة الجديدة أو السيطرة على الصفحات من غير طلب المستخدم:
 // لو الـSW الجديد سيطر على صفحة مفتوحة وفورم شغال، ممكن يضيع إدخال. بنستنى رسالة SKIP_WAITING
 // (زرار «فيه نسخة جديدة — تحديث») أو ما تتقفل كل التابات.
-self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))));
+self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   }
   // صفحات وملفات الموقع: الشبكة مع إعادة تحقق (304 بدل تنزيل كامل لو مفيش تغيير)، والكاش احتياطي
   e.respondWith(
-    fetch(r, { cache: 'no-cache' }).then((res) => {
+    fetch(r, { cache: 'reload' }).then((res) => {
       if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); }
       return res;
     }).catch(() => caches.match(r).then((hit) => hit || caches.match('./index.html')))
