@@ -2438,6 +2438,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <div id="usr-permissions-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
             </div>
 
+            <div id="usr-form-status" class="hidden" role="status" aria-live="polite"></div>
             <div class="flex items-center justify-between gap-2">
               <span id="usr-form-mode-badge" class="text-[11px] font-bold text-teal-800">وضع الإضافة: مستخدم جديد</span>
               <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">
@@ -3046,21 +3047,35 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     };
 
     function showBanner(msg, type = 'success') {
-      const el = document.getElementById('global-toast');
-      if (!el) return;
+      // رسالة ثابتة فوق الشاشة: مبتتحركش مع السكرول ومبتتحقنش جوه الهيدر،
+      // فبتظهر في أي شاشة مهما كان طولها ومهما كان مكان الزرار.
+      let el = document.getElementById('global-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'global-toast';
+        document.body.appendChild(el);
+      } else if (el.parentElement !== document.body) {
+        document.body.appendChild(el);
+      }
       const isErr = (type === 'error');
-      // لون مميز تمامًا عن بالِت البرنامج (الأخضر/الكحلي/الأحمر): ذهبي عسلي للنص العادي، وكحلي غامق للأخطاء
       const BG = isErr ? '#172554' : '#FEF3C7';
       const FG = isErr ? '#FFFFFF' : '#172554';
-      const BD = '#C9971C';
+      const BD = isErr ? '#172554' : '#C9971C';
       const small = (window.innerWidth || 1024) < 430;
       el.innerHTML = '';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
       const txt = document.createElement('span');
       txt.textContent = msg;
-      txt.style.cssText = 'flex:1 1 auto;min-width:0;text-align:center;';
+      txt.style.cssText = 'flex:1 1 auto;min-width:0;text-align:right;';
       el.appendChild(txt);
-      el.style.cursor = 'pointer';
-      el.onclick = () => { el.style.display = 'none'; el.classList.add('hidden'); };
+      const xb = document.createElement('button');
+      xb.type = 'button';
+      xb.textContent = '\u2715';
+      xb.setAttribute('aria-label', 'إغلاق الرسالة');
+      xb.style.cssText = 'flex:0 0 auto;border:0;background:transparent;color:' + FG + ';font-size:15px;font-weight:900;line-height:1;cursor:pointer;padding:2px 6px;opacity:.8;';
+      xb.onclick = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); el.style.display = 'none'; el.classList.add('hidden'); };
+      el.appendChild(xb);
       el.className = 'no-print';
       el.style.cssText = [
         'box-sizing:border-box',
@@ -3070,7 +3085,6 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         'justify-content:center',
         'width:min(94vw,560px)',
         'max-width:94vw',
-        'margin:10px auto 0',
         'padding:' + (small ? '9px 10px' : '11px 14px'),
         'border-radius:14px',
         'border:2px solid ' + BD,
@@ -3082,25 +3096,25 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         'text-align:center',
         'white-space:normal',
         'word-break:break-word',
-        'box-shadow:0 8px 20px rgba(23,37,84,.18)',
+        'box-shadow:0 10px 26px rgba(23,37,84,.28)',
         'pointer-events:auto',
-        'position:relative',
-        'z-index:50'
+        'position:fixed',
+        'top:calc(env(safe-area-inset-top, 0px) + 10px)',
+        'left:50%',
+        'transform:translateX(-50%)',
+        'margin:0',
+        'z-index:2147483000'
       ].join(';') + ';';
-      const hdr = document.querySelector('header');
-      if (hdr && hdr.parentElement) {
-        hdr.insertAdjacentElement('afterend', el);
-      }
-      el.style.position = 'fixed';
-      el.style.top = '8px';
-      el.style.left = '50%';
-      el.style.transform = 'translateX(-50%)';
-      el.style.margin = '0';
-      el.style.zIndex = '2147483000';
       el.classList.remove('hidden');
-      el.style.display = 'flex';
+      // نفس الرسالة بتتكتب كمان في سطر ثابت فوق زرار الحفظ في شاشة المستخدمين
+      const st = document.getElementById('usr-form-status');
+      if (st) {
+        st.textContent = msg;
+        st.style.cssText = 'display:block;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:800;line-height:1.65;border:1.5px solid ' + BD + ';background:' + BG + ';color:' + FG + ';';
+        st.classList.remove('hidden');
+      }
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = 'none'; el.classList.add('hidden'); }, 6000);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; el.classList.add('hidden'); }, isErr ? 12000 : 8000);
     }
 
     function getCurrentFormattedDateTime() {
@@ -9663,60 +9677,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         .join('');
     }
 
-    // حفظ المستخدم والصلاحيات — كان الزرار بينادي دالة مش موجودة خالص، فمكانش بيحصل أي حاجة
-    window.saveUserWithPermissions = async function (event) {
-      if (event && event.preventDefault) event.preventDefault();
-      const val = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
-      const name = val('usr-name');
-      const username = val('usr-username').toLowerCase();
-      const pwd = val('usr-password');
-      const role = val('usr-role');
-      const editId = val('usr-edit-id');
-      if (!name) return showBanner('اكتب اسم الموظف الأول.', 'error');
-      if (!username) return showBanner('اكتب اسم المستخدم (username) الأول.', 'error');
-      if (!/^[a-z0-9._-]{3,}$/.test(username)) return showBanner('اسم المستخدم لازم يكون 3 حروف على الأقل وبحروف إنجليزية صغيرة/أرقام بس.', 'error');
-      if (!editId && pwd.length < 6) return showBanner('كلمة المرور لازم 6 أحرف على الأقل.', 'error');
-      if (!role) return showBanner('اختار الدور الوظيفي الأول.', 'error');
-      if (!ROLE_LABELS[role]) return showBanner('الدور المختار مش معروف — اختار من القايمة تاني.', 'error');
-      const facilityIds = Array.from(document.querySelectorAll('#usr-facilities-assignment-box input[type=checkbox]:checked')).map((c) => c.value).filter(Boolean);
-      const needsFacility = ['facility_manager', 'facility_storekeeper', 'it_manager', 'digital_transformation_facility', 'technician'].indexOf(role) >= 0;
-      if (needsFacility && !facilityIds.length) return showBanner('الدور ' + (ROLE_LABELS[role] || role) + ' لازم يكون متعين على منشأة واحدة على الأقل — علّم على منشأة من قايمة «ربط بالمنشآت الصحية» تحت.', 'error');
-      const permissions = Array.from(document.querySelectorAll('#usr-permissions-checkboxes input[type=checkbox]:checked')).map((c) => c.value).filter(Boolean);
-      const db = window.SB && window.SB.db;
-      if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز — استنى ثانية وجرّب تاني.', 'error');
-      const branchId = (state.session && state.session.branchId) || ((state.branches || [])[0] || {}).id || 'BR-01';
-      const profileData = {
-        name: name, role: role, roleLabel: ROLE_LABELS[role] || role,
-        facilityIds: facilityIds, branchId: branchId,
-        permissions: permissions, mustChangePassword: !editId
-      };
-      try {
-        if (editId) {
-          const cur = await db.from('hd_profiles').select('data').eq('id', editId).maybeSingle();
-          const merged = Object.assign({}, (cur && cur.data && cur.data.data) || {}, profileData);
-          const r = await db.from('hd_profiles').update({ data: merged }).eq('id', editId);
-          if (r.error) throw r.error;
-          showBanner('تم تحديث بيانات المستخدم ' + name + '.');
-        } else {
-          const res = await db.functions.invoke('admin-create-user', { body: { username: username, password: pwd, profileData: profileData } });
-          if (res.error) throw new Error(res.error.message || 'فشل إنشاء الحساب');
-          if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.message) || 'دالة إنشاء المستخدم رجّعت رد غير متوقع');
-          const uid = res.data.user_id;
-          try { await db.from('hd_profiles').update({ data: profileData }).eq('id', uid); } catch (e2) { /* البروفايل اتعمل جوه الدالة */ }
-          showBanner('تم إنشاء المستخدم ' + name + ' باسم الدخول ' + username + ' — يقدر يدخل بكلمة المرور اللي كتبتها.');
-        }
-        try {
-          const all = await db.from('hd_profiles').select('id,username,data').order('username');
-          if (!all.error && Array.isArray(all.data)) {
-            state.users = all.data.map((r) => Object.assign({ id: r.id, username: r.username }, r.data || {}));
-            try { renderAdminUsersTable(); } catch (e) {}
-          }
-        } catch (e3) { /* تجاهل */ }
-        if (window.resetUserForm) window.resetUserForm();
-      } catch (err) {
-        showBanner('الحفظ فشل: ' + (err && err.message ? err.message : 'خطأ غير معروف'), 'error');
-      }
-    };
+    // حفظ المستخدم موجود في مكان واحد بس: sync.js (الدالة اللي بتتنفذ فعليًا لأن الملف بيتحمّل بعد الصفحة).
+    // النسخة القديمة اللي كانت هنا كانت بتتلغي بصمت — اتشالت عشان مفيش نسختين بيتخانقوا.
 
     function addNewFacility(event) {
       event.preventDefault();
