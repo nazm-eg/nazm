@@ -377,6 +377,11 @@
     };
     state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
     await loadData();
+    /* قايمة الزملاء (الروستر/الحضور) — بتتقرا من الداتا وبتحترم عزل المنشأة في RLS.
+       قبل كده كانت بتفضل فاضية لغير مدير النظام، فشاشة الروستر كانت فاضية أو بتقع على بيانات وهمية. */
+    if (!(state.users || []).length) {
+      try { await loadUsers(); } catch (e) { console.warn('people load failed', e && e.message); }
+    }
     if (d && d.mustChangePassword && typeof window.nzForcePasswordChange === "function") { try { await window.nzForcePasswordChange(); } catch (e) { console.error("must-change", e); } }
     subscribe();
     applySessionPermissions();
