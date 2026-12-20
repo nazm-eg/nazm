@@ -365,12 +365,11 @@
     }
     if (!prof) { showBanner('حسابك اتفعّل بالبريد — بس محتاج تفعيل من إدارة النظام (مفيش بروفايل ولا طلب معلّق مطابق). كلّم إدارة النظام.', 'error'); return false; }
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
-    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة الدعم الفني', facility_manager: 'مدير المنشأة', technician: 'مهندس الدعم الفني', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'مشرف عام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة', employee: 'موظف' };
     const rawRole = String(d.role || '').trim();
-    const isCanonicalRole = Object.prototype.hasOwnProperty.call(roleLabels, rawRole);
     // الدور المحفوظ قد يكون المفتاح (technician) أو الاسم الوظيفي (مسؤول الدعم الفني بالمنشأة) وكلاهما لنفس الدور
     const effectiveRole = normalizeRoleKey(rawRole) || inf.role;
-    const effectiveRoleLabel = isCanonicalRole ? (roleLabels[effectiveRole] || inf.roleLabel) : (d.roleLabel || rawRole || roleLabels[effectiveRole] || inf.roleLabel);
+    // الاسم المعروض بيتحسب دايمًا من مصدر الأسماء الواحد — مش من نص محفوظ في البروفايل
+    const effectiveRoleLabel = window.NZ_ROLE_LABEL(effectiveRole, (normalizeRoleKey(rawRole) ? '' : (d.roleLabel || rawRole)) || inf.roleLabel);
     state.session = {
       mode: 'staff', userId: prof.id, userName: d.name || prof.username, phone: d.phone || '',
       role: effectiveRole, roleLabel: effectiveRoleLabel,
@@ -395,6 +394,23 @@
     return true;
   }
 
+  // اسم المكان اللي الحساب شغال عليه — بيتكتب في رسالة الدخول
+  function nzSessionPlaceText() {
+    const s = state.session || {};
+    const facs = Array.isArray(s.facilityIds) ? s.facilityIds : [];
+    const nameOf = (id) => { const f = (state.facilities || []).find((x) => String(x.id) === String(id)); return f ? f.name : String(id); };
+    if (s.role === 'branch_supervisor' || s.role === 'digital_transformation' || s.role === 'branch_technician') {
+      const bid = (s.branchIds || [])[0];
+      const b = (state.branches || []).find((x) => String(x.id) === String(bid));
+      if (b) return 'فرع ' + b.name;
+    }
+    if (s.role === 'admin') return 'كل المنشآت';
+    if (!facs.length) return 'بدون منشأة';
+    if (facs.length > 3) return facs.length + ' منشآت';
+    return facs.map(nameOf).join('، ');
+  }
+  window.nzSessionPlaceText = nzSessionPlaceText;
+
   window.__nazmCloudLogin = async function (event) {
     event.preventDefault();
     const u = val('staff-login-user'), p = $('staff-login-pass')?.value || '';
@@ -402,7 +418,7 @@
     const { error } = await db.auth.signInWithPassword({ email: emailOf(u), password: p });
     if (error) return showBanner('اسم المستخدم أو كلمة المرور غير صحيحة.', 'error');
     try {
-      if (await enterStaff()) showBanner(`تم تسجيل الدخول بنجاح بصلاحية: ${state.session.roleLabel}`);
+      if (await enterStaff()) showBanner('تم تسجيل الدخول بنجاح — ' + state.session.roleLabel + ' — ' + nzSessionPlaceText());
       else { state.session = gateSession(); await db.auth.signOut(); }
     } catch (e) { showBanner('تعذر تحميل البيانات: ' + e.message, 'error'); }
     if ($('staff-login-pass')) $('staff-login-pass').value = '';
@@ -481,11 +497,10 @@
     const perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
     const roleSelEl = document.getElementById('usr-role');
     const pickedRoleText = roleSelEl && roleSelEl.selectedOptions && roleSelEl.selectedOptions[0] ? roleSelEl.selectedOptions[0].textContent.trim() : '';
-    const roleLabels = { admin: 'مدير النظام', it_manager: 'مدير إدارة التحول الرقمي بالمنشأة', facility_manager: 'مدير المنشأة', technician: 'مسؤول الدعم الفني بالمنشأة', storekeeper: 'أمين المخزن', facility_storekeeper: 'أمين مخزن المنشأة', branch_supervisor: 'المشرف العام بالفرع', digital_transformation: 'مسؤول التحول الرقمي بالفرع', digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة', branch_technician: 'مسؤول الدعم الفني بالفرع', employee: 'موظف' };
-    const roleLabel = pickedRoleText || roleLabels[role] || role;
+    const roleLabel = window.NZ_ROLE_LABEL(role, pickedRoleText || role);
     // ---- التحقق بالترتيب، وكل رسالة بتقول الحقل الناقص بالاسم ----
     if (!name) return showBanner('ناقص: اسم الموظف. اكتب اسم الشخص كامل وبعدين احفظ.', 'error');
-    if (!role || !roleLabels[role]) return showBanner('ناقص: الدور الوظيفي. اختار الدور من قايمة «الدور الوظيفي» وبعدين احفظ.', 'error');
+    if (!role || !window.NZ_ROLES[role]) return showBanner('ناقص: الدور الوظيفي. اختار الدور من قايمة «الدور الوظيفي» وبعدين احفظ.', 'error');
     const usernameRaw = (state.users.find((u) => u.id === editId) || {}).username || val('usr-username');
     const username = nzCleanUsername(usernameRaw);
     if (!username || username.length < 3) return showBanner('ناقص: اسم المستخدم. اكتب اسم دخول بالإنجليزي (3 حروف على الأقل، زي ahmed.ismail).', 'error');
