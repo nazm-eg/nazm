@@ -28,6 +28,11 @@
     return fontCSS() +
       '@page{size:A4 portrait;margin:15mm}' +
       '*{box-sizing:border-box}html,body{margin:0;padding:0}' +
+      /* عرض واحد متسق لكل البلوكات ومتوسّط: مفيش جدول أو كارت بعرض مختلف عن الترويسة */
+      'html{width:100%!important}body{width:100%!important;max-width:100%!important;margin:0 auto!important}' +
+      'body>div,body>table,body>h1,body>h2{width:100%!important;max-width:100%!important}' +
+      'table{width:100%!important;max-width:100%!important}' +
+      '.hd,.grid,.card,.sig,.meta,.nzfoot{width:100%!important;max-width:100%!important}' +
       "body{font-family:'Almarai','NotoAr','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:10pt;line-height:1.45}" +
       "h1,h2,h3{font-family:'Almarai',sans-serif}" +
       '.hd{display:flex;align-items:stretch;justify-content:space-between;gap:4mm;border-bottom:2.5pt solid #0f766e;padding-bottom:3.5mm;margin-bottom:5mm}' +
