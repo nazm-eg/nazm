@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.208";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.209";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -7436,7 +7436,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         window.__rcNewAt = Date.now();
         window.__rcNewCode = code;
         window.__rcNewQty = qty;
-        try { if (window.nzInvRepLoad) await window.nzInvRepLoad(); } catch (e2) {}
+        try { if (window.nzInvRepLoad) await window.nzInvRepLoad(true); } catch (e2) {}
         if(window.nzInvRenderReceipts) await window.nzInvRenderReceipts();
         showBanner(data?.replayed?'تم التعرف على حركة الوارد السابقة دون تكرار.':'تم تسجيل الوارد وزيادة رصيد الصنف بنجاح.');
         recordProgramActivity('تسجيل وارد مخزن للصنف '+code+' بكمية '+qty);
