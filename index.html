@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.266";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.267";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -18062,7 +18062,10 @@ window.nzAbout = function () {
   const PRIO = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
   const roleKey = () => (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : state.session.role) || state.session.role;
   const isSupervisor = () => roleKey() === 'branch_supervisor';
-  const canSend = () => state.session.mode === 'staff' && (hasPermission('admin_panel') || isSupervisor());
+  // الإرسال: مدير النظام والمشرف العام لكل المنشآت، ومدير إدارة التحول الرقمي/مدير المنشأة لمنشأته هو بس
+  const isFacilitySender = () => ['it_manager', 'facility_manager'].indexOf(roleKey()) >= 0;
+  const myFacilityForSend = () => (state.session.facilityIds || [])[0] || ((state.facilities || [])[0] || {}).id || '';
+  const canSend = () => state.session.mode === 'staff' && (hasPermission('admin_panel') || isSupervisor() || isFacilitySender());
   const myBranch = () => {
     if ((state.session.branchIds || []).length) return state.session.branchIds[0];
     const f = (state.facilities || []).find((x) => (state.session.facilityIds || []).includes(x.id));
@@ -18083,6 +18086,16 @@ window.nzAbout = function () {
   }
 
   function fillTargets() {
+    // أدوار المنشأة: الجمهور مقفول على منشأته — مفيش اختيار ولا قايمة منشآت تانية
+    if (isFacilitySender()) {
+      const audSel = $('ntf-audience');
+      const tSel = $('ntf-target');
+      const tlbl = $('ntf-target-lbl');
+      if (audSel) { audSel.innerHTML = '<option value="facility">موظفين منشأتي</option>'; audSel.value = 'facility'; audSel.disabled = true; }
+      if (tSel) { tSel.innerHTML = '<option value="' + myFacilityForSend() + '">' + (getFacilityName(myFacilityForSend()) || 'منشأتي') + '</option>'; tSel.value = myFacilityForSend(); tSel.disabled = true; }
+      if (tlbl) tlbl.textContent = 'المنشأة';
+      return;
+    }
     const kind = $('ntf-audience').value;
     const sel = $('ntf-target');
     const lbl = $('ntf-target-lbl');
@@ -18123,8 +18136,10 @@ window.nzAbout = function () {
     const title = ($('ntf-title')?.value || '').trim();
     const body = ($('ntf-body')?.value || '').trim();
     const priority = $('ntf-priority')?.value || 'normal';
-    const kind = $('ntf-audience')?.value || 'all';
-    const target = kind === 'all' ? 'all' : ($('ntf-target')?.value || '');
+    let kind = $('ntf-audience')?.value || 'all';
+    let target = kind === 'all' ? 'all' : ($('ntf-target')?.value || '');
+    if (isFacilitySender()) { kind = 'facility'; target = myFacilityForSend(); }
+    if (kind === 'facility' && !target) return showBanner('منشأتك مش متحددة على حسابك — كلّم مدير النظام.', 'error');
     if (!title || !body) return showBanner('اكتب عنوان ونص الإشعار.', 'error');
     const audience = { type: kind, id: target };
     const now = new Date();
@@ -18255,13 +18270,13 @@ window.nzAbout = function () {
   };
 
   window.ntfOpen = function () {
-    if (!canSend()) { showBanner('الإشعارات متاحة لمدير النظام أو المشرف العام.', 'error'); return; }
+    if (!canSend()) { showBanner('الإشعارات متاحة لمدير النظام أو المشرف العام أو مدير المنشأة/التحول الرقمي بالمنشأة.', 'error'); return; }
     document.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.add('hidden'));
     const shell = $('ntf-shell');
     if (shell) shell.classList.remove('hidden');
     /* الشريط العلوي بيفضل ظاهر في كل الشاشات */
     const hint = $('ntf-hint');
-    if (hint) hint.textContent = isSupervisor() ? 'المشرف العام بيبعت داخل فرعه فقط.' : '';
+    if (hint) hint.textContent = isSupervisor() ? 'المشرف العام بيبعت داخل فرعه فقط.' : (isFacilitySender() ? ('إشعار لمنشأتك بس — ' + (getFacilityName(myFacilityForSend()) || '')) : '');
     fillTargets();
     if (window.ntfSyncSend) window.ntfSyncSend();
     window.ntfRender();
@@ -18370,7 +18385,7 @@ window.nzAbout = function () {
     ] },
     { id: 'admin', label: 'الإدارة', color: '#475569', subs: [
       { id: 'admin', label: 'لوحة التحكم والصلاحيات', perm: 'admin', run: () => switchTab('admin') },
-      { id: 'ntf', label: 'الإشعارات', allow: () => !!permMap().admin || (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : '') === 'branch_supervisor', run: () => window.ntfOpen && window.ntfOpen() }
+      { id: 'ntf', label: 'الإشعارات', allow: () => !!permMap().admin || ['branch_supervisor','it_manager','facility_manager'].indexOf(typeof normalizeRoleKey === 'function' ? normalizeRoleKey(state.session.role) : '') >= 0, run: () => window.ntfOpen && window.ntfOpen() }
     ] }
   ];
 
