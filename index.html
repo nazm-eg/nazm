@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.183";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.184";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1877,7 +1877,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <div id="nz-inv-tabs" class="flex flex-wrap gap-1 border-b border-slate-200 pb-2">
             <button type="button" data-inv="items" onclick="nzInvTab('items')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer bg-teal-900 text-white">الأصناف</button>
             <button type="button" data-inv="in" onclick="nzInvTab('in')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الوارد</button>
-            <button type="button" data-inv="req" onclick="nzInvTab('req')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">طلبات المخزن</button>
+            <button type="button" data-inv="req-in" onclick="nzInvReq('incoming')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">طلبات واردة</button>
+            <button type="button" data-inv="req-out" onclick="nzInvReq('issued')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">اللي صرفته</button>
             <button type="button" data-inv="moves" onclick="nzInvTab('moves')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الحركة</button>
             <button type="button" data-inv="reports" onclick="nzInvTab('reports')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">تقارير المخزن</button>
           </div>
@@ -13854,6 +13855,7 @@ window.nzAbout = function () {
       try {
         if (id === 'req') { if (window.srOpen) window.srOpen(); return; }
         window.__nzInvTab = id;
+        window.__srFromInv = false;
         const items = document.getElementById('nz-inv-items-wrap');
         const receipt = document.getElementById('inventory-receipt-box');
         const moves = document.getElementById('nz-inv-pane-moves');
@@ -13872,6 +13874,18 @@ window.nzAbout = function () {
           b.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (on ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100');
         });
       } catch (e) { /* تجاهل */ }
+    };
+
+    window.nzInvReq = function (which) {
+      window.__srFromInv = true;
+      if (window.srOpen) window.srOpen();
+      if (window.srSetTab) window.srSetTab(which || 'incoming');
+      const inner = document.getElementById('sr-tabs');
+      if (inner) inner.classList.add('hidden');
+      Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
+        const on = b.getAttribute('data-inv') === ('req-' + (which === 'issued' ? 'out' : 'in'));
+        b.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (on ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100');
+      });
     };
 
     window.nzInvRenderMoves = async function () {
@@ -18692,6 +18706,10 @@ window.nzAbout = function () {
           return '<button type="button" onclick="window.__srPeriod=\'' + parts[0] + '\';window.srRender()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ' + (on ? 'bg-teal-900 text-white' : 'border border-slate-300 bg-white text-slate-700') + '">' + parts[1] + '</button>';
         }).join('');
       }
+    }
+    if (window.__srFromInv) {
+      const innerTabs = document.getElementById('sr-tabs');
+      if (innerTabs) innerTabs.classList.add('hidden');
     }
     const subEl = document.getElementById('sr-sub');
     if (subEl) {
