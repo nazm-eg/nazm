@@ -1,6 +1,7 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'helpdesk-v25.2.6';
-try { importScripts('./version.js'); if (self.NAZM_BUILD) V = 'helpdesk-' + self.NAZM_BUILD; else if (self.NAZM_VERSION) V = 'helpdesk-' + self.NAZM_VERSION; } catch (e) { /* لو الملف مش موجود نكمل بالرقم الاحتياطي */ }
+let V = 'nazm-2026-12-20-254';
+// اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
+self.__NAZM_CACHE = V;
 const SHELL = [
   './', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest',
   './vendor-html5-qrcode.js', './vendor-chart.js', './vendor-supabase.js', './offline-auth.js',
