@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.173";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.174";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -1874,6 +1874,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
           </div>
 
+          <div id="nz-inv-tabs" class="flex flex-wrap gap-1 border-b border-slate-200 pb-2">
+            <button type="button" data-inv="items" onclick="nzInvTab('items')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer bg-teal-900 text-white">الأصناف</button>
+            <button type="button" data-inv="in" onclick="nzInvTab('in')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الوارد</button>
+            <button type="button" data-inv="req" onclick="nzInvTab('req')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">طلبات المخزن</button>
+            <button type="button" data-inv="moves" onclick="nzInvTab('moves')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الحركة</button>
+            <button type="button" data-inv="reports" onclick="nzInvTab('reports')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">تقارير المخزن</button>
+          </div>
+
           <div class="flex flex-wrap items-center gap-3">
             <button type="button" onclick="window.scItemNew && window.scItemNew()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">+ إضافة صنف للمخزن</button>
             <p class="text-[11px] text-slate-500">الفورم الموحّد: الفئة، الاسم، الماركة، الوحدة، طبيعة الصنف، الرصيد الابتدائي، والربط بنوع/موديل الجهاز.</p>
@@ -1948,7 +1956,25 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div id="stocktake-sheet" class="hidden space-y-3"></div>
           </div>
 
-          <div class="overflow-x-auto">
+          <div id="nz-inv-pane-moves" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-teal-950">حركة المخزن (وارد وصرف)</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="nz-mv-from" type="date" onchange="nzInvRenderMoves()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
+                <input id="nz-mv-to" type="date" onchange="nzInvRenderMoves()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
+                <input id="nz-mv-search" type="search" oninput="nzInvRenderMoves()" placeholder="بحث بالصنف" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
+              </div>
+            </div>
+            <div id="nz-mv-list" class="space-y-2"></div>
+          </div>
+          <div id="nz-inv-pane-reports" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-teal-950">تقارير المخزن</div>
+              <button type="button" onclick="nzInvPrintReport()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة / PDF</button>
+            </div>
+            <div id="nz-inv-reports" class="space-y-2"></div>
+          </div>
+          <div id="nz-inv-items-wrap" class="overflow-x-auto">
             <table class="w-full text-right text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
@@ -13822,7 +13848,95 @@ window.nzAbout = function () {
       let formTypes = [];
       let formBrand = '';
       let formQty = 0;
-      window.scItemNew = function () { curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
+      // ===== تابات المخزن الرئيسي =====
+    window.nzInvTab = function (id) {
+      try {
+        if (id === 'req') { if (window.srOpen) window.srOpen(); return; }
+        const items = document.getElementById('nz-inv-items-wrap');
+        const receipt = document.getElementById('inventory-receipt-box');
+        const moves = document.getElementById('nz-inv-pane-moves');
+        const reps = document.getElementById('nz-inv-pane-reports');
+        [items, receipt, moves, reps].forEach(function (el) { if (el) el.classList.add('hidden'); });
+        if (id === 'items' && items) items.classList.remove('hidden');
+        if (id === 'in' && receipt) receipt.classList.remove('hidden');
+        if (id === 'moves' && moves) { moves.classList.remove('hidden'); window.nzInvRenderMoves(); }
+        if (id === 'reports' && reps) { reps.classList.remove('hidden'); window.nzInvRenderReports(); }
+        Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
+          const on = b.getAttribute('data-inv') === id;
+          b.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (on ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100');
+        });
+      } catch (e) { /* تجاهل */ }
+    };
+
+    window.nzInvRenderMoves = function () {
+      const box = document.getElementById('nz-mv-list');
+      if (!box) return;
+      const from = (document.getElementById('nz-mv-from') || {}).value || '';
+      const to = (document.getElementById('nz-mv-to') || {}).value || '';
+      const q = ((document.getElementById('nz-mv-search') || {}).value || '').trim().toLowerCase();
+      const list = (state.inventory_movements || []).filter(function (m) {
+        const at = String(m.performedAt || m.at || '').slice(0, 10);
+        if (from && at && at < from) return false;
+        if (to && at && at > to) return false;
+        if (q && (String(m.itemName || '') + ' ' + String(m.itemCode || '')).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      }).sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); });
+      if (!list.length) { box.innerHTML = '<div class="text-[11px] text-slate-500 text-center p-4">مفيش حركة في الفترة دي</div>'; return; }
+      box.innerHTML = list.map(function (m) {
+        const inn = String(m.movementType || m.type || '') === 'in' || String(m.movementType || '') === 'receipt';
+        const qty = Number(m.quantity || m.qty || 0);
+        return '<div class="rounded-2xl border border-slate-200 bg-white p-3 flex items-start gap-3">' +
+          '<div class="min-w-0 flex-1 space-y-1">' +
+            '<div class="flex flex-wrap items-center gap-2 text-[11px]">' +
+              '<span class="px-2 py-0.5 rounded-full font-extrabold ' + (inn ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900') + '">' + (inn ? 'وارد' : 'صرف') + '</span>' +
+              '<span class="font-black text-teal-950" dir="ltr">' + (m.itemCode || '') + '</span>' +
+            '</div>' +
+            '<div class="text-[13px] font-bold text-slate-900 leading-5">' + (m.itemName || '') + ' × ' + qty + '</div>' +
+            '<div class="text-[11px] text-slate-500">' + (m.performedByName || m.by || '-') + ' • <bdi dir="ltr">' + String(m.performedAt || m.at || '').replace('T', ' ').slice(0, 16) + '</bdi></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    };
+
+    window.nzInvRenderReports = function () {
+      const box = document.getElementById('nz-inv-reports');
+      if (!box) return;
+      const inv = state.inventory || [];
+      const mv = state.inventory_movements || [];
+      const reqs2 = state.store_requests || [];
+      const low = inv.filter(function (i) { return Number(i.qty || 0) <= Number(i.minQty || 0); });
+      const out = inv.filter(function (i) { return Number(i.qty || 0) <= 0; });
+      const pending = reqs2.filter(function (r) { return String(r.status) === 'pending'; });
+      const ready = reqs2.filter(function (r) { return String(r.status) === 'approved'; });
+      const byFac = {};
+      mv.forEach(function (m) {
+        if (String(m.movementType || '') !== 'issue') return;
+        const f = m.facilityId || 'غير محدد';
+        byFac[f] = (byFac[f] || 0) + Number(m.quantity || 0);
+      });
+      const top = {};
+      mv.forEach(function (m) { if (String(m.movementType || '') === 'issue') top[m.itemName || m.itemCode || '-'] = (top[m.itemName || m.itemCode || '-'] || 0) + Number(m.quantity || 0); });
+      const topList = Object.keys(top).sort(function (a, b) { return top[b] - top[a]; }).slice(0, 5);
+      const card = function (title, rows) {
+        return '<div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-1">' +
+          '<div class="text-xs font-extrabold text-teal-950">' + title + '</div>' + rows + '</div>';
+      };
+      const row = function (k, v) { return '<div class="flex items-center justify-between gap-2 text-[11px] border-b border-slate-100 pb-1"><span class="text-slate-500 font-bold">' + k + '</span><span class="font-extrabold text-slate-900">' + v + '</span></div>'; };
+      box.innerHTML =
+        card('طلبات مستنية', row('بانتظار الاعتماد', String(pending.length)) + row('معتمدة ومستنية صرف', String(ready.length))) +
+        card('أصناف محتاجة متابعة', row('خلصت من المخزن', String(out.length)) + row('تحت الحد الأدنى', String(low.length)) +
+          (low.slice(0, 5).map(function (i) { return row(i.name || i.code, Number(i.qty || 0) + ' / حد ' + Number(i.minQty || 0)); }).join('') || '<div class="text-[11px] text-slate-500">مفيش أصناف تحت الحد</div>')) +
+        card('صرف لكل منشأة', Object.keys(byFac).map(function (f) { return row(f, String(byFac[f])); }).join('') || '<div class="text-[11px] text-slate-500">مفيش صرف مسجل</div>') +
+        card('أكتر الأصناف صرفاً', topList.map(function (n) { return row(n, String(top[n])); }).join('') || '<div class="text-[11px] text-slate-500">مفيش صرف مسجل</div>');
+    };
+
+    window.nzInvPrintReport = function () {
+      const box = document.getElementById('nz-inv-reports');
+      if (!box) return;
+      if (typeof openPrintableReportWindow === 'function') openPrintableReportWindow('تقرير المخزن', box.innerHTML);
+    };
+
+    window.scItemNew = function () { curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
       window.scItemEdit = function (code) { curItem = code; formOpen = true; formKind = (itemOf(code).kind || 'ink'); formName = itemOf(code).name; formUnit = itemOf(code).unit; formNature = natureOf(code); formModels = compatOf(code).slice(); formTypes = compatTypesOf(code).slice(); formBrand = itemOf(code).brand || ''; formQty = Number(itemOf(code).stock) || 0; scShow('item'); };
       window.scFormAddType = function (t) {
         if (!t) return;
