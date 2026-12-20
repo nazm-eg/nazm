@@ -402,7 +402,7 @@
     if (s.role === 'branch_supervisor' || s.role === 'digital_transformation' || s.role === 'branch_technician') {
       const bid = (s.branchIds || [])[0];
       const b = (state.branches || []).find((x) => String(x.id) === String(bid));
-      if (b) return 'فرع ' + b.name;
+      if (b) return b.name; // اسم الفرع نفسه فيه كلمة «فرع» — مفيش داعي نكرّرها
     }
     if (s.role === 'admin') return 'كل المنشآت';
     if (!facs.length) return 'بدون منشأة';
