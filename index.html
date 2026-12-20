@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.225";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.226";</script>
   <script src="./version.js?v=2.0"></script>
   <script>try{fetch('./version.js?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/NAZM_BUILD\s*=\s*'([^']+)'/.exec(t);if(m){window.NAZM_BUILD=m[1];}var v=/NAZM_VERSION\s*=\s*'([^']+)'/.exec(t);if(v){window.NAZM_VERSION=v[1];var el=document.getElementById('app-version-text');if(el)el.textContent=v[1]+(window.NAZM_BUILD?(' · '+window.NAZM_BUILD):'');}}).catch(function(){});}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -14207,6 +14207,25 @@ window.nzAbout = function () {
         'table{width:100%!important;border-collapse:collapse}th,td{border:.75pt solid #94a3b8;padding:2mm 2.6mm;font-size:9pt}' +
         'thead th{background:#0f766e;color:#fff}tfoot th{background:#f1f5f9;font-weight:700}';
       openPrintableReportWindow('حركة المخزن', box.innerHTML, css);
+    };
+
+    window.nzInvRepLoad = async function (force) {
+      const db = window.SB && window.SB.db;
+      if (!db) return false;
+      const need = force || !(state.inventory || []).length || !(state.inventory_movements || []).length || !(state.store_requests || []).length;
+      if (!need) return true;
+      try {
+        const res = await Promise.all([
+          db.from('hd_records').select('data').eq('collection', 'inventory').limit(1000),
+          db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000),
+          db.from('hd_records').select('data').eq('collection', 'store_requests').limit(1000)
+        ]);
+        const inv = res[0], mv = res[1], rq = res[2];
+        if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
+        if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
+        if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean);
+        return true;
+      } catch (e) { return false; }
     };
 
     window.nzInvRenderReports = async function () {
