@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.265";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-20.266";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -5426,9 +5426,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         window.nazmPushNotify && window.nazmPushNotify({
           title: 'بلاغ جديد #' + newId,
           body: `${TRACK_LABELS[track]} — ${getFacilityName(facilityId)}`,
-          url: '?ticket=' + newId,
+          url: './?notif=' + encodeURIComponent('N-' + newId),
           tag: 'tkt-' + newId,
-          role: track === 'sysacct_req' ? 'digital_transformation' : 'technician'
+          facility_id: facilityId,
+          audience: { type: 'role', id: track === 'sysacct_req' ? 'digital_transformation' : 'technician' }
         });
       } catch (e) { /* تجاهل */ }
 
@@ -5517,9 +5518,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         window.nazmPushNotify && window.nazmPushNotify({
           title: 'تم إغلاق التذكرة #' + t.id,
           body: `تمت استعادة ${t.appInfo?.appName || 'التطبيق'} بواسطة ${actorName}`,
-          url: '?ticket=' + t.id,
+          url: './?notif=' + encodeURIComponent('N-' + t.id),
           tag: 'tkt-' + t.id,
-          role: 'technician'
+          facility_id: t.facilityId || null,
+          audience: { type: 'role', id: 'technician' }
         });
       } catch (e) { /* تجاهل */ }
 
@@ -16342,6 +16344,25 @@ window.nzAbout = function () {
           db.from('assignments').insert([rowIns]).then(function (r) {
             if (r.error) { asgErr('مش قادر أحفظ التكليف على السيرفر: ' + r.error.message, null); return; }
             showBanner('تم إرسال التكليف إلى ' + name + ' — محفوظ على السيرفر.');
+            /* إشعار حقيقي للمكلَّف + تنبيه على جهازه */
+            try {
+              const nidA = 'N-' + Date.now();
+              const nowA = new Date().toISOString();
+              const nrowA = {
+                id: nidA, text: 'تكليف جديد: ' + title + (details ? (' — ' + String(details).slice(0, 120)) : ''),
+                time: 'الآن', createdAt: nowA, read: false,
+                notificationType: 'assignment_new', targetType: 'assignment', targetId: '',
+                audience: 'user', userId: rowIns.assigned_to, facilityId: rowIns.facility_id,
+                senderName: rowIns.created_by_name || ''
+              };
+              db.from('hd_records').insert([{ collection: 'notifications', id: nidA, data: nrowA }]).then(function () { });
+              if (window.nazmPushNotify) window.nazmPushNotify({
+                title: 'تكليف جديد', body: title,
+                url: './?notif=' + encodeURIComponent(nidA), tag: 'asg-' + nidA,
+                facility_id: rowIns.facility_id,
+                audience: { type: 'facility', id: rowIns.facility_id }
+              });
+            } catch (eA) { /* الإشعار مش حرج */ }
             if (window.nzAsgLoad) window.nzAsgLoad();
             asgGo('hub');
           });
@@ -21252,6 +21273,15 @@ window.nzSupplyDecide = async function (ticketId, approve) {
         targetType: 'ticket', targetId: ticketId, targetRole: '', audience: 'user',
         userId: t.requesterUserId || t.createdByUserId || '', facilityId: t.facilityId || '', senderName: who
       } }]);
+      try {
+        if (window.nazmPushNotify) window.nazmPushNotify({
+          title: approve ? ('طلب جاهز للصرف ' + ticketId) : ('طلب مرفوض ' + ticketId),
+          body: approve ? 'الطلب جاهز للصرف من المخزن' : ('السبب: ' + (reason || '').slice(0, 80)),
+          url: './?notif=' + encodeURIComponent(nid), tag: 'sr-' + ticketId,
+          facility_id: t.facilityId || null,
+          audience: { type: 'role', id: 'storekeeper' }
+        });
+      } catch (eP) { /* تجاهل */ }
     } catch (e) { /* الإشعار مش حرج */ }
     showBanner(approve ? 'تم اعتماد الطلب — جاهز لصرف المخزن.' : 'تم رفض الطلب وتم إبلاغ صاحب الطلب بالسبب.');
     setTimeout(function () { try { location.reload(); } catch (e) {} }, 1200);
@@ -21383,6 +21413,15 @@ window.nzSupplyDispense = async function (ticketId) {
         targetType: 'ticket', targetId: ticketId, audience: 'user',
         userId: t.requesterUserId || t.createdByUserId || '', facilityId: t.facilityId || '', senderName: s2.name || ''
       } }]);
+      try {
+        if (window.nazmPushNotify) window.nazmPushNotify({
+          title: 'تم صرف طلبك ' + ticketId,
+          body: qty + ' ' + (item.unit || '') + ' من ' + (item.name || code),
+          url: './?notif=' + encodeURIComponent(nid), tag: 'sr-' + ticketId,
+          facility_id: t.facilityId || null,
+          audience: { type: 'facility', id: t.facilityId || '' }
+        });
+      } catch (eD) { /* تجاهل */ }
     } catch (e) { /* مش حرج */ }
     showBanner('تم صرف الطلب — الرصيد بقى ' + after + '.');
     setTimeout(function () { try { location.reload(); } catch (e) {} }, 1400);
