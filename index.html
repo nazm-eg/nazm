@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.270";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.271";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -391,6 +391,11 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 #nz-presence-panel{min-width:280px !important;max-width:340px !important}
 #nz-presence-panel *{white-space:normal !important;word-break:normal !important;overflow-wrap:break-word !important}
 #nz-presence-list>div{padding-top:8px !important;padding-bottom:8px !important}
+/* صفوف الكروت تتلفّ على أي عرض بدل ما تخرج بره الشاشة */
+#dashboard-kpi-cards,#dashboard-daily-icons-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr)) !important}
+#dashboard-kpi-cards>*,#dashboard-daily-icons-grid>*{min-width:0}
+#main-app-shell,#main-app-shell *{max-width:100%}
+table{max-width:100%}
 @media (min-width:768px){
   #main-app-shell{max-width:1180px;margin-left:auto;margin-right:auto;width:100%}
   .nz-wide{max-width:1180px !important}
@@ -14843,7 +14848,7 @@ window.nzAbout = function () {
       if (dirty && !window.confirm('فيه بيانات متكتبة لسه ما اتحفظتش — تسيبها؟')) return;
       window.scItemExit();
     };
-    window.scItemNew = function () { if (window.nzInvLoadLists) window.nzInvLoadLists(true); curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'device'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
+    window.scItemNew = function () { if (window.nzInvLoadLists) window.nzInvLoadLists(true); curItem = ''; formOpen = true; formKind = 'ink'; formName = ''; formUnit = 'قطعة'; formNature = 'facility'; formModels = []; formTypes = []; formBrand = ''; formQty = 0; scShow('item'); };
       window.scItemEdit = function (code) { curItem = code; formOpen = true; formKind = (itemOf(code).kind || 'ink'); formName = itemOf(code).name; formUnit = itemOf(code).unit; formNature = natureOf(code); formModels = compatOf(code).slice(); formTypes = compatTypesOf(code).slice(); formBrand = itemOf(code).brand || ''; formQty = Number(itemOf(code).stock) || 0; scShow('item'); };
       window.scFormAddType = function (t) {
         if (!t) return;
@@ -14953,8 +14958,10 @@ window.nzAbout = function () {
             '<label class="block text-[11px] font-bold text-slate-700">سعر الوحدة (جنيه) — اختياري</label>' +
             '<input id="sc-f-price" type="number" min="0" step="0.01" value="' + (editing && Number((typeof window.tpPrice === 'function' ? window.tpPrice(it) : it.price)) > 0 ? Number(window.tpPrice(it)) : '') + '" placeholder="0" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]" />' +
             '<p class="text-[10px] text-slate-500">السعر بيتسجل على الصنف وبيتثبت مع كل صرف — تغييره بعدين مش بيغيّر تكلفة الصرف القديم.</p>' +
-            '<label class="block text-[11px] font-bold text-slate-700">طبيعة الصنف</label>' +
-            '<select id="sc-f-nature" onchange="window.scItemNature && window.scItemNature(this.value)" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]">' + nats + '</select>' +
+            (editing
+              ? '<label class="block text-[11px] font-bold text-slate-700">طبيعة الصنف</label>' +
+                '<select id="sc-f-nature" onchange="window.scItemNature && window.scItemNature(this.value)" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]">' + nats + '</select>'
+              : '<p class="text-[10px] text-slate-500">الصنف الجديد بيتسجل «للمنشأة» — تقدر تغيّر طبيعة الصنف من كارت الصنف بعد الحفظ.</p>') +
             '<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 space-y-1">' +
               '<div class="text-[11px] text-slate-700">الكود: <b class="font-mono" dir="ltr">' + esc(code) + '</b>' + (editing ? ' <span class="text-[10px] text-slate-500">(ثابت — مش بيتغير)</span>' : ' <span class="text-[10px] text-slate-500">(بيتولد تلقائيًا)</span>') + '</div>' +
               '<div class="text-[11px] text-slate-700">الباركود: <b class="font-mono" dir="ltr">' + esc(code) + '</b></div>' +
