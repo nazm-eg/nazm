@@ -111,6 +111,20 @@
     catch (e) { console.error('[nz] retry', e); return false; }
   };
 
+  /* ---------- طابور الحذف الصريح ----------
+     ممنوع أي حذف على السيرفر من غير ما المستخدم يحذف الصف على الجهاز بنفسه.
+     أي فرق تاني (صف على السيرفر ومش موجود محليًا) = تعارض، مش حذف. */
+  const DELQ_KEY = 'nz_delete_queue_v1';
+  function delQRead() { try { return JSON.parse(localStorage.getItem(DELQ_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function delQWrite(q) { try { localStorage.setItem(DELQ_KEY, JSON.stringify(q || {})); } catch (e) { } }
+  window.nzQueueDelete = function (collection, id) {
+    if (!collection || !id) return;
+    const q = delQRead(); q[collection + ':' + String(id)] = Date.now(); delQWrite(q);
+  };
+  window.nzDeleteQueueList = function () { return delQRead(); };
+  function delQHas(collection, id) { return !!delQRead()[collection + ':' + String(id)]; }
+  function delQDone(collection, id) { const q = delQRead(); delete q[collection + ':' + String(id)]; delQWrite(q); }
+
   /* ---------- تحميل البيانات ---------- */
   async function fetchAll(table) {
     const out = [];
@@ -165,6 +179,20 @@
     if (state.session && state.session.demo) { setSync('demo'); return true; }
     if (SB.busy) { SB.dirty = true; return false; }
     SB.busy = true;
+    /* حارس التحميل: ممنوع نرفع أي حاجة قبل ما البيانات تتحمّل من السيرفر —
+       عشان تحميل ناقص أو فاشل مايتفسرش كأنه «حذف كل حاجة». */
+    try {
+      if (state.session && state.session.mode === 'staff') {
+        const snapEmpty = !SB.snap || !Object.keys(SB.snap).some((k) => SB.snap[k] && SB.snap[k].size);
+        const localHas = Object.keys(KEYS).some((k) => (state[k] || []).length);
+        if (snapEmpty && localHas) {
+          setSync('blocked', 'البيانات لسه ما اتحمّلتش من السيرفر — مش هرفع أي تغيير قبل التحميل.');
+          if (!window.__nzNoLoadNotified) { window.__nzNoLoadNotified = true; try { showBanner('مش هرفع أي تغيير قبل ما البيانات تتحمّل من السيرفر — اضغط «تحديث البيانات».', 'error'); } catch (eN) { } }
+          SB.busy = false;
+          return false;
+        }
+      }
+    } catch (eG) { }
     /* كم تغيير كان مستني الرفع قبل ما نبدأ — عشان نبلّغ المستخدم بعدد اللي اترفع فعلًا */
     let pendingBefore = 0;
     try { const pd0 = window.nzSyncPending(); pendingBefore = Object.keys(pd0).reduce((a, k) => a + pd0[k].up + pd0[k].del, 0); } catch (e0) { pendingBefore = 0; }
@@ -173,13 +201,18 @@
         SB.dirty = false;
         const guest = state.session.mode !== 'staff';
         let firstErr = null;
+        const conflicts = [];
         for (const k of Object.keys(KEYS)) {
           try {
           const cur = new Map(state[k].map((o) => [String(o[KEYS[k]]), o]));
           const old = SB.snap[k] || (SB.snap[k] = new Map());
           const up = [], del = [];
           cur.forEach((o, id) => { const s = JSON.stringify(o); if (old.get(id) !== s) up.push({ collection: k, id, data: o, s }); });
-          old.forEach((s, id) => { if (!cur.has(id)) del.push(id); });
+          old.forEach((s, id) => {
+            if (cur.has(id)) return;
+            if (delQHas(k, id)) del.push(id);            /* المستخدم حذفه فعلًا */
+            else conflicts.push(k + ':' + String(id));   /* مش موجود عندنا = تعارض، مش حذف */
+          });
           if (guest) {
             const ins = up.filter((r) => !old.has(r.id) && GUEST_INSERT.includes(k));
             for (const part of chunks(ins, 100)) {
@@ -225,9 +258,18 @@
           for (const part of chunks(del, 100)) {
             const { error } = await db.from('hd_records').delete().eq('collection', k).in('id', part);
             if (error) throw error;
-            part.forEach((id) => old.delete(id));
+            part.forEach((id) => { old.delete(id); delQDone(k, id); });
           }
           } catch (eK) { if (!firstErr) firstErr = eK; console.warn('[nz] push failed for ' + k, (eK && eK.message) || eK); }
+        }
+        if (conflicts.length) {
+          window.__nzConflicts = conflicts.slice();
+          if (!window.__nzConflictNotified) {
+            window.__nzConflictNotified = true;
+            try {
+              showBanner('مفيش حذف تلقائي: ' + conflicts.length + ' صف موجود على السيرفر ومش موجود على الجهاز. البيانات سايبها زي ما هي لحد ما تراجعها.', 'error');
+            } catch (eC) { }
+          }
         }
         if (firstErr) throw firstErr;
       } while (SB.dirty);
