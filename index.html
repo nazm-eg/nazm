@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.273";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.274";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -14523,7 +14523,7 @@ window.nzAbout = function () {
       const CAP = '<div class="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-[11px] font-bold text-sky-900 leading-5">كل سطر هنا حركة واحدة على المخزن: <b>وارد</b> بيزوّد الرصيد، <b>صرف</b> بيقلله، <b>تحويل</b> بينقل بين المخازن، <b>تركيب</b> معناه القطعة ركبت على جهاز، و<b>تسوية</b> تصحيح رصيد بعد الجرد.</div>';
       const COLOR = { receipt: 'bg-emerald-100 text-emerald-900', in: 'bg-emerald-100 text-emerald-900', issue: 'bg-rose-100 text-rose-900', transfer: 'bg-sky-100 text-sky-900', install: 'bg-violet-100 text-violet-900', adjust: 'bg-amber-100 text-amber-900', adjustment_approved: 'bg-amber-100 text-amber-900', stocktake: 'bg-slate-200 text-slate-800' };
       box.innerHTML = CAP + '<table class="w-full border-collapse text-right">' +
-        '<thead><tr>' + ['التاريخ', 'النوع', 'الكود', 'الصنف', 'الكمية', 'أثر الرصيد', 'الوحدة', 'الإيصال', 'بواسطة'].map(function (h) {
+        '<thead><tr>' + ['التاريخ', 'النوع', 'الكود', 'الصنف', 'الكمية', 'أثر الرصيد', 'الوحدة', 'الإيصال / السبب', 'بواسطة'].map(function (h) {
           return '<th class="p-2 text-[11px] font-extrabold bg-teal-800 text-white border border-teal-900">' + h + '</th>';
         }).join('') + '</tr></thead><tbody>' +
         list.map(function (m) {
@@ -14536,7 +14536,7 @@ window.nzAbout = function () {
             '<td class="p-2 text-[11px] border border-slate-200 font-bold">' + Math.abs(Number(m.quantity || 0)).toLocaleString('en-US') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200 font-extrabold ' + (['receipt','in'].indexOf(String(m.type)) >= 0 ? 'text-emerald-700' : 'text-rose-700') + '" dir="ltr">' + (['receipt','in'].indexOf(String(m.type)) >= 0 ? '+' : '-') + Math.abs(Number(m.quantity || 0)).toLocaleString('en-US') + (m.after != null ? ' → ' + Number(m.after).toLocaleString('en-US') : '') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.unit || '—') + '</td>' +
-            '<td class="p-2 text-[11px] border border-slate-200">' + (m.referenceNumber || '—') + '</td>' +
+            '<td class="p-2 text-[11px] border border-slate-200">' + ([m.referenceNumber, m.notes].filter(Boolean).map(function (x) { return esc ? esc(x) : x; }).join(' — ') || '—') + '</td>' +
             '<td class="p-2 text-[11px] border border-slate-200">' + (m.performedByName || '—') + '</td>' +
           '</tr>';
         }).join('') +
