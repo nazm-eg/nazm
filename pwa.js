@@ -1,74 +1,13 @@
 (function () {
-  // ===== تسجيل السيرفس وركر + تنبيه «فيه نسخة جديدة» =====
+  // ===== تنظيف: البرنامج بيسجّل sw.js في index.html — أي تسجيل قديم لـ sw2.js بيتشال =====
+  // (وجود السيرفس وركرين مع بعض كان بيخلّي كل واحد يشوف التاني «نسخة جديدة» → ريفرش في حلقة)
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    const hadController = !!navigator.serviceWorker.controller;
-    let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || reloading) return;
-      reloading = true;
-      location.reload();
-    });
-    const showUpdateBar = (worker) => {
-      if (!worker || document.getElementById('nz-update-bar')) return;
-      const bar = document.createElement('div');
-      bar.id = 'nz-update-bar';
-      bar.className = 'no-print';
-      bar.setAttribute('dir', 'rtl');
-      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#0f766e;color:#fff;font:700 13px Cairo,sans-serif;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
-      const txt = document.createElement('span');
-      txt.textContent = 'فيه نسخة جديدة من البرنامج — اضغط تحديث عشان تشوف آخر تعديل.';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = 'تحديث الآن';
-      btn.style.cssText = 'background:#fff;color:#0f766e;border:0;border-radius:10px;padding:6px 14px;font:800 13px Cairo,sans-serif;cursor:pointer;white-space:nowrap';
-      btn.onclick = () => { try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* تجاهل */ } btn.disabled = true; btn.textContent = 'بيحدّث...'; };
-      bar.appendChild(txt); bar.appendChild(btn);
-      document.body.appendChild(bar);
-    };
-    // اسم جديد للملف (sw2.js) عشان أي SW قديم مايفضلش ماسك الصفحة، ومعاه skipWaiting + claim
-    const swUrl = './sw2.js?v=' + encodeURIComponent(((typeof NAZM_BUILD !== 'undefined' && NAZM_BUILD) || '') + '-' + ((typeof NAZM_VERSION !== 'undefined' && NAZM_VERSION) || '0'));
     try {
       navigator.serviceWorker.getRegistrations().then((rs) => Promise.all((rs || []).map((r) => {
-        const url = (r.active && r.active.scriptURL) || (r.installing && r.installing.scriptURL) || (r.waiting && r.waiting.scriptURL) || '';
-        return /sw2\.js/.test(url) ? null : r.unregister().catch(() => {});
+        const u = (r.active && r.active.scriptURL) || (r.waiting && r.waiting.scriptURL) || (r.installing && r.installing.scriptURL) || '';
+        return /sw2\.js/.test(u) ? r.unregister().catch(() => {}) : null;
       }))).catch(() => {});
     } catch (e) { /* تجاهل */ }
-    navigator.serviceWorker.register(swUrl).then((reg) => {
-      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(nw);
-        });
-      });
-      // دور على تحديث كل 5 دقايق، ولما المستخدم يرجع للصفحة
-      setInterval(() => { reg.update().catch(() => {}); }, 5 * 60 * 1000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
-    }).catch(() => {});
-    // ===== إصلاح ذاتي للكاش القديم =====
-    // لو رقم الإصدار اللي على السيرفر أحدث من اللي الصفحة شايلاه (جهاز فضل على نسخة قديمة)،
-    // بنجيب السيرفس وركر الجديد ونعمل تحديث مرة واحدة في الجلسة — من غير ما نلف في حلقة.
-    (async () => {
-      try {
-        const res = await fetch('./version.js?ts=' + Date.now(), { cache: 'no-store' });
-        const txt = await res.text();
-        /* المقارنة برقم البناء مش رقم الإصدار: v3.5 ثابت عبر كل الرفعات، والبناء هو اللي بيتغيّر */
-        const mb = txt.match(/NAZM_BUILD\s*=\s*'([^']+)'/);
-        const remote = mb ? mb[1] : '';
-        const local = (typeof NAZM_BUILD_HTML !== 'undefined' && NAZM_BUILD_HTML) || (typeof NAZM_BUILD !== 'undefined' && NAZM_BUILD) || '';
-        if (!remote || !local || remote === local) return;
-        const KEY = 'nz_selfheal_' + remote;
-        if (sessionStorage.getItem(KEY)) return;
-        sessionStorage.setItem(KEY, '1');
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg) {
-          if (reg.waiting) { try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* تجاهل */ } }
-          try { await reg.update(); } catch (e) { /* تجاهل */ }
-        }
-        setTimeout(() => { location.reload(); }, 900);
-      } catch (e) { /* تجاهل */ }
-    })();
   }
   // ===== زر تثبيت التطبيق / تفعيل التنبيهات =====
   // على الموبايل: شريط صغير جوه المحتوى تحت التابات (مش طافي فوق الكروت)
@@ -468,39 +407,3 @@
   setTimeout(syncPushSilently, 2500);
 
 })();
-
-  // ===== فحص رقم البناء عند رجوع التطبيق من الخلفية =====
-  // التطبيق المثبّت على الموبايل بيرجع من الخلفية من غير ما يعيد تحميل الصفحة،
-  // فالصفحة القديمة تفضل شغالة أيام. هنا بنقارن رقم البناء اللي على السيرفر
-  // باللي في الصفحة، ولو اتغيّر بنعمل تحديث مرة واحدة في الجلسة.
-  (function () {
-    let busy = false;
-    async function checkBuild() {
-      if (busy || document.visibilityState === 'hidden') return;
-      busy = true;
-      try {
-        const res = await fetch('./version.js?ts=' + Date.now(), { cache: 'no-store' });
-        const txt = await res.text();
-        const m = txt.match(/NAZM_BUILD\s*=\s*'([^']+)'/);
-        if (!m) return;
-        const remote = m[1];
-        const local = (typeof NAZM_BUILD_HTML !== 'undefined' && NAZM_BUILD_HTML) || '';
-        if (!local || remote === local) return;
-        const KEY = 'nz_selfheal_' + remote;
-        if (sessionStorage.getItem(KEY)) return;
-        sessionStorage.setItem(KEY, '1');
-        try {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) {
-            if (reg.waiting) { try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* تجاهل */ } }
-            await reg.update();
-          }
-        } catch (e) { /* تجاهل */ }
-        location.reload();
-      } catch (e) { /* تجاهل */ }
-      finally { busy = false; }
-    }
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkBuild, 400); });
-    window.addEventListener('pageshow', (ev) => { if (ev && ev.persisted) setTimeout(checkBuild, 400); });
-    setTimeout(checkBuild, 1500);
-  })();
