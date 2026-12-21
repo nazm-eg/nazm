@@ -14890,7 +14890,10 @@ window.nzAbout = function () {
           current_values: { qty: cur },
           proposed_values: { qty: target, reversalOf: m.id, reversalQty: qty },
           reason: 'تعديل وارد: ' + String(reason).trim(),
-          requested_by: state.session.userId
+          requested_by: state.session.userId,
+          /* status لازم تتبعت مع الصف: سياسة RLS بتفحصها قبل ما الافتراضي يتطبق،
+             ولو مش موجودة بيرجع 42501 «permission denied» مضلّلة */
+          status: 'pending'
         });
         if (error) throw error;
         showBanner('تم إرسال طلب تعديل الوارد للمدير — الرصيد هيتعدل بعد الموافقة.');
