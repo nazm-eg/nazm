@@ -1,5 +1,8 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-21-274';
+let V = 'nazm-2026-12-21-275';
+// بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
+// بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
+const FORCE_NAVIGATE_BUILD = '2026-12-21.275';
 // اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
 self.__NAZM_CACHE = V;
 const SHELL = [
@@ -11,7 +14,17 @@ const SHELL = [
 // لو الـSW الجديد سيطر على صفحة مفتوحة وفورم شغال، ممكن يضيع إدخال. بنستنى رسالة SKIP_WAITING
 // (زرار «فيه نسخة جديدة — تحديث») أو ما تتقفل كل التابات.
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim())
+    .then(() => {
+      if (V.indexOf(FORCE_NAVIGATE_BUILD.replace(/\./g, '-')) === -1) return null;
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => Promise.all(cs.map((c) => {
+        try { return c.navigate(c.url); } catch (err) { return null; }
+      })));
+    })
+));
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
