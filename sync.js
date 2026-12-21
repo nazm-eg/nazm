@@ -165,6 +165,9 @@
     if (state.session && state.session.demo) { setSync('demo'); return true; }
     if (SB.busy) { SB.dirty = true; return false; }
     SB.busy = true;
+    /* كم تغيير كان مستني الرفع قبل ما نبدأ — عشان نبلّغ المستخدم بعدد اللي اترفع فعلًا */
+    let pendingBefore = 0;
+    try { const pd0 = window.nzSyncPending(); pendingBefore = Object.keys(pd0).reduce((a, k) => a + pd0[k].up + pd0[k].del, 0); } catch (e0) { pendingBefore = 0; }
     try {
       do {
         SB.dirty = false;
@@ -231,6 +234,14 @@
       SB.fails = 0;
       window.__nzSaveBlockedNotified = false;
       setSync('synced');
+      /* إشعار صادق: العدد بس لما مفيش أي تغيير لسه معلّق */
+      try {
+        if (pendingBefore > 0) {
+          const pd = window.nzSyncPending();
+          const stillPending = Object.keys(pd).reduce((a, k) => a + pd[k].up + pd[k].del, 0);
+          if (!stillPending) { showBanner('تم رفع اللي سجلته (' + pendingBefore + ' تغيير).'); window.__nzOfflineNotified = false; }
+        }
+      } catch (e3) { }
     } catch (e) {
       console.error('sync error', e);
       SB.fails++;
@@ -251,6 +262,17 @@
         return false;
       }
       setSync(navigator.onLine ? 'error' : 'offline', navigator.onLine ? 'تعذر رفع التغييرات للسيرفر — هيعيد المحاولة تلقائيًا' : 'غير متصل — التغييرات محفوظة وهتترفع لما النت يرجع');
+      try {
+        if (!window.__nzOfflineNotified) {
+          window.__nzOfflineNotified = true;
+          let pendN = 0;
+          try { const pd = window.nzSyncPending(); pendN = Object.keys(pd).reduce((a, k) => a + pd[k].up + pd[k].del, 0); } catch (e4) { pendN = 0; }
+          var offTxt = navigator.onLine
+            ? ('مش قادر أوصل للسيرفر — اللي بتسجله بيتحفظ على الجهاز' + (pendN ? (' (' + pendN + ' تغيير مستني الرفع)') : '') + ' وهيتـرفع أوتوماتيك أول ما الاتصال يرجع.')
+            : ('إنت أوفلاين — اللي بتسجله بيتحفظ على الجهاز' + (pendN ? (' (' + pendN + ' تغيير مستني الرفع)') : '') + ' وهيتـرفع أوتوماتيك لما النت يرجع.');
+          showBanner(offTxt, 'error');
+        }
+      } catch (e5) { }
       clearTimeout(SB.retry);
       SB.retry = setTimeout(pushChanges, Math.min(60000, 4000 * 2 ** SB.fails));
       return false;
@@ -743,6 +765,7 @@
   /* ---------- الإقلاع ---------- */
   window.addEventListener('online', () => { setSync('syncing'); pushChanges(); });
   window.addEventListener('offline', () => setSync('offline'));
+  window.addEventListener('online', () => { window.__nzOfflineNotified = false; });
   window.addEventListener('load', async () => {
     try {
       if (state.session && state.session.demo) { setSync('demo'); return; }
