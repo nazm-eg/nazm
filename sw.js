@@ -7,7 +7,7 @@ const FORCE_NAVIGATE_BUILD = '';
 self.__NAZM_CACHE = V;
 const SHELL = [
   './', './index.html', './version.js', './config.js',
-  './sync.js?v=3.4', './pwa.js?v=2.7', './offline-auth.js',
+  './sync.js?v=3.5', './pwa.js?v=2.7', './offline-auth.js',
   './nz-report.js?v=1.7', './nz-print-kit.js?v=2.1', './nz-employee-report.js?v=1.7',
   './vendor-supabase.js', './vendor-chart.js', './vendor-html5-qrcode.js', './vendor-jsbarcode.js',
   './manifest.webmanifest',
