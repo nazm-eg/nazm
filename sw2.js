@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-21-279';
+let V = 'nazm-2026-12-21-280';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
 const FORCE_NAVIGATE_BUILD = '';
@@ -17,7 +17,9 @@ const SHELL = [
 // ممنوع تفعيل النسخة الجديدة أو السيطرة على الصفحات من غير طلب المستخدم:
 // لو الـSW الجديد سيطر على صفحة مفتوحة وفورم شغال، ممكن يضيع إدخال. بنستنى رسالة SKIP_WAITING
 // (زرار «فيه نسخة جديدة — تحديث») أو ما تتقفل كل التابات.
-self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
+// النسخة الجديدة تستنى لحد ما المستخدم يدوس «تحديث» (SKIP_WAITING):
+// كده الصفحة المفتوحة تفضل على بناء واحد متسق، ومايحصلش خليط HTML قديم مع ملفات جديدة.
+self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))));
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys()
     .then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))
