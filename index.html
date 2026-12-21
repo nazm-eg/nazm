@@ -7810,7 +7810,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try {
         const {error}=await window.SB.db.from('inventory_adjustment_requests').insert({
           item_id:code,item_code:code,item_name:item.name,current_values:current,
-          proposed_values:proposed,reason,requested_by:state.session.userId
+          proposed_values:proposed,reason,requested_by:state.session.userId,
+          status:'pending'   /* لازم تتبعت: سياسة RLS بتفحصها قبل الافتراضي وترجع 42501 */
         });
         if(error) throw error;
         document.getElementById('inventory-adjustment-form')?.reset();
