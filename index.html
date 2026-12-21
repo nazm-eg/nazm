@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-20.269";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.270";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -22007,61 +22007,94 @@ window.nzRefreshFacilities = async function () {
 </script>
 
 <script>
-/* ===== تحديث النسخة: كشف نسخة جديدة وعرض زرار تحديث فوري ===== */
+/* ===== تحديث النسخة: تنبيه واحد لكل بناء، وريفرش واحد بس لما المستخدم يضغط ===== */
 (function () {
   if (window.__nzUpdateInit) return; window.__nzUpdateInit = true;
-  function banner(msg) {
-    var old = document.getElementById('nz-update-bar');
-    if (old) old.remove();
+  var BUILD = (typeof NAZM_BUILD_HTML !== 'undefined' && NAZM_BUILD_HTML) || '';
+  var KEY_SEEN = 'nz_update_seen_build';
+  var KEY_DONE = 'nz_update_done_build';
+  var reg = null, latestRemote = '', reloading = false;
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); } catch (e) { } }
+
+  function hideBar() { var o = document.getElementById('nz-update-bar'); if (o) o.remove(); }
+
+  function reloadOnce(target) {
+    if (reloading) return; reloading = true;
+    lsSet(KEY_DONE, target || latestRemote || '');
+    hideBar();
+    var fired = false;
+    function go() { if (fired) return; fired = true; try { location.reload(); } catch (e) { } }
+    try {
+      var w = (reg && reg.waiting) || null;
+      if (w) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { } }
+      if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', go);
+      setTimeout(go, 1200);
+    } catch (e) { go(); }
+  }
+
+  function showBar(target) {
+    target = target || '';
+    if (!target || target === BUILD) return;
+    if (lsGet(KEY_SEEN) === target || lsGet(KEY_DONE) === target) return;
+    if (document.getElementById('nz-update-bar')) return;
     var d = document.createElement('div');
     d.id = 'nz-update-bar';
-    d.style.cssText = 'position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:16px;display:flex;align-items:center;gap:10px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.6);font-family:inherit';
-    d.innerHTML = '<span style="font-size:12px;font-weight:800">' + (msg || 'فيه تحديث جديد للبرنامج') + '</span>' +
-      '<button type="button" id="nz-update-btn" style="background:#0d9488;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer">تحديث الآن</button>' +
-      '<button type="button" id="nz-update-x" style="background:transparent;color:#cbd5e1;border:0;font-size:16px;cursor:pointer">×</button>';
+    d.className = 'no-print';
+    d.setAttribute('dir', 'rtl');
+    d.style.cssText = 'position:fixed;z-index:99999;left:50%;transform:translateX(-50%);bottom:16px;display:flex;align-items:center;gap:10px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.6);font-family:inherit;max-width:calc(100vw - 24px)';
+    var sp = document.createElement('span');
+    sp.style.cssText = 'font-size:12px;font-weight:800';
+    sp.textContent = 'فيه نسخة جديدة جاهزة';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.cssText = 'background:#0d9488;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap';
+    btn.textContent = 'تحديث';
+    btn.onclick = function () { btn.disabled = true; btn.textContent = 'بيحدّث…'; lsSet(KEY_SEEN, target); reloadOnce(target); };
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'إغلاق');
+    x.style.cssText = 'background:transparent;color:#cbd5e1;border:0;font-size:16px;cursor:pointer;line-height:1';
+    x.textContent = '×';
+    x.onclick = function () { lsSet(KEY_SEEN, target); hideBar(); };
+    d.appendChild(sp); d.appendChild(btn); d.appendChild(x);
     document.body.appendChild(d);
-    document.getElementById('nz-update-x').onclick = function () { d.remove(); };
-    document.getElementById('nz-update-btn').onclick = function () {
-      var b = document.getElementById('nz-update-btn'); if (b) b.textContent = 'بيحدّث…';
-      try {
-        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
-          navigator.serviceWorker.getRegistration().then(function (reg) {
-            if (reg && reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-            setTimeout(function () { location.reload(); }, 350);
-          }).catch(function () { location.reload(); });
-        } else { location.reload(); }
-      } catch (e) { location.reload(); }
-    };
   }
-  window.nzShowUpdateBanner = banner;
-  // 1) مقارنة رقم الإصدار المنشور بالرقم اللي الشاشة شغالة بيه
+  window.nzShowUpdateBanner = function () { showBar(latestRemote); };
+
   function checkVersion() {
-    fetch('./version.js?ts=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
-      var m = t.match(/NAZM_BUILD\s*=\s*['"]([^'"]+)['"]/);
-      if (m && window.NAZM_BUILD_HTML && m[1] !== window.NAZM_BUILD_HTML) banner('فيه تحديث جديد (' + m[1] + ') — اضغط للتحديث');
-    }).catch(function () {});
+    return fetch('./version.js?ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var m = t.match(/NAZM_BUILD\s*=\s*['"]([^'"]+)['"]/);
+        if (m && m[1]) { latestRemote = m[1]; showBar(latestRemote); }
+      })
+      .catch(function () { });
   }
-  // 2) تسجيل الـservice worker ومتابعة أي نسخة جديدة جاهزة
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
-      function watch() {
-        if (reg.waiting && navigator.serviceWorker.controller) banner();
-        reg.addEventListener('updatefound', function () {
-          var w = reg.installing;
-          if (!w) return;
-          w.addEventListener('statechange', function () {
-            if (w.state === 'installed' && navigator.serviceWorker.controller) banner();
-          });
+
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (r) {
+      reg = r;
+      if (r.waiting && navigator.serviceWorker.controller) checkVersion();
+      r.addEventListener('updatefound', function () {
+        var w = r.installing;
+        if (!w) return;
+        w.addEventListener('statechange', function () {
+          if (w.state === 'installed' && navigator.serviceWorker.controller) checkVersion();
         });
+      });
+      var lastCheck = 0;
+      function softUpdate() {
+        var t = Date.now();
+        if (t - lastCheck < 10 * 60 * 1000) return;
+        lastCheck = t;
+        try { r.update(); } catch (e) { }
       }
-      watch();
-      setInterval(function () { try { reg.update(); } catch (e) {} }, 60000);
-      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { try { reg.update(); checkVersion(); } catch (e) {} } });
-    }).catch(function () {});
-    navigator.serviceWorker.addEventListener('controllerchange', function () { /* النسخة الجديدة اشتغلت */ });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') softUpdate(); });
+      window.addEventListener('online', softUpdate);
+    }).catch(function () { });
   }
-  window.addEventListener('load', function () { setTimeout(checkVersion, 1200); });
-  setInterval(checkVersion, 120000);
+  window.addEventListener('load', function () { setTimeout(checkVersion, 2500); });
 })();
 </script>
 </body>
