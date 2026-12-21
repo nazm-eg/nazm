@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.275";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.276";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7397,6 +7397,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       }
     }
 
+    /* لو الشاشة فضلت فاضية (البيانات ماوصلتش) نظهر رسالة وزر تحديث بدل فراغ */
+    window.nzInvWatchEmpty = function () {
+      setTimeout(function () {
+        try {
+          var tb = document.getElementById('inventory-table-body');
+          var wrap = document.getElementById('nz-inv-items-wrap');
+          if (!tb || !wrap || wrap.classList.contains('hidden')) return;
+          if (tb.querySelectorAll('tr').length) return;
+          tb.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-600">' +
+            '<div class="font-extrabold mb-1">مفيش أصناف ظاهرة دلوقتي.</div>' +
+            '<div class="text-[11px] text-slate-500 mb-2">يا إما البيانات لسه بتتحمّل، يا إما الاتصال بالسيرفر اتقطع.</div>' +
+            '<button type="button" onclick="try{window.refreshCloudData&&window.refreshCloudData()}catch(e){}" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">تحديث البيانات</button>' +
+            '</td></tr>';
+        } catch (e) { /* تجاهل */ }
+      }, 6000);
+    };
     function renderInventory() {
       const tbody = document.getElementById('inventory-table-body');
       if (!tbody) return;
@@ -14397,7 +14413,7 @@ window.nzAbout = function () {
         const itemsAct = document.getElementById('nz-inv-items-actions');
         const stocktake = document.getElementById('inventory-stocktake-box');
         [items, receipt, moves, reps, itemsAct, stocktake].forEach(function (el) { if (el) el.classList.add('hidden'); });
-        if (id === 'items' && items) items.classList.remove('hidden');
+        if (id === 'items' && items) { items.classList.remove('hidden'); if (window.nzInvWatchEmpty) window.nzInvWatchEmpty(); }
         if (id === 'items' && itemsAct) itemsAct.classList.remove('hidden');
         if (id === 'in' && receipt) { receipt.classList.remove('hidden'); if (window.nzInvRenderReceipts) window.nzInvRenderReceipts(); }
         if (id === 'reports' && stocktake) stocktake.classList.remove('hidden');
