@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-20-269';
+let V = 'nazm-2026-12-21-270';
 // اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
 self.__NAZM_CACHE = V;
 const SHELL = [
@@ -29,13 +29,19 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // صفحات وملفات الموقع: الشبكة مع إعادة تحقق (304 بدل تنزيل كامل لو مفيش تغيير)، والكاش احتياطي
-  e.respondWith(
-    fetch(r, { cache: 'reload' }).then((res) => {
-      if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); }
-      return res;
-    }).catch(() => caches.match(r).then((hit) => hit || caches.match('./index.html')))
-  );
+  // رقم الإصدار: من الشبكة دايمًا (الشاشة بتقارن بيه)، والكاش احتياطي لو مفيش نت
+  if (/\/version\.js$/.test(u.pathname)) {
+    e.respondWith(fetch(r, { cache: 'no-store' }).catch(() => caches.match(r)));
+    return;
+  }
+  // صفحات وملفات الموقع: الكاش فورًا (فتح من غير وميض) + تحديث في الخلفية للفتحة الجاية
+  const cacheP = caches.open(V).then((c) => c.match(r));
+  const netP = fetch(r, { cache: 'no-store' }).then((res) => {
+    if (res && (res.ok || res.type === 'opaque')) { caches.open(V).then((c) => c.put(r, res.clone())).catch(() => {}); }
+    return res;
+  }).catch(() => null);
+  e.waitUntil(netP.then(() => {}).catch(() => {}));
+  e.respondWith(cacheP.then((hit) => hit || netP.then((res) => res || caches.match('./index.html'))));
 });
 self.addEventListener('push', (e) => {
   let d = {};
