@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.274";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.275";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -22184,6 +22184,23 @@ window.nzRefreshFacilities = async function () {
       window.addEventListener('online', softUpdate);
     }).catch(function () { });
   }
+  /* رسالة واحدة بس بعد أي تحديث فعلي: «تم تحديث البرنامج» */
+  (function () {
+    try {
+      var seen = localStorage.getItem('nz_build_seen') || '';
+      if (seen && BUILD && seen !== BUILD) {
+        var t = document.createElement('div');
+        t.id = 'nz-updated-toast';
+        t.className = 'no-print';
+        t.setAttribute('dir', 'rtl');
+        t.style.cssText = 'position:fixed;z-index:99999;left:50%;transform:translateX(-50%);bottom:16px;background:#0f766e;color:#fff;padding:9px 16px;border-radius:12px;font:700 12px Cairo,sans-serif;box-shadow:0 12px 30px -12px rgba(15,23,42,.5)';
+        t.textContent = 'تم تحديث البرنامج إلى أحدث نسخة';
+        document.body.appendChild(t);
+        setTimeout(function () { try { t.remove(); } catch (e) { } }, 4500);
+      }
+      if (BUILD) localStorage.setItem('nz_build_seen', BUILD);
+    } catch (e) { /* تجاهل */ }
+  })();
   window.addEventListener('load', function () { setTimeout(checkVersion, 2500); });
 })();
 </script>
