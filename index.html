@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.277";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.278";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -14856,8 +14856,27 @@ window.nzAbout = function () {
     };
 
     window.nzInvReverseReceipt = async function (movementId) {
-      const m = (state.inventory_movements || []).find(function (x) { return String(x.id) === String(movementId); });
-      if (!m) { showBanner('مش لاقي الحركة دي — حدّث الصفحة.', 'error'); return; }
+      /* الحركة ممكن تكون في جدول inventory_stock_movements (الوارد المسجل من RPC) مش في hd_records،
+         فبندوّر في المكانين قبل ما نقول مش موجودة. */
+      let m = (state.inventory_movements || []).find(function (x) { return String(x.id) === String(movementId); });
+      if (!m && window.SB && window.SB.db) {
+        try {
+          const r = await window.SB.db.from('inventory_stock_movements')
+            .select('id,item_id,movement_type,quantity_delta,quantity_before,quantity_after,reference_number,notes,performed_by,created_at')
+            .eq('id', movementId).maybeSingle();
+          const row = r && r.data;
+          if (row) {
+            const it = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(row.item_id); }) || {};
+            m = {
+              id: row.id, itemCode: row.item_id, itemId: row.item_id, itemName: it.name || '',
+              quantity: Number(row.quantity_delta || 0), referenceNumber: row.reference_number || '',
+              notes: row.notes || '', performedAt: row.created_at, performedBy: row.performed_by,
+              movementType: row.movement_type
+            };
+          }
+        } catch (e) { /* تجاهل — هنقول الرسالة الواضحة تحت */ }
+      }
+      if (!m) { showBanner('مش لاقي الحركة دي — اضغط «تحديث البيانات» في شاشة المخزن وجرّب تاني.', 'error'); return; }
       const item = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(m.itemCode || m.itemId); }) || {};
       const qty = Number(m.quantity || m.qty || 0);
       const reason = prompt('سبب تعديل الوارد (' + qty + ' ' + (item.unit || '') + ' من ' + (m.itemName || '') + '):', 'وارد مسجل بالغلط');
@@ -15341,6 +15360,7 @@ window.nzAbout = function () {
     })();
   </script>
     <script>
+  const roleKey = () => { try { return (typeof normalizeRoleKey === 'function' ? normalizeRoleKey((state.session||{}).role) : String((state.session||{}).role || '')) || ''; } catch (e) { return ''; } };
     // ===== حالات التوقف: كل منشأة بساعاتها =====
     (function () {
       const KEY = 'dt_local_v2';
@@ -20145,7 +20165,7 @@ window.nzAbout = function () {
   }
   window.nzNotifyStage = nzNotifyStage;
 
-  const isFacilityIT = () => roleKey() === 'digital_transformation_facility' || roleKey() === 'it_manager';
+  const isFacilityIT = () => roleKeyOf() === 'digital_transformation_facility' || roleKeyOf() === 'it_manager';
   window.srSendForApproval = function (id) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
