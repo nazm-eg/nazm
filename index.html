@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.281";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.282";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7433,20 +7433,20 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       tbody.innerHTML = state.inventory.length
         ? state.inventory
             .map((item) => {
-              const lowStock = Number(item.qty) <= Number(item.minQty ?? 3);
+              const lowStock = !item.unverified && Number(item.qty) <= Number(item.minQty ?? 3);
               return `
                 <tr class="hover:bg-slate-50">
                   <td class="p-3 font-mono font-bold text-teal-900">${escapeEquipmentHtml(item.code)}</td>
                   <td class="p-3">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600">${escapeEquipmentHtml(item.brand)}</td>
-                  <td class="p-3 font-extrabold">${nzQtyText(Number(item.qty)||0)}</td>
+                  <td class="p-3 font-extrabold">${item.unverified ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>' : nzQtyText(Number(item.qty)||0)}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 rounded-full font-bold ${
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
-                    }">${nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل'}</span>
+                    }">${item.unverified ? 'محتاج مراجعة' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
                   </td>
                 </tr>
               `;
@@ -8210,7 +8210,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'))
         ).length;
         const lowStockItemsCount = nzCanSeeQty() ? state.inventory.filter(
-          (item) => (Number(item.qty) || 0) <= (Number(item.minQty ?? 3))
+          (item) => !item.unverified && (Number(item.qty) || 0) <= (Number(item.minQty ?? 3))
         ).length : null;
 
         if (dailyIconsEl) {
@@ -8326,16 +8326,18 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           invListEl.innerHTML = state.inventory.length
             ? state.inventory
                 .map((item) => {
-                  const isLow = (Number(item.qty) || 0) <= (Number(item.minQty ?? 3));
+                  const isLow = !item.unverified && (Number(item.qty) || 0) <= (Number(item.minQty ?? 3));
                   return `
                     <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
                       <div class="min-w-0">
                         <div class="font-extrabold text-slate-900 truncate">${item.name}</div>
                         <div class="text-[11px] text-slate-500">${item.category} • ${item.brand} • <span class="font-mono">${item.code}</span></div>
                       </div>
-                      <span class="px-2.5 py-0.5 rounded-full font-extrabold shrink-0 ${
-                        isLow ? 'bg-rose-100 text-rose-900' : 'bg-teal-100 text-teal-950'
-                      }">${item.qty}</span>
+                      ${item.unverified
+                        ? '<span class="px-2.5 py-0.5 rounded-full font-extrabold shrink-0 bg-amber-100 text-amber-900" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>'
+                        : `<span class="px-2.5 py-0.5 rounded-full font-extrabold shrink-0 ${
+                            isLow ? 'bg-rose-100 text-rose-900' : 'bg-teal-100 text-teal-950'
+                          }">${item.qty}</span>`}
                     </div>
                   `;
                 })
@@ -9748,6 +9750,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     function executeDeleteUser(userId) {
       if (userId === 'U-01') return;
       const target = state.users.find((x) => x.id === userId);
+      if (window.nzQueueDelete) { try { window.nzQueueDelete('users', userId); } catch (eQ) { } }
       state.users = state.users.filter((x) => x.id !== userId);
       closeUserActionModal();
       populateSelectOptions();
@@ -9804,6 +9807,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     function executeDeleteUser(userId) {
       if (userId === 'U-01') return;
       const target = state.users.find((x) => x.id === userId);
+      if (window.nzQueueDelete) { try { window.nzQueueDelete('users', userId); } catch (eQ) { } }
       state.users = state.users.filter((x) => x.id !== userId);
       closeUserActionModal();
       populateSelectOptions();
@@ -9927,7 +9931,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=3.5"></script>
+  <script src="sync.js?v=3.6"></script>
   <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -13462,7 +13466,21 @@ window.nzAbout = function () {
         write(seeded);
         return seeded;
       }
-      const planOf = (code) => { const p = read().plan || {}; return Object.assign({ lead: 30, safety: 2 }, p[code] || DEFAULT_PLAN[code] || {}); };
+      /* مدة التوريد ومخزون الأمان: السيرفر الأول (على الصنف نفسه) وبعده المحلي.
+         القيمة اللي محدش ظبطها بتتحسب تقديرية وبتتعلّم كده في الشاشة. */
+      const planOf = (code) => {
+        const local = (read().plan || {})[code] || {};
+        const it = (state.inventory || []).find((i) => i.code === code) || {};
+        const sLead = Number(it.leadDays);
+        const sSafe = it.safetyQty;
+        const lLead = Number(local.lead);
+        const lSafe = Number(local.safety);
+        const def = DEFAULT_PLAN[code] || { lead: 30, safety: 2 };
+        const lead = sLead > 0 ? sLead : (lLead > 0 ? lLead : def.lead);
+        const safety = (sSafe !== undefined && sSafe !== null && sSafe !== '' && !isNaN(Number(sSafe))) ? Number(sSafe) : (lSafe >= 0 ? lSafe : def.safety);
+        const estimated = !(sLead > 0) && !(lLead > 0);
+        return { lead: lead, safety: safety, estimated: estimated };
+      };
       const compatOf = (code) => {
         const hasDb = (typeof state !== 'undefined' && Array.isArray(state.inventory) && state.inventory.length > 0);
         const inv = hasDb ? state.inventory.find((i) => String(i.code) === String(code)) : null;
@@ -13677,7 +13695,56 @@ window.nzAbout = function () {
       }
       window.scDevices = function () { return devices(); };
       window.scGo = function (v) { scShow(v || 'hub'); };
-      window.scOpen = function () { scShow('hub'); };
+      /* ===== قراءة حركات المخزن من السيرفر =====
+         الكارت والاستهلاك والتغطية كانوا بيقروا من ذاكرة المتصفح بس، فأي حركة
+         من جهاز تاني ما كانتش بتظهر (والاستهلاك يطلع صفر). هنا بنقرأ حركات
+         السيرفر ونضيفها بالمعرّف — من غير ما نمسح أي حاجة محلية لسه ما اترفعتش. */
+      window.nzHydrateStore = async function () {
+        try {
+          if (!window.SB || !window.SB.db) return false;
+          const r = await window.SB.db.from('hd_records')
+            .select('id,data')
+            .eq('collection', 'inventory_movements')
+            .order('created_at', { ascending: false })
+            .limit(1000);
+          if (r.error || !Array.isArray(r.data)) return false;
+          const d = read();
+          const have = {};
+          (d.installs || []).forEach((x) => { if (x && x.id) have[String(x.id)] = 1; });
+          (d.ins || []).forEach((x) => { if (x && x.id) have[String(x.id)] = 1; });
+          (d.outs || []).forEach((x) => { if (x && x.id) have[String(x.id)] = 1; });
+          let added = 0;
+          r.data.forEach((row) => {
+            const m = row.data || {};
+            const id = String(row.id || m.id || '');
+            if (!id || have[id]) return;
+            const type = String(m.movementType || '');
+            const base = {
+              id: id,
+              at: m.performedAt || m.at || '',
+              code: m.itemCode || m.itemId || '',
+              qty: Number(m.quantity || m.qty || 0),
+              by: m.performedByName || '',
+              facilityId: m.facilityId || null,
+              ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] || (m.requestId || '')
+            };
+            if (type === 'install') {
+              const bc = m.assetCode || (String(m.notes || '').match(/AST-[A-Z0-9-]+/) || [''])[0] || '';
+              d.installs.push(Object.assign({}, base, { barcode: bc, counter: (m.counter === undefined ? null : m.counter) }));
+              added++;
+            } else if (type === 'receipt') {
+              d.ins.push(Object.assign({}, base, { supplier: m.referenceNumber || '' }));
+              added++;
+            } else if (type === 'issue' || type === 'dispense') {
+              d.outs.push(Object.assign({}, base, { to: m.facilityId ? 'facility' : 'tech', receiver: m.recipientName || '' }));
+              added++;
+            }
+          });
+          if (added) { write(d); }
+          return added;
+        } catch (e) { return false; }
+      };
+      window.scOpen = async function () { try { await window.nzHydrateStore(); } catch (e) { } scShow('hub'); };
       window.scBack = function () {
         document.getElementById('sc-shell')?.classList.add('hidden');
         document.getElementById('main-top-nav')?.classList.remove('hidden');
@@ -14234,13 +14301,36 @@ window.nzAbout = function () {
           requestId: ticket || null,
           notes: 'تركيب على الجهاز ' + dev.barcode + (counter !== null ? (' · عدّاد ' + counter) : '')
         };
-        if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
+        /* التركيب بيكتب حركة واحدة آمنة على السيرفر: الدالة بتقفل الصنف وتقرا الرصيد
+           من السيرفر (مش من الذاكرة المحلية) وتخصم وتكتب الحركة في نفس العملية. */
+        let finalQty = before - qty;
+        let rpcUsed = false;
         try {
-          await window.nzSaveInventoryItem(updated);
-          if (typeof window.nzSaveMovement === 'function') await window.nzSaveMovement(mv);
-        } catch (err) { return showBanner(err.message, 'error'); }
+          const rpc = await window.SB.db.rpc('install_inventory_item', {
+            p_item_id: code,
+            p_asset_code: dev.barcode,
+            p_quantity: qty,
+            p_notes: 'تركيب على الجهاز ' + dev.barcode + (counter !== null ? (' · عدّاد ' + counter) : ''),
+            p_idempotency_key: mvId
+          });
+          if (rpc && rpc.error) {
+            const msg = String(rpc.error.message || rpc.error);
+            const missing = rpc.error.code === 'PGRST202' || /does not exist|not find the function|schema cache/i.test(msg);
+            if (!missing) return showBanner('التركيب ما اتسجلش: ' + msg, 'error');
+          } else if (rpc && rpc.data) {
+            rpcUsed = true;
+            if (rpc.data.quantity_after !== undefined && rpc.data.quantity_after !== null) finalQty = Number(rpc.data.quantity_after);
+          }
+        } catch (eRpc) { /* نروح للمسار القديم تحت */ }
+        if (!rpcUsed) {
+          if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
+          try {
+            await window.nzSaveInventoryItem(updated);
+            if (typeof window.nzSaveMovement === 'function') await window.nzSaveMovement(mv);
+          } catch (err) { return showBanner(err.message, 'error'); }
+        }
         const iIdx = (state.inventory || []).findIndex((i) => i.code === code);
-        if (iIdx >= 0) state.inventory[iIdx] = updated;
+        if (iIdx >= 0) state.inventory[iIdx] = Object.assign({}, state.inventory[iIdx], { qty: finalQty });
         const q = document.getElementById('sc-inst-qty'); if (q) q.value = '1';
         const t = document.getElementById('sc-inst-ticket'); if (t) t.value = '';
         st.qty = '1';
@@ -15325,7 +15415,9 @@ window.nzAbout = function () {
           const target = cons.avg * (p.lead / 30 + 1) + p.safety;
           const sug = Math.max(0, Math.ceil(target - oh));
           return { it: it, cons: cons, oh: oh, p: p, cover: cover, rop: rop, target: target, sug: sug };
-        }).filter((r) => r.cons.qty > 0 || r.oh > 0).sort((a, b) => (b.sug - a.sug) || ((a.cover == null ? 999 : a.cover) - (b.cover == null ? 999 : b.cover)));
+        }).filter((r) => !r.it.unverified && (r.cons.qty > 0 || r.oh > 0)).sort((a, b) => (b.sug - a.sug) || ((a.cover == null ? 999 : a.cover) - (b.cover == null ? 999 : b.cover)));
+        const unverifiedRows = items().filter((i) => i.unverified);
+        if (sub) sub.textContent = 'آخر تحديث ' + fmtAt(new Date()).slice(11) + (unverifiedRows.length ? (' • ' + unverifiedRows.length + ' صنف غير مؤكد مستبعد من الاقتراح') : '');
         box.innerHTML = rows.map((r) => {
           const it = r.it;
           const coverTxt = r.cover == null ? 'مفيش استهلاك مسجل' : n1(r.cover) + ' شهر (≈ ' + Math.round(r.cover * 4.345) + ' أسبوع)';
@@ -15339,7 +15431,7 @@ window.nzAbout = function () {
               '<div class="rounded-xl bg-slate-50 border border-slate-200 px-2 py-1"><div class="text-[10px] text-slate-500">متوسط الاستهلاك الشهري</div><div class="font-extrabold text-slate-900">' + n1(r.cons.avg) + ' ' + esc(it.unit) + '</div></div>' +
             '</div>' +
             '<div class="text-[11px] ' + coverTone + '">التغطية: <b>' + coverTxt + '</b>' + (r.cons.qty ? ' <span class="text-slate-400">(استهلاك ' + n1(r.cons.qty) + ' على مدى ' + Math.round(r.cons.months * 30) + ' يوم ' + esc(r.cons.src) + ')</span>' : '') + '</div>' +
-            '<div class="text-[11px] text-slate-700">حد إعادة الطلب: <b>' + n1(r.rop) + ' ' + esc(it.unit) + '</b> <span class="text-slate-400">(' + n1(r.cons.avg) + ' × ' + n1(r.p.lead / 30) + ' شهر + ' + r.p.safety + ' أمان)</span></div>' +
+            '<div class="text-[11px] text-slate-700">حد إعادة الطلب: <b>' + n1(r.rop) + ' ' + esc(it.unit) + '</b> <span class="text-slate-400">(' + n1(r.cons.avg) + ' × ' + n1(r.p.lead / 30) + ' شهر + ' + r.p.safety + ' أمان)</span>' + (r.p.estimated ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">مدة توريد تقديرية</span>' : '') + '</div>' +
             '<div class="text-[11px] ' + (need ? 'text-amber-900 font-extrabold' : 'text-slate-500') + '">اقتراح طلب شراء: ' + (need ? r.sug + ' ' + esc(it.unit) + ' <span class="font-normal text-slate-500">(يغطي ' + n1(r.p.lead / 30) + ' شهر توريد + شهر + ' + r.p.safety + ' أمان)</span>' : 'مش محتاج طلب دلوقتي') + '</div>' +
             '<div class="grid grid-cols-2 gap-2 items-end">' +
               '<div><label class="block text-[10px] font-bold text-slate-600">مدة التوريد (يوم)</label><input id="sc-lead-' + it.code + '" type="number" min="1" value="' + r.p.lead + '" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" /></div>' +
@@ -15349,17 +15441,29 @@ window.nzAbout = function () {
             '</div>';
         }).join('') || '<p class="text-[11px] text-slate-400">مفيش أصناف.</p>';
       }
-      window.scPlanSave = function (code) {
+      window.scPlanSave = async function (code) {
         const lead = parseInt(document.getElementById('sc-lead-' + code)?.value || '', 10);
         const safety = parseInt(document.getElementById('sc-safety-' + code)?.value || '', 10);
         if (!(lead >= 1)) return showBanner('مدة التوريد لازم تكون يوم على الأقل.', 'error');
         if (!(safety >= 0)) return showBanner('مخزون الأمان لازم يكون صفر أو أكتر.', 'error');
+        /* الحفظ على السيرفر على الصنف نفسه — عشان الأرقام تبقى واحدة على كل الأجهزة */
+        const it = (state.inventory || []).find((i) => i.code === code);
+        if (it && typeof window.nzSaveInventoryItem === 'function') {
+          try {
+            const updated = Object.assign({}, it, { leadDays: lead, safetyQty: safety });
+            await window.nzSaveInventoryItem(updated);
+            const idx = state.inventory.findIndex((i) => i.code === code);
+            if (idx >= 0) state.inventory[idx] = updated;
+          } catch (e) {
+            return showBanner('مش قادر أحفظ مدة التوريد على السيرفر: ' + (e.message || e), 'error');
+          }
+        }
         const d = read();
         d.plan = d.plan || {};
         d.plan[code] = { lead: lead, safety: safety };
         write(d);
         paintBuy();
-        showBanner('تم حفظ إعدادات الصنف: ' + itemOf(code).name + '.');
+        showBanner('تم حفظ إعدادات الصنف على السيرفر: ' + itemOf(code).name + '.');
       };
     })();
   </script>
