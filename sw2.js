@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-21-276';
+let V = 'nazm-2026-12-21-277';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
 const FORCE_NAVIGATE_BUILD = '';
@@ -8,7 +8,7 @@ self.__NAZM_CACHE = V;
 const SHELL = [
   './', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest',
   './vendor-html5-qrcode.js', './vendor-chart.js', './vendor-supabase.js', './offline-auth.js',
-  './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png'
+  './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png', './vendor-cairo.css', './vendor-cairo-1.woff2', './vendor-cairo-2.woff2', './vendor-cairo-3.woff2'
 ];
 // ممنوع تفعيل النسخة الجديدة أو السيطرة على الصفحات من غير طلب المستخدم:
 // لو الـSW الجديد سيطر على صفحة مفتوحة وفورم شغال، ممكن يضيع إدخال. بنستنى رسالة SKIP_WAITING
