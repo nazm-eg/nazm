@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.271";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.272";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7519,6 +7519,41 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
 
     // =========================================================
+    // بحث الأصناف الموحّد: اسم + كود + ماركة، مطابقة جزئية، وتطبيع عربي
+    // =========================================================
+    window.nzNormAr = function (v) {
+      var t = String(v == null ? '' : v);
+      t = t.replace(/[\u064B-\u0652\u0670\u0640]/g, '');          /* تشكيل وتطويل */
+      t = t.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+      t = t.replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+      t = t.replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); });
+      t = t.replace(/\s+/g, ' ').trim().toLowerCase();
+      return t;
+    };
+    window.nzLooseAr = function (v) { return String(v || '').replace(/[اوي]/g, ''); };
+    window.nzItemHit = function (query, item) {
+      var q = window.nzNormAr(query);
+      if (!q) return true;
+      if (!item) return false;
+      var hay = window.nzNormAr([item.name, item.code, item.id, item.brand, item.category, item.unit].filter(Boolean).join(' '));
+      if (hay.indexOf(q) > -1) return true;
+      /* مطابقة كل كلمة في البحث لوحدها + جذر مبسّط (حبر = أحبار) */
+      var hayL = window.nzLooseAr(hay);
+      return q.split(' ').filter(Boolean).every(function (w) {
+        if (hay.indexOf(w) > -1) return true;
+        var wl = window.nzLooseAr(w);
+        return wl.length >= 2 && hayL.indexOf(wl) > -1;
+      });
+    };
+    window.nzItemLabel = function (item) {
+      var nm = String((item && item.name) || '').trim();
+      var cd = String((item && (item.code || item.id)) || '').trim();
+      var qty = Number((item && item.qty) || 0);
+      var unit = String((item && item.unit) || '').trim();
+      return (nm || cd) + ' — ' + cd + ' (الرصيد: ' + qty.toLocaleString('en-US') + (unit ? ' ' + unit : '') + ')';
+    };
+
+    // =========================================================
     // 6.9) وارد المخزن وطلبات تعديل الأصناف بموافقة المدير
     // =========================================================
     function isInventoryStorekeeper() {
@@ -7532,13 +7567,34 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         const el = document.getElementById(id);
         if (!el) return;
         const previous = el.value;
-        el.innerHTML = '<option value="">اختر الصنف</option>' + (state.inventory||[]).map(item =>
+        const qEl = document.querySelector('[data-nz-item-q="' + id + '"]');
+        const query = qEl ? qEl.value : '';
+        const list = (state.inventory || []).filter(item => (window.nzItemHit ? window.nzItemHit(query, item) : true));
+        el.innerHTML = '<option value="">' + (query ? ('نتايج البحث (' + list.length + ')') : 'اختر الصنف') + '</option>' + list.map(item =>
           '<option value="' + escapeEquipmentHtml(item.code) + '">' +
-          escapeEquipmentHtml(item.code + ' — ' + item.name + ' (الرصيد: ' + (Number(item.qty)||0) + ')') +
+          escapeEquipmentHtml(window.nzItemLabel ? window.nzItemLabel(item) : (item.name + ' — ' + item.code)) +
           '</option>').join('');
-        if ((state.inventory||[]).some(item => item.code === previous)) el.value = previous;
+        if ((state.inventory || []).some(item => item.code === previous)) el.value = previous;
       });
     }
+    /* بحث فوري فوق كل اختيار صنف: يفلتر القايمة بالاسم أو الكود */
+    function nzBindItemPickerSearch() {
+      ['receipt-item-code','adjustment-item-code','admin-inv-edit-item'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el || !el.parentElement) return;
+        if (el.parentElement.querySelector('[data-nz-item-q="' + id + '"]')) return;
+        const box = document.createElement('input');
+        box.type = 'search';
+        box.setAttribute('data-nz-item-q', id);
+        box.placeholder = 'ابحث باسم الصنف أو الكود';
+        box.className = 'w-full mb-1 rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]';
+        box.setAttribute('dir', 'rtl');
+        box.addEventListener('input', function () { populateInventoryWorkflowItemOptions(); });
+        el.parentElement.insertBefore(box, el);
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function () { try { nzBindItemPickerSearch(); } catch (e) { /* تجاهل */ } });
+    setTimeout(function () { try { nzBindItemPickerSearch(); } catch (e) { /* تجاهل */ } }, 2500);
     function fillInventoryAdjustmentCurrentValues() {
       const code = document.getElementById('adjustment-item-code')?.value;
       const item = (state.inventory||[]).find(x => x.code === code);
@@ -14430,7 +14486,7 @@ window.nzAbout = function () {
         if (from && at && at < from) return false;
         if (to && at && at > to) return false;
         if (typeF && String(m.type) !== typeF) return false;
-        if (q && (String(m.itemName || '') + ' ' + String(m.itemCode || '')).toLowerCase().indexOf(q) === -1) return false;
+        if (q && !(window.nzItemHit ? window.nzItemHit(q, { name: m.itemName, code: m.itemCode, unit: m.unit }) : (String(m.itemName || '') + ' ' + String(m.itemCode || '')).toLowerCase().indexOf(q) > -1)) return false;
         return true;
       });
       const LBL = { receipt: 'وارد', in: 'وارد', issue: 'صرف', transfer: 'تحويل', install: 'تركيب', adjust: 'تسوية', adjustment_approved: 'تسوية معتمدة', stocktake: 'جرد' };
@@ -14693,7 +14749,7 @@ window.nzAbout = function () {
         const d = String(m.performedAt || m.at || '').slice(0, 10);
         if (F.from && d && d < F.from) return false;
         if (F.to && d && d > F.to) return false;
-        if (F.item && (String(m.itemName || '') + ' ' + String(m.itemCode || m.itemId || '')).toLowerCase().indexOf(F.item.toLowerCase()) === -1) return false;
+        if (F.item && !(window.nzItemHit ? window.nzItemHit(F.item, { name: m.itemName, code: m.itemCode || m.itemId, unit: unitOf(m.itemCode || m.itemId) }) : (String(m.itemName || '') + ' ' + String(m.itemCode || m.itemId || '')).toLowerCase().indexOf(F.item.toLowerCase()) > -1)) return false;
         if (F.ref && (String(m.referenceNumber || m.reference || '') + ' ' + String(m.supplier || '') + ' ' + String(m.notes || '')).toLowerCase().indexOf(F.ref.toLowerCase()) === -1) return false;
         return true;
       }).sort(function (a, b) { return String(b.performedAt || b.at || '').localeCompare(String(a.performedAt || a.at || '')); });
