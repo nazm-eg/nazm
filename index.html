@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.278";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.280";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -19781,7 +19781,7 @@ window.nzAbout = function () {
     '</div>';
   }
 
-  window.srRender = function () {
+  function srRenderCore() {
     const tabsEl = document.getElementById('sr-tabs');
     if (tabsEl) {
       // تابين بس لكل دور، ومفيش تابين معناهم نفس الحاجة
@@ -20303,6 +20303,24 @@ window.nzAbout = function () {
       '</div>';
   };
 })();
+
+  /* غلاف آمن: لو حصل خطأ في رسم «طلبات المخزن» نظهر رسالة مفهومة بدل شاشة فاضية */
+  window.srRender = function () {
+    try {
+      srRenderCore();
+    } catch (e) {
+      try { console.error('[srRender]', e); } catch (err) { }
+      var box = document.getElementById('sr-list');
+      var msg = String((e && e.message) || e || 'خطأ غير معروف');
+      if (box) {
+        box.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-[11px] text-rose-900 space-y-2">' +
+          '<div class="font-extrabold">مقدرتش أعرض طلبات المخزن دلوقتي.</div>' +
+          '<div>جرّب «تحديث البيانات». لو المشكلة فضلت ابعت الرسالة دي للدعم: <span dir="ltr" class="font-mono">' + msg.replace(/</g, '&lt;') + '</span></div>' +
+          '<button type="button" onclick="try{window.refreshCloudData&&window.refreshCloudData()}catch(e){}" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">تحديث البيانات</button>' +
+          '</div>';
+      }
+    }
+  };
 </script>
 <script>
 /* ===== شريط تنقّل ثابت: بيت + رجوع — ظاهر فوق كل الشاشات بدون استثناء ===== */
@@ -22175,7 +22193,8 @@ window.nzRefreshFacilities = async function () {
   function showBar(target) {
     target = target || '';
     if (!target || target === BUILD) return;
-    if (lsGet(KEY_SEEN) === target || lsGet(KEY_DONE) === target) return;
+    var seenNow = ''; try { seenNow = sessionStorage.getItem(KEY_SEEN) || ''; } catch (e) { }
+    if (seenNow === target || lsGet(KEY_DONE) === target) return;
     if (document.getElementById('nz-update-bar')) return;
     var d = document.createElement('div');
     d.id = 'nz-update-bar';
@@ -22189,13 +22208,13 @@ window.nzRefreshFacilities = async function () {
     btn.type = 'button';
     btn.style.cssText = 'background:#0d9488;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap';
     btn.textContent = 'تحديث';
-    btn.onclick = function () { btn.disabled = true; btn.textContent = 'بيحدّث…'; lsSet(KEY_SEEN, target); reloadOnce(target); };
+    btn.onclick = function () { btn.disabled = true; btn.textContent = 'بيحدّث…'; try { sessionStorage.setItem(KEY_SEEN, target); } catch (e) { } reloadOnce(target); };
     var x = document.createElement('button');
     x.type = 'button';
     x.setAttribute('aria-label', 'إغلاق');
     x.style.cssText = 'background:transparent;color:#cbd5e1;border:0;font-size:16px;cursor:pointer;line-height:1';
     x.textContent = '×';
-    x.onclick = function () { lsSet(KEY_SEEN, target); hideBar(); };
+    x.onclick = function () { try { sessionStorage.setItem(KEY_SEEN, target); } catch (e) { } hideBar(); };  /* يقفل للجلسة دي بس، ويرجع أول ما يفتح تاني */
     d.appendChild(sp); d.appendChild(btn); d.appendChild(x);
     document.body.appendChild(d);
   }
