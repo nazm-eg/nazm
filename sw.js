@@ -1,14 +1,18 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-21-278';
+let V = 'nazm-2026-12-21-279';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
 const FORCE_NAVIGATE_BUILD = '';
 // اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
 self.__NAZM_CACHE = V;
 const SHELL = [
-  './', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest',
-  './vendor-html5-qrcode.js', './vendor-chart.js', './vendor-supabase.js', './offline-auth.js',
-  './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png', './vendor-cairo.css', './vendor-cairo-1.woff2', './vendor-cairo-2.woff2', './vendor-cairo-3.woff2'
+  './', './index.html', './version.js', './config.js',
+  './sync.js?v=3.4', './pwa.js?v=2.7', './offline-auth.js',
+  './nz-report.js?v=1.7', './nz-print-kit.js?v=2.1', './nz-employee-report.js?v=1.7',
+  './vendor-supabase.js', './vendor-chart.js', './vendor-html5-qrcode.js', './vendor-jsbarcode.js',
+  './manifest.webmanifest',
+  './vendor-cairo.css', './vendor-cairo-1.woff2', './vendor-cairo-2.woff2', './vendor-cairo-3.woff2',
+  './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png'
 ];
 // ممنوع تفعيل النسخة الجديدة أو السيطرة على الصفحات من غير طلب المستخدم:
 // لو الـSW الجديد سيطر على صفحة مفتوحة وفورم شغال، ممكن يضيع إدخال. بنستنى رسالة SKIP_WAITING
@@ -54,7 +58,16 @@ self.addEventListener('fetch', (e) => {
     return res;
   }).catch(() => null);
   e.waitUntil(netP.then(() => {}).catch(() => {}));
-  e.respondWith(cacheP.then((hit) => hit || netP.then((res) => res || caches.match('./index.html'))));
+  e.respondWith(cacheP.then((hit) => {
+    if (hit) return hit;
+    return netP.then((res) => {
+      if (res) return res;
+      /* فشل الشبكة: index.html بديل للتنقل بس. أي ملف (JS/CSS/صورة) لازم يرجع خطأ،
+         لأن رجوع HTML مكان JS بيكسر الصفحة كلها (الشاشات تطلع فاضية وأخطاء غريبة). */
+      if (r.mode === 'navigate') return caches.match('./index.html');
+      return new Response('', { status: 504, statusText: 'offline' });
+    });
+  }));
 });
 self.addEventListener('push', (e) => {
   let d = {};
