@@ -5,7 +5,8 @@
     try {
       navigator.serviceWorker.getRegistrations().then((rs) => Promise.all((rs || []).map((r) => {
         const u = (r.active && r.active.scriptURL) || (r.waiting && r.waiting.scriptURL) || (r.installing && r.installing.scriptURL) || '';
-        return /sw2\.js/.test(u) ? r.unregister().catch(() => {}) : null;
+        const keep = /\/sw\.js(\?|$)/.test(u);
+        return keep ? null : r.unregister().catch(() => {});
       }))).catch(() => {});
     } catch (e) { /* تجاهل */ }
   }
