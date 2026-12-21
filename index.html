@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-21.272";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-21.273";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7577,9 +7577,27 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if ((state.inventory || []).some(item => item.code === previous)) el.value = previous;
       });
     }
-    /* بحث فوري فوق كل اختيار صنف: يفلتر القايمة بالاسم أو الكود */
+    /* بحث فوري فوق كل اختيار صنف: يفلتر القايمة بالاسم أو الكود (مشترك لكل الشاشات) */
+    const NZ_ITEM_SELECTS = ['receipt-item-code','adjustment-item-code','admin-inv-edit-item','sc-in-item','sc-out-item','rq-item'];
+    /* فلترة قايمة موجودة أصلًا من غير ما نعيد بناءها */
+    window.nzFilterSelect = function (sel, q) {
+      if (!sel) return;
+      if (!sel.__nzAll || (!q && sel.__nzAll.length !== sel.options.length)) {
+        sel.__nzAll = Array.prototype.slice.call(sel.options).map(function (o) { return { v: o.value, t: o.textContent }; });
+      }
+      const all = sel.__nzAll || [];
+      const keep = sel.value;
+      const html = all.filter(function (o) {
+        if (!o.v) return true;                        /* «اختر الصنف» تفضل ظاهرة */
+        return window.nzItemHit ? window.nzItemHit(q, { name: o.t, code: o.v }) : true;
+      }).map(function (o) {
+        return '<option value="' + String(o.v).replace(/"/g, '&quot;') + '">' + o.t.replace(/</g, '&lt;') + '</option>';
+      }).join('');
+      sel.innerHTML = html;
+      if (keep && Array.prototype.some.call(sel.options, function (o) { return o.value === keep; })) sel.value = keep;
+    };
     function nzBindItemPickerSearch() {
-      ['receipt-item-code','adjustment-item-code','admin-inv-edit-item'].forEach((id) => {
+      NZ_ITEM_SELECTS.forEach(function (id) {
         const el = document.getElementById(id);
         if (!el || !el.parentElement) return;
         if (el.parentElement.querySelector('[data-nz-item-q="' + id + '"]')) return;
@@ -7589,12 +7607,21 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         box.placeholder = 'ابحث باسم الصنف أو الكود';
         box.className = 'w-full mb-1 rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]';
         box.setAttribute('dir', 'rtl');
-        box.addEventListener('input', function () { populateInventoryWorkflowItemOptions(); });
+        box.addEventListener('input', function () {
+          if (id === 'receipt-item-code' || id === 'adjustment-item-code' || id === 'admin-inv-edit-item') {
+            populateInventoryWorkflowItemOptions();
+          } else {
+            window.nzFilterSelect(el, box.value);
+          }
+        });
         el.parentElement.insertBefore(box, el);
       });
     }
+    window.nzBindItemPickerSearch = nzBindItemPickerSearch;
     document.addEventListener('DOMContentLoaded', function () { try { nzBindItemPickerSearch(); } catch (e) { /* تجاهل */ } });
     setTimeout(function () { try { nzBindItemPickerSearch(); } catch (e) { /* تجاهل */ } }, 2500);
+    /* الشاشات اللي بتترسم بعدين (طلب جديد / صرف / تركيب): نحاول نربط كل شوية بهدوء */
+    setInterval(function () { try { if (document.visibilityState !== 'hidden') nzBindItemPickerSearch(); } catch (e) { /* تجاهل */ } }, 4000);
     function fillInventoryAdjustmentCurrentValues() {
       const code = document.getElementById('adjustment-item-code')?.value;
       const item = (state.inventory||[]).find(x => x.code === code);
