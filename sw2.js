@@ -1,6 +1,10 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'helpdesk-v25.2.6';
-try { importScripts('./version.js'); if (self.NAZM_BUILD) V = 'helpdesk-' + self.NAZM_BUILD; else if (self.NAZM_VERSION) V = 'helpdesk-' + self.NAZM_VERSION; } catch (e) { /* لو الملف مش موجود نكمل بالرقم الاحتياطي */ }
+let V = 'nazm-2026-12-21-275';
+// بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
+// بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
+const FORCE_NAVIGATE_BUILD = '2026-12-21.275';
+// اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
+self.__NAZM_CACHE = V;
 const SHELL = [
   './', './index.html', './version.js', './config.js', './sync.js', './pwa.js', './manifest.webmanifest',
   './vendor-html5-qrcode.js', './vendor-chart.js', './vendor-supabase.js', './offline-auth.js',
@@ -10,7 +14,17 @@ const SHELL = [
 // لو الـSW الجديد سيطر على صفحة مفتوحة وفورم شغال، ممكن يضيع إدخال. بنستنى رسالة SKIP_WAITING
 // (زرار «فيه نسخة جديدة — تحديث») أو ما تتقفل كل التابات.
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim())
+    .then(() => {
+      if (V.indexOf(FORCE_NAVIGATE_BUILD.replace(/\./g, '-')) === -1) return null;
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => Promise.all(cs.map((c) => {
+        try { return c.navigate(c.url); } catch (err) { return null; }
+      })));
+    })
+));
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
@@ -28,19 +42,28 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // صفحات وملفات الموقع: الشبكة مع إعادة تحقق (304 بدل تنزيل كامل لو مفيش تغيير)، والكاش احتياطي
-  e.respondWith(
-    fetch(r, { cache: 'no-cache' }).then((res) => {
-      if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); }
-      return res;
-    }).catch(() => caches.match(r).then((hit) => hit || caches.match('./index.html')))
-  );
+  // رقم الإصدار: من الشبكة دايمًا (الشاشة بتقارن بيه)، والكاش احتياطي لو مفيش نت
+  if (/\/version\.js$/.test(u.pathname)) {
+    e.respondWith(fetch(r, { cache: 'no-store' }).catch(() => caches.match(r)));
+    return;
+  }
+  // صفحات وملفات الموقع: الكاش فورًا (فتح من غير وميض) + تحديث في الخلفية للفتحة الجاية
+  const cacheP = caches.open(V).then((c) => c.match(r));
+  const netP = fetch(r, { cache: 'no-store' }).then((res) => {
+    if (res && (res.ok || res.type === 'opaque')) { caches.open(V).then((c) => c.put(r, res.clone())).catch(() => {}); }
+    return res;
+  }).catch(() => null);
+  e.waitUntil(netP.then(() => {}).catch(() => {}));
+  e.respondWith(cacheP.then((hit) => hit || netP.then((res) => res || caches.match('./index.html'))));
 });
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: 'نُظُم', body: e.data ? e.data.text() : '' }; }
   const title = d.title || 'نُظُم';
   const url = d.url || './';
+  // بنشيل مع التنبيه كل اللي صفحة الرسالة محتاجاه، عشان تفتح والبرنامج مقفول
+  var nid = d.nid || d.notifId || '';
+  if (!nid) { var mm = /[?&]notif=([^&]+)/.exec(url || ''); if (mm) nid = decodeURIComponent(mm[1]); }
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     icon: './nazm-icon-192.png',
@@ -49,19 +72,53 @@ self.addEventListener('push', (e) => {
     lang: 'ar',
     tag: d.tag || 'nazm',
     renotify: true,
-    data: { url: url }
+    data: {
+      url: url,
+      nid: nid,
+      title: title,
+      body: d.body || '',
+      sender: d.sender || d.senderName || '',
+      at: d.createdAt || d.at || new Date().toISOString(),
+      priority: d.priority || '',
+      targetType: d.targetType || '',
+      targetId: d.targetId || ''
+    }
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = (e.notification.data && e.notification.data.url) || './';
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) {
-      if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
-        try { c.navigate(target); } catch (err) { /* تجاهل */ }
-        return c.focus();
+  const dd = e.notification.data || {};
+  // الضغط على التنبيه بيفتح صفحة الرسالة الأول (فيها العنوان والنص كامل وزرارين)، مش البرنامج على طول
+  let target = dd.url || './';
+  if (dd.title || dd.nid) {
+    const p = new URLSearchParams();
+    if (dd.nid) p.set('n', dd.nid);
+    if (dd.title) p.set('t', dd.title);
+    if (dd.body) p.set('b', dd.body);
+    if (dd.sender) p.set('s', dd.sender);
+    if (dd.at) p.set('ts', dd.at);
+    if (dd.priority) p.set('p', dd.priority);
+    if (dd.targetType) p.set('target', dd.targetType);
+    if (dd.targetId) p.set('tid', dd.targetId);
+    target = './notif.html?' + p.toString();
+  }
+  e.waitUntil((async () => {
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = list.find((c) => c.url.indexOf(self.registration.scope) === 0);
+    if (app) {
+      // 1) التركيز على نافذة البرنامج المفتوحة
+      try { await app.focus(); } catch (err) { /* تجاهل */ }
+      // 2) التنقل للشاشة المطلوبة: navigate لو مدعومة، وإلا رسالة للصفحة تنفّذ التنقل بنفسها
+      let moved = false;
+      try {
+        if (app.navigate) { const nav = await app.navigate(target); moved = !!nav; }
+      } catch (err) { moved = false; }
+      if (!moved) {
+        try { app.postMessage({ type: 'NAZM_NAVIGATE', url: target }); } catch (err) { /* تجاهل */ }
       }
+      return;
     }
+    // 3) البرنامج مقفول: افتح نافذة جديدة على الشاشة المطلوبة
     if (clients.openWindow) return clients.openWindow(target);
-  }));
+  })());
 });
