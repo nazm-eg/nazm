@@ -381,6 +381,16 @@
   window.nztClose = function (ticketId) {
     const t = ticketOf(ticketId);
     if (!t) return;
+    try {
+      const _adm = (typeof hasPermission === 'function') && hasPermission('admin_panel');
+      const _me = myId();
+      const _owner = String(t.createdByUserId || t.requesterUserId || '') === _me;
+      const _assignee = String(t.assigneeUserId || '') === _me;
+      if (!_adm && !_owner && !_assignee) {
+        banner('التذكرة دي مش بتاعتك — الإغلاق لصاحب التذكرة أو الفني المسند إليها أو مدير النظام.');
+        return;
+      }
+    } catch (e) { /* تجاهل */ }
     const noteRaw = (el('nzt-done-note') || {}).value || '';
     const note = String(noteRaw).trim() || 'اتقفلت — من غير ملاحظة';
     const nowS = nowStr();
@@ -492,9 +502,119 @@
       '<textarea id="nzt-done-note" rows="2" maxlength="400" placeholder="مثال: غيّرت الحبر وطبعت صفحة اختبار" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
       '<button type="button" onclick="window.nztClose(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">خلص — اقفل التذكرة والشكوى</button>' +
       '</div>' +
+      supportBlock(t) +
       waitingChip(w) +
       '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار خانة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
   }
+
+  /* ===== طلب دعم من جوه التذكرة (الاتجاهين) ===== */
+  function nzS() { try { if (typeof state !== 'undefined' && state) return state; } catch (e) { /* تجاهل */ } return window.nzState || null; }
+  function myRoleKey() { try { return String(S().role || '').trim(); } catch (e) { return ''; } }
+  function supportList(t) { return Array.isArray(t.support) ? t.support : []; }
+  function isSupportTarget(s) {
+    try {
+      if (s.toType === 'user') return String(s.to) === myId();
+      if (s.toType === 'role') {
+        if (s.to === 'technician') return myRoleKey() === 'technician' || myRoleKey() === 'branch_technician' || (typeof hasPermission === 'function' && hasPermission('support_team_manage'));
+        if (s.to === 'lab_radiology') return (typeof hasPermission === 'function') && hasPermission('lab_radiology_manage');
+      }
+      return false;
+    } catch (e) { return false; }
+  }
+  function supportUserOptions() {
+    try {
+      const _s = nzS(); return ((_s && _s.users) || []).filter(function (u) { return u && u.id && String(u.id) !== myId(); })
+        .map(function (u) {
+          return '<option value="user:' + esc(u.id) + '">' + esc(u.username || u.name || u.id) + ((u.roleLabel || u.role) ? ' — ' + esc(u.roleLabel || u.role) : '') + '</option>';
+        }).join('');
+    } catch (e) { return ''; }
+  }
+  function supportBlock(t) {
+    const rows = supportList(t).slice().reverse().map(function (s) {
+      const st = s.status === 'accepted' ? 'اتقبل' : s.status === 'rejected' ? 'اترفض' : 'مستني رد';
+      const acts = (s.status === 'pending' && isSupportTarget(s))
+        ? '<div class="flex gap-1 mt-1">' +
+          '<button type="button" onclick="window.nztSupportDecide(\'' + esc(t.id) + '\',\'' + esc(s.id) + '\',\'accepted\')" class="px-2 py-1 rounded-lg bg-emerald-700 text-white text-[10px] font-bold">قبول</button>' +
+          '<button type="button" onclick="window.nztSupportDecide(\'' + esc(t.id) + '\',\'' + esc(s.id) + '\',\'rejected\')" class="px-2 py-1 rounded-lg bg-white border border-rose-300 text-rose-700 text-[10px] font-bold">رفض</button>' +
+          '</div>'
+        : '';
+      return '<div class="rounded-xl border border-slate-200 bg-white p-2 mb-1.5">' +
+        '<div class="text-[10.5px] font-bold text-slate-700">' + esc(s.by || '') + ' طلب دعم من ' + esc(s.toName || s.to || '') + '</div>' +
+        (s.note ? '<div class="text-[10px] text-slate-500">' + esc(s.note) + '</div>' : '') +
+        '<div class="text-[9.5px] text-slate-400">' + esc(shortStamp(s.at)) + ' • ' + st + (s.decidedBy ? ' — ' + esc(s.decidedBy) : '') + '</div>' +
+        acts + '</div>';
+    }).join('');
+    return '<div class="mt-3 rounded-2xl border border-sky-200 bg-sky-50/60 p-3">' +
+      '<div class="flex items-center justify-between"><span class="text-[11.5px] font-extrabold text-sky-950">طلب دعم</span>' +
+      '<button type="button" onclick="window.nztSupportOpen(\'' + esc(t.id) + '\')" class="px-2.5 py-1 rounded-lg bg-sky-800 text-white text-[10px] font-extrabold">طلب دعم</button></div>' +
+      '<div id="nzt-support-form" class="hidden mt-2 space-y-2">' +
+      '<select id="nzt-support-to" class="w-full rounded-xl border border-slate-300 px-2 py-1.5 text-[11px] bg-white"><option value="role:technician">الدعم الفني</option><option value="role:lab_radiology">مسؤول الأشعة</option>' + supportUserOptions() + '</select>' +
+      '<textarea id="nzt-support-note" rows="2" maxlength="300" placeholder="محتاج إيه بالظبط؟" class="w-full rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]"></textarea>' +
+      '<button type="button" onclick="window.nztSupportSend(\'' + esc(t.id) + '\')" class="w-full rounded-xl bg-sky-800 text-white text-[11px] font-extrabold py-2">إرسال الطلب</button>' +
+      '</div>' + (rows ? '<div class="mt-2">' + rows + '</div>' : '') + '</div>';
+  }
+  window.nztSupportOpen = function () { const f = el('nzt-support-form'); if (f) f.classList.toggle('hidden'); };
+  window.nztSupportSend = function (ticketId) {
+    const t = ticketOf(ticketId); if (!t) return;
+    const selEl = el('nzt-support-to');
+    const sel = (selEl || {}).value || 'role:technician';
+    const note = String(((el('nzt-support-note') || {}).value) || '').trim();
+    if (!note) return banner('اكتب محتاج إيه.');
+    const parts = sel.split(':');
+    const toType = parts[0] === 'user' ? 'user' : 'role';
+    const to = parts.slice(1).join(':');
+    let toName = toType === 'role' ? (to === 'lab_radiology' ? 'مسؤول الأشعة' : 'الدعم الفني') : to;
+    try {
+      if (toType === 'user' && selEl && selEl.selectedOptions && selEl.selectedOptions[0]) toName = String(selEl.selectedOptions[0].textContent || to).trim();
+    } catch (e) { /* تجاهل */ }
+    if (!Array.isArray(t.support)) t.support = [];
+    const rec = { id: 'SUP-' + Date.now(), at: nowStr(), by: myName(), byUserId: myId(), byRole: myRoleKey(), toType: toType, to: to, toName: toName, note: note, status: 'pending', decidedAt: '', decidedBy: '' };
+    t.support.push(rec);
+    pushHistory(t, 'طلب دعم من ' + toName + ': ' + note);
+    try {
+      const _s1 = nzS(); if (!_s1) throw new Error('no state');
+      if (!Array.isArray(_s1.notifications)) _s1.notifications = [];
+      _s1.notifications.unshift({
+        id: 'N-' + Date.now() + '-SUP', userId: toType === 'user' ? to : null,
+        targetRole: toType === 'role' ? to : null, notificationType: 'support_request',
+        targetType: 'ticket', targetId: t.id, subTarget: rec.id, facilityId: t.facilityId,
+        text: myName() + ' طلب دعم في التذكرة #' + t.id + ' — ' + note,
+        time: 'الآن', createdAt: nowStr(), read: false
+      });
+    } catch (e) { /* تجاهل */ }
+    try {
+      window.nazmPushNotify && window.nazmPushNotify({
+        title: 'طلب دعم — تذكرة #' + t.id,
+        body: myName() + ': ' + note,
+        url: './?notif=' + encodeURIComponent('N-' + t.id) + '&support=' + encodeURIComponent(rec.id),
+        tag: 'sup-' + rec.id, facility_id: t.facilityId,
+        audience: toType === 'role' ? { type: 'role', id: to } : { type: 'user', id: to }
+      });
+    } catch (e) { /* تجاهل */ }
+    saveTicket(t, 'تم إرسال طلب الدعم.');
+    render(t.id);
+  };
+  window.nztSupportDecide = function (ticketId, supId, decision) {
+    const t = ticketOf(ticketId); if (!t) return;
+    const s = (t.support || []).filter(function (x) { return String(x.id) === String(supId); })[0];
+    if (!s) return;
+    if (!isSupportTarget(s)) return banner('الطلب ده مش موجه لك.');
+    s.status = decision === 'accepted' ? 'accepted' : 'rejected';
+    s.decidedAt = nowStr(); s.decidedBy = myName();
+    pushHistory(t, (decision === 'accepted' ? 'قبول' : 'رفض') + ' طلب دعم ' + (s.by || '') + (s.note ? ' — ' + s.note : ''));
+    try {
+      const _s2 = nzS(); if (!_s2) throw new Error('no state');
+      if (!Array.isArray(_s2.notifications)) _s2.notifications = [];
+      _s2.notifications.unshift({
+        id: 'N-' + Date.now() + '-SUPD', userId: s.byUserId || null, notificationType: 'support_decision',
+        targetType: 'ticket', targetId: t.id, subTarget: s.id, facilityId: t.facilityId,
+        text: myName() + (decision === 'accepted' ? ' قبل' : ' رفض') + ' طلب الدعم في التذكرة #' + t.id,
+        time: 'الآن', createdAt: nowStr(), read: false
+      });
+    } catch (e) { /* تجاهل */ }
+    saveTicket(t, decision === 'accepted' ? 'اتقبل الطلب.' : 'اترفض الطلب.');
+    render(t.id);
+  };
 
   window.nztPrint = printTimeline;
 

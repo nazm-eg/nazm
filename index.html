@@ -5446,6 +5446,32 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       };
 
       state.tickets.unshift(ticket);
+      /* توجيه تذاكر الأجهزة الطبية لمسؤول المعمل والأشعة + الدعم الفني مع بعض */
+      try {
+        const _depTxt = (typeof getDepartmentName === 'function') ? String(getDepartmentName(departmentId) || '') : '';
+        const _assetTxt = String((ticket.assetInfo && ticket.assetInfo.type) || '');
+        const _medHit = /معامل|أشعة|الأشعة|طبي/.test(_depTxt) || /أشعة|معمل|طبي|x-?ray|ct|mri|ultrasound/i.test(_assetTxt);
+        if (_medHit) {
+          ticket.isMedical = true;
+          ticket.targetRoles = ['lab_radiology', 'technician'];
+          ticket.assignedParty = 'lab_radiology+technician';
+          state.notifications.unshift({
+            id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
+            notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
+            text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
+            time: 'الآن', createdAt: nowStr, read: false
+          });
+          try {
+            window.nazmPushNotify && window.nazmPushNotify({
+              title: 'تذكرة جهاز طبي #' + newId,
+              body: getFacilityName(facilityId) + ' — ' + summary,
+              url: './?notif=' + encodeURIComponent('N-' + newId),
+              tag: 'tkt-' + newId + '-lr', facility_id: facilityId,
+              audience: { type: 'role', id: 'lab_radiology' }
+            });
+          } catch (e2) { /* تجاهل */ }
+        }
+      } catch (e) { /* تجاهل */ }
 
       state.notifications.unshift({
         id: `N-${Date.now()}`,
@@ -10696,6 +10722,32 @@ window.nzAbout = function () {
         };
 
         state.tickets.unshift(ticket);
+        /* توجيه تذاكر الأجهزة الطبية لمسؤول المعمل والأشعة + الدعم الفني مع بعض */
+        try {
+          const _depTxt = (typeof getDepartmentName === 'function') ? String(getDepartmentName(departmentId) || '') : '';
+          const _assetTxt = String((ticket.assetInfo && ticket.assetInfo.type) || '');
+          const _medHit = /معامل|أشعة|الأشعة|طبي/.test(_depTxt) || /أشعة|معمل|طبي|x-?ray|ct|mri|ultrasound/i.test(_assetTxt);
+          if (_medHit) {
+            ticket.isMedical = true;
+            ticket.targetRoles = ['lab_radiology', 'technician'];
+            ticket.assignedParty = 'lab_radiology+technician';
+            state.notifications.unshift({
+              id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
+              notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
+              text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
+              time: 'الآن', createdAt: nowStr, read: false
+            });
+            try {
+              window.nazmPushNotify && window.nazmPushNotify({
+                title: 'تذكرة جهاز طبي #' + newId,
+                body: getFacilityName(facilityId) + ' — ' + summary,
+                url: './?notif=' + encodeURIComponent('N-' + newId),
+                tag: 'tkt-' + newId + '-lr', facility_id: facilityId,
+                audience: { type: 'role', id: 'lab_radiology' }
+              });
+            } catch (e2) { /* تجاهل */ }
+          }
+        } catch (e) { /* تجاهل */ }
         state.notifications.unshift({
           id: 'N-' + Date.now(),
           userId: null,
@@ -17576,17 +17628,17 @@ window.nzAbout = function () {
       }
 
       /* ===== مصفوفة وصول التقارير وكروت لوحة المتابعة حسب الدور ===== */
-      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','cost','demand','sysacct'];
+      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','cost','demand','sysacct','meddev','sysusers'];
       const NZ_REPORT_ACCESS = {
         admin: NZ_REPORTS_ALL,
         general_supervisor: NZ_REPORTS_ALL,
-        branch_supervisor: ['tickets','downtime','asg','eval','sysacct'],
+        branch_supervisor: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
         facility_manager: ['tickets','downtime','asg','eval','sysacct'],
-        it_manager: ['tickets','downtime','asg','eval','sysacct'],
+        it_manager: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
         storekeeper: ['stock','demand'],
         facility_storekeeper: ['stock','demand'],
         technician: [],
-        digital_transformation: ['sysacct'],
+        digital_transformation: ['sysacct','sysusers'],
         digital_transformation_facility: ['sysacct']
       };
       const NZ_DASH_ACCESS = {
@@ -17689,7 +17741,9 @@ window.nzAbout = function () {
         { key: 'activity', name: 'سجل نشاط الموظف', desc: 'عدد المسحات وأول وآخر مسح لكل موظف.' },
         { key: 'cost', name: 'تقرير تكلفة الصرف لكل منشأة', desc: 'تكلفة قطع الغيار والمستلزمات المصروفة على البلاغات، لكل منشأة ولكل بلاغ.' },
         { key: 'demand', name: 'تقرير الاحتياج', desc: 'الأصناف والأجهزة اللي اتطلبت ومش متاحة — المتطلِّب والمنشأة والتاريخ والكمية.' },
-        { key: 'sysacct', name: 'تقرير حسابات الأنظمة', desc: 'طلبات حسابات HIS وEM وPACS وLDM: لكل نظام ومنشأة ونوع عملية، وزمن التنفيذ، مع فلتر فترة.' }
+        { key: 'sysacct', name: 'تقرير حسابات الأنظمة', desc: 'طلبات حسابات HIS وEM وPACS وLDM: لكل نظام ومنشأة ونوع عملية، وزمن التنفيذ، مع فلتر فترة.' },
+        { key: 'meddev', name: 'تقرير أجهزة المعمل والأشعة', desc: 'الأجهزة الطبية: التخصص والمنشأة والنظام المتصل والحالة، مع الإجماليات والسجلات الناقصة.' },
+        { key: 'sysusers', name: 'تقرير مستخدمي أنظمة الهيئة', desc: 'المستخدمون لكل نظام ومنشأة وحالة، والطلبات وزمن التنفيذ، مع سطر إجمالي.' }
       ];
       function trow(cells) { return '<tr>' + cells.map((c) => '<td>' + c + '</td>').join('') + '</tr>'; }
       function ptable(headers, rows) {
@@ -17984,10 +18038,112 @@ window.nzAbout = function () {
         return { title: 'تقرير حسابات الأنظمة', sub: 'إجمالي الطلبات ' + rows.length + ' • مفتوحة ' + open.length + ' • اتنفذت ' + done.length + ' • مرفوضة ' + rejected.length + ' • متوسط التنفيذ ' + avgText + ' • حسابات نشطة ' + acctTotActive + ' • موقوفة ' + acctTotSusp + ' • فريدة ' + acctUniqN, screen, print };
       }
 
-      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, cost: repCost, demand: repDemand, sysacct: repSysacct };
+      /* ===== تقرير أجهزة المعمل والأشعة (دفعة أجهزة المعمل) ===== */
+      function repMedDev() {
+        const CAT = { lab: 'معمل', rad: 'أشعة' };
+        const ST = { working: 'شغال', down: 'متعطل', out: 'خارج الخدمة' };
+        const CONN = { network: 'شبكة', serial: 'سيريال' };
+        const inScope = (fid) => { try { if (hasPermission('admin_panel')) return true; return (state.session.facilityIds || []).indexOf(fid) >= 0; } catch (e) { return true; } };
+        const rows = (state.medical_devices || []).filter((d) => inScope(d.facilityId));
+        const soon = (d) => { if (!d.warrantyEnd) return false; const t = Date.parse(String(d.warrantyEnd).replace(' ', 'T')); if (!t) return false; const diff = t - Date.now(); return diff > 0 && diff < 90 * 86400000; };
+        const miss = (d) => ['name', 'category', 'facilityId', 'manufacturer', 'model', 'serialNumber', 'status'].filter((k) => !String(d[k] || '').trim()).length;
+        const group = (keyFn) => { const o = {}; rows.forEach((d) => { const k = keyFn(d) || '—'; o[k] = (o[k] || 0) + 1; }); return o; };
+        const byCat = group((d) => CAT[d.category] || d.category);
+        const byFac = group((d) => facName(d.facilityId));
+        const bySys = group((d) => d.system || 'غير مربوط');
+        const bySt = group((d) => ST[d.status] || d.status || 'شغال');
+        const byConn = group((d) => CONN[d.connType] || 'شبكة');
+        const downN = rows.filter((d) => d.status === 'down').length;
+        const outN = rows.filter((d) => d.status === 'out').length;
+        const missN = rows.filter((d) => miss(d) > 0).length;
+        const soonN = rows.filter(soon).length;
+        const grpTable = (title, obj) => {
+          const keys = Object.keys(obj);
+          if (!keys.length) return wrap(title, '<div class="text-[11px] text-slate-500">لا توجد بيانات.</div>');
+          const body = keys.map((k) => line(e(k), '', String(obj[k]))).join('');
+          return wrap(title + ' — الإجمالي ' + rows.length, body);
+        };
+        const screen = '<div class="grid grid-cols-3 gap-2">' + kpi('إجمالي الأجهزة', rows.length) + kpi('معمل', byCat['معمل'] || 0) + kpi('أشعة', byCat['أشعة'] || 0) + '</div>' +
+          '<div class="grid grid-cols-3 gap-2">' + kpi('متعطلة', downN) + kpi('خارج الخدمة', outN) + kpi('سجلات ناقصة', missN) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('ضمان قرب الانتهاء (٩٠ يوم)', soonN) + kpi('غير مربوطة بنظام', bySys['غير مربوط'] || 0) + '</div>' +
+          grpTable('حسب التخصص', byCat) + grpTable('حسب المنشأة', byFac) + grpTable('حسب النظام المتصل', bySys) +
+          grpTable('حسب الحالة', bySt) + grpTable('حسب نوع الوصلة', byConn) +
+          wrap('الأجهزة (' + rows.length + ')', rows.length ? rows.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).map((d) =>
+            line(e(d.name || '—') + ' — ' + e(d.manufacturer || '') + ' ' + e(d.model || ''),
+              e(CAT[d.category] || '—') + ' • ' + e(facName(d.facilityId)) + (d.departmentId ? ' / ' + e(getDepartmentName(d.departmentId)) : '') + ' • ' + e(d.system || 'غير مربوط') + ' • ' + e(d.serialNumber || 'بدون سيريال'),
+              e(ST[d.status] || 'شغال'))).join('') : '<div class="text-[11px] text-slate-500">لا توجد أجهزة مسجلة.</div>');
+        const print = ptable(['الجهاز', 'التخصص', 'المنشأة', 'القسم', 'المصنع', 'الموديل', 'السيريال', 'النظام', 'الوصلة', 'الحالة', 'الضمان'],
+          rows.map((d) => trow([e(d.name || '—'), e(CAT[d.category] || '—'), e(facName(d.facilityId)), e(d.departmentId ? getDepartmentName(d.departmentId) : '—'),
+            e(d.manufacturer || '—'), e(d.model || '—'), e(d.serialNumber || '—'), e(d.system || '—'),
+            e((CONN[d.connType] || 'شبكة') + (d.connType === 'serial' ? (d.comPort ? ' ' + d.comPort : '') : (d.ip ? ' ' + d.ip : ''))),
+            e(ST[d.status] || 'شغال'), d.warrantyEnd ? fmtAt(d.warrantyEnd) : '—']))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + rows.length + '</b>', '', '', '', '', '', '', '', '', ''])]));
+        const printGroups = ptable(['التجميع', 'العدد'],
+          Object.keys(byCat).map((k) => trow([e('التخصص: ' + k), String(byCat[k])]))
+            .concat(Object.keys(byFac).map((k) => trow([e('المنشأة: ' + k), String(byFac[k])])))
+            .concat(Object.keys(bySys).map((k) => trow([e('النظام: ' + k), String(bySys[k])])))
+            .concat(Object.keys(bySt).map((k) => trow([e('الحالة: ' + k), String(bySt[k])])))
+            .concat([trow(['<b>إجمالي الأجهزة</b>', '<b>' + rows.length + '</b>'])]));
+        return { title: 'تقرير أجهزة المعمل والأشعة', sub: 'إجمالي ' + rows.length + ' جهاز • معمل ' + (byCat['معمل'] || 0) + ' • أشعة ' + (byCat['أشعة'] || 0) + ' • متعطل ' + downN + ' • خارج الخدمة ' + outN + ' • سجلات ناقصة ' + missN, screen, print: printGroups + print };
+      }
+
+      /* ===== تقرير مستخدمي أنظمة الهيئة ===== */
+      function repSysUsers() {
+        const inScope = (fid) => { try { if (hasPermission('admin_panel')) return true; return (state.session.facilityIds || []).indexOf(fid) >= 0; } catch (e) { return true; } };
+        const users = (state.sys_users || []).filter((u) => inScope(u.facilityId));
+        const sysName = (id, fb) => { try { const a = (state.apps || []).find((x) => String(x.id) === String(id)); return a ? a.name : (fb || id || '—'); } catch (e) { return fb || id || '—'; } };
+        const tk = (state.tickets || []).filter((t) => t && t.track === 'sysacct_req' && inScope(t.facilityId));
+        const st = (t) => t.sysAcctStatus || 'submitted';
+        const openN = tk.filter((t) => st(t) === 'submitted' || st(t) === 'in_progress').length;
+        const doneN = tk.filter((t) => st(t) === 'done').length;
+        const rejN = tk.filter((t) => st(t) === 'rejected').length;
+        const durs = tk.filter((t) => st(t) === 'done').map((t) => {
+          const a = Date.parse(String(t.submittedAt || t.createdAt || '').replace(' ', 'T'));
+          const b = Date.parse(String(t.executedAt || '').replace(' ', 'T'));
+          return (a && b && b >= a) ? (b - a) / 3600000 : null;
+        }).filter((v) => v !== null);
+        const avg = durs.length ? durs.reduce((x, y) => x + y, 0) / durs.length : null;
+        const avgTxt = avg === null ? 'غير متاح' : (avg * 60 < 60 ? Math.max(1, Math.round(avg * 60)) + ' دقيقة' : (avg < 24 ? (Math.round(avg * 10) / 10) + ' ساعة' : (Math.round(avg / 24 * 10) / 10) + ' يوم'));
+        const activeN = users.filter((u) => (u.status || 'active') !== 'suspended').length;
+        const suspN = users.filter((u) => u.status === 'suspended').length;
+        const bySys = {}; const byFac = {};
+        users.forEach((u) => {
+          const n = sysName(u.systemId, u.systemName);
+          bySys[n] = bySys[n] || { a: 0, s: 0 }; bySys[n][u.status === 'suspended' ? 's' : 'a']++;
+          const f = facName(u.facilityId);
+          byFac[f] = byFac[f] || { a: 0, s: 0 }; byFac[f][u.status === 'suspended' ? 's' : 'a']++;
+        });
+        const sysKeys = Object.keys(bySys);
+        const facKeys = Object.keys(byFac);
+        const screen = '<div class="grid grid-cols-3 gap-2">' + kpi('إجمالي المستخدمين', users.length) + kpi('نشط', activeN) + kpi('موقوف', suspN) + '</div>' +
+          '<div class="grid grid-cols-3 gap-2">' + kpi('طلبات مفتوحة', openN) + kpi('طلبات منفذة', doneN) + kpi('طلبات مرفوضة', rejN) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('متوسط زمن التنفيذ', avgTxt) + kpi('أنظمة', sysKeys.length) + '</div>' +
+          wrap('مستخدمون لكل نظام — الإجمالي ' + users.length, sysKeys.length ? sysKeys.map((k) => line(e(k), 'نشط ' + bySys[k].a + ' • موقوف ' + bySys[k].s, String(bySys[k].a + bySys[k].s))).join('') : '<div class="text-[11px] text-slate-500">لا يوجد.</div>') +
+          wrap('مستخدمون لكل منشأة', facKeys.length ? facKeys.map((k) => line(e(k), 'نشط ' + byFac[k].a + ' • موقوف ' + byFac[k].s, String(byFac[k].a + byFac[k].s))).join('') : '<div class="text-[11px] text-slate-500">لا يوجد.</div>') +
+          wrap('السجل (' + users.length + ')', users.length ? users.slice().sort((a, b) => sysName(a.systemId, a.systemName).localeCompare(sysName(b.systemId, b.systemName))).map((u) =>
+            line(e(u.employeeName || '—'), e(sysName(u.systemId, u.systemName)) + ' • ' + e(facName(u.facilityId)) + ' • ' + e(u.requestedRole || u.jobTitle || '—'), u.status === 'suspended' ? 'موقوف' : 'نشط')).join('') : '<div class="text-[11px] text-slate-500">لا يوجد.</div>');
+        const printSys = ptable(['النظام', 'نشط', 'موقوف', 'الإجمالي'],
+          sysKeys.map((k) => trow([e(k), String(bySys[k].a), String(bySys[k].s), String(bySys[k].a + bySys[k].s)]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + activeN + '</b>', '<b>' + suspN + '</b>', '<b>' + users.length + '</b>'])]));
+        const printFac = ptable(['المنشأة', 'نشط', 'موقوف', 'الإجمالي'],
+          facKeys.map((k) => trow([e(k), String(byFac[k].a), String(byFac[k].s), String(byFac[k].a + byFac[k].s)]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + activeN + '</b>', '<b>' + suspN + '</b>', '<b>' + users.length + '</b>'])]));
+        const printReq = ptable(['الطلبات', 'العدد'],
+          [trow(['مفتوحة', String(openN)]), trow(['منفذة', String(doneN)]), trow(['مرفوضة', String(rejN)]),
+            trow(['<b>الإجمالي</b>', '<b>' + tk.length + '</b>']), trow(['<b>متوسط زمن التنفيذ</b>', e(avgTxt)])]);
+        const printUsers = ptable(['النظام', 'الموظف', 'الرقم القومي', 'الدور', 'المنشأة', 'الحالة', 'أُنشئ', 'أُوقف', 'التذكرة'],
+          users.map((u) => trow([e(sysName(u.systemId, u.systemName)), e(u.employeeName || '—'), e(u.nationalId || '—'), e(u.requestedRole || u.jobTitle || '—'),
+            e(facName(u.facilityId)), u.status === 'suspended' ? 'موقوف' : 'نشط', u.createdAt ? fmtAt(u.createdAt) : '—', u.suspendedAt ? fmtAt(u.suspendedAt) : '—', e(u.ticketId || '—')]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + users.length + '</b>', '', '', '', '', '', '', ''])]));
+        return { title: 'تقرير مستخدمي أنظمة الهيئة', sub: 'مستخدمون ' + users.length + ' (نشط ' + activeN + ' • موقوف ' + suspN + ') • طلبات ' + tk.length + ' (مفتوحة ' + openN + ' • منفذة ' + doneN + ' • مرفوضة ' + rejN + ') • متوسط التنفيذ ' + avgTxt, screen, print: printSys + printFac + printReq + printUsers };
+      }
+
+      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, cost: repCost, demand: repDemand, sysacct: repSysacct, meddev: repMedDev, sysusers: repSysUsers };
       function buildReport(key) { const f = REP_BUILDERS[key]; return f ? f() : { title: 'تقرير', sub: '', screen: '', print: '' }; }
 
       const REPORT_ICONS = {
+        meddev: '<path d="M4 7h16v10H4z"/><path d="M8 11h3M8 14h6M16 11v3"/>',
+        sysusers: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-4.8 5.5-4.8s5.5 1.8 5.5 4.8"/><path d="M17 11.5a2.5 2.5 0 1 0 0-5"/><path d="M17.5 19c0-1.6.6-2.9 1.8-3.7"/>',
         tickets: '<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a1 1 0 0 1 .7.3l5.4 5.4a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2Z"/>',
         downtime: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 1.8"/>',
         stock: '<path d="M3.6 8.4 12 4l8.4 4.4v7.2L12 20l-8.4-4.4Z"/><path d="M3.6 8.4 12 12.8l8.4-4.4M12 12.8V20"/>',
@@ -18045,7 +18201,9 @@ window.nzAbout = function () {
           stock: 'الرصيد والاستهلاك وخطط الشراء',
           demand: 'الأصناف المطلوبة وغير المتاحة',
           emp: 'بلاغات موظف واحد وزمن الرد والحل',
-          sysacct: 'إنشاء ونقل وإيقاف حسابات الأنظمة — بعدّاد وزمن تنفيذ'
+          sysacct: 'إنشاء ونقل وإيقاف حسابات الأنظمة — بعدّاد وزمن تنفيذ',
+          meddev: 'أجهزة المعمل والأشعة والتخصص والنظام المتصل',
+          sysusers: 'مستخدمو الأنظمة والطلبات وزمن التنفيذ'
         };
         const byKey = {};
         REPORTS.forEach((r) => { byKey[r.key] = r; });
@@ -18059,6 +18217,7 @@ window.nzAbout = function () {
           '</div></div>';
         const GROUPS = [
           { title: 'تقارير التشغيل', keys: ['tickets', 'downtime', 'sysacct'] },
+          { title: 'تقارير الأجهزة والحسابات', keys: ['meddev', 'sysusers'] },
           { title: 'تقارير الأداء', keys: ['asg', 'eval', 'activity', 'cost', 'emp'] },
           { title: 'تقارير المخزن والاحتياج', keys: ['stock', 'demand'] }
         ];
