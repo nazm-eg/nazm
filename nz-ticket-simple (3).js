@@ -1,0 +1,516 @@
+/* =====================================================================
+   nz-ticket-simple.js — شاشة التذكرة المبسطة + الخط الزمني المطبوع
+   ملف مستقل: بيستبدل شاشة تذكرة الفني (tq-ticket) وقت التشغيل.
+   التحميل: <script src="./nz-ticket-simple.js"></script> بعد سكربت المنظومة.
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  const AR_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = () => (typeof state !== 'undefined' && state && state.session) ? state.session : {};
+  const el = (id) => document.getElementById(id);
+  const banner = (m, t) => { try { showBanner(m, t || 'success'); } catch (e) { /* تجاهل */ } };
+  const facName = (id) => { try { return getFacilityName(id); } catch (e) { return id || ''; } };
+  const depName = (id) => { try { return getDepartmentName(id); } catch (e) { return id || ''; } };
+  const nowStr = () => { try { return getCurrentFormattedDateTime(); } catch (e) { return new Date().toISOString().slice(0, 16).replace('T', ' '); } };
+  const myId = () => String(S().userId || '');
+  const myName = () => String(S().userName || S().name || 'مستخدم');
+
+  /* ---------- وقت: تاريخ كامل بالعربي + فرق بين الخطوات ---------- */
+  function parseAt(v) {
+    if (!v) return null;
+    const d = new Date(String(v).replace(' ', 'T'));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fullStamp(v) {
+    const d = parseAt(v);
+    if (!d) return '—';
+    let h = d.getHours();
+    const suf = h >= 12 ? 'م' : 'ص';
+    h = h % 12; if (h === 0) h = 12;
+    const p2 = (n) => String(n).padStart(2, '0');
+    return AR_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' — ' + p2(h) + ':' + p2(d.getMinutes()) + ' ' + suf;
+  }
+  function shortStamp(v) {
+    const d = parseAt(v);
+    if (!d) return '—';
+    let h = d.getHours();
+    const suf = h >= 12 ? 'م' : 'ص';
+    h = h % 12; if (h === 0) h = 12;
+    const p2 = (n) => String(n).padStart(2, '0');
+    return p2(h) + ':' + p2(d.getMinutes()) + ' ' + suf;
+  }
+  function dayKey(v) { const d = parseAt(v); return d ? d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate() : ''; }
+  function gapText(prev, cur) {
+    const a = parseAt(prev), b = parseAt(cur);
+    if (!a || !b) return '';
+    const ms = b - a;
+    if (ms <= 0) return '';
+    const mins = Math.round(ms / 60000);
+    if (mins < 60) return 'بعد ' + mins + ' دقيقة';
+    const hours = Math.floor(mins / 60), rem = mins % 60;
+    if (hours < 24) return 'بعد ' + hours + (hours === 1 ? ' ساعة' : ' ساعات') + (rem ? ' و' + rem + ' دقيقة' : '');
+    const days = Math.floor(hours / 24);
+    if (days === 1) return 'بعد يوم';
+    if (days === 2) return 'بعد يومين';
+    if (days <= 10) return 'بعد ' + days + ' أيام';
+    return 'بعد ' + days + ' يوم';
+  }
+
+  /* ---------- التذكرة الحالية ---------- */
+  function ticketOf(id) {
+    const list = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets : [];
+    return list.find((t) => String(t.id) === String(id)) || null;
+  }
+  function isClosed(t) {
+    const st = String((t || {}).status || '');
+    return st.indexOf('مغلق') > -1 || st.indexOf('تمت استعادة') > -1 || st.indexOf('مرفوض') > -1 || st === 'مقفول';
+  }
+  const NZT_TRACKS = {
+    hw_fault: 'عطل جهاز / صيانة', machine_issue: 'عطل جهاز / صيانة',
+    app_issue: 'توقف نظام / تطبيق',
+    toner_req: 'طلب حبر طابعة', consumable_req: 'طلب مستلزمات',
+    new_device_req: 'طلب جهاز جديد', user_req: 'إضافة / تعديل مستخدم',
+    sysacct_req: 'طلب حساب على أنظمة الهيئة', asset_move: 'طلب نقل جهاز'
+  };
+  function trackLabel(t) {
+    try { return NZT_TRACKS[t.track] || t.track || 'طلب'; } catch (e) { return t.track || 'طلب'; }
+  }
+
+  /* ---------- حالة «واقف على» ---------- */
+  function linkedRequests(t) {
+    const rows = (typeof state !== 'undefined' && Array.isArray(state.store_requests)) ? state.store_requests : [];
+    return rows.filter((r) => String(r.ticketId || '') === String(t.id) && String(r.status || '') !== 'rejected');
+  }
+  function waitingInfo(t) {
+    if (isClosed(t)) return { type: 'done', label: 'خلص — التذكرة مقفولة', detail: t.resolver ? ('قفلها: ' + t.resolver) : '' };
+    const w = t.waitingOn || null;
+    if (w && w.type === 'store') {
+      const req = linkedRequests(t).slice(-1)[0];
+      return { type: 'store', label: 'المخزن' + (req ? (' — طلب صرف #' + (req.id || '')) : ''), detail: w.detail || ('راحت المخزن ' + shortStamp(w.at)) };
+    }
+    if (w && w.type === 'company') return { type: 'company', label: 'الشركة' + (w.companyName ? (' — ' + w.companyName) : ''), detail: w.detail || ('اترفعت للشركة ' + shortStamp(w.at)) };
+    if (w && w.type === 'workorder') return { type: 'workorder', label: 'أمر شغل — قيد التنفيذ', detail: w.detail || ('اترفع ' + shortStamp(w.at)) };
+    const reqs = linkedRequests(t);
+    if (reqs.length) {
+      const req = reqs.slice(-1)[0];
+      return { type: 'store', label: 'المخزن — طلب صرف #' + (req.id || ''), detail: 'حالة الطلب: ' + (req.status || 'مستني') };
+    }
+    if (t.workOrder && t.workOrder.companyName) return { type: 'company', label: 'الشركة — ' + t.workOrder.companyName, detail: t.workOrder.invoiceNo ? ('فاتورة ' + t.workOrder.invoiceNo) : '' };
+    if (!t.assigneeUserId) return { type: '', label: 'لسه محدش استلمها', detail: 'مستنية الدعم الفني' };
+    return { type: '', label: 'محتاج تختار', detail: 'اختار من الأربعة تحت' };
+  }
+  function waitingChip(w) {
+    const map = {
+      store: 'bg-sky-50 border-sky-300 text-sky-900',
+      company: 'bg-amber-50 border-amber-300 text-amber-900',
+      workorder: 'bg-indigo-50 border-indigo-300 text-indigo-900',
+      done: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+      '': 'bg-amber-50 border-amber-300 text-amber-900'
+    };
+    const icon = { store: NZT_ICONS.store, company: NZT_ICONS.company, workorder: NZT_ICONS.workorder, done: NZT_ICONS.done, '': NZT_ICONS.wait }[w.type] || NZT_ICONS.wait;
+    return '<div class="mt-2.5 rounded-2xl border-2 px-3.5 py-3 flex items-center justify-between gap-3 ' + (map[w.type] || map['']) + '">' +
+      '<span class="min-w-0 text-right">' +
+      '<span class="block text-[10px] font-extrabold opacity-70">واقف على</span>' +
+      '<span class="block text-[13px] font-black break-words leading-snug">' + esc(w.label) + '</span>' +
+      (w.detail ? '<span class="block text-[10px] font-bold opacity-70 mt-0.5">' + esc(w.detail) + '</span>' : '') +
+      '</span>' +
+      '<span class="shrink-0 opacity-80" style="width:20px;height:20px">' + icon + '</span></div>';
+  }
+
+  /* ---------- الخط الزمني ---------- */
+  function timelineSteps(t) {
+    const steps = [];
+    const hist = Array.isArray(t.history) ? t.history.slice() : [];
+    // أول خطوة: اللي فتحها
+    steps.push({ at: t.createdAt, title: 'فتح التذكرة', who: t.requesterName || 'غير محدد', role: 'مقدّم الطلب', note: t.summary || '' });
+    hist.forEach((h) => {
+      const at = h.at || '';
+      const action = String(h.action || '');
+      if (!action) return;
+      const isReject = action.indexOf('رفض') > -1;
+      steps.push({ at: at, title: action, who: h.actor || 'غير محدد', role: '', note: '', reject: isReject });
+    });
+    if (t.resolvedAt && !steps.some((s) => s.at === t.resolvedAt)) {
+      steps.push({ at: t.resolvedAt, title: 'قفل التذكرة', who: t.resolver || 'غير محدد', role: '', note: t.solution || '' });
+    }
+    // ترتيب زمني
+    steps.sort((a, b) => {
+      const da = parseAt(a.at), db = parseAt(b.at);
+      return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+    });
+    return steps;
+  }
+
+
+  /* ---------- المدة الكلية ---------- */
+  function durationText(totalMinutes) {
+    const m0 = Math.max(0, Math.round(Number(totalMinutes) || 0));
+    if (m0 < 1) return 'أقل من دقيقة';
+    const days = Math.floor(m0 / 1440);
+    const hours = Math.floor((m0 % 1440) / 60);
+    const mins = m0 % 60;
+    const parts = [];
+    if (days === 1) parts.push('يوم');
+    else if (days === 2) parts.push('يومين');
+    else if (days >= 3 && days <= 10) parts.push(days + ' أيام');
+    else if (days > 10) parts.push(days + ' يوم');
+    if (hours === 1) parts.push('ساعة');
+    else if (hours === 2) parts.push('ساعتين');
+    else if (hours >= 3 && hours <= 10) parts.push(hours + ' ساعات');
+    else if (hours > 10) parts.push(hours + ' ساعة');
+    if (mins === 1) parts.push('دقيقة');
+    else if (mins === 2) parts.push('دقيقتين');
+    else if (mins >= 3 && mins <= 10) parts.push(mins + ' دقائق');
+    else if (mins > 10) parts.push(mins + ' دقيقة');
+    return parts.join(' و');
+  }
+  function durationMinutes(t) {
+    const start = parseAt(t.createdAt);
+    if (!start) return null;
+    const end = t.resolvedAt ? parseAt(t.resolvedAt) : null;
+    return Math.max(0, Math.round(((end ? end.getTime() : Date.now()) - start.getTime()) / 60000));
+  }
+  function durationLine(t) {
+    const m = durationMinutes(t);
+    if (m === null) return '';
+    return t.resolvedAt ? ('مدة التنفيذ: ' + durationText(m)) : ('مفتوحة — لحد الآن ' + durationText(m));
+  }
+  function totalDurationCard(t) {
+    const start = parseAt(t.createdAt);
+    if (!start) return '';
+    const end = t.resolvedAt ? parseAt(t.resolvedAt) : null;
+    const mins = durationMinutes(t);
+    const head = '<div class="text-[10px] font-extrabold text-teal-800">المدة الكلية</div>';
+    const line = end
+      ? '<div class="text-[10px] font-bold text-slate-600">فتحت: ' + esc(fullStamp(t.createdAt)) + '</div>' +
+        '<div class="text-[10px] font-bold text-slate-600">اتقفلت: ' + esc(fullStamp(t.resolvedAt)) + '</div>'
+      : '<div class="text-[10px] font-bold text-slate-600">مفتوحة من: ' + esc(fullStamp(t.createdAt)) + '</div>';
+    const total = end
+      ? '<div class="text-sm font-black text-teal-950">المجموع: ' + esc(durationText(mins)) + '</div>'
+      : '<div class="text-sm font-black text-teal-950">لحد الآن: ' + esc(durationText(mins)) + '</div>';
+    return '<div class="rounded-2xl border border-teal-200 bg-teal-50 px-3 py-2 mb-2">' + head + line + total + '</div>';
+  }
+
+  function timelineHtml(t, opts) {
+    const steps = timelineSteps(t);
+    const print = opts && opts.print;
+    let h = '';
+    // المدة الكلية
+    h += totalDurationCard(t);
+    // بيانات الطلب: رقم طلب المخزن / الشركة / الفاتورة
+    const det = [];
+    if (t.storeRequestId) det.push('رقم طلب المخزن: ' + t.storeRequestId);
+    if (t.workOrder && t.workOrder.companyName) det.push('الشركة: ' + t.workOrder.companyName);
+    if (t.workOrder && t.workOrder.invoiceNo) det.push('رقم الفاتورة: ' + t.workOrder.invoiceNo);
+    if (det.length) {
+      h += '<div class="rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2 mb-2">' +
+        '<div class="text-[10px] font-extrabold text-indigo-800 mb-0.5">بيانات الطلب</div>' +
+        det.map(function (d) { return '<div class="text-[11px] font-bold text-slate-700">' + esc(d) + '</div>'; }).join('') +
+        '</div>';
+    }
+    // بيانات اللي فتحها
+    h += '<div class="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 mb-2">' +
+      '<div class="text-[10px] font-extrabold text-slate-500">فتحها</div>' +
+      '<div class="text-sm font-black text-slate-900">' + esc(t.requesterName || 'غير محدد') + (t.requesterPhone ? ' · <span dir="ltr">' + esc(t.requesterPhone) + '</span>' : '') + '</div>' +
+      '<div class="text-[11px] font-bold text-slate-600 leading-relaxed">' +
+      esc(facName(t.facilityId)) + ' · ' + esc(depName(t.departmentId)) + '<br>' +
+      esc(deviceLine(t)) + '<br>' + esc(fullStamp(t.createdAt)) + '</div></div>';
+    // الخطوات
+    h += '<div class="text-[11px] font-black text-teal-950 mb-1">الخطوات — مين عمل إيه</div>';
+    h += '<div class="relative pr-4">' +
+      '<span class="absolute top-1 bottom-1 right-[5px] w-[2px] bg-slate-200"></span>';
+    let prevAt = null;
+    steps.forEach((s) => {
+      const gap = prevAt ? gapText(prevAt, s.at) : '';
+      if (gap && dayKey(prevAt) !== dayKey(s.at)) {
+        h += '<div class="text-[9.5px] font-extrabold text-slate-400 my-1 mr-1">' + esc(gap) + '</div>';
+      }
+      h += '<div class="relative pb-2">' +
+        '<span class="absolute right-[-11px] top-1.5 w-2.5 h-2.5 rounded-full ' + (s.reject ? 'bg-rose-600' : 'bg-teal-700') + ' ring-2 ring-white"></span>' +
+        '<div class="text-[11px] font-extrabold ' + (s.reject ? 'text-rose-800' : 'text-slate-900') + '">' + esc(s.title) + '</div>' +
+        '<div class="text-[10px] font-bold text-slate-600">' + esc(s.who) + (s.role ? ' — ' + esc(s.role) : '') + '</div>' +
+        (s.note ? '<div class="text-[10px] text-slate-500">' + esc(s.note) + '</div>' : '') +
+        '<div class="text-[9.5px] font-bold text-slate-400">' + esc(fullStamp(s.at)) + '</div>' +
+        '</div>';
+      prevAt = s.at;
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function deviceLine(t) {
+    const a = t.assetInfo || {};
+    const parts = [];
+    if (t.appInfo && t.appInfo.appName) parts.push('نظام: ' + t.appInfo.appName);
+    if (a.type || a.model) parts.push((a.type || 'جهاز') + (a.model ? (' — ' + a.model) : ''));
+    if (t.assetBarcode) parts.push(t.assetBarcode);
+    if (!parts.length && t.itemName) parts.push('صنف: ' + t.itemName + (t.qty ? ' × ' + t.qty : ''));
+    return parts.join(' · ') || 'مفيش جهاز مرتبط';
+  }
+
+  /* ---------- طباعة الخط الزمني ---------- */
+  function printTimeline(arg) {
+    const t = (typeof arg === 'string') ? ticketOf(arg) : arg;
+    if (!t) { banner('مش لاقي التذكرة.', 'error'); return; }
+    const old = document.getElementById('nzt-print-wrap');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'nzt-print-wrap';
+    wrap.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;padding:16px;overflow:auto;display:none';
+    wrap.innerHTML =
+      '<div style="font-family:Cairo,system-ui,sans-serif;direction:rtl;color:#0f172a">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0b2545;padding-bottom:6px;margin-bottom:10px">' +
+      '<div><div style="font-size:16px;font-weight:900;color:#0b2545">نُظُم — سجل التذكرة</div>' +
+      '<div style="font-size:11px;font-weight:700;color:#475569">إدارة نظم المعلومات والتحول الرقمي</div></div>' +
+      '<div style="text-align:left"><div style="font-size:13px;font-weight:900">#' + esc(t.id) + '</div>' +
+      '<div style="font-size:10px;font-weight:700;color:#475569">' + esc(trackLabel(t)) + ' · ' + esc(isClosed(t) ? 'مقفولة' : 'مفتوحة') + '</div></div></div>' +
+      timelineHtml(t, { print: true }) +
+      '<div style="margin-top:10px;font-size:10px;color:#64748b">' + esc('طُبع في ' + fullStamp(nowStr())) + '</div></div>';
+    document.body.appendChild(wrap);
+    const style = document.createElement('style');
+    style.id = 'nzt-print-style';
+    style.textContent = '@media print{body>*{display:none!important}#nzt-print-wrap{display:block!important;position:static!important}}';
+    document.head.appendChild(style);
+    wrap.style.display = 'block';
+    const close = () => { wrap.remove(); const st = document.getElementById('nzt-print-style'); if (st) st.remove(); };
+    const btn = document.createElement('button');
+    btn.textContent = '🖨️ طباعة';
+    btn.style.cssText = 'position:sticky;top:0;margin:6px 0;background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-family:inherit;font-weight:900;font-size:13px';
+    btn.onclick = () => { try { window.print(); } catch (e) { /* تجاهل */ } };
+    const back = document.createElement('button');
+    back.textContent = 'رجوع';
+    back.style.cssText = 'position:sticky;top:0;margin:6px 6px;background:#e2e8f0;color:#334155;border:0;border-radius:10px;padding:10px 18px;font-family:inherit;font-weight:900;font-size:13px';
+    back.onclick = close;
+    wrap.insertBefore(back, wrap.firstChild);
+    wrap.insertBefore(btn, wrap.firstChild);
+  }
+
+  /* ---------- الإجراءات ---------- */
+  function canAct(t) {
+    if (isClosed(t)) return false;
+    const mine = String(t.assigneeUserId || '') === myId();
+    let admin = false;
+    try { admin = hasPermission('admin_panel'); } catch (e) { admin = false; }
+    return mine || admin || !t.assigneeUserId;
+  }
+  function pushHistory(t, action) {
+    if (!Array.isArray(t.history)) t.history = [];
+    t.history.push({ at: nowStr(), actor: myName(), action: action });
+  }
+  function persist(label) {
+    try { recordProgramActivity(label); } catch (e) { try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e2) { /* تجاهل */ } }
+  }
+  // الحفظ الحقيقي على السحابة (hd_records) — من غيره التغيير يضيع بعد الريفريش
+  function cloudSave(collection, id, data, okLabel) {
+    let db = null;
+    try { db = window.SB && window.SB.db; } catch (e) { db = null; }
+    if (!db) { if (okLabel) banner(okLabel + ' — محلي بس، مفيش اتصال'); return; }
+    let payload = null;
+    try { payload = JSON.parse(JSON.stringify(data)); } catch (e) { payload = data; }
+    try {
+      db.from('hd_records')
+        .upsert([{ collection: collection, id: String(id), data: payload }], { onConflict: 'collection,id' })
+        .then(function (res) {
+          if (res && res.error) banner('مش قادر أحفظ على السحابة: ' + res.error.message, 'error');
+          else if (okLabel) banner(okLabel);
+        })
+        .catch(function (e) { banner('مش قادر أحفظ على السحابة: ' + ((e && e.message) || e), 'error'); });
+    } catch (e) { banner('مش قادر أحفظ على السحابة: ' + ((e && e.message) || e), 'error'); }
+  }
+  function saveTicket(t, okLabel) { cloudSave('tickets', t.id, t, okLabel); }
+
+  window.nztAction = function (kind, ticketId) {
+    const t = ticketOf(ticketId);
+    if (!t) return;
+    if (kind === 'workorder') {
+      if (typeof window.nzWoPrint === 'function') { try { window.nzWoPrint(t.id); } catch (e) { /* تجاهل */ } }
+      t.waitingOn = { type: 'workorder', at: nowStr(), detail: 'أمر شغل — قيد التنفيذ' };
+      pushHistory(t, 'أمر شغل — اترفع للتنفيذ');
+      persist('أمر شغل للتذكرة #' + t.id);
+      saveTicket(t, 'أمر الشغل اترفع — التذكرة واقفة على التنفيذ.');
+      render(t.id);
+      return;
+    }
+    if (kind === 'store') {
+      const reqs = linkedRequests(t);
+      if (!reqs.length) {
+        const row = {
+          id: 'SR-' + String(Date.now()).slice(-6),
+          ticketId: t.id, facilityId: t.facilityId || '',
+          departmentId: t.departmentId || '', itemId: t.itemId || '', itemName: t.itemName || '',
+          qtyRequested: Number(t.qty || 1), status: 'pending', at: nowStr(),
+          requestedByName: myName(), requestedByUserId: myId(), source: 'ticket'
+        };
+        try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(row); } catch (e) { /* تجاهل */ }
+        t.storeRequestId = row.id;
+        cloudSave('store_requests', row.id, row, null);
+      }
+      if (!t.storeRequestId) { const r0 = linkedRequests(t); if (r0.length) t.storeRequestId = r0[0].id; }
+      t.waitingOn = { type: 'store', at: nowStr(), detail: 'راحت المخزن ' + shortStamp(nowStr()) };
+      pushHistory(t, 'طلب صرف من المخزن' + (t.storeRequestId ? (' — رقم ' + t.storeRequestId) : ''));
+      persist('طلب صرف من المخزن للتذكرة #' + t.id);
+      saveTicket(t, 'اتعمل طلب صرف ورايح للمخزن.');
+      render(t.id);
+      return;
+    }
+    if (kind === 'company') {
+      const list = (typeof state !== 'undefined' && Array.isArray(state.companies)) ? state.companies : [];
+      const names = list.map((c) => (c.name || c.id)).filter(Boolean);
+      const pick = window.prompt('اسم الشركة اللي هتترفع لها القطعة:' + (names.length ? ('\n(المتاح: ' + names.slice(0, 8).join(' / ') + ')') : ''), names[0] || '');
+      if (pick == null) return;
+      const inv = window.prompt('رقم الفاتورة / أمر الشراء (اختياري):', '') || '';
+      t.workOrder = { companyName: String(pick).trim(), invoiceNo: String(inv).trim(), at: nowStr(), by: myName(), status: 'pending' };
+      t.waitingOn = { type: 'company', at: nowStr(), companyName: t.workOrder.companyName, invoiceNo: t.workOrder.invoiceNo, detail: 'اترفعت للشركة ' + shortStamp(nowStr()) };
+      pushHistory(t, 'محتاج قطعة غيار — اترفع للشركة: ' + t.workOrder.companyName + (t.workOrder.invoiceNo ? (' (فاتورة ' + t.workOrder.invoiceNo + ')') : ''));
+      persist('رفع للشركة للتذكرة #' + t.id);
+      saveTicket(t, 'التذكرة اترفعت للشركة.');
+      render(t.id);
+      return;
+    }
+    if (kind === 'done') {
+      const box = el('nzt-done-box');
+      if (box) box.classList.toggle('hidden');
+      return;
+    }
+  };
+
+  window.nztClose = function (ticketId) {
+    const t = ticketOf(ticketId);
+    if (!t) return;
+    const noteRaw = (el('nzt-done-note') || {}).value || '';
+    const note = String(noteRaw).trim() || 'اتقفلت — من غير ملاحظة';
+    const nowS = nowStr();
+    t.status = t.track === 'app_issue' ? 'تمت استعادة السيستم - مغلق' : 'مغلق';
+    t.resolver = myName();
+    t.resolverUserId = myId();
+    t.resolvedAt = nowS;
+    t.solution = String(note).trim();
+    t.waitingOn = { type: 'done', at: nowS };
+    pushHistory(t, 'قفل التذكرة: ' + t.solution);
+    persist('إغلاق التذكرة #' + t.id);
+    saveTicket(t, 'اتقفلت التذكرة والشكوى #' + t.id + '.');
+    render(t.id);
+  };
+
+  window.nztToggleTimeline = function (ticketId) {
+    const box = el('nzt-timeline');
+    if (!box) return;
+    const hidden = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !hidden);
+    const car = el('nzt-car');
+    if (car) car.textContent = hidden ? '⌃' : '⌄';
+    if (hidden) {
+      const t = ticketOf(ticketId);
+      if (t) box.innerHTML = timelineHtml(t);
+    }
+  };
+
+  /* ---------- الرسم ---------- */
+  const NZT_ICONS = {
+    workorder: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    store: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+    company: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+    wait: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    done: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+  };
+
+  function actionBtn(id, icon, title, sub, tone) {
+    const T = {
+      sky:     { tile: 'bg-sky-100 text-sky-700',       ring: 'border-sky-200' },
+      emerald: { tile: 'bg-emerald-100 text-emerald-700', ring: 'border-emerald-200' },
+      amber:   { tile: 'bg-amber-100 text-amber-700',   ring: 'border-amber-200' },
+      violet:  { tile: 'bg-indigo-100 text-indigo-700', ring: 'border-indigo-200' }
+    }[tone] || { tile: 'bg-slate-100 text-slate-700', ring: 'border-slate-200' };
+    return '<button type="button" onclick="window.nztAction(\'' + id + '\',\'' + esc(__nztId) + '\')" class="rounded-2xl border-2 ' + T.ring + ' bg-white px-3 py-4 text-center cursor-pointer shadow-sm">' +
+      '<span class="w-12 h-12 rounded-2xl grid place-items-center mx-auto mb-2 text-xl ' + T.tile + '">' + icon + '</span>' +
+      '<span class="block text-[13px] font-black text-teal-950">' + title + '</span>' +
+      '<span class="block text-[10px] font-bold text-slate-400 mt-0.5">' + sub + '</span></button>';
+  }
+
+  function render(ticketId) {
+    const t = ticketOf(ticketId);
+    const body = el('tq-ticket-body');
+    const actions = el('tq-actions');
+    if (!t || !body || !actions) return;
+    const w = waitingInfo(t);
+    const closed = isClosed(t);
+    window.__nztId = t.id;
+    const chip = closed
+      ? '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-900">\u25CF مقفولة</span>'
+      : '<span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-extrabold text-rose-900">\u25CF مفتوحة</span>';
+
+    let h = '<div class="flex items-center justify-between gap-2 mb-2">' + chip +
+      '<span class="text-[12px] font-black text-slate-900">تذكرة #' + esc(t.id) + '</span></div>';
+
+    h += '<div class="rounded-3xl bg-white border border-slate-200 px-5 py-5 shadow-sm">' +
+      '<div class="text-[10px] font-extrabold text-slate-400 text-right">الشكوى</div>' +
+      '<div class="text-[16px] font-black text-slate-900 leading-snug text-center mt-1.5">' + esc(t.summary || 'بدون وصف') + '</div>' +
+      '<div class="text-[10.5px] font-bold text-slate-500 leading-relaxed text-center mt-2">' +
+      esc(facName(t.facilityId)) + ' \u00B7 ' + esc(depName(t.departmentId)) + '<br>' +
+      esc(deviceLine(t)) + '<br>' + esc(t.requesterName || '') + (t.requesterPhone ? (' \u00B7 <span dir="ltr">' + esc(t.requesterPhone) + '</span>') : '') +
+      '<br>' + esc(fullStamp(t.createdAt)) + '</div>' +
+      '<div class="text-center mt-2"><span class="inline-block rounded-lg bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-extrabold text-teal-900">\u23F1 ' + esc(durationLine(t)) + '</span></div>' +
+      '</div>';
+
+    h += '<button type="button" onclick="window.nztToggleTimeline(\'' + esc(t.id) + '\')" class="w-full mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer">' +
+      '<span class="text-[11.5px] font-extrabold text-teal-950">الخط الزمني \u00B7 ' + timelineSteps(t).length + ' خطوات</span>' +
+      '<span id="nzt-car" class="text-sm font-black text-slate-400">\u2304</span></button>' +
+      '<div id="nzt-timeline" class="hidden mt-2 rounded-2xl border border-slate-200 bg-white p-3">' + timelineHtml(t) +
+      '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold py-2.5 cursor-pointer">\uD83D\uDDA8\uFE0F طباعة الخط الزمني</button></div>';
+
+    if (closed) {
+      h += '<div class="mt-3">' + waitingChip(w) + '</div>';
+      body.innerHTML = h;
+      actions.innerHTML = '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-teal-700 text-teal-800 text-sm font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة الخط الزمني</button>' +
+        '<button type="button" onclick="tqShowQueue && tqShowQueue()" class="w-full mt-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>';
+      return;
+    }
+
+    if (!canAct(t)) {
+      h += '<div class="mt-3">' + waitingChip(w) + '</div>';
+      body.innerHTML = h;
+      actions.innerHTML = '<div class="rounded-2xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 text-center">التذكرة مستلمة بواسطة ' + esc(t.assignee || 'حد تاني') + ' — تقدر تتابع الخط الزمني بس.</div>';
+      return;
+    }
+
+    h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">إنت واقف على إيه؟</div>';
+    body.innerHTML = h;
+
+    actions.innerHTML =
+      '<div class="grid grid-cols-2 gap-3">' +
+      actionBtn('workorder', NZT_ICONS.workorder, 'أمر شغل', 'يتنفذ ويتقفل', 'violet') +
+      actionBtn('store', NZT_ICONS.store, 'صرف من المخزن', 'يروح للمخزن', 'amber') +
+      actionBtn('company', NZT_ICONS.company, 'محتاج قطعة غيار', 'تترفع للشركة', 'sky') +
+      actionBtn('done', NZT_ICONS.done, 'خلص / اتصين', 'تقفل التذكرة', 'emerald') +
+      '</div>' +
+      '<div id="nzt-done-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
+      '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">عملت إيه؟</div>' +
+      '<textarea id="nzt-done-note" rows="2" maxlength="400" placeholder="مثال: غيّرت الحبر وطبعت صفحة اختبار" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
+      '<button type="button" onclick="window.nztClose(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">خلص — اقفل التذكرة والشكوى</button>' +
+      '</div>' +
+      waitingChip(w) +
+      '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار خانة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
+  }
+
+  window.nztPrint = printTimeline;
+
+  /* ---------- استبدال شاشة الفني ---------- */
+  function install() {
+    const prev = window.tqOpenTicket;
+    window.tqOpenTicket = function (id) {
+      const t = ticketOf(id);
+      if (!t) { if (typeof prev === 'function') return prev(id); return; }
+      try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e) { /* تجاهل */ }
+      try { window.__nztCurrent = id; } catch (e) { /* تجاهل */ }
+      if (typeof tqCurrentId !== 'undefined') { try { tqCurrentId = id; } catch (e) { /* تجاهل */ } }
+      render(id);
+      try { if (typeof tqShow === 'function') tqShow('tq-ticket'); } catch (e) { /* تجاهل */ }
+    };
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') install();
+  else document.addEventListener('DOMContentLoaded', install);
+})();
