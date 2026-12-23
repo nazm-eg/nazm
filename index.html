@@ -1305,7 +1305,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <div class="flex items-start justify-between gap-2">
             <div>
               <h2 class="text-lg font-extrabold text-teal-950">حالات التوقف</h2>
-              <p class="text-xs text-slate-500 mt-1">أي حد بيسجل توقف ويحدد سببه: منشأة واحدة ولا كل المنشآت. عودة التشغيل بتتسجل لكل منشأة لوحدها: مسؤول التحول الرقمي يقفل أي منشأة، ومدير نظم المعلومات بالمنشأة ومدير المنشأة يقفلوا منشأتهم بس.</p>
+              <p class="text-xs text-slate-500 mt-1">أي حد بيسجل توقف ويحدد نوعه: <b>مركزي</b> (سيرفر أو داتا سنتر رئيسي — الإغلاق من أي منشأة بيقفل على كل المنشآت) أو <b>محلي</b> (نت داخلي أو كابل — بيقفل منشأته بس). اللي بيقفل: مسؤول التحول الرقمي ومدير نظم المعلومات بالمنشأة ومدير المنشأة ومدير النظام.</p>
             </div>
             <button type="button" onclick="window.dtBack && window.dtBack()" class="nz-back shrink-0"><span class="nz-back-arrow">←</span>رجوع</button>
           </div>
@@ -5523,11 +5523,41 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         action: `تسجيل استعادة السيستم وإغلاق التذكرة (مدة التوقف: ${durationMinutes} دقيقة)`
       });
 
-      state.outages.forEach((o) => {
-        if (!o.restoredAt && (o.id === t.outageId || (o.facilityId === t.facilityId && o.appIds.includes(t.appInfo?.appId)))) {
-          o.restoredAt = nowStr;
-          o.durationMinutes = durationMinutes;
-          o.status = 'مستعادة';
+      /* بنقفل التوقف المرتبط بالتذكرة بس. لو التوقف مالوش رقم مرتبط، بنقفل أول توقف مفتوح لنفس التطبيق في نفس المنشأة — مش كلهم */
+      const appId = t.appInfo?.appId;
+      const linked = (state.outages || []).filter((o) => !o.restoredAt && (
+        t.outageId ? String(o.id) === String(t.outageId)
+          : (o.facilityId === t.facilityId && Array.isArray(o.appIds) && o.appIds.indexOf(appId) > -1)
+      ));
+      const toClose = t.outageId ? linked : linked.slice(0, 1);
+      const WT = (typeof window.nzWallTime === 'function') ? window.nzWallTime : function (v) { return v ? String(v).slice(0, 19).replace('T', ' ') : ''; };
+      const actorRoleLabel = state.session.roleLabel || '';
+      const actorRole = (typeof normalizeRoleKey === 'function') ? (normalizeRoleKey(state.session.role) || String(state.session.role || '')) : String(state.session.role || '');
+      toClose.forEach((o) => {
+        const patch = { restoredAt: nowStr, durationMinutes: durationMinutes };
+        const entries = Array.isArray(o.entries) ? o.entries : [];
+        const centralOutage = o.scope === 'all';
+        if (entries.length) {
+          const nextEntries = entries.map((en) => ((centralOutage ? !en.closedAt : (en.facilityId === t.facilityId && !en.closedAt)))
+            ? Object.assign({}, en, { closedAt: nowStr, closedBy: { name: actorName, roleLabel: actorRoleLabel, role: actorRole } })
+            : en);
+          const allClosed = nextEntries.every((en) => en.closedAt);
+          patch.entries = nextEntries.map((en) => ({
+            facilityId: en.facilityId,
+            startedAt: WT(en.startedAt),
+            reportedAt: WT(en.reportedAt || en.startedAt),
+            reportedBy: en.reportedBy || null,
+            closedAt: WT(en.closedAt),
+            closedBy: en.closedAt ? (en.closedBy || null) : null
+          }));
+          patch.status = allClosed ? 'مستعادة' : 'جاري التوقف';
+          if (!allClosed) delete patch.restoredAt;
+        } else {
+          patch.status = 'مستعادة';
+        }
+        Object.assign(o, patch);
+        if (typeof window.nzSaveOutageRow === 'function') {
+          window.nzSaveOutageRow(o.id, patch).catch((err) => showBanner('التوقف ' + o.id + ' اتقفل على الجهاز بس — ' + err.message, 'error'));
         }
       });
 
@@ -5573,14 +5603,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const restoredCount = document.getElementById('facility-restored-count');
       if (!openBox || !openList || !restoredBox || !restoredList) return;
 
-      const currentFacId = state.session.mode === 'guest'
-        ? state.session.facilityId
-        : (document.getElementById('tkt-facility')?.value || getScopedFacilityId());
+      /* النطاق من جلسة المستخدم نفسه — مش من قايمة المنشأة اللي في نموذج «فتح بلاغ» */
+      const sessionFacilities = state.session.mode === 'guest'
+        ? [state.session.facilityId].filter(Boolean)
+        : ((Array.isArray(state.session.facilityIds) && state.session.facilityIds.length) ? state.session.facilityIds.slice() : [getScopedFacilityId()].filter(Boolean));
+      const currentFacId = state.session.mode === 'guest' ? state.session.facilityId : (sessionFacilities[0] || '');
 
       const matchFacility = (t) => {
         if (state.session.mode === 'guest') return t.facilityId === currentFacId;
-        if (hasPermission('admin_panel')) return !currentFacId || t.facilityId === currentFacId;
-        return (state.session.facilityIds || []).includes(t.facilityId);
+        if (!sessionFacilities.length) return true;   /* مدير النظام / مشرف الفرع: كل المنشآت */
+        return sessionFacilities.indexOf(t.facilityId) > -1;
       };
 
       const openAppTickets = state.tickets.filter(
@@ -15512,7 +15544,8 @@ window.nzAbout = function () {
         return { name: s.userName || s.name || 'مستخدم', roleLabel: s.roleLabel || RETURN_ROLES[roleOf()] || ((typeof hasPermission === 'function' && hasPermission('lab_radiology_manage')) ? 'مسؤول المعمل والأشعة' : ''), role: roleOf(), facilityId: myFacility() };
       }
       function canReport() { const s = S(); return Boolean(s.userName || s.name || s.userId); }
-      function canCloseRole() { return Boolean(RETURN_ROLES[roleOf()]) || (typeof hasPermission === 'function' && hasPermission('lab_radiology_manage')); }
+      /* مدير النظام بيقفل دايمًا + أدوار العودة المعتمدة + صلاحية المعمل والأشعة */
+      function canCloseRole() { return roleOf() === 'admin' || Boolean(RETURN_ROLES[roleOf()]) || (typeof hasPermission === 'function' && hasPermission('lab_radiology_manage')); }
       function canCloseEntry(en) {
         if (!canCloseRole() || en.closedAt) return false;
         if (roleOf() === 'digital_transformation') return true;
@@ -15616,53 +15649,124 @@ window.nzAbout = function () {
       function mapServer(id, data) {
         const facId = data.facilityId || '';
         const isoOf = (v) => { if (!v) return ''; const d2 = new Date(String(v).replace(' ', 'T')); return isNaN(d2) ? '' : d2.toISOString(); };
-        const started = isoOf(data.occurredAt) || new Date().toISOString();
-        const closed = isoOf(data.restoredAt);
         const rep0 = (data.reportedBy && data.reportedBy.name) || 'غير محدد';
+        const repRole0 = (data.reportedBy && data.reportedBy.roleLabel) || '';
+        /* الصفوف القديمة اللي اتسجلت من مسار التذاكر كانت source: 'مركزي' ومفيهاش scope */
+        const scope = (data.scope === 'all' || data.source === 'مركزي' || (Array.isArray(data.entries) && data.entries.length > 1)) ? 'all' : 'single';
+        /* سجل كل منشأة هو المصدر: كل منشأة ليها بدايتها ووقت عودة التشغيل بتاعها */
+        let entries = [];
+        if (Array.isArray(data.entries) && data.entries.length) {
+          entries = data.entries.map((en) => ({
+            facilityId: en.facilityId || '',
+            startedAt: isoOf(en.startedAt) || isoOf(data.occurredAt) || new Date().toISOString(),
+            reportedAt: isoOf(en.reportedAt) || isoOf(en.startedAt) || '',
+            reportedBy: { name: (en.reportedBy && en.reportedBy.name) || rep0, roleLabel: (en.reportedBy && en.reportedBy.roleLabel) || repRole0 },
+            closedAt: isoOf(en.closedAt),
+            closedBy: isoOf(en.closedAt) ? { name: (en.closedBy && en.closedBy.name) || 'غير محدد', roleLabel: (en.closedBy && en.closedBy.roleLabel) || '', role: (en.closedBy && en.closedBy.role) || '' } : null
+          })).filter((en) => en.facilityId);
+        }
+        if (!entries.length && facId) {
+          const started0 = isoOf(data.occurredAt) || new Date().toISOString();
+          const closed0 = isoOf(data.restoredAt);
+          entries = [{
+            facilityId: facId,
+            startedAt: started0,
+            reportedAt: started0,
+            reportedBy: { name: rep0, roleLabel: repRole0 },
+            closedAt: closed0,
+            closedBy: closed0 ? { name: (data.closedBy && data.closedBy.name) || 'غير محدد', roleLabel: (data.closedBy && data.closedBy.roleLabel) || '' } : null
+          }];
+        }
+        const closedTimes = entries.map((en) => en.closedAt).filter(Boolean).sort();
+        const allClosed = entries.length > 0 && entries.every((en) => en.closedAt);
         return {
           id: id,
           cause: data.cause || 'غير مصنف',
           causeText: data.causeText || '',
-          scope: 'single',
+          scope: scope,
           note: data.note || '',
           reason: data.reason || '',
           appIds: Array.isArray(data.appIds) ? data.appIds : [],
-          startedAt: started,
-          reportedBy: { name: rep0, roleLabel: (data.reportedBy && data.reportedBy.roleLabel) || '', facilityId: facId },
-          entries: [{
-            facilityId: facId,
-            startedAt: started,
-            reportedAt: started,
-            reportedBy: { name: rep0, roleLabel: (data.reportedBy && data.reportedBy.roleLabel) || '' },
-            closedAt: closed,
-            closedBy: closed ? { name: (data.closedBy && data.closedBy.name) || 'غير محدد', roleLabel: '' } : null
-          }]
+          startedAt: entries.length ? entries[0].startedAt : (isoOf(data.occurredAt) || new Date().toISOString()),
+          restoredAt: allClosed ? closedTimes[closedTimes.length - 1] : '',
+          reportedBy: { name: rep0, roleLabel: repRole0, facilityId: data.facilityId || '' },
+          entries: entries
         };
       }
 
-      // دفع توقف من شكل الوحدة لسجل hd_records
+      // الوقت المحلي المسجَّل زي ما الشاشة بتقراه (مش UTC) — وإلا كل توقف بيتسجل فرق ساعتين
+      function nzWallTime(v) {
+        if (!v) return '';
+        const d = new Date(v);
+        if (isNaN(d)) return '';
+        const p2 = (n) => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+      }
+      window.nzWallTime = nzWallTime;
+
+      // تعديل محدَّد على صف توقف: بنقرا الصف من السيرفر ونضيف عليه، مش بنكتب نسخة قديمة كاملة فوقه
+      window.nzSaveOutageRow = async function (id, patch) {
+        const db = window.SB && window.SB.db;
+        if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز.');
+        const cur = await db.from('hd_records').select('data').eq('collection', 'outages').eq('id', id).maybeSingle();
+        if (cur.error) throw new Error('مش قادر أقرأ التوقف من السيرفر: ' + cur.error.message);
+        if (!cur.data) throw new Error('التوقف مش موجود على السيرفر.');
+        const data = Object.assign({}, cur.data.data || {}, patch);
+        const r = await db.from('hd_records').upsert([{ collection: 'outages', id: id, data: data }], { onConflict: 'collection,id' });
+        if (r.error) throw new Error('مش قادر أحفظ التوقف على السيرفر: ' + r.error.message);
+        const rec = (Array.isArray(state.outages) ? state.outages : []).find((o) => String(o.id) === String(id));
+        if (rec) Object.assign(rec, data);
+        try { if (window.SB && window.SB.snap && window.SB.snap.outages) window.SB.snap.outages.set(String(id), JSON.stringify(data)); } catch (e) { /* تجاهل */ }
+        return true;
+      };
+
+      // دفع توقف من شكل الوحدة لسجل hd_records — بكل منشآتها، ووقت كل منشأة زي ما هو
       window.nzPushOutage = async function (o) {
         const db = window.SB && window.SB.db;
         if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز.');
-        const en = (o.entries || [])[0] || {};
-        const dbTime = (iso) => iso ? new Date(iso).toISOString().slice(0, 19).replace('T', ' ') : '';
+        const entries = (o.entries || []).filter((en) => en.facilityId).map((en) => ({
+          facilityId: en.facilityId,
+          startedAt: nzWallTime(en.startedAt),
+          reportedAt: nzWallTime(en.reportedAt || en.startedAt),
+          reportedBy: en.reportedBy || null,
+          closedAt: nzWallTime(en.closedAt),
+          closedBy: en.closedAt ? (en.closedBy || null) : null
+        }));
+        const first = entries[0] || {};
+        const allClosed = entries.length > 0 && entries.every((en) => en.closedAt);
+        const closedTimes = entries.map((en) => en.closedAt).filter(Boolean).sort();
         const patch = {
-          facilityId: en.facilityId || '',
+          facilityId: first.facilityId || o.facilityId || '',
           appIds: o.appIds || [],
           reason: o.reason || o.cause || 'غير مصنف',
-          cause: (o.cause && o.cause !== 'غير مصنف') ? o.cause : '',
           causeText: o.causeText || '',
           note: o.note || '',
-          occurredAt: dbTime(o.startedAt),
-          restoredAt: dbTime(en.closedAt),
-          status: en.closedAt ? 'مستعادة' : 'جاري التوقف',
-          durationMinutes: en.closedAt ? Math.max(1, Math.round((new Date(en.closedAt) - new Date(en.startedAt)) / 60000)) : 0
+          scope: o.scope === 'all' ? 'all' : 'single',
+          entries: entries,
+          occurredAt: first.startedAt || nzWallTime(o.startedAt) || '',
+          restoredAt: allClosed ? closedTimes[closedTimes.length - 1] : '',
+          status: allClosed ? 'مستعادة' : 'جاري التوقف',
+          durationMinutes: allClosed ? Math.max(1, Math.round((new Date(closedTimes[closedTimes.length - 1]) - new Date(entries[0].startedAt)) / 60000)) : 0,
+          reportedBy: o.reportedBy || null
         };
+        /* التصنيف بيتكتب بس لو المستخدم صنّف فعلاً — عشان ما نمسحش تصنيف حد تاني */
+        if (o.cause && o.cause !== 'غير مصنف') patch.cause = o.cause;
+        if (o.diagnosedAt) patch.diagnosedAt = o.diagnosedAt;
+        if (o.diagnosedBy) patch.diagnosedBy = o.diagnosedBy;
         const cur = await db.from('hd_records').select('data').eq('collection', 'outages').eq('id', o.id).maybeSingle();
-        const base = (cur && cur.data && cur.data.data) || {};
-        const data = Object.assign({}, base, patch);
-        const r = await db.from('hd_records').upsert([{ collection: 'outages', id: o.id, data: data }], { onConflict: 'collection,id' });
-        if (r.error) throw new Error('مش قادر أحفظ التوقف على السيرفر: ' + r.error.message);
+        if (cur.error) throw new Error('مش قادر أقرأ التوقف من السيرفر: ' + cur.error.message);
+        const data = Object.assign({}, (cur.data && cur.data.data) || {}, patch);
+        if (!cur.data) {
+          /* صف جديد: إدخال مش upsert — عشان لو الرقم مستخدم على جهاز تاني نوقف بدل ما نكتب فوقه */
+          const ins = await db.from('hd_records').insert([{ collection: 'outages', id: o.id, data: data }]);
+          if (ins.error) throw new Error(/duplicate key|23505/i.test(String(ins.error.message || ins.error.code || '')) ? 'رقم التوقف ' + o.id + ' مستخدم بالفعل على السيرفر — سجّل التوقف تاني وهياخد رقم جديد.' : ('مش قادر أحفظ التوقف على السيرفر: ' + ins.error.message));
+        } else {
+          const r = await db.from('hd_records').upsert([{ collection: 'outages', id: o.id, data: data }], { onConflict: 'collection,id' });
+          if (r.error) throw new Error('مش قادر أحفظ التوقف على السيرفر: ' + r.error.message);
+        }
+        const rec = (Array.isArray(state.outages) ? state.outages : []).find((x) => String(x.id) === String(o.id));
+        if (rec) Object.assign(rec, data);
+        try { if (window.SB && window.SB.snap && window.SB.snap.outages) window.SB.snap.outages.set(String(o.id), JSON.stringify(data)); } catch (e) { /* تجاهل */ }
         return true;
       };
 
@@ -15704,10 +15808,12 @@ window.nzAbout = function () {
       }
       function byStart(a, b) { return +new Date(b.startedAt) - +new Date(a.startedAt); }
       function openEntries(o) { return (o.entries || []).filter((en) => !en.closedAt); }
-      function isOpen(o) { return openEntries(o).length > 0; }
+      /* توقف مركزي لسه محدش سجّل تأثره: مفتوح لحد ما يتقفل، مش «مقفول» عشان مفيش منشآت */
+      function isOpen(o) { if (!(o.entries || []).length) return !o.restoredAt; return openEntries(o).length > 0; }
       function totalMin(list) { return (list || []).reduce((s, en) => s + durMin(en), 0); }
       function causeLabel(o) { if (!o.cause || o.cause === 'غير مصنف') return 'بانتظار تصنيف التحول الرقمي'; return o.cause === 'سبب حر' && o.causeText ? ('سبب حر: ' + o.causeText) : o.cause; }
-      function scopeLabel(o) { return o.scope === 'all' ? 'في كل المنشآت' : 'في منشأة واحدة'; }
+      function scopeLabel(o) { return o.scope === 'all' ? 'توقف مركزي — في كل المنشآت' : 'توقف محلي — في منشأة واحدة'; }
+      function isCentral(o) { return o.scope === 'all'; }
       function statusChip(o) {
         return isOpen(o)
           ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 text-[10px] font-extrabold">مفتوح</span>'
@@ -15823,19 +15929,20 @@ window.nzAbout = function () {
         const cause = 'غير مصنف';
         const causeText = '';
         const scope = form.scope || 'single';
-        const fac = scope === 'single' ? (document.getElementById('dt-f-fac')?.value || '') : myFacility();
-        if (!fac) return showBanner('اختار المنشأة.', 'error');
+        /* «كل المنشآت»: المبلّغ مش لازم يكون مربوط بمنشأة (مدير النظام مثلاً) — المنشآت بتسجّل تأثرها لوحدها */
+        const fac = scope === 'single' ? (document.getElementById('dt-f-fac')?.value || '') : (myFacility() || '');
+        if (scope === 'single' && !fac) return showBanner('اختار المنشأة.', 'error');
         const at = document.getElementById('dt-f-at')?.value || nowLocal();
         const note = (document.getElementById('dt-f-note')?.value || '').trim();
         if (+new Date(at) > Date.now() + 60000) return showBanner('وقت البداية بعد الوقت الحالي.', 'error');
         const d = read();
-        const routeChain = nzOutageRoute(fac);
+        const routeChain = nzOutageRoute(fac || ((allFacilities()[0] || {}).id || ''));
         const o = {
           id: nextId(d), cause, causeText, scope, note,
           diagnosedAt: '', diagnosedBy: null, route: routeChain, routeStep: 0, assignedParty: routeChain[0],
           startedAt: new Date(at).toISOString(),
           reportedBy: { name: me().name, roleLabel: me().roleLabel, facilityId: fac },
-          entries: [{ facilityId: fac, startedAt: new Date(at).toISOString(), reportedAt: new Date().toISOString(), reportedBy: { name: me().name, roleLabel: me().roleLabel }, closedAt: '', closedBy: null }]
+          entries: fac ? [{ facilityId: fac, startedAt: new Date(at).toISOString(), reportedAt: new Date().toISOString(), reportedBy: { name: me().name, roleLabel: me().roleLabel }, closedAt: '', closedBy: null }] : []
         };
         d.outages.unshift(o);
         write(d);
@@ -15857,7 +15964,8 @@ window.nzAbout = function () {
           (en.closedBy ? '<div class="text-[10px] text-slate-500">قفلها: ' + e(en.closedBy.name) + ' — ' + e(en.closedBy.roleLabel || '') + '</div>' : '') +
           (mine ? '<div class="pt-1 space-y-1">' +
             '<input id="dt-r-' + e(en.facilityId) + '" type="datetime-local" value="' + nowLocal() + '" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px]" />' +
-            '<button type="button" onclick="window.dtCloseEntry && window.dtCloseEntry(\'' + o.id + '\',\'' + e(en.facilityId) + '\')" class="w-full px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">سجّل عودة التشغيل</button>' +
+            '<button type="button" onclick="window.dtCloseEntry && window.dtCloseEntry(\'' + o.id + '\',\'' + e(en.facilityId) + '\')" class="w-full px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">' + (isCentral(o) ? 'سجّل عودة التشغيل (هتقفل على كل المنشآت)' : 'سجّل عودة التشغيل') + '</button>' +
+            (isCentral(o) ? '<div class="text-[10px] font-bold text-emerald-900">توقف مركزي: الإغلاق من أي منشأة بيقفل التوقف على كل المنشآت.</div>' : '') +
             '</div>' : '') +
           '</div>';
         return h;
@@ -15895,6 +16003,14 @@ window.nzAbout = function () {
             '<input id="dt-cls-text" maxlength="80" placeholder="تفاصيل السبب (لو «سبب حر»)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[11px]" />' +
             '<input id="dt-cls-note" maxlength="140" placeholder="ملاحظة التصنيف (اختياري)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[11px]" />' +
             '<button type="button" onclick="window.dtClassify && window.dtClassify(\'' + o.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">حفظ التصنيف</button>' +
+            '</div>';
+        }
+        if (isCentral(o) && isOpen(o) && !(o.entries || []).length && canCloseRole()) {
+          h += '<div class="rounded-2xl bg-white border border-emerald-300 p-3 shadow-sm space-y-2">' +
+            '<div class="text-[11px] font-extrabold text-emerald-950">إغلاق التوقف المركزي</div>' +
+            '<div class="text-[10px] text-slate-600">محدش سجّل تأثر منشأته — الإغلاق هنا بيقفل التوقف على كل المنشآت.</div>' +
+            '<input id="dt-rc-' + e(o.id) + '" type="datetime-local" value="' + nowLocal() + '" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-[11px]" />' +
+            '<button type="button" onclick="window.dtCloseCentralEmpty && window.dtCloseCentralEmpty(\'' + o.id + '\')" class="w-full px-4 py-3 rounded-2xl bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">سجّل عودة التشغيل (كل المنشآت)</button>' +
             '</div>';
         }
         h += '<div class="rounded-2xl bg-white border border-slate-200 p-3 shadow-sm space-y-2">' +
@@ -15945,6 +16061,26 @@ window.nzAbout = function () {
         }
       };
 
+      /* توقف مركزي لسه محدش سجّل تأثره — مدير النظام/التحول الرقمي يقفله على الكل */
+      window.dtCloseCentralEmpty = function (id) {
+        const o = get(id); if (!o) return;
+        if (!canCloseRole()) return showBanner('مش من حقك تقفل التوقف ده.', 'error');
+        const at = document.getElementById('dt-rc-' + id)?.value || nowLocal();
+        if (+new Date(at) > Date.now() + 60000) return showBanner('وقت العودة بعد الوقت الحالي.', 'error');
+        const d = read();
+        const t = d.outages.find((x) => x.id === id);
+        t.restoredAt = new Date(at).toISOString();
+        t.closedBy = { name: me().name, roleLabel: me().roleLabel, role: roleOf() };
+        (t.entries || []).forEach((x) => { if (!x.closedAt) { x.closedAt = t.restoredAt; x.closedBy = t.closedBy; } });
+        write(d);
+        if (typeof window.nzPushOutage === 'function') {
+          window.nzPushOutage(t).catch((err) => showBanner('القفل اتحفظ محليًا بس — ' + err.message, 'error'));
+        }
+        showBanner('اتقفل التوقف المركزي على كل المنشآت.');
+        paintCard();
+        window.dtBadge && window.dtBadge();
+      };
+
       window.dtAttach = function (id) {
         const o = get(id); if (!o) return;
         if (!canReport()) return showBanner('سجّل الدخول الأول.', 'error');
@@ -15957,6 +16093,9 @@ window.nzAbout = function () {
         const t = d.outages.find((x) => x.id === id);
         t.entries.push({ facilityId: fac, startedAt: new Date(at).toISOString(), reportedAt: new Date().toISOString(), reportedBy: { name: me().name, roleLabel: me().roleLabel }, closedAt: '', closedBy: null });
         write(d);
+        if (typeof window.nzPushOutage === 'function') {
+          window.nzPushOutage(t).catch((err) => showBanner('تأثر منشأتك اتسجل على الجهاز بس — ' + err.message, 'error'));
+        }
         showBanner('اتسجّلت منشأتك على التوقف — ساعاتها بتتحسب لوحدها.');
         paintCard();
         window.dtBadge && window.dtBadge();
@@ -15972,11 +16111,23 @@ window.nzAbout = function () {
         if (+new Date(at) > Date.now() + 60000) return showBanner('وقت العودة بعد الوقت الحالي.', 'error');
         const d = read();
         const t = d.outages.find((x) => x.id === id);
-        const tEn = (t.entries || []).find((x) => x.facilityId === fac);
-        tEn.closedAt = new Date(at).toISOString();
-        tEn.closedBy = { name: me().name, roleLabel: me().roleLabel, role: roleOf() };
+        /* توقف مركزي (سيرفر/داتا سنتر رئيسي): أي منشأة تقفله يقفله على الكل.
+           توقف محلي (نت داخلي/كابل): بيقفل منشأته بس. */
+        const central = isCentral(t);
+        const targets = central
+          ? (t.entries || []).filter((x) => !x.closedAt)
+          : (t.entries || []).filter((x) => x.facilityId === fac && !x.closedAt);
+        if (!targets.length) return showBanner('التوقف ده مقفول بالفعل.', 'error');
+        const closedAtIso = new Date(at).toISOString();
+        targets.forEach((x) => {
+          x.closedAt = closedAtIso;
+          x.closedBy = { name: me().name, roleLabel: me().roleLabel, role: roleOf() };
+        });
+        const tEn = (t.entries || []).find((x) => x.facilityId === fac) || targets[0];
         write(d);
-        showBanner('اتقفل توقف ' + facName(fac) + ' — المدة ' + fmtDur(durMin(tEn)) + '.');
+        showBanner(central
+          ? ('اتقفل التوقف المركزي على كل المنشآت (' + targets.length + ' منشأة) — مدة ' + facName(fac) + ': ' + fmtDur(durMin(tEn)) + '.')
+          : ('اتقفل توقف ' + facName(fac) + ' — المدة ' + fmtDur(durMin(tEn)) + '.'));
         if (typeof window.nzPushOutage === 'function') {
           window.nzPushOutage(t).catch((err) => showBanner('القفل اتحفظ محليًا بس — ' + err.message, 'error'));
         }
