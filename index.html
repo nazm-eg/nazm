@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.347";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.348";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20404,11 +20404,22 @@ window.nzAbout = function () {
     const f = myFacilities();
     return !f.length || f.indexOf(fid) > -1;
   }
+  /* نطاق مرحلة الطلب: تبويب «محتاجة إجراء» بيستثني المرفوض والمتصرف،
+     فلما المستخدم يختار مرحلة معينة (زي «مرفوض») لازم النطاق يبقى أوسع
+     وإلا العدّاد يفضل صفر والطلب مايظهرش خالص. */
+  function stageBase(which) {
+    const t = which || tab;
+    if (t === 'incoming' || t === 'awaiting_approval' || t === 'issued' || t === 'mine_issued') {
+      const scoped = reqs().filter((r) => canSeeFacility(r.facilityId));
+      if (canIssue() || isAdminPerm() || canApprove()) return scoped;
+      return scoped.filter((r) => String(r.createdBy) === meId());
+    }
+    return visibleListBase(t);
+  }
   function visibleList(which) {
-    const rows = visibleListBase(which);
     const st = window.__srStage || '';
-    if (!st) return rows;
-    return rows.filter((r) => stageOf(r) === st);
+    if (!st) return visibleListBase(which);
+    return stageBase(which).filter((r) => stageOf(r) === st);
   }
   function visibleListBase(which) {
     const t = which || tab;
@@ -20568,7 +20579,7 @@ window.nzAbout = function () {
     }
     const stageEl = document.getElementById('sr-stage-class');
     if (stageEl) {
-      const base = visibleListBase();
+      const base = stageBase();
       const defs = [
         ['', 'الكل'],
         ['awaiting_tech', 'مستني رأي فني'],

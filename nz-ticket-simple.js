@@ -183,23 +183,27 @@
   function durationMinutes(t) {
     const start = parseAt(t.createdAt);
     if (!start) return null;
-    const end = t.resolvedAt ? parseAt(t.resolvedAt) : null;
+    const endRaw = ticketEndAt(t);
+    const end = endRaw ? parseAt(endRaw) : null;
     return Math.max(0, Math.round(((end ? end.getTime() : Date.now()) - start.getTime()) / 60000));
   }
   function durationLine(t) {
     const m = durationMinutes(t);
     if (m === null) return '';
-    return t.resolvedAt ? ('مدة التنفيذ: ' + durationText(m)) : ('مفتوحة — لحد الآن ' + durationText(m));
+    if (t.resolvedAt) return 'مدة التنفيذ: ' + durationText(m);
+    if (storeStopAt(t)) return 'مدة التوقف: ' + durationText(m);
+    return 'مفتوحة — لحد الآن ' + durationText(m);
   }
   function totalDurationCard(t) {
     const start = parseAt(t.createdAt);
     if (!start) return '';
-    const end = t.resolvedAt ? parseAt(t.resolvedAt) : null;
+    const stopRaw = ticketEndAt(t);
+    const end = stopRaw ? parseAt(stopRaw) : null;
     const mins = durationMinutes(t);
     const head = '<div class="text-[10px] font-extrabold text-teal-800">المدة الكلية</div>';
     const line = end
       ? '<div class="text-[10px] font-bold text-slate-600">فتحت: ' + esc(fullStamp(t.createdAt)) + '</div>' +
-        '<div class="text-[10px] font-bold text-slate-600">اتقفلت: ' + esc(fullStamp(t.resolvedAt)) + '</div>'
+        '<div class="text-[10px] font-bold text-slate-600">' + (t.resolvedAt ? 'اتقفلت: ' : 'اتوقفت عند: ') + esc(fullStamp(stopRaw)) + '</div>'
       : '<div class="text-[10px] font-bold text-slate-600">مفتوحة من: ' + esc(fullStamp(t.createdAt)) + '</div>';
     const total = end
       ? '<div class="text-sm font-black text-teal-950">المجموع: ' + esc(durationText(mins)) + '</div>'
@@ -233,11 +237,12 @@
     let h = '';
     // المدة الكلية — كارت صغير (بيتخفي في الشاشة لأن الشيب فوق بيقولها)
     const mins = durationMinutes(t);
+    const stopRaw = ticketEndAt(t);
     if (mins !== null && !compact) {
       h += '<div class="nzt-tl-sum">' +
         '<div class="nzt-tl-sum-h">المدة الكلية</div>' +
-        '<div class="nzt-tl-sum-v">' + esc(closed ? durationText(mins) : ('لحد الآن ' + durationText(mins))) + '</div>' +
-        '<div class="nzt-tl-sum-s">' + esc(fullStamp(t.createdAt)) + (t.resolvedAt ? (' → ' + esc(fullStamp(t.resolvedAt))) : '') + '</div>' +
+        '<div class="nzt-tl-sum-v">' + esc((closed || stopRaw) ? durationText(mins) : ('لحد الآن ' + durationText(mins))) + '</div>' +
+        '<div class="nzt-tl-sum-s">' + esc(fullStamp(t.createdAt)) + (stopRaw ? (' → ' + esc(fullStamp(stopRaw))) : '') + '</div>' +
         '</div>';
     }
     // بيانات الطلب
@@ -780,14 +785,41 @@
   }
 
   /* ===== كارت طلب الصرف: البنود والحالة والتعديل ===== */
+  /* كل حالات الطلب بالعربي — ممنوع أي كود إنجليزي يظهر للمستخدم */
+  const SR_STATUS_AR = {
+    pending: 'مستني اعتماد المخزن',
+    approved: 'معتمد — مستني الصرف',
+    direct_pending: 'صرف مباشر — بانتظار أمين المخزن',
+    waiting_stock: 'مستني توفر الصنف',
+    tech_pending: 'مستني تأكيد الدعم الفني',
+    tech_rejected: 'مرفوض من الدعم الفني',
+    manager_pending: 'مستني اعتماد المدير',
+    manager_rejected: 'مرفوض من المدير',
+    approver_missing: 'مفيش معتمد للمنشأة',
+    branch_pending: 'مستني اعتماد المشرف العام',
+    branch_rejected: 'مرفوض من المشرف العام',
+    issued: 'اتصرف من المخزن',
+    dispensed: 'تم الصرف',
+    rejected: 'مرفوض'
+  };
   function srStatusText(st) {
     const k = String(st || '').toLowerCase();
-    if (k === 'pending') return 'مستني اعتماد المخزن';
-    if (k === 'approved') return 'معتمد — مستني الصرف';
-    if (k === 'issued') return 'اتصرف من المخزن';
-    if (k === 'rejected') return 'مرفوض';
-    return st || 'مسودة';
+    if (SR_STATUS_AR[k]) return SR_STATUS_AR[k];
+    if (!k) return 'مسودة';
+    if (/^[a-z0-9_\-]+$/.test(k)) return 'قيد الإجراء';
+    return st;
   }
+  /* لحظة توقف عدّاد المدة: قفل التذكرة، أو قرار المخزن (رفض/صرف) */
+  function storeStopAt(t) {
+    let r = null;
+    try { r = srOf(t); } catch (e) { r = null; }
+    if (!r) return '';
+    const st = String(r.status || '').toLowerCase();
+    if (st === 'rejected') return r.decidedAt || r.rejectedAt || '';
+    if (st === 'dispensed' || st === 'issued') return r.dispensedAt || r.decidedAt || '';
+    return '';
+  }
+  function ticketEndAt(t) { return t.resolvedAt || storeStopAt(t) || ''; }
   function srOf(t) {
     const rows = linkedRequests(t);
     if (rows.length) return rows.slice(-1)[0];
@@ -899,7 +931,7 @@
     if (!start) return null;
     let end = 0;
     const rejAt = (r && String(r.status || '').toLowerCase() === 'rejected') ? (r.decidedAt || r.rejectedAt || r.at || '') : '';
-    const dispAt = (r && (r.dispensedAt || (String(r.status || '').toLowerCase() === 'issued' ? (r.suppliedAt || '') : ''))) || '';
+    const dispAt = (r && (r.dispensedAt || (['issued', 'dispensed'].indexOf(String(r.status || '').toLowerCase()) > -1 ? (r.suppliedAt || r.decidedAt || '') : ''))) || '';
     if (rejAt) end = parseWhen(rejAt);
     else if (dispAt) end = parseWhen(dispAt);
     else if (t.resolvedAt) end = parseWhen(t.resolvedAt);
