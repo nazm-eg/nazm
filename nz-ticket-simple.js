@@ -858,7 +858,7 @@
         '<div id="nzt-close-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
         '<button type="button" onclick="window.nztFinish(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">تأكيد الإغلاق</button>' +
       '</div>' +
-      stillChoosingCard(w) +
+      ((w && w.type && w.type !== 'done') ? '' : stillChoosingCard(w)) +
       supportBlock(t) +
       waitingChip(w) +
       '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار حاجة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
