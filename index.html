@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.354";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.355";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -9409,8 +9409,36 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       const total = safeValues.reduce((s, n) => s + (Number(n) || 0), 0);
 
       if (typeof Chart === 'undefined') { try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ } }
+      /* الشاشة ممكن تكون مخفية وقت النداء (زيرو ارتفاع) — في الحالة دي مانرسمش بديل نصي،
+         بنستنى لحد ما الكانفس يظهر ونرسم وقتها. البديل النصي بقى للحالة اللي المكتبة نفسها مش موجودة. */
+      const chartLib = typeof Chart !== 'undefined';
+      const laidOut = !!(parentBox && canvas.offsetWidth > 0 && canvas.offsetHeight > 0);
+      if (chartLib && !laidOut) {
+        try {
+          window.__nzPendingCharts = window.__nzPendingCharts || {};
+          window.__nzPendingCharts[canvasId] = { args: [canvasId, legendId, type, labels, values, colors] };
+          if (!canvas.__nzWaitShown) {
+            canvas.__nzWaitShown = true;
+            const tryDraw = function () {
+              if (canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
+                canvas.__nzWaitShown = false;
+                try { delete window.__nzPendingCharts[canvasId]; } catch (e1) { /* تجاهل */ }
+                try { renderSingleSystemChart(canvasId, legendId, type, labels, values, colors); } catch (e2) { /* تجاهل */ }
+              }
+            };
+            try {
+              const io = new IntersectionObserver(function (ents) {
+                if (ents.some((e) => e.isIntersecting)) { try { io.disconnect(); } catch (e3) { /* تجاهل */ } setTimeout(tryDraw, 60); }
+              }, { threshold: 0.01 });
+              io.observe(canvas);
+            } catch (e4) { setTimeout(tryDraw, 400); }
+          }
+        } catch (e5) { /* تجاهل */ }
+        renderLegendBars(legendId, safeLabels, safeValues, colors);
+        return;
+      }
       const canUseChartJs =
-        typeof Chart !== 'undefined' &&
+        chartLib &&
         parentBox &&
         canvas.offsetWidth > 0 &&
         canvas.offsetHeight > 0;
@@ -19550,6 +19578,18 @@ window.nzAbout = function () {
       ? (window.__nzRun ? window.__nzRun('switchTab:' + t, function () { return origSwitch.apply(self, args); }) : origSwitch.apply(self, args))
       : undefined;
     try { render(); } catch (e) { /* تجاهل */ }
+    /* أي رسم كان مستني الشاشة تظهر بيترسم دلوقتي */
+    try {
+      const pend = window.__nzPendingCharts || {};
+      Object.keys(pend).forEach(function (k) {
+        setTimeout(function () {
+          try {
+            const p = (window.__nzPendingCharts || {})[k];
+            if (p && p.args) { window.__nzPendingCharts = window.__nzPendingCharts || {}; delete window.__nzPendingCharts[k]; renderSingleSystemChart.apply(null, p.args); }
+          } catch (e6) { /* تجاهل */ }
+        }, 120);
+      });
+    } catch (e7) { /* تجاهل */ }
     return r;
   };
 
