@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.332";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.333";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -600,7 +600,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
        2) الواجهة الرئيسية للنظام بعد تسجيل الدخول
   ========================================================== -->
   <div id="main-app-shell" class="hidden min-h-screen flex flex-col">
-    <div id="demo-mode-banner" class="hidden" style="background:#f59e0b;color:#1f2937;text-align:center;font-size:12px;font-weight:800;padding:5px 10px;">وضع تجربة — بيانات محلية، مش متصلة بالداتا بيز</div>
+    <div id="demo-mode-banner" class="hidden" style="background:#f59e0b;color:#1f2937;text-align:center;font-size:12px;font-weight:800;padding:5px 10px;">وضع تجربة — مش متصل بالداتا بيز، وأي إجراء مش بيتحفظ ومش بيوصل لأي حد</div>
 
     <!-- الشريط العلوي -->
     <header class="bg-teal-950 text-white shadow-md no-print">
@@ -3089,6 +3089,24 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     document.addEventListener('DOMContentLoaded', function () {
       if (demoFlagOn() && typeof window.__nazmDemoResume === 'function') window.__nazmDemoResume();
     });
+    /* ممنوع الوقوع الصامت في وضع التجربة: لو المفتاح مقفول والجلسة «تجربة» (جلسة قديمة متخزنة)
+       بنطردها لشاشة الدخول برسالة واضحة، بدل ما الموظف يشتغل على بيانات محلية وهو فاكرها حقيقية. */
+    window.__nazmDemoGuard = function () {
+      try {
+        const flag = !!(window.APP_CONFIG && window.APP_CONFIG.DEMO_LOCAL_MODE === true);
+        if (flag) return false;
+        if (!(state.session && state.session.demo)) return false;
+        state.session = { mode: 'gate', role: 'guest', userName: '', userId: '', permissions: [] };
+        try { sessionStorage.removeItem('nazm_demo_user'); } catch (e) { /* تجاهل */ }
+        try { if (typeof applySessionPermissions === 'function') applySessionPermissions(); } catch (e) { /* تجاهل */ }
+        try { const b = document.getElementById('demo-mode-banner'); if (b) b.classList.add('hidden'); } catch (e) { /* تجاهل */ }
+        try { if (typeof renderAll === 'function') renderAll(); } catch (e) { /* تجاهل */ }
+        try { if (typeof showBanner === 'function') showBanner('وضع التجربة مقفول في النسخة الرسمية — الجلسة المحلية اتقفلت. سجّل الدخول بحسابك عشان تشتغل على الداتا الحقيقية.', 'error'); } catch (e) { /* تجاهل */ }
+        return true;
+      } catch (e) { return false; }
+    };
+    [600, 1800, 4000, 9000].forEach(function (ms) { setTimeout(function () { window.__nazmDemoGuard(); }, ms); });
+    document.addEventListener('sb:login', function () { setTimeout(function () { window.__nazmDemoGuard(); }, 400); });
 
     // =========================================================
     // 2) دوال مساعدة عامة
