@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.338";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.339";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -3200,6 +3200,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         'z-index:2147483647'
       ].join(';') + ';';
       el.classList.remove('hidden');
+      window.__nzLastBannerAt = Date.now();
       // نفس الرسالة بتتكتب كمان في سطر ثابت فوق زرار الحفظ في شاشة المستخدمين
       const st = document.getElementById('usr-form-status');
       if (st) {
@@ -7609,10 +7610,17 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         try { r2 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000); } catch (e2) { r2 = { data: [] }; }
         if (!r.error && Array.isArray(r.data)) {
           const map = {};
+          /* جدول الحركات بيربط بالـitem_id (UUID) والصفوف بتتعرض بالكود — لازم نحوّل */
+          const idToCode = {};
+          (state.inventory || []).forEach(function (it) {
+            if (it && it.id) idToCode[String(it.id)] = String(it.code || it.id);
+            if (it && it.code) idToCode[String(it.code)] = String(it.code);
+          });
+          const codeOf = function (k) { return idToCode[String(k)] || String(k); };
           // الحركات المسجلة في hd_records (الصرف بيكتب هنا) — بنضمها مع جدول stock movements
           (r2.data || []).forEach(function (row) {
             const m = row.data || {};
-            const code = String(m.itemCode || m.itemId || '');
+            const code = codeOf(m.itemCode || m.itemId || '');
             if (!code) return;
             const t = String(m.movementType || m.type || '');
             const at = String(m.performedAt || '');
@@ -7621,7 +7629,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             if (t === 'issue' && (!map[code].out || String(map[code].out.at) < at)) map[code].out = { qty: Number(m.quantity || 0), at: at.slice(0, 10) };
           });
           r.data.forEach(function (m) {
-            const k = String(m.item_id);
+            const k = codeOf(m.item_id);
             map[k] = map[k] || {};
             const t = String(m.movement_type);
             // وارد = استلام فقط. صرف = صرف فعلي فقط. التسويات والجرد بتيجي في تاب الحركة بس
@@ -14920,9 +14928,15 @@ window.nzAbout = function () {
         const mv = Array.isArray(state.inventory_movements) ? state.inventory_movements : [];
         if (!mv.length) return 0;
         const bal = {};
+        const idToCode = {};
+        (state.inventory || []).forEach(function (it) {
+          if (it && it.id) idToCode[String(it.id)] = String(it.code || it.id);
+          if (it && it.code) idToCode[String(it.code)] = String(it.code);
+        });
         mv.forEach(function (m) {
           if (!m) return;
-          const code = String(m.itemCode || m.item_code || m.itemId || '');
+          const rawKey = m.itemCode || m.item_code || m.itemId || m.item_id || '';
+          const code = idToCode[String(rawKey)] || String(rawKey);
           if (!code) return;
           const t = String(m.movementType || m.type || '');
           const q = Number(m.quantity || m.qty || 0) || 0;

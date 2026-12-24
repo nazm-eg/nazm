@@ -283,7 +283,12 @@
         if (pendingBefore > 0) {
           const pd = window.nzSyncPending();
           const stillPending = Object.keys(pd).reduce((a, k) => a + pd[k].up + pd[k].del, 0);
-          if (!stillPending) { showBanner('تم رفع اللي سجلته (' + pendingBefore + ' تغيير).'); window.__nzOfflineNotified = false; }
+          if (!stillPending) {
+            /* لو رسالة محددة اتقالت دلوقتي (زي «تم تسجيل الوارد») مانغطيهاش بالرسالة العامة */
+            const recent = Date.now() - (window.__nzLastBannerAt || 0) < 2500;
+            if (!recent) showBanner('تم رفع اللي سجلته (' + pendingBefore + ' تغيير).');
+            window.__nzOfflineNotified = false;
+          }
         }
       } catch (e3) { }
     } catch (e) {
