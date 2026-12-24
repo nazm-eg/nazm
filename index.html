@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.344";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.345";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -1754,7 +1754,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         <!-- سجل التذاكر -->
         <div class="rounded-2xl bg-teal-50 border border-teal-200 p-3 flex flex-wrap items-center justify-between gap-2">
           <div class="text-[12px] font-extrabold text-teal-950">قائمة التذاكر والبلاغات — افتح أي تذكرة من هنا</div>
-          <button type="button" onclick="var el=document.getElementById('tickets-registry-section'); if(el){el.scrollIntoView({behavior:'smooth',block:'start'}); if(typeof renderTicketsList==='function')renderTicketsList();}" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[12px] font-extrabold cursor-pointer">عرض القائمة</button>
+          <button type="button" onclick="try{window.tkSetTab&&window.tkSetTab('follow')}catch(e){};setTimeout(function(){var el=document.getElementById('tickets-registry-section');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});if(typeof renderTicketsList==='function')renderTicketsList();},120)" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[12px] font-extrabold cursor-pointer">عرض القائمة</button>
         </div>
         <div id="tickets-registry-section" class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
