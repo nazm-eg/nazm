@@ -171,7 +171,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.351";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.352";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -232,10 +232,41 @@ window.NZ_ROLE_LABEL = function (key, fallback) {
   <title>نُظُم — إدارة نظم المعلومات والتحول الرقمي</title>
   <!-- <script src="https://cdn.tailwindcss.com"></script> -->
   <!-- <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script> -->
-  <script src="vendor-html5-qrcode.js"></script>
-  <script src="vendor-jsbarcode.js"></script>
   <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script> -->
-  <script src="vendor-chart.js"></script>
+  <script>
+    /* المكتبات التقيلة (الرسوم، الباركود، قارئ QR) مش محتاجة وقت أول رسم —
+       بنحمّلها بعد ما الصفحة تخلص وتفضى، عشان أول فتحة تبقى أسرع.
+       كل مكان بيستخدمها بيتأكد إنها موجودة قبل الاستخدام، وبينادي nzLoadLibs() لو لسه. */
+    (function () {
+      var files = ['vendor-chart.js', 'vendor-jsbarcode.js', 'vendor-html5-qrcode.js'];
+      var st = window.__nzLibs = window.__nzLibs || { ready: false, loading: false };
+      function load() {
+        if (st.loading || st.ready) return;
+        st.loading = true;
+        var i = 0;
+        (function next() {
+          if (i >= files.length) {
+            st.ready = true; st.loading = false;
+            try { window.__nzBoot && window.__nzBoot('libs:done'); } catch (e) { /* تجاهل */ }
+            return;
+          }
+          var sc = document.createElement('script');
+          sc.src = files[i++];
+          sc.async = false;
+          sc.onload = next;
+          sc.onerror = next;
+          document.head.appendChild(sc);
+        })();
+      }
+      window.nzLoadLibs = load;
+      function go() {
+        try { window.__nzBoot && window.__nzBoot('libs:start'); } catch (e) { /* تجاهل */ }
+        load();
+      }
+      if (document.readyState === 'complete') setTimeout(go, 400);
+      else window.addEventListener('load', function () { setTimeout(go, 400); });
+    })();
+  </script>
   <!-- خط Cairo محلي: مفيش اعتماد على الإنترنت -->
   <link rel="stylesheet" href="vendor-cairo.css" />
   <style>
@@ -6597,7 +6628,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       ];
       const bcSvg = (function () {
         try {
-          if (typeof JsBarcode !== 'function') return '';
+          if (typeof JsBarcode !== 'function') { try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ } return ''; }
           const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
           JsBarcode(svg, String(t.id), { format: 'CODE128', displayValue: true, height: 44, width: 1.6, margin: 4, fontSize: 12 });
           return '<div style="text-align:center;margin:6px 0 10px">' + svg.outerHTML + '</div>';
@@ -7539,7 +7570,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     // باركود Code128 كـ SVG جاهز للعرض أو الطباعة
     window.nzBarcodeSvg = function (text, height) {
       try {
-        if (typeof JsBarcode !== 'function') return '';
+        if (typeof JsBarcode !== 'function') { try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ } return ''; }
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         JsBarcode(svg, String(text || ''), { format: 'CODE128', displayValue: true, height: height || 40, width: 1.4, margin: 2, fontSize: 11 });
         return svg.outerHTML;
@@ -7555,6 +7586,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       modal.classList.remove('hidden');
 
       if (typeof Html5Qrcode === 'undefined') {
+        try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ }
         const manual = prompt('أدخل كود الباركود يدويًا (مثال: AST-SUZ-1002):') || '';
         if (manual && state.qrTargetInputId) {
           const inp = document.getElementById(state.qrTargetInputId);
@@ -9390,6 +9422,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       const safeValues = values.length ? values : [0];
       const total = safeValues.reduce((s, n) => s + (Number(n) || 0), 0);
 
+      if (typeof Chart === 'undefined') { try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ } }
       const canUseChartJs =
         typeof Chart !== 'undefined' &&
         parentBox &&
@@ -10272,7 +10305,6 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
-  <script src="./version.js?v=2.0"></script>
   <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);var __bd2=(window.NAZM_BUILD||(typeof NAZM_BUILD_HTML!=='undefined'?NAZM_BUILD_HTML:null));if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2+(__bd2?(' · '+__bd2):'');}}catch(e){}</script>
 <script>
 // شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
