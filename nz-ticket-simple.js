@@ -417,6 +417,7 @@
       const t = ticketOf(ticketId);
       if (t) box.innerHTML = timelineHtml(t);
     }
+    syncModal();
   };
 
   /* ---------- الرسم ---------- */
@@ -439,6 +440,23 @@
       '<span class="w-12 h-12 rounded-2xl grid place-items-center mx-auto mb-2 text-xl ' + T.tile + '">' + icon + '</span>' +
       '<span class="block text-[13px] font-black text-teal-950">' + title + '</span>' +
       '<span class="block text-[10px] font-bold text-slate-400 mt-0.5">' + sub + '</span></button>';
+  }
+
+  function woBlock(t) {
+    const wo = t && t.workOrder;
+    if (!wo) return '';
+    const st = String(wo.status || 'جديد');
+    const tone = st === 'مُنجَز' ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+      : (st === 'جديد' ? 'bg-sky-50 border-sky-300 text-sky-900' : 'bg-indigo-50 border-indigo-300 text-indigo-900');
+    return '<div class="mt-2.5 rounded-2xl border-2 ' + tone + ' px-3.5 py-2.5">' +
+      '<div class="flex items-center justify-between gap-2">' +
+      '<span class="text-[11.5px] font-black">أمر الشغل ' + esc(wo.id || '') + ' · ' + esc(st) + '</span>' +
+      '<button type="button" onclick="window.nzWoPrint && window.nzWoPrint(\'' + esc(t.id) + '\')" class="text-[10px] font-extrabold underline cursor-pointer">طباعة أمر الشغل</button></div>' +
+      '<div class="text-[10px] font-bold opacity-80 mt-0.5">' +
+      'الشركة: ' + esc(wo.companyName || 'فريق الدعم الفني الداخلي') +
+      ' · المستلم: ' + esc(wo.receivedBy || 'لم يُستلَم بعد') +
+      (wo.createdAt ? (' · أُنشئ ' + esc(wo.createdAt)) : '') +
+      '</div></div>';
   }
 
   function render(ticketId) {
@@ -465,6 +483,8 @@
       '<br>' + esc(fullStamp(t.createdAt)) + '</div>' +
       '<div class="text-center mt-2"><span class="inline-block rounded-lg bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-extrabold text-teal-900">\u23F1 ' + esc(durationLine(t)) + '</span></div>' +
       '</div>';
+
+    h += woBlock(t);
 
     h += '<button type="button" onclick="window.nztToggleTimeline(\'' + esc(t.id) + '\')" class="w-full mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer">' +
       '<span class="text-[11.5px] font-extrabold text-teal-950">الخط الزمني \u00B7 ' + timelineSteps(t).length + ' خطوات</span>' +
@@ -504,7 +524,7 @@
       '</div>' +
       supportBlock(t) +
       waitingChip(w) +
-      '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار خانة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
+      '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار خانة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';    syncModal();
   }
 
   /* ===== طلب دعم من جوه التذكرة (الاتجاهين) ===== */
@@ -618,18 +638,90 @@
 
   window.nztPrint = printTimeline;
 
-  /* ---------- استبدال شاشة الفني ---------- */
+  /* ---------- الشاشة المبسطة جوه مودال التذكرة ---------- */
+  // مسارات الأعطال اللي بتاخد الشاشة المبسطة. المستلزمات/الحبر ليها مودال باعتماد وصرف، فبتفضل زي ما هي.
+  const NZT_SIMPLE_TRACKS = ['hw_fault', 'machine_issue', 'app_issue'];
+  function isSimpleTrack(t) {
+    return NZT_SIMPLE_TRACKS.indexOf(String((t || {}).track || '')) > -1;
+  }
+
+  // مسار شاشة الفني (زي ما كان) — بيتستدعى من tqOpenTicket بس
+  function openSimple(id) {
+    try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e) { /* تجاهل */ }
+    try { window.__nztCurrent = id; } catch (e) { /* تجاهل */ }
+    try { if (typeof tqCurrentId !== 'undefined') tqCurrentId = id; } catch (e) { /* تجاهل */ }
+    render(id);
+    try { if (typeof tqShow === 'function') tqShow('tq-ticket'); } catch (e) { /* تجاهل */ }
+    return true;
+  }
+
+  // بننقل عناصر الشاشة المبسطة جوه المودال المفتوح — نفس العناصر، مفيش تكرار ids
+  let nztMoved = null;
+  function syncModal() {
+    try {
+      const modal = document.getElementById('ticket-details-modal');
+      const body = document.getElementById('modal-ticket-body');
+      const b = document.getElementById('tq-ticket-body');
+      const a = document.getElementById('tq-actions');
+      if (!modal || !body || !b) return false;
+      if (modal.classList.contains('hidden')) return false;
+      if (!nztMoved) nztMoved = { b: b.parentNode, a: a ? a.parentNode : null };
+      if (b.parentNode !== body) { body.innerHTML = ''; body.appendChild(b); }
+      if (a && a.parentNode !== body) body.appendChild(a);
+      const title = document.getElementById('modal-ticket-title');
+      if (title && window.__nztCurrent) title.textContent = '\u062A\u0630\u0643\u0631\u0629 #' + window.__nztCurrent;
+      return true;
+    } catch (e) { return false; }
+  }
+  function restoreModal() {
+    try {
+      if (!nztMoved) return;
+      const b = document.getElementById('tq-ticket-body');
+      const a = document.getElementById('tq-actions');
+      if (b && nztMoved.b) nztMoved.b.appendChild(b);
+      if (a && nztMoved.a) nztMoved.a.appendChild(a);
+      nztMoved = null;
+    } catch (e) { /* تجاهل */ }
+  }
+
   function install() {
-    const prev = window.tqOpenTicket;
+    // 1) شاشة الفني القديمة
+    const prevTq = window.tqOpenTicket;
     window.tqOpenTicket = function (id) {
       const t = ticketOf(id);
-      if (!t) { if (typeof prev === 'function') return prev(id); return; }
-      try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e) { /* تجاهل */ }
-      try { window.__nztCurrent = id; } catch (e) { /* تجاهل */ }
-      if (typeof tqCurrentId !== 'undefined') { try { tqCurrentId = id; } catch (e) { /* تجاهل */ } }
-      render(id);
-      try { if (typeof tqShow === 'function') tqShow('tq-ticket'); } catch (e) { /* تجاهل */ }
+      if (!t) { if (typeof prevTq === 'function') return prevTq(id); return; }
+      return openSimple(id);
     };
+
+    // 2) مودال «تفاصيل التذكرة»: التطبيق بيفتحه بنفسه دايمًا، وبعدها بنحط الشاشة المبسطة جواه.
+    //    أي استثناء = المودال الأصلي بيفضل زي ما هو (مفيش أي احتمال إن التذكرة ماتفتحش).
+    const prevModal = window.openTicketDetailsModal;
+    if (typeof prevModal === 'function') {
+      window.openTicketDetailsModal = function (id) {
+        let r;
+        try { r = prevModal.apply(this, arguments); } catch (e) { r = false; }
+        try {
+          const t = ticketOf(id);
+          if (t && isSimpleTrack(t)) {
+            window.__nztCurrent = id;
+            try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e2) { /* تجاهل */ }
+            render(id);
+            syncModal();
+          }
+        } catch (e) { /* المحتوى الأصلي للمودال ظاهر */ }
+        return r;
+      };
+    }
+
+    // 3) قفل المودال: نرجّع العناصر لمكانها الأصلي
+    const prevClose = window.closeTicketDetailsModal;
+    if (typeof prevClose === 'function') {
+      window.closeTicketDetailsModal = function () {
+        const out = prevClose.apply(this, arguments);
+        restoreModal();
+        return out;
+      };
+    }
   }
   if (document.readyState === 'complete' || document.readyState === 'interactive') install();
   else document.addEventListener('DOMContentLoaded', install);
