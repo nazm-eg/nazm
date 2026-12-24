@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.335";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.336";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -3390,7 +3390,17 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       // مدير النظام فوق كل الصلاحيات
       const rkNow = typeof normalizeRoleKey === 'function' ? (normalizeRoleKey(state.session.role) || normalizeRoleKey(state.session.roleLabel)) : '';
       if (rkNow === 'admin') return true;
-      return Array.isArray(state.session.permissions) && state.session.permissions.includes(permKey);
+      if (Array.isArray(state.session.permissions) && state.session.permissions.includes(permKey)) return true;
+      /* الدور نفسه بيمنح صلاحياته الأساسية: حساب أمين مخزن جديد بيتحفظ أحيانًا بمصفوفة صلاحيات فاضية،
+         وده كان بيقفل شاشات المخزن عنه تمامًا. الدور هو الصلاحية الأساسية. */
+      const ROLE_IMPLIED = {
+        storekeeper: ['inventory_manage'],
+        technician: ['tickets_view'],
+        it_manager: ['tickets_view', 'reports_view'],
+        facility_manager: ['tickets_view', 'reports_view']
+      };
+      const implied = ROLE_IMPLIED[rkNow] || [];
+      return implied.indexOf(permKey) > -1;
     }
 
     function getScopedFacilityId() {
