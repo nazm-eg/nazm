@@ -213,10 +213,11 @@
     const steps = timelineSteps(t);
     const print = opts && opts.print;
     const closed = isClosed(t);
+    const compact = !!(opts && opts.compact);
     let h = '';
-    // المدة الكلية — كارت صغير
+    // المدة الكلية — كارت صغير (بيتخفي في الشاشة لأن الشيب فوق بيقولها)
     const mins = durationMinutes(t);
-    if (mins !== null) {
+    if (mins !== null && !compact) {
       h += '<div class="nzt-tl-sum">' +
         '<div class="nzt-tl-sum-h">المدة الكلية</div>' +
         '<div class="nzt-tl-sum-v">' + esc(closed ? durationText(mins) : ('لحد الآن ' + durationText(mins))) + '</div>' +
@@ -523,7 +524,7 @@
     if (car) car.textContent = hidden ? '⌃' : '⌄';
     if (hidden) {
       const t = ticketOf(ticketId);
-      if (t) box.innerHTML = timelineHtml(t);
+      if (t) box.innerHTML = timelineHtml(t, { compact: true });
     }
     syncModal();
   };
@@ -711,17 +712,19 @@
       : (chipMap[w.type] || (t.acceptedAt ? 'bg-teal-100 text-teal-900' : 'bg-rose-100 text-rose-900'));
     const chip = '<span class="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ' + chipCls + '">\u25CF ' + chipTxt + '</span>';
 
-    let h = '<div class="flex items-center justify-between gap-2 mb-2">' + chip +
-      '<span class="text-[11px] font-black text-slate-900 whitespace-nowrap" dir="ltr">#' + esc(t.id) + '</span></div>';
+    let h = '<div class="flex items-center justify-start gap-2 mb-2">' + chip + '</div>';
 
-    h += '<div class="rounded-3xl bg-white border border-slate-200 px-5 py-5 shadow-sm">' +
-      '<div class="text-[10px] font-extrabold text-slate-400 text-right">الشكوى</div>' +
-      '<div class="text-[16px] font-black text-slate-900 leading-snug text-center mt-1.5">' + esc(t.summary || 'بدون وصف') + '</div>' +
-      '<div class="text-[10.5px] font-bold text-slate-500 leading-relaxed text-center mt-2">' +
-      esc(facName(t.facilityId)) + ' \u00B7 ' + esc(depName(t.departmentId)) + '<br>' +
-      esc(deviceLine(t)) + '<br>' + esc(t.requesterName || '') + (t.requesterPhone ? (' \u00B7 <span dir="ltr">' + esc(t.requesterPhone) + '</span>') : '') +
-      '<br>' + esc(fullStamp(t.createdAt)) + '</div>' +
-      '<div class="text-center mt-2"><span class="inline-block rounded-lg bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-extrabold text-teal-900">\u23F1 ' + esc(durationLine(t)) + '</span></div>' +
+    h += '<div class="nzt-card">' +
+      '<div class="nzt-card-h">الشكوى</div>' +
+      '<div class="nzt-card-sum">' + esc(t.summary || 'بدون وصف') + '</div>' +
+      '<div class="nzt-card-rows">' +
+        '<div class="nzt-row"><i>المنشأة</i><b>' + esc(facName(t.facilityId)) + '</b></div>' +
+        '<div class="nzt-row"><i>القسم</i><b>' + esc(depName(t.departmentId)) + '</b></div>' +
+        '<div class="nzt-row"><i>الجهاز / الصنف</i><b>' + esc(deviceLine(t)) + '</b></div>' +
+        '<div class="nzt-row"><i>مقدم الطلب</i><b>' + esc(t.requesterName || '-') + (t.requesterPhone ? (' \u00B7 <span dir="ltr">' + esc(t.requesterPhone) + '</span>') : '') + '</b></div>' +
+        '<div class="nzt-row"><i>التاريخ</i><b class="nzt-nowrap">' + esc(fullStamp(t.createdAt)) + '</b></div>' +
+      '</div>' +
+      '<div class="nzt-card-dur">\u23F1 ' + esc(durationLine(t)) + '</div>' +
       '</div>';
 
     h += woBlock(t);
@@ -729,7 +732,7 @@
     h += '<button type="button" onclick="window.nztToggleTimeline(\'' + esc(t.id) + '\')" class="w-full mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer">' +
       '<span class="text-[11.5px] font-extrabold text-teal-950">الخط الزمني \u00B7 ' + timelineSteps(t).length + ' خطوات</span>' +
       '<span id="nzt-car" class="text-sm font-black text-slate-400">\u2304</span></button>' +
-      '<div id="nzt-timeline" class="hidden mt-2 rounded-2xl border border-slate-200 bg-white p-3">' + timelineHtml(t) +
+      '<div id="nzt-timeline" class="hidden mt-2 rounded-2xl border border-slate-200 bg-white p-3">' + timelineHtml(t, { compact: true }) +
       '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold py-2.5 cursor-pointer">\uD83D\uDDA8\uFE0F طباعة الخط الزمني</button></div>';
 
     if (closed) {
@@ -1092,7 +1095,17 @@
         '.nzt-tl-open{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin-bottom:10px}',
         '.nzt-tl-open-h{font-size:11px;font-weight:800;color:#64748b}',
         '.nzt-tl-open-n{font-size:13px;font-weight:900;color:#0f172a;margin-top:1px}',
-        '.nzt-tl-open-s{font-size:11px;font-weight:600;color:#475569;line-height:1.5;margin-top:2px}'
+        '.nzt-tl-open-s{font-size:11px;font-weight:600;color:#475569;line-height:1.5;margin-top:2px}',
+        '.nzt-card{background:#fff;border:1px solid #e2e8f0;border-radius:22px;padding:12px 14px 10px;box-shadow:0 1px 2px rgba(15,23,42,.04)}',
+        '.nzt-card-h{font-size:10px;font-weight:800;color:#94a3b8;text-align:right}',
+        '.nzt-card-sum{font-size:15px;font-weight:900;color:#0f172a;line-height:1.45;text-align:center;margin-top:2px}',
+        '.nzt-card-rows{margin-top:10px;border-top:1px solid #eef2f6;padding-top:8px}',
+        '.nzt-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0;font-size:12px}',
+        '.nzt-row i{font-style:normal;color:#94a3b8;font-weight:700;flex:0 0 auto}',
+        '.nzt-row b{color:#0f172a;font-weight:800;text-align:left;min-width:0}',
+        '.nzt-nowrap{white-space:nowrap;font-size:11.5px}',
+        '.nzt-card-dur{margin-top:8px;text-align:center;font-size:11px;font-weight:800;color:#0f766e;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:10px;padding:3px 6px}',
+        '#modal-ticket-title,#ticket-details-modal h3{white-space:nowrap;font-size:15px!important;letter-spacing:0}'
       ].join('');
       document.head.appendChild(st);
     } catch (e) { /* تجاهل */ }
