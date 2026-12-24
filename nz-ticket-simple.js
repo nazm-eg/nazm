@@ -233,7 +233,8 @@
       h += '<div class="nzt-tl-det">' + det.map(function (d) { return '<span>' + esc(d) + '</span>'; }).join('') + '</div>';
     }
     // فتحها
-    h += '<div class="nzt-tl-open">' +
+    const skipOpen = !!(opts && opts.noOpen);
+    if (!skipOpen) h += '<div class="nzt-tl-open">' +
       '<div class="nzt-tl-open-h">فتحها</div>' +
       '<div class="nzt-tl-open-n">' + esc(t.requesterName || 'غير محدد') + (t.requesterPhone ? ' · <span dir="ltr">' + esc(t.requesterPhone) + '</span>' : '') + '</div>' +
       '<div class="nzt-tl-open-s">' + esc(facName(t.facilityId)) + ' · ' + esc(depName(t.departmentId)) + '<br>' + esc(deviceLine(t)) + '</div>' +
@@ -343,7 +344,7 @@
           return '<div><i>' + esc(r[0]) + '</i><b>' + esc(r[1]) + '</b></div>';
         }).join('') + '</div>' +
         '<div class="nzt-rep-sec">الخطوات — مين عمل إيه</div>' +
-        timelineHtml(t, { print: true }) +
+        timelineHtml(t, { print: true, compact: true, noOpen: true }) +
         '<div class="nzt-rep-foot">' + esc('طُبع في ' + fullStamp(nowStr())) + '</div>' +
       '</div>';
     document.body.appendChild(wrap);
