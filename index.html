@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.339";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.340";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -5168,18 +5168,34 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const deptId = document.getElementById('tkt-department')?.value;
       const assetSelect = document.getElementById('tkt-dept-asset');
       const printerSelect = document.getElementById('tkt-dept-printer');
-      const facAssets = (state.assets || []).filter((a) => a.facilityId === facId);
+      /* مدير النظام بيشوف أجهزة كل المنشآت (ومعاها اسم المنشأة) — الفلتر على المنشأة المختارة كان بيمنعه
+         إنه يفتح تذكرة على أي جهاز لو منشأته مفيهاش أجهزة. */
+      const adminScope = (typeof hasPermission === 'function') && hasPermission('admin_panel');
+      const facAssets = adminScope
+        ? (state.assets || []).slice()
+        : (state.assets || []).filter((a) => a.facilityId === facId);
+      const withFacility = (html) => {
+        if (!adminScope) return html;
+        return String(html || '').replace(/<option value="([^"]+)"([^>]*)>([^<]*)<\/option>/g, function (m, val, attrs, label) {
+          if (!val || val === '__manual__') return m;
+          const a = (state.assets || []).find((x) => String(x.barcode) === String(val));
+          if (!a || !a.facilityId) return m;
+          const fn = (typeof getFacilityName === 'function') ? getFacilityName(a.facilityId) : a.facilityId;
+          if (!fn || label.indexOf(fn) > -1) return m;
+          return '<option value="' + val + '"' + attrs + '>' + label + ' — ' + fn + '</option>';
+        });
+      };
 
       if (assetSelect) {
-        assetSelect.innerHTML = facId
-          ? buildDeviceOptions(splitAssetsByDepartment(facAssets, deptId), 'لا توجد أجهزة مسجلة في المنشأة', 'الجهاز مش في القائمة — أدخل الباركود أو امسحه', 'الجهاز', true)
+        assetSelect.innerHTML = (facId || adminScope)
+          ? withFacility(buildDeviceOptions(splitAssetsByDepartment(facAssets, deptId), adminScope ? 'مفيش أجهزة مسجلة خالص' : 'لا توجد أجهزة مسجلة في المنشأة', 'الجهاز مش في القائمة — أدخل الباركود أو امسحه', 'الجهاز', true))
           : '<option value="">اختر المنشأة الأول</option>';
       }
 
       if (printerSelect) {
         const printers = facAssets.filter((a) => String(a.type || '').includes('طابعة'));
-        printerSelect.innerHTML = facId
-          ? buildDeviceOptions(splitAssetsByDepartment(printers, deptId), 'لا توجد طابعة مسجلة في المنشأة', 'الطابعة مش في القائمة — اكتبها في وصف الطلب', 'الطابعة', false)
+        printerSelect.innerHTML = (facId || adminScope)
+          ? withFacility(buildDeviceOptions(splitAssetsByDepartment(printers, deptId), adminScope ? 'مفيش طابعات مسجلة خالص' : 'لا توجد طابعة مسجلة في المنشأة', 'الطابعة مش في القائمة — اكتبها في وصف الطلب', 'الطابعة', false))
           : '<option value="">اختر المنشأة الأول</option>';
       }
       if (typeof populateSupplyItems === 'function') populateSupplyItems();
