@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.340";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.341";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -3109,6 +3109,25 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     });
     /* ممنوع الوقوع الصامت في وضع التجربة: لو المفتاح مقفول والجلسة «تجربة» (جلسة قديمة متخزنة)
        بنطردها لشاشة الدخول برسالة واضحة، بدل ما الموظف يشتغل على بيانات محلية وهو فاكرها حقيقية. */
+    /* مراقب المهام الطويلة: بيسجل أي حاجة بتاخد أكتر من ٣٠٠ms مع مكانها، عشان أي تعليق للتاب
+       يتشخص من غير تخمين. تقدر تقراه من الكونسول: window.__nzPerf() */
+    (function () {
+      const log = [];
+      window.__nzPerf = function () { return log.slice(-20); };
+      try {
+        if (typeof PerformanceObserver === 'undefined') return;
+        const po = new PerformanceObserver(function (list) {
+          list.getEntries().forEach(function (e) {
+            if (e.duration < 300) return;
+            let where = '';
+            try { where = (e.attribution && e.attribution[0] && (e.attribution[0].containerName || e.attribution[0].containerType)) || ''; } catch (err) {}
+            log.push({ ms: Math.round(e.duration), at: new Date().toISOString().slice(11, 19), where: where });
+            if (log.length > 50) log.shift();
+          });
+        });
+        po.observe({ entryTypes: ['longtask'] });
+      } catch (e) { /* تجاهل */ }
+    })();
     window.__nazmDemoGuard = function () {
       try {
         const flag = !!(window.APP_CONFIG && window.APP_CONFIG.DEMO_LOCAL_MODE === true);
@@ -6058,8 +6077,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         return;
       }
 
-      const countHtml = '<div class="text-[11px] font-bold text-slate-500 px-1">' + filtered.length + ' بلاغ</div>';
-      container.innerHTML = countHtml + filtered
+      /* رسم عدد كبير من الكروت مرة واحدة بيعمل DOM ضخم ويعلّق التاب على الموبايل —
+         بنرسم دفعة أولى و«عرض المزيد» تزود ٥٠ كل ضغطة. */
+      const PAGE = 50;
+      const shown = Math.min(filtered.length, window.__nzTicketsShown || PAGE);
+      const page = filtered.slice(0, shown);
+      const countHtml = '<div class="text-[11px] font-bold text-slate-500 px-1">' + filtered.length + ' بلاغ' + (shown < filtered.length ? (' — ظاهر ' + shown) : '') + '</div>';
+      const moreHtml = shown < filtered.length
+        ? '<button type="button" onclick="window.__nzTicketsShown=(window.__nzTicketsShown||50)+50;if(typeof renderTicketsList===\'function\')renderTicketsList();" class="w-full mt-2 rounded-xl border border-teal-700 text-teal-800 text-[12px] font-extrabold py-2 cursor-pointer">عرض المزيد (' + (filtered.length - shown) + ')</button>'
+        : '';
+      container.innerHTML = countHtml + page
         .map((t) => {
           const isRestoredAppCompact = t.track === 'app_issue' && (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'));
           if (isRestoredAppCompact) {
@@ -6099,7 +6126,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
           `;
         })
-        .join('');
+        .join('') + moreHtml;
     }
 
 
