@@ -195,58 +195,71 @@
     return '<div class="rounded-2xl border border-teal-200 bg-teal-50 px-3 py-2 mb-2">' + head + line + total + '</div>';
   }
 
+  /* ===== تايم لاين رأسي زي تايم لاين الشحنة: أيقونة → عنوان → تاريخ ===== */
+  const NZT_TL_ICON = {
+    open: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+    accept: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+    wait: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>'
+  };
+  function tlIconFor(title) {
+    const s = String(title || '');
+    if (s.indexOf('استلام') > -1) return NZT_TL_ICON.accept;
+    if (s.indexOf('متوقف') > -1 || s.indexOf('واقف') > -1) return NZT_TL_ICON.wait;
+    if (s.indexOf('قفل') > -1 || s.indexOf('خلص') > -1) return NZT_TL_ICON.close;
+    return NZT_TL_ICON.open;
+  }
   function timelineHtml(t, opts) {
     const steps = timelineSteps(t);
     const print = opts && opts.print;
+    const closed = isClosed(t);
     let h = '';
-    // المدة الكلية
-    h += totalDurationCard(t);
-    // بيانات الطلب: رقم طلب المخزن / الشركة / الفاتورة
+    // المدة الكلية — كارت صغير
+    const mins = durationMinutes(t);
+    if (mins !== null) {
+      h += '<div class="nzt-tl-sum">' +
+        '<div class="nzt-tl-sum-h">المدة الكلية</div>' +
+        '<div class="nzt-tl-sum-v">' + esc(closed ? durationText(mins) : ('لحد الآن ' + durationText(mins))) + '</div>' +
+        '<div class="nzt-tl-sum-s">' + esc(fullStamp(t.createdAt)) + (t.resolvedAt ? (' → ' + esc(fullStamp(t.resolvedAt))) : '') + '</div>' +
+        '</div>';
+    }
+    // بيانات الطلب
     const det = [];
     if (t.storeRequestId) det.push('رقم طلب المخزن: ' + t.storeRequestId);
     if (t.workOrder && t.workOrder.companyName) det.push('الشركة: ' + t.workOrder.companyName);
     if (t.workOrder && t.workOrder.invoiceNo) det.push('رقم الفاتورة: ' + t.workOrder.invoiceNo);
     if (det.length) {
-      h += '<div class="rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2 mb-2">' +
-        '<div class="text-[10px] font-extrabold text-indigo-800 mb-0.5">بيانات الطلب</div>' +
-        det.map(function (d) { return '<div class="text-[11px] font-bold text-slate-700">' + esc(d) + '</div>'; }).join('') +
-        '</div>';
+      h += '<div class="nzt-tl-det">' + det.map(function (d) { return '<span>' + esc(d) + '</span>'; }).join('') + '</div>';
     }
-    // بيانات اللي فتحها
-    h += '<div class="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 mb-2">' +
-      '<div class="text-[10px] font-extrabold text-slate-500">فتحها</div>' +
-      '<div class="text-sm font-black text-slate-900">' + esc(t.requesterName || 'غير محدد') + (t.requesterPhone ? ' · <span dir="ltr">' + esc(t.requesterPhone) + '</span>' : '') + '</div>' +
-      '<div class="text-[11px] font-bold text-slate-600 leading-relaxed">' +
-      esc(facName(t.facilityId)) + ' · ' + esc(depName(t.departmentId)) + '<br>' +
-      esc(deviceLine(t)) + '<br>' + esc(fullStamp(t.createdAt)) + '</div></div>';
+    // فتحها
+    h += '<div class="nzt-tl-open">' +
+      '<div class="nzt-tl-open-h">فتحها</div>' +
+      '<div class="nzt-tl-open-n">' + esc(t.requesterName || 'غير محدد') + (t.requesterPhone ? ' · <span dir="ltr">' + esc(t.requesterPhone) + '</span>' : '') + '</div>' +
+      '<div class="nzt-tl-open-s">' + esc(facName(t.facilityId)) + ' · ' + esc(depName(t.departmentId)) + '<br>' + esc(deviceLine(t)) + '</div>' +
+      '</div>';
     // الخطوات
-    h += '<div class="text-[11px] font-black text-teal-950 mb-1">الخطوات — مين عمل إيه</div>';
-    h += '<div class="relative pr-4">' +
-      '<span class="absolute top-1 bottom-1 right-[5px] w-[2px] bg-slate-200"></span>';
-    let prevAt = null;
+    h += '<div class="nzt-tl">';
     const lastIdx = steps.length - 1;
-    steps.forEach((s, si) => {
-      const isCurrent = (si === lastIdx) && !isClosed(t);
-      const gap = prevAt ? gapText(prevAt, s.at) : '';
-      if (gap && dayKey(prevAt) !== dayKey(s.at)) {
-        h += '<div class="text-[9.5px] font-extrabold text-slate-400 my-1 mr-1">' + esc(gap) + '</div>';
-      }
-      h += '<div class="relative pb-2">' +
-        '<span class="absolute right-[-11px] top-1.5 w-2.5 h-2.5 rounded-full ' + (s.reject ? 'bg-rose-600' : (isCurrent ? 'bg-amber-500 ring-4 ring-amber-100' : 'bg-teal-700')) + ' ring-2 ring-white"></span>' +
-        '<div class="text-[11px] font-extrabold ' + (s.reject ? 'text-rose-800' : (isCurrent ? 'text-amber-900' : 'text-slate-900')) + '">' + esc(s.title) + (isCurrent ? ' \u00B7 الحالة الحالية' : '') + '</div>' +
-        '<div class="text-[10px] font-bold text-slate-600">' + esc(s.who) + (s.role ? ' — ' + esc(s.role) : '') + '</div>' +
-        (s.note ? '<div class="text-[10px] text-slate-500">' + esc(s.note) + '</div>' : '') +
-        '<div class="text-[9.5px] font-bold text-slate-400">' + esc(fullStamp(s.at)) + '</div>' +
-        '</div>';
-      prevAt = s.at;
+    steps.forEach(function (s, si) {
+      const isCurrent = (si === lastIdx) && !closed;
+      const cls = s.reject ? 'reject' : (isCurrent ? 'current' : 'done');
+      h += '<div class="nzt-tl-step ' + cls + '">' +
+        '<div class="nzt-tl-ico">' + tlIconFor(s.title) + '</div>' +
+        '<div class="nzt-tl-body">' +
+          '<div class="nzt-tl-title">' + esc(s.title) + '</div>' +
+          (s.who ? '<div class="nzt-tl-who">' + esc(s.who) + (s.role ? ' — ' + esc(s.role) : '') + '</div>' : '') +
+          (s.note ? '<div class="nzt-tl-note">' + esc(s.note) + '</div>' : '') +
+          '<div class="nzt-tl-date">' + esc(fullStamp(s.at)) + '</div>' +
+        '</div></div>';
     });
-    if (!isClosed(t)) {
-      const fut = t.acceptedAt ? 'خلصت واتقفلت (بسبب إجباري) أو متوقفة على حاجة' : 'تم الاستلام';
-      h += '<div class="relative pb-1 opacity-45">' +
-        '<span class="absolute right-[-11px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-slate-300 bg-white ring-2 ring-white"></span>' +
-        '<div class="text-[11px] font-bold text-slate-500">' + esc(fut) + '</div>' +
-        '<div class="text-[9.5px] font-bold text-slate-400">الخطوة الجاية</div>' +
-        '</div>';
+    if (!closed) {
+      const fut = t.acceptedAt ? 'خلصت واتقفلت أو متوقفة على حاجة' : 'تم الاستلام';
+      h += '<div class="nzt-tl-step future">' +
+        '<div class="nzt-tl-ico">' + NZT_TL_ICON.wait + '</div>' +
+        '<div class="nzt-tl-body">' +
+          '<div class="nzt-tl-title">' + esc(fut) + '</div>' +
+          '<div class="nzt-tl-date">الخطوة الجاية</div>' +
+        '</div></div>';
     }
     h += '</div>';
     return h;
@@ -962,7 +975,44 @@
       return true;
     } catch (e) { return false; }
   }
-  function boot() { install(); watchModalClose(); if (!watchQueue()) { setTimeout(watchQueue, 1500); } }
+  /* ستايل التايم لاين الرأسي (زي تايم لاين الشحنة) */
+  function ensureTlCss() {
+    try {
+      if (document.getElementById('nzt-tl-css')) return;
+      const st = document.createElement('style');
+      st.id = 'nzt-tl-css';
+      st.textContent = [
+        '.nzt-tl{position:relative;margin-top:4px}',
+        '.nzt-tl-step{display:flex;gap:10px;padding-bottom:14px;position:relative;align-items:flex-start}',
+        '.nzt-tl-step:last-child{padding-bottom:0}',
+        '.nzt-tl-step:not(:last-child)::before{content:"";position:absolute;right:14px;top:32px;bottom:0;width:2px;background:#e2e8f0}',
+        '.nzt-tl-ico{position:relative;z-index:1;flex:0 0 30px;width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#fff}',
+        '.nzt-tl-step.current .nzt-tl-ico{background:#fef3c7;color:#b45309;box-shadow:0 0 0 3px #fde68a}',
+        '.nzt-tl-step.reject .nzt-tl-ico{background:#e11d48;color:#fff}',
+        '.nzt-tl-step.future{opacity:.45}',
+        '.nzt-tl-step.future .nzt-tl-ico{background:#f1f5f9;color:#94a3b8;box-shadow:none}',
+        '.nzt-tl-body{min-width:0;padding-top:3px}',
+        '.nzt-tl-title{font-size:15px;font-weight:800;color:#0f172a;line-height:1.35}',
+        '.nzt-tl-step.current .nzt-tl-title{color:#b45309}',
+        '.nzt-tl-step.future .nzt-tl-title{color:#64748b;font-weight:700}',
+        '.nzt-tl-who{font-size:12px;font-weight:700;color:#475569;margin-top:1px}',
+        '.nzt-tl-note{font-size:12px;font-weight:500;color:#64748b;margin-top:2px;line-height:1.5}',
+        '.nzt-tl-date{font-size:12px;font-weight:600;color:#94a3b8;margin-top:3px}',
+        '.nzt-tl-sum{background:#f0fdfa;border:1px solid #99f6e4;border-radius:14px;padding:8px 10px;margin-bottom:8px}',
+        '.nzt-tl-sum-h{font-size:11px;font-weight:800;color:#0f766e}',
+        '.nzt-tl-sum-v{font-size:15px;font-weight:900;color:#0b2545;margin-top:1px}',
+        '.nzt-tl-sum-s{font-size:11px;font-weight:600;color:#64748b;margin-top:1px}',
+        '.nzt-tl-det{background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:6px 10px;margin-bottom:8px;font-size:12px;font-weight:700;color:#3730a3}',
+        '.nzt-tl-det span{display:block}',
+        '.nzt-tl-open{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin-bottom:10px}',
+        '.nzt-tl-open-h{font-size:11px;font-weight:800;color:#64748b}',
+        '.nzt-tl-open-n{font-size:13px;font-weight:900;color:#0f172a;margin-top:1px}',
+        '.nzt-tl-open-s{font-size:11px;font-weight:600;color:#475569;line-height:1.5;margin-top:2px}'
+      ].join('');
+      document.head.appendChild(st);
+    } catch (e) { /* تجاهل */ }
+  }
+  function boot() { install(); watchModalClose(); ensureTlCss(); if (!watchQueue()) { setTimeout(watchQueue, 1500); } }
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
   else document.addEventListener('DOMContentLoaded', boot);
 })();
