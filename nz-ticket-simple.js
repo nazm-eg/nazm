@@ -989,6 +989,12 @@
     r.deviceLabel = deviceLabel(t);
     const needSupply = !!(it && qtyNow <= 0);
     r.stockState = needSupply ? 'unavailable' : 'available';
+    /* مدير النظام: الطلب بيروح مباشرة لأمين المخزن (صرف مباشر) — مسار واضح للاختبار والطوارئ */
+    if (String(myRoleKey() || '') === 'admin' && !needSupply) {
+      r.direct = true;
+      r.status = 'direct_pending';
+      r.stage = 'ready';
+    }
     /* suppliedAt بيتختم وقت الصرف الفعلي بس — مش وقت اختيار الصنف */
     if (!r.waitStartedAt) r.waitStartedAt = (t.waitingOn && t.waitingOn.at) || nowS;
     r.needsSupply = needSupply;
