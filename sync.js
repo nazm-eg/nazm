@@ -569,7 +569,14 @@
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     if (!(await assertSessionMatchesScreen())) return;
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
-    const perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
+    let perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
+    /* صلاحيات الدور الأساسية بتتضاف دايمًا: أمين المخزن من غير inventory_manage السيرفر بيرفض الوارد،
+       والفني من غير صلاحيات التذاكر مايقدرش يشتغل. */
+    try {
+      const base = (window.NZ_ROLE_BASE_PERMS && window.NZ_ROLE_BASE_PERMS[role]) || [];
+      const set = new Set(perms.concat(base));
+      perms = Array.from(set);
+    } catch (e) { /* تجاهل */ }
     const roleSelEl = document.getElementById('usr-role');
     const pickedRoleText = roleSelEl && roleSelEl.selectedOptions && roleSelEl.selectedOptions[0] ? roleSelEl.selectedOptions[0].textContent.trim() : '';
     const roleLabel = window.NZ_ROLE_LABEL(role, pickedRoleText || role);

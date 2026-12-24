@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.336";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.337";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -82,6 +82,21 @@ window.NZ_ROLES = {
 };
 /* ترتيب ظهور الأدوار في القوايم */
 window.NZ_ROLE_ORDER = ['admin','branch_supervisor','facility_manager','it_manager','digital_transformation','digital_transformation_facility','branch_technician','technician','storekeeper','facility_storekeeper'];
+/* الصلاحيات الأساسية لكل دور: بتتكتب فعليًا في permissions وقت إنشاء/تعديل المستخدم
+   عشان السيرفر يقبل العملية، مش الواجهة بس. */
+window.NZ_ROLE_BASE_PERMS = {
+  storekeeper: ['inventory_manage'],
+  facility_storekeeper: ['inventory_manage'],
+  technician: ['tickets_manage', 'support_team_manage'],
+  branch_technician: ['tickets_manage', 'support_team_manage'],
+  facility_manager: ['tickets_manage', 'reports_view', 'requests_approve'],
+  it_manager: ['tickets_manage', 'reports_view', 'requests_approve'],
+  digital_transformation: ['tickets_manage', 'reports_view'],
+  digital_transformation_facility: ['tickets_manage', 'reports_view'],
+  branch_supervisor: ['tickets_manage', 'reports_view', 'branch_approve'],
+  general_supervisor: ['reports_view'],
+  employee: []
+};
 /* الأدوار اللي لازم تكون متعينة على منشأة واحدة */
 window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician'];
 window.NZ_ROLE_LABEL = function (key, fallback) {
@@ -13990,7 +14005,8 @@ window.nzAbout = function () {
         if (!host) return;
         const st = pick[prefix];
         const dev = st.barcode ? deviceOf(st.barcode) : null;
-        const list = devices().filter((d) => inScope(d.facilityId) && (!st.dept || d.departmentId === st.dept));
+        const adminScope = (typeof hasPermission === 'function' && hasPermission('admin_panel'));
+        const list = devices().filter((d) => (adminScope || inScope(d.facilityId)) && (!st.dept || d.departmentId === st.dept));
         const opts = list.map((d) => ({ v: d.barcode, t: devLabel(d) }));
         if (dev && !opts.some((o) => o.v === dev.barcode)) opts.unshift({ v: dev.barcode, t: devLabel(dev) });
         host.innerHTML =
