@@ -1539,8 +1539,20 @@
   function shortageRows() {
     let reqs = [];
     try { reqs = Array.isArray(state.store_requests) ? state.store_requests : []; } catch (e) { reqs = []; }
+    const stOf = function (r) { return String((r && r.status) || '').toLowerCase(); };
+    const stockOf = function (code) {
+      try {
+        const it = (Array.isArray(state.inventory) ? state.inventory : []).find(function (x) { return String(x.code) === String(code); });
+        return it ? (Number(it.qty) || 0) : null;
+      } catch (e) { return null; }
+    };
     return reqs.filter(function (r) {
-      return (r.stockState === 'unavailable' || r.needsSupply) && String(r.status || '').toLowerCase() !== 'issued';
+      if (!r) return false;
+      if (['issued', 'dispensed', 'rejected'].indexOf(stOf(r)) > -1) return false;
+      if (r.stockState === 'unavailable' || r.needsSupply) return true;
+      if (stOf(r) === 'waiting_stock') return true;
+      const q = stockOf(r.itemId);
+      return (q !== null && q <= 0);
     }).map(function (r) {
       return {
         fac: facName(r.facilityId),

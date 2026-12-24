@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.329";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.330";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -17930,8 +17930,13 @@ window.nzAbout = function () {
         const waiting = tpRowsAll().filter((r) => r.status === 'waiting_stock');
         /* نواقص طلبات الصرف الجاية من التذاكر (store_requests) — صنفها مش متوفر ولسه ما اتصرفش */
         const shortages = (typeof state !== 'undefined' && Array.isArray(state.store_requests) ? state.store_requests : []).filter((r) => {
-          const st = String((r && r.status) || '').toLowerCase();
-          return r && (r.stockState === 'unavailable' || r.needsSupply) && st !== 'issued' && st !== 'dispensed' && st !== 'rejected';
+          if (!r) return false;
+          const st = String(r.status || '').toLowerCase();
+          if (st === 'issued' || st === 'dispensed' || st === 'rejected') return false;
+          if (r.stockState === 'unavailable' || r.needsSupply) return true;
+          if (st === 'waiting_stock') return true;
+          const it = (Array.isArray(state.inventory) ? state.inventory : []).find((x) => String(x.code) === String(r.itemId));
+          return !!(it && (Number(it.qty) || 0) <= 0);
         });
         const facs = {}; waiting.forEach((r) => { facs[r.facilityId || '—'] = 1; });
         const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('مستني التوفر', waiting.length) + kpi('منشآت', Object.keys(facs).length) + '</div>' +
