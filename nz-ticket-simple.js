@@ -657,17 +657,35 @@
 
   // بننقل عناصر الشاشة المبسطة جوه المودال المفتوح — نفس العناصر، مفيش تكرار ids
   let nztMoved = null;
+  // لو التطبيق أعاد رسم المودال (innerHTML='') بيتمسح معاه العنصر اللي نقلناه،
+  // والمرة اللي بعدها المودال القديم هو اللي يبان. بنتأكد إن العناصر موجودة قبل أي رسم.
+  function hostFor() {
+    try {
+      const box = document.getElementById('tq-ticket');
+      if (box && document.contains(box)) return box;
+    } catch (e) { /* تجاهل */ }
+    if (nztMoved && nztMoved.b && document.contains(nztMoved.b)) return nztMoved.b;
+    return document.body;
+  }
+  function ensureTargets() {
+    const h = hostFor();
+    let b = document.getElementById('tq-ticket-body');
+    let a = document.getElementById('tq-actions');
+    if (!b) { b = document.createElement('div'); b.id = 'tq-ticket-body'; b.className = 'rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2 text-sm'; h.appendChild(b); }
+    if (!a) { a = document.createElement('div'); a.id = 'tq-actions'; a.className = 'space-y-2'; h.appendChild(a); }
+    if (!nztMoved) nztMoved = { b: b.parentNode, a: a.parentNode };
+    return { b: b, a: a };
+  }
   function syncModal() {
     try {
       const modal = document.getElementById('ticket-details-modal');
       const body = document.getElementById('modal-ticket-body');
-      const b = document.getElementById('tq-ticket-body');
-      const a = document.getElementById('tq-actions');
-      if (!modal || !body || !b) return false;
+      if (!modal || !body) return false;
       if (modal.classList.contains('hidden')) return false;
-      if (!nztMoved) nztMoved = { b: b.parentNode, a: a ? a.parentNode : null };
-      if (b.parentNode !== body) { body.innerHTML = ''; body.appendChild(b); }
-      if (a && a.parentNode !== body) body.appendChild(a);
+      const tg = ensureTargets();
+      if (!tg.b || !String(tg.b.innerHTML || '').trim()) return false; // مفيش محتوى مبسط → المودال الأصلي يفضل زي ما هو
+      if (tg.b.parentNode !== body) { body.innerHTML = ''; body.appendChild(tg.b); }
+      if (tg.a && tg.a.parentNode !== body) body.appendChild(tg.a);
       const title = document.getElementById('modal-ticket-title');
       if (title && window.__nztCurrent) title.textContent = '\u062A\u0630\u0643\u0631\u0629 #' + window.__nztCurrent;
       return true;
@@ -678,8 +696,10 @@
       if (!nztMoved) return;
       const b = document.getElementById('tq-ticket-body');
       const a = document.getElementById('tq-actions');
-      if (b && nztMoved.b) nztMoved.b.appendChild(b);
-      if (a && nztMoved.a) nztMoved.a.appendChild(a);
+      const hb = (nztMoved.b && document.contains(nztMoved.b)) ? nztMoved.b : hostFor();
+      const ha = (nztMoved.a && document.contains(nztMoved.a)) ? nztMoved.a : hb;
+      if (b && hb && b.parentNode !== hb) hb.appendChild(b);
+      if (a && ha && a.parentNode !== ha) ha.appendChild(a);
       nztMoved = null;
     } catch (e) { /* تجاهل */ }
   }
@@ -705,10 +725,11 @@
           if (t && isSimpleTrack(t)) {
             window.__nztCurrent = id;
             try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e2) { /* تجاهل */ }
+            ensureTargets();               // لو التطبيق مسح العناصر، نرجّعها الأول
             render(id);
-            syncModal();
+            if (!syncModal()) restoreModal(); // الرسم فشل → نرجّع الشكل الأصلي بدل مودال فاضي
           }
-        } catch (e) { /* المحتوى الأصلي للمودال ظاهر */ }
+        } catch (e) { try { restoreModal(); } catch (e3) { /* تجاهل */ } }
         return r;
       };
     }
@@ -723,6 +744,16 @@
       };
     }
   }
-  if (document.readyState === 'complete' || document.readyState === 'interactive') install();
-  else document.addEventListener('DOMContentLoaded', install);
+  // أي قفل للمودال من أي مسار (حتى لو مش عن طريق closeTicketDetailsModal) يرجّع العناصر لمكانها
+  function watchModalClose() {
+    try {
+      const modal = document.getElementById('ticket-details-modal');
+      if (!modal || typeof MutationObserver === 'undefined') return;
+      const mo = new MutationObserver(function () { if (modal.classList.contains('hidden')) restoreModal(); });
+      mo.observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
+    } catch (e) { /* تجاهل */ }
+  }
+  function boot() { install(); watchModalClose(); }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
+  else document.addEventListener('DOMContentLoaded', boot);
 })();

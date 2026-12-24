@@ -1,12 +1,12 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-23-297';
+let V = 'nazm-2026-12-23-298';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
 const FORCE_NAVIGATE_BUILD = '';
 // اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
 self.__NAZM_CACHE = V;
 const SHELL = [
-  './', './index.html', './version.js', './config.js',
+  './index.html', './version.js', './config.js',
   './sync.js?v=3.6', './pwa.js?v=2.7', './offline-auth.js',
   './nz-report.js?v=1.7', './nz-print-kit.js?v=2.1', './nz-employee-report.js?v=1.7',
   './vendor-supabase.js', './vendor-chart.js', './vendor-html5-qrcode.js', './vendor-jsbarcode.js',
@@ -22,7 +22,22 @@ const SHELL = [
 // كده الصفحة المفتوحة تفضل على بناء واحد متسق، ومايحصلش خليط HTML قديم مع ملفات جديدة.
 self.addEventListener('install', (e) => e.waitUntil(
   caches.open(V)
-    .then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))
+  /* تنزيل الشل ٣ ملفات في المرة بدل ما نفتح ٢٠+ طلب مع بعض:
+     الطلبات المتوازية الكتير كانت بتزاحم تحميل الصفحة نفسها على نت ضعيف. */
+    .then(async (c) => {
+      const list = SHELL.slice();
+      let i = 0;
+      const worker = async () => {
+        while (i < list.length) {
+          const u = list[i++];
+          try {
+            const res = await fetch(u, { cache: 'reload' });
+            if (res && (res.ok || res.type === 'opaque')) await c.put(u, res);
+          } catch (err) { /* ملف واحد فشل ما يوقفش الباقي */ }
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+    })
     .then(() => self.skipWaiting())
 ));
 self.addEventListener('activate', (e) => e.waitUntil(

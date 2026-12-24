@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-23.297";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-23.298";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -22717,7 +22717,11 @@ window.nzRefreshFacilities = async function () {
   }
 
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (r) {
+    /* التسجيل بعد ما الصفحة تخلص تحميل وتفضل سايبة: تنزيل الشل الجديد (شل + مكتبات)
+       ما يزاحمش أول فتحة للصفحة على نت ضعيف — ده كان بيخلّي أول تاب بعد رفعة يعلّق دقايق. */
+    var startSW = function () {
+      if (window.__nzSWStarted) return; window.__nzSWStarted = true;
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (r) {
       reg = r;
       if (r.waiting && navigator.serviceWorker.controller) checkVersion();
       r.addEventListener('updatefound', function () {
@@ -22736,7 +22740,15 @@ window.nzRefreshFacilities = async function () {
       }
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') softUpdate(); });
       window.addEventListener('online', softUpdate);
-    }).catch(function () { });
+      }).catch(function () { });
+    };
+    var afterLoad = function () {
+      var go = function () { setTimeout(startSW, 1500); };
+      try { if (window.requestIdleCallback) { requestIdleCallback(go, { timeout: 4000 }); return; } } catch (e) { /* تجاهل */ }
+      setTimeout(go, 2500);
+    };
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad);
   }
   /* رسالة واحدة بس بعد أي تحديث فعلي: «تم تحديث البرنامج» */
   (function () {
