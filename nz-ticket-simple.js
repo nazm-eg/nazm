@@ -1501,13 +1501,17 @@
       return true;
     } catch (e) { return false; }
   }
+  let __nztPaintTimer = 0;
+  function schedulePaint() {
+    if (__nztPaintTimer) return;
+    __nztPaintTimer = setTimeout(function () { __nztPaintTimer = 0; paintSupplyWait(); paintEvalWait(); }, 150);
+  }
   function watchOutageReport() {
     try {
-      const box = document.getElementById('dt-report-body');
-      if (!box || typeof MutationObserver === 'undefined') return false;
-      const mo = new MutationObserver(function () { paintSupplyWait(); });
-      mo.observe(box, { childList: true });
-      paintSupplyWait();
+      if (typeof MutationObserver === 'undefined') return false;
+      const mo = new MutationObserver(function () { schedulePaint(); });
+      mo.observe(document.body, { childList: true, subtree: true });
+      schedulePaint();
       return true;
     } catch (e) { return false; }
   }
