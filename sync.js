@@ -305,9 +305,11 @@
         SB.retry = setTimeout(pushChanges, 60000);
         return false;
       }
-      setSync(navigator.onLine ? 'error' : 'offline', navigator.onLine ? 'تعذر رفع التغييرات للسيرفر — هيعيد المحاولة تلقائيًا' : 'غير متصل — التغييرات محفوظة وهتترفع لما النت يرجع');
+      const __realFail = (SB.fails || 0) >= 2;
+      setSync(navigator.onLine ? (__realFail ? 'error' : 'pending') : 'offline',
+        navigator.onLine ? (__realFail ? 'تعذر رفع التغييرات للسيرفر — هيعيد المحاولة تلقائيًا' : 'بيتم الرفع…') : 'غير متصل — التغييرات محفوظة وهتترفع لما النت يرجع');
       try {
-        if (!window.__nzOfflineNotified) {
+        if (__realFail && !window.__nzOfflineNotified) {
           window.__nzOfflineNotified = true;
           let pendN = 0;
           try { const pd = window.nzSyncPending(); pendN = Object.keys(pd).reduce((a, k) => a + pd[k].up + pd[k].del, 0); } catch (e4) { pendN = 0; }

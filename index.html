@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-23.305";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.308";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -10016,7 +10016,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
   <script src="vendor-supabase.js"></script>
   <script src="config.js"></script>
   <script src="./version.js?v=2.0"></script>
-  <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);var __bd2=(typeof NAZM_BUILD_HTML!=='undefined'?NAZM_BUILD_HTML:null);if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2+(__bd2?(' · '+__bd2):'');}}catch(e){}</script>
+  <script>try{var __av2=(typeof NAZM_VERSION!=='undefined'?NAZM_VERSION:null);var __bd2=(window.NAZM_BUILD||(typeof NAZM_BUILD_HTML!=='undefined'?NAZM_BUILD_HTML:null));if(__av2){var __e2=document.getElementById('app-version-text');if(__e2)__e2.textContent=__av2+(__bd2?(' · '+__bd2):'');}}catch(e){}</script>
 <script>
 // شاشة «حول» — الإصدار + رقم البناء (البناء اليومي بيظهر هنا بس)
 window.nzAbout = function () {
@@ -22686,7 +22686,7 @@ window.nzRefreshFacilities = async function () {
 /* ===== تحديث النسخة: تنبيه واحد لكل بناء، وريفرش واحد بس لما المستخدم يضغط ===== */
 (function () {
   if (window.__nzUpdateInit) return; window.__nzUpdateInit = true;
-  var BUILD = (typeof NAZM_BUILD_HTML !== 'undefined' && NAZM_BUILD_HTML) || '';
+  var BUILD = window.NAZM_BUILD || (typeof NAZM_BUILD_HTML !== 'undefined' && NAZM_BUILD_HTML) || '';
   var KEY_SEEN = 'nz_update_seen_build';
   var KEY_DONE = 'nz_update_done_build';
   var reg = null, latestRemote = '', reloading = false;

@@ -281,38 +281,123 @@
     if (!t) { banner('مش لاقي التذكرة.', 'error'); return; }
     const old = document.getElementById('nzt-print-wrap');
     if (old) old.remove();
+    const closed = isClosed(t);
+    const statusTxt = closed ? 'مقفولة' : (t.acceptedAt ? 'تم الاستلام' : 'مفتوحة');
+    const mins = durationMinutes(t);
+    const rows = [
+      ['اسم مقدم الطلب', t.requesterName || '-'],
+      ['الهاتف', t.requesterPhone || '-'],
+      ['المنشأة', facName(t.facilityId)],
+      ['القسم', depName(t.departmentId)],
+      ['الجهاز المرتبط', deviceLine(t)],
+      ['تاريخ الفتح', fullStamp(t.createdAt)]
+    ];
     const wrap = document.createElement('div');
     wrap.id = 'nzt-print-wrap';
-    wrap.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;padding:16px;overflow:auto;display:none';
+    wrap.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;display:none';
     wrap.innerHTML =
-      '<div style="font-family:Cairo,system-ui,sans-serif;direction:rtl;color:#0f172a">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0b2545;padding-bottom:6px;margin-bottom:10px">' +
-      '<div><div style="font-size:16px;font-weight:900;color:#0b2545">نُظُم — سجل التذكرة</div>' +
-      '<div style="font-size:11px;font-weight:700;color:#475569">إدارة نظم المعلومات والتحول الرقمي</div></div>' +
-      '<div style="text-align:left"><div style="font-size:13px;font-weight:900">#' + esc(t.id) + '</div>' +
-      '<div style="font-size:10px;font-weight:700;color:#475569">' + esc(trackLabel(t)) + ' · ' + esc(isClosed(t) ? 'مقفولة' : 'مفتوحة') + '</div></div></div>' +
-      timelineHtml(t, { print: true }) +
-      '<div style="margin-top:10px;font-size:10px;color:#64748b">' + esc('طُبع في ' + fullStamp(nowStr())) + '</div></div>';
+      '<style>' +
+      '#nzt-print-wrap .nzt-rep{font-family:Cairo,system-ui,sans-serif;direction:rtl;color:#0f172a;max-width:720px;margin:0 auto;padding:14px 14px 24px}' +
+      '#nzt-print-wrap .nzt-rep-head{display:flex;align-items:center;gap:10px;border-bottom:2px solid #0b2545;padding-bottom:8px}' +
+      '#nzt-print-wrap .nzt-rep-logo{width:38px;height:38px;border-radius:12px;background:#0b2545;color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 38px}' +
+      '#nzt-print-wrap .nzt-rep-ttl b{display:block;font-size:17px;font-weight:900;color:#0b2545;line-height:1.2}' +
+      '#nzt-print-wrap .nzt-rep-ttl span{display:block;font-size:11px;font-weight:700;color:#475569;margin-top:2px}' +
+      '#nzt-print-wrap .nzt-rep-top{display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px}' +
+      '#nzt-print-wrap .nzt-rep-id{font-family:monospace;font-size:13px;font-weight:900;color:#0b2545}' +
+      '#nzt-print-wrap .nzt-rep-chip{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:#e6f4f1;color:#0f766e}' +
+      '#nzt-print-wrap .nzt-rep-dur{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:14px;padding:8px 10px;margin-bottom:10px}' +
+      '#nzt-print-wrap .nzt-rep-dur div{text-align:center}' +
+      '#nzt-print-wrap .nzt-rep-dur b{display:block;font-size:12px;font-weight:900;color:#0b2545}' +
+      '#nzt-print-wrap .nzt-rep-dur span{display:block;font-size:10px;font-weight:700;color:#0f766e;margin-bottom:1px}' +
+      '#nzt-print-wrap .nzt-rep-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;border:1px solid #e2e8f0;border-radius:14px;padding:9px 11px;margin-bottom:12px}' +
+      '#nzt-print-wrap .nzt-rep-rows div{display:flex;justify-content:space-between;gap:8px;font-size:12px}' +
+      '#nzt-print-wrap .nzt-rep-rows i{font-style:normal;color:#64748b;font-weight:700}' +
+      '#nzt-print-wrap .nzt-rep-rows b{color:#0f172a;font-weight:800;text-align:left}' +
+      '#nzt-print-wrap .nzt-rep-sec{font-size:13px;font-weight:900;color:#0b2545;margin:4px 0 6px}' +
+      '#nzt-print-wrap .nzt-rep-foot{margin-top:14px;border-top:1px solid #e2e8f0;padding-top:6px;font-size:10px;color:#94a3b8}' +
+      '#nzt-print-wrap .nzt-rep-btns{display:flex;gap:8px;padding:10px 14px;position:sticky;top:0;background:#fff;border-bottom:1px solid #e2e8f0;z-index:2}' +
+      '#nzt-print-wrap .nzt-rep-btns button{flex:1;border:0;border-radius:12px;padding:11px 10px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer}' +
+      '@media print{#nzt-print-wrap .nzt-rep-btns{display:none!important}}' +
+      '</style>' +
+      '<div class="nzt-rep-btns">' +
+        '<button type="button" id="nzt-rep-pdf" style="background:#0f766e;color:#fff">حفظ PDF</button>' +
+        '<button type="button" id="nzt-rep-share" style="background:#e8f5e9;color:#128c4a">مشاركة / واتساب</button>' +
+        '<button type="button" id="nzt-rep-back" style="background:#e2e8f0;color:#334155;flex:0 0 84px">رجوع</button>' +
+      '</div>' +
+      '<div class="nzt-rep">' +
+        '<div class="nzt-rep-head">' +
+          '<div class="nzt-rep-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M9.2 12.2l2 2 3.6-3.8"/></svg></div>' +
+          '<div class="nzt-rep-ttl"><b>سجل التذكرة</b><span>نُظُم — إدارة نظم المعلومات والتحول الرقمي</span></div>' +
+        '</div>' +
+        '<div class="nzt-rep-top">' +
+          '<span class="nzt-rep-chip">' + esc(statusTxt) + '</span>' +
+          '<span class="nzt-rep-id" dir="ltr">#' + esc(t.id) + '</span>' +
+        '</div>' +
+        '<div class="nzt-rep-dur">' +
+          '<div><span>فتحت</span><b>' + esc(shortStamp(t.createdAt)) + '</b></div>' +
+          '<div><span>اتقفلت</span><b>' + esc(t.resolvedAt ? shortStamp(t.resolvedAt) : '—') + '</b></div>' +
+          '<div><span>المجموع</span><b>' + esc(mins === null ? '—' : durationText(mins)) + '</b></div>' +
+        '</div>' +
+        '<div class="nzt-rep-rows">' + rows.map(function (r) {
+          return '<div><i>' + esc(r[0]) + '</i><b>' + esc(r[1]) + '</b></div>';
+        }).join('') + '</div>' +
+        '<div class="nzt-rep-sec">الخطوات — مين عمل إيه</div>' +
+        timelineHtml(t, { print: true }) +
+        '<div class="nzt-rep-foot">' + esc('طُبع في ' + fullStamp(nowStr())) + '</div>' +
+      '</div>';
     document.body.appendChild(wrap);
     const style = document.createElement('style');
     style.id = 'nzt-print-style';
-    style.textContent = '@media print{body>*{display:none!important}#nzt-print-wrap{display:block!important;position:static!important}}';
+    style.textContent = '@media print{body>*:not(#nzt-print-wrap){display:none!important}#nzt-print-wrap{display:block!important;position:static!important;background:#fff}}';
     document.head.appendChild(style);
     wrap.style.display = 'block';
-    const close = () => { wrap.remove(); const st = document.getElementById('nzt-print-style'); if (st) st.remove(); };
-    const btn = document.createElement('button');
-    btn.textContent = '🖨️ طباعة';
-    btn.style.cssText = 'position:sticky;top:0;margin:6px 0;background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-family:inherit;font-weight:900;font-size:13px';
-    btn.onclick = () => { try { window.print(); } catch (e) { /* تجاهل */ } };
-    const back = document.createElement('button');
-    back.textContent = 'رجوع';
-    back.style.cssText = 'position:sticky;top:0;margin:6px 6px;background:#e2e8f0;color:#334155;border:0;border-radius:10px;padding:10px 18px;font-family:inherit;font-weight:900;font-size:13px';
-    back.onclick = close;
-    wrap.insertBefore(back, wrap.firstChild);
-    wrap.insertBefore(btn, wrap.firstChild);
+    const close = function () {
+      wrap.remove();
+      const st = document.getElementById('nzt-print-style');
+      if (st) st.remove();
+    };
+    const bPdf = wrap.querySelector('#nzt-rep-pdf');
+    if (bPdf) bPdf.onclick = function () { try { window.print(); } catch (e) { /* تجاهل */ } };
+    const bShare = wrap.querySelector('#nzt-rep-share');
+    if (bShare) bShare.onclick = function () { shareReport(t, statusTxt); };
+    const bBack = wrap.querySelector('#nzt-rep-back');
+    if (bBack) bBack.onclick = close;
   }
 
-  /* ---------- الإجراءات ---------- */
+  /* مشاركة التقرير: Web Share، ولو المتصفح مش داعم ننزّل/نطبع ونقول للمستخدم يبعته */
+  function reportText(t, statusTxt) {
+    const lines = [
+      'سجل التذكرة #' + t.id + ' — ' + statusTxt,
+      'مقدم الطلب: ' + (t.requesterName || '-') + (t.requesterPhone ? (' — ' + t.requesterPhone) : ''),
+      'المنشأة: ' + facName(t.facilityId) + ' · ' + depName(t.departmentId),
+      'الجهاز: ' + deviceLine(t),
+      'فتحت: ' + fullStamp(t.createdAt) + (t.resolvedAt ? (' · اتقفلت: ' + fullStamp(t.resolvedAt)) : ''),
+      t.closeReason ? ('سبب الإغلاق: ' + t.closeReason) : '',
+      t.solution ? ('الملاحظات: ' + t.solution) : '',
+      'الخطوات: ' + timelineSteps(t).map(function (s) { return s.title + ' (' + s.who + ' — ' + s.at + ')'; }).join(' / ')
+    ].filter(Boolean);
+    return lines.join('\n');
+  }
+  function shareReport(t, statusTxt) {
+    const txt = reportText(t, statusTxt);
+    try {
+      if (navigator.share) {
+        navigator.share({ title: 'سجل التذكرة #' + t.id, text: txt }).catch(function () { /* المستخدم قفل الشيت */ });
+        return;
+      }
+    } catch (e) { /* تجاهل */ }
+    try {
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ticket-' + t.id + '.txt';
+      a.click();
+      banner('الملف اتحفظ على جهازك — ابعته من واتساب.', 'ok');
+    } catch (e) {
+      banner('المتصفح مش بيدعم المشاركة — استخدم «حفظ PDF».', 'error');
+    }
+  }
+
   function canAct(t) {
     if (isClosed(t)) return false;
     const mine = String(t.assigneeUserId || '') === myId();
