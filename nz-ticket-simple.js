@@ -1407,7 +1407,12 @@
         '.nzt-w-k{font-weight:800;color:#0f172a;min-width:0}',
         '.nzt-w-v{font-weight:900;color:#b45309;white-space:nowrap}',
         '.nzt-w-s{font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap}',
-        '#global-toast{top:calc(env(safe-area-inset-top, 0px) + 16px)!important;max-height:72vh!important;overflow:auto!important}'
+        '#global-toast{top:calc(env(safe-area-inset-top, 0px) + 16px)!important;max-height:72vh!important;overflow:auto!important}',
+        '.nzt-sh-row{border-top:1px solid #fde68a;padding:6px 0}',
+        '.nzt-sh-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}',
+        '.nzt-sh-item{font-size:12px;font-weight:900;color:#0f172a;min-width:0;overflow-wrap:anywhere}',
+        '.nzt-sh-qty{font-size:11.5px;font-weight:900;color:#b45309;white-space:nowrap}',
+        '.nzt-sh-sub{font-size:10px;font-weight:700;color:#78716c;overflow-wrap:anywhere;margin-top:1px}'
       ].join('');
       document.head.appendChild(st);
     } catch (e) { /* تجاهل */ }
@@ -1542,10 +1547,13 @@
       if (!rows.length) { if (el) el.remove(); return; }
       const html = '<div class="rounded-xl border border-amber-300 bg-amber-50 p-3">' +
         '<div class="text-[12px] font-black text-amber-900 mb-1">نواقص من طلبات الصرف — محتاج توفير (' + rows.length + ')</div>' +
-        '<table class="w-full text-right text-[11px]"><thead><tr class="bg-amber-100"><th class="p-1.5">المنشأة</th><th class="p-1.5">الصنف</th><th class="p-1.5">المطلوب</th><th class="p-1.5">الجهاز</th><th class="p-1.5">التذكرة</th></tr></thead><tbody>' +
         rows.map(function (r) {
-          return '<tr><td class="p-1.5">' + esc(r.fac) + '</td><td class="p-1.5 font-bold">' + esc(r.item) + '</td><td class="p-1.5">' + esc(String(r.qty)) + '</td><td class="p-1.5">' + esc(r.dev || '—') + '</td><td class="p-1.5" dir="ltr">' + esc(r.ticket || '—') + '</td></tr>';
-        }).join('') + '</tbody></table>' +
+          return '<div class="nzt-sh-row">' +
+            '<div class="nzt-sh-top"><span class="nzt-sh-item">' + esc(r.item) + '</span><span class="nzt-sh-qty">× ' + esc(String(r.qty)) + '</span></div>' +
+            '<div class="nzt-sh-sub">' + esc(r.fac) + (r.dev ? (' · ' + esc(r.dev)) : '') + '</div>' +
+            '<div class="nzt-sh-sub" dir="ltr">' + esc(r.ticket || '') + '</div>' +
+          '</div>';
+        }).join('') +
         '<div class="text-[9.5px] font-bold text-amber-800 mt-1">دي طلبات اتسجلت من التذاكر وصنفها مش متوفر — بتدخل خطة التوفير/الشراء.</div></div>';
       if (!el) { el = document.createElement('div'); el.id = 'nzt-shortage-block'; host.parentElement.insertBefore(el, host.nextSibling); }
       if (el.innerHTML !== html) el.innerHTML = html;
