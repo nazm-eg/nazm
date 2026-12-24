@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.324";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.325";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -17913,12 +17913,23 @@ window.nzAbout = function () {
 
       function repDemand() {
         const waiting = tpRowsAll().filter((r) => r.status === 'waiting_stock');
+        /* نواقص طلبات الصرف الجاية من التذاكر (store_requests) — صنفها مش متوفر ولسه ما اتصرفش */
+        const shortages = (typeof state !== 'undefined' && Array.isArray(state.store_requests) ? state.store_requests : []).filter((r) => {
+          const st = String((r && r.status) || '').toLowerCase();
+          return r && (r.stockState === 'unavailable' || r.needsSupply) && st !== 'issued' && st !== 'dispensed' && st !== 'rejected';
+        });
         const facs = {}; waiting.forEach((r) => { facs[r.facilityId || '—'] = 1; });
         const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('مستني التوفر', waiting.length) + kpi('منشآت', Object.keys(facs).length) + '</div>' +
-          wrap('تقرير الاحتياج', waiting.length ? waiting.slice().reverse().map((r) => line(tpItemName(r.itemCode) + ' × ' + r.qty, e(r.requestedByName || '—') + ' • ' + e(facName(r.facilityId)) + ' • ' + fmtAt(r.at) + ' • بلاغ #' + e(r.ticketId || '—'), r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني')).join('') : '<div class="text-[11px] text-slate-500">مفيش طلبات مستنية التوفر.</div>');
+          wrap('تقرير الاحتياج', waiting.length ? waiting.slice().reverse().map((r) => line(tpItemName(r.itemCode) + ' × ' + r.qty, e(r.requestedByName || '—') + ' • ' + e(facName(r.facilityId)) + ' • ' + fmtAt(r.at) + ' • بلاغ #' + e(r.ticketId || '—'), r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني')).join('') : '<div class="text-[11px] text-slate-500">مفيش طلبات مستنية التوفر.</div>') +
+          wrap('نواقص من طلبات الصرف — محتاج توفير (' + shortages.length + ')', shortages.length
+            ? shortages.slice().reverse().map((r) => line(e(r.itemName || r.itemId || 'صنف') + ' × ' + (Number(r.qtyRequested || r.qtyApproved) || 0), e((r.deviceType ? r.deviceType + ' ' : '') + (r.deviceModel || r.deviceLabel || '')) + ' • ' + e(facName(r.facilityId)) + ' • بلاغ #' + e(r.ticketId || '—') + ' • ' + e(r.createdAt || r.at || ''), 'غير متوفر — محتاج توفير')).join('')
+              + '<div class="text-[10px] text-amber-800 font-bold px-1">دي أصناف اتطلبت من التذاكر ورصيدها صفر — بتدخل خطة التوفير/الشراء.</div>'
+            : '<div class="text-[11px] text-slate-500">مفيش نواقص مسجلة من طلبات الصرف.</div>');
         const print = ptable(['الصنف', 'الكمية', 'المتطلِّب', 'المنشأة', 'التاريخ', 'البلاغ', 'الحالة'],
           waiting.map((r) => trow([e(tpItemName(r.itemCode)), r.qty, e(r.requestedByName || '—'), e(facName(r.facilityId)), fmtAt(r.at), e(r.ticketId || '—'), r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني'])));
-        return { title: 'تقرير الاحتياج', sub: waiting.length + ' طلب مستني التوفر', screen, print };
+        const printSh = ptable(['الصنف', 'الكمية', 'الجهاز', 'المنشأة', 'البلاغ', 'التاريخ'],
+          shortages.map((r) => trow([e(r.itemName || r.itemId || ''), Number(r.qtyRequested || r.qtyApproved) || 0, e((r.deviceType ? r.deviceType + ' ' : '') + (r.deviceModel || r.deviceLabel || '')), e(facName(r.facilityId)), e(r.ticketId || '—'), e(r.createdAt || r.at || '')])));
+        return { title: 'تقرير الاحتياج', sub: waiting.length + ' طلب مستني التوفر • ' + shortages.length + ' نقص من طلبات الصرف', screen, print: print + '<h2>نواقص من طلبات الصرف</h2>' + printSh };
       }
 
       function repSysacct() {
@@ -20594,13 +20605,20 @@ window.nzAbout = function () {
         return msg ? '<div class="rounded-xl border px-3 py-2 text-[12px] font-bold leading-5 ' + tone + '">' + msg + '</div>' : '';
       })() +
       row('الصنف', esc(r.itemName || (it && it.name) || r.itemId)) +
+      (function () {
+        const ty = String(r.deviceType || '').trim(), md = String(r.deviceModel || '').trim();
+        const bc = String(r.deviceBarcode || '').trim(), lbl = String(r.deviceLabel || '').trim();
+        const txt = [ty, md].filter(Boolean).join(' ') || lbl || '';
+        if (!txt && !bc) return row('الجهاز', '<span class="text-slate-400">مش مربوط بجهاز</span>');
+        return row('الجهاز', esc(txt || '—') + (bc ? ' — <bdi dir="ltr">' + esc(bc) + '</bdi>' : ''));
+      })() +
       row('الكمية المطلوبة', String(Number(r.qtyRequested) || 0) + ' ' + esc(unit)) +
       (Number(r.qtyApproved) ? row('الكمية المعتمدة', String(Number(r.qtyApproved)) + ' ' + esc(unit)) : '') +
       row('الحالة', statusChip(r.status)) +
-      row('مقدّم الطلب', esc(personName(r.createdByName || r.createdBy)) + (dept && dept !== '—' ? ' — ' + esc(dept) : '') + ' — <bdi dir="ltr">' + esc(r.createdAt || '') + '</bdi>') +
+      row('مقدّم الطلب', esc(personName(r.createdByName || r.requestedByName || r.createdBy)) + (dept && dept !== '—' ? ' — ' + esc(dept) : '') + ' — <bdi dir="ltr">' + esc(r.createdAt || r.at || '') + '</bdi>') +
       row('المنشأة', esc(facName(r.facilityId))) +
       (dept && dept !== '—' ? row('القسم', esc(dept)) : '') +
-      row('تاريخ الطلب', '<bdi dir="ltr">' + esc(r.createdAt || '—') + '</bdi>') +
+      row('تاريخ الطلب', '<bdi dir="ltr">' + esc(r.createdAt || r.at || '—') + '</bdi>') +
       (r.ticketId ? row('البلاغ المرتبط', '<a href="#" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';if(window.openTicketDetails)window.openTicketDetails(\'' + esc(r.ticketId) + '\');return false;" class="text-teal-800 underline font-extrabold"><bdi dir="ltr">' + esc(r.ticketId) + '</bdi></a>') : '') +
       (r.decidedBy ? row(r.status === 'rejected' ? 'رفضه' : 'اعتمده', esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt || '') + '</bdi>') : '') +
       (r.dispensedBy ? row('صرفه', esc(personName(r.dispensedBy)) + ' — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi>') : '') +

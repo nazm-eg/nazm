@@ -543,7 +543,10 @@
           ticketId: t.id, facilityId: t.facilityId || '',
           departmentId: t.departmentId || '', itemId: t.itemId || '', itemName: t.itemName || '',
           qtyRequested: Number(t.qty || 1), status: 'pending', at: nowStr(),
-          requestedByName: myName(), requestedByUserId: myId(), source: 'ticket'
+          requestedByName: myName(), requestedByUserId: myId(), source: 'ticket',
+          createdBy: myId(), createdByName: myName(), createdAt: nowStr(),
+          deviceBarcode: (deviceOf(t).barcode || ''), deviceModel: (deviceOf(t).model || ''),
+          deviceType: (deviceOf(t).type || ''), deviceLabel: deviceLabel(t)
         };
         try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(row); } catch (e) { /* تجاهل */ }
         t.storeRequestId = row.id;
@@ -831,10 +834,9 @@
     // المتوافق مع موديل الجهاز (زي قاعدة الاستهلاك)
     const fitted = list.filter(function (i) { return fitsDevice(i, asset); });
     const hasDevice = !!(asset && (asset.model || asset.type));
-    list = hasDevice ? fitted : list;
-    if (hasDevice && !list.length) {
-      return '<option value="">مفيش أصناف متوافقة مسجلة للجهاز ده — سجّل توافق الصنف مع الموديل في المخزن</option>';
-    }
+    /* مفيش صنف مربوط بموديل الجهاز؟ مانقفلش الطريق: نعرض كل أصناف الطلب مع تحذير واضح */
+    const unlinked = hasDevice && !fitted.length;
+    list = (hasDevice && !unlinked) ? fitted : list;
     const opts = list.map(function (i) {
       const code = String(i.code || i.id);
       const qty = Number(i.qty) || 0;
@@ -842,12 +844,15 @@
       const cat = String(i.category || '');
       const isPart = cat === 'قطع غيار';
       const avail = qty > 0;
-      const label = (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')' +
+      const label = (unlinked ? '⚠ ' : '') + (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')' +
         (avail ? (' — متاح ' + qty + unit) : (isPart ? ' — غير متاح' : ' — غير متاح · محتاج توفير'));
       const dis = (!avail && isPart) ? ' disabled' : '';
       return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + dis + '>' + esc(label) + '</option>';
     });
-    return '<option value="">اختار الصنف…</option>' + opts.join('');
+    const head = unlinked
+      ? '<option value="">⚠ مفيش صنف مربوط بموديل الجهاز ده — دي كل أصناف الطلب المتاحة، راجعها مع المخزن</option>'
+      : '<option value="">اختار الصنف…</option>';
+    return head + opts.join('');
   }
   /* مدة التوقف: من لحظة وقوف الجهاز لحد التوفر/الصرف/القفل */
   function parseWhen(v) {
@@ -936,7 +941,7 @@
     let r = linkedRequests(t).slice(-1)[0] || null;
     const nowS = nowStr();
     if (!r) {
-      r = { id: 'SR-' + String(Date.now()).slice(-6), ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket' };
+      r = { id: 'SR-' + String(Date.now()).slice(-6), ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket', createdBy: myId(), createdByName: myName(), createdAt: nowS };
       try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(r); } catch (e) { /* تجاهل */ }
     }
     const dev = deviceOf(t);
