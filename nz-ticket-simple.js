@@ -825,6 +825,17 @@
     return parts.join(' — ') || 'مفيش جهاز مرتبط';
   }
   const SR_CATS = ['أحبار', 'مستهلكات', 'قطع غيار'];
+  /* تحذير فوق القايمة (مش خيار جوه الـ select) لو مفيش صنف مربوط بموديل الجهاز */
+  function srUnlinkedNote(t) {
+    try {
+      const asset = deviceOf(t);
+      if (!asset || !(asset.model || asset.type)) return '';
+      const list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+      const any = list.some(function (i) { return i && (i.code || i.id) && fitsDevice(i, asset); });
+      if (any) return '';
+      return '<div class="nzt-sr-warn">⚠ مفيش صنف مربوط بموديل الجهاز ده — دي كل أصناف الطلب المتاحة، راجعها مع المخزن.</div>';
+    } catch (e) { return ''; }
+  }
   function invOptions(selected, asset) {
     let list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
     list = list.filter(function (i) { return i && (i.code || i.id); });
@@ -849,10 +860,8 @@
       const dis = (!avail && isPart) ? ' disabled' : '';
       return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + dis + '>' + esc(label) + '</option>';
     });
-    const head = unlinked
-      ? '<option value="">⚠ مفيش صنف مربوط بموديل الجهاز ده — دي كل أصناف الطلب المتاحة، راجعها مع المخزن</option>'
-      : '<option value="">اختار الصنف…</option>';
-    return head + opts.join('');
+    if (!opts.length) return '<option value="">— مفيش أصناف في المخزن —</option>';
+    return '<option value="">اختار الصنف…</option>' + opts.join('');
   }
   /* مدة التوقف: من لحظة وقوف الجهاز لحد التوفر/الصرف/القفل */
   function parseWhen(v) {
@@ -909,6 +918,7 @@
       (canEdit
         ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية') + '</button>' +
           '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
+            srUnlinkedNote(t) +
             '<div class="nzt-sr-lbl">الصنف</div>' +
             '<select id="nzt-sr-item" class="nzt-sr-input">' + invOptions(r.itemId, deviceOf(t)) + '</select>' +
             '<div class="nzt-sr-lbl">الكمية</div>' +
@@ -1407,6 +1417,7 @@
         '.nzt-sr-lbl{font-size:10.5px;font-weight:800;color:#64748b;margin:6px 0 3px}',
         '.nzt-sr-input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font-size:12px;background:#fff;font-family:inherit}',
         '.nzt-sr-err{font-size:10.5px;font-weight:800;color:#b91c1c;margin-top:6px}',
+        '.nzt-sr-warn{font-size:10.5px;font-weight:800;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:6px 8px;line-height:1.6;margin-bottom:6px}',
         '.nzt-sr-save{width:100%;margin-top:8px;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:9px;font-size:12.5px;font-weight:900;cursor:pointer}',
         '.nzt-w-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:11.5px;padding:3px 0;border-top:1px solid #f1f5f9}',
         '.nzt-w-k{font-weight:800;color:#0f172a;min-width:0}',
