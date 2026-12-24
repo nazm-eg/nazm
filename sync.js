@@ -5,7 +5,9 @@
   const CFG = window.APP_CONFIG || {};
   const KEYS = { branches: 'id', facilities: 'id', departments: 'id', apps: 'id', assets: 'barcode', inventory: 'code', companies: 'id', store_requests: 'id', store_movements: 'id', tickets: 'id', outages: 'id', notifications: 'id', presence: 'id', attendance: 'id', missions: 'id', medical_devices: 'id', sys_users: 'id' };
   const NEWEST_FIRST = ['tickets', 'outages', 'notifications'];
-  const GUEST_INSERT = ['tickets', 'outages', 'notifications'];
+  /* الزائر يقدر يرفع التذاكر والتوقفات بس. الإشعارات ممنوعة عليه بسياسة RLS،
+     وكانت بتفشّل الرفع كله (التذكرة ما كانتش توصل للسيرفر). */
+  const GUEST_INSERT = ['tickets', 'outages'];
   const BASE = ['branches', 'facilities', 'departments', 'apps'];
 
   // معرّفات لا تتصادم بين الأجهزة (تستخدمها المنظومة عند إنشاء بلاغ/توقف)
