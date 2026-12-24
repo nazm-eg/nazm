@@ -778,9 +778,53 @@
     if (t.storeRequestId) return { id: t.storeRequestId, status: 'pending', itemId: t.itemId || '', itemName: t.itemName || '', qtyRequested: Number(t.qty || 0) || 0, _virtual: true };
     return null;
   }
-  function invOptions(selected) {
-    const list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
-    const opts = list.filter(function (i) { return i && (i.code || i.id); }).map(function (i) {
+  function deviceOf(t) {
+    try {
+      const bc = String((t && t.assetBarcode) || '');
+      if (bc && Array.isArray(state.assets)) {
+        const a = state.assets.find(function (x) { return String(x.barcode) === bc; });
+        if (a) return a;
+      }
+    } catch (e) { /* تجاهل */ }
+    const info = (t && t.assetInfo) || {};
+    return { barcode: (t && t.assetBarcode) || '', type: info.type || '', model: info.model || '', brand: info.brand || '' };
+  }
+  function deviceFamily(v) {
+    const x = String(v || '').trim();
+    if (!x) return '';
+    if (/طابع/.test(x)) return 'طابعة';
+    if (/حاسب|كمبيوتر|لابتوب/.test(x)) return 'كمبيوتر';
+    if (/سكانر|ماسح/.test(x)) return 'سكانر';
+    if (/شاشة/.test(x)) return 'شاشة';
+    if (/راوتر|شبك/.test(x)) return 'راوتر';
+    if (/تابلت|لوحي/.test(x)) return 'تابلت';
+    return x;
+  }
+  function fitsDevice(it, asset) {
+    const models = Array.isArray(it.compatibleModels) ? it.compatibleModels : [];
+    const types = Array.isArray(it.compatibleTypes) ? it.compatibleTypes : [];
+    if (!models.length && !types.length) return true;
+    if (!asset) return true;
+    const model = String(asset.model || asset.brand || '').trim();
+    const fam = deviceFamily(asset.type);
+    if (model && models.indexOf(model) >= 0) return true;
+    if (fam && types.indexOf(fam) >= 0) return true;
+    return false;
+  }
+  function deviceLabel(t) {
+    const a = deviceOf(t);
+    const parts = [];
+    if (a.type || a.model) parts.push((a.type || 'جهاز') + (a.model ? (' ' + a.model) : ''));
+    if (a.barcode) parts.push(a.barcode);
+    return parts.join(' — ') || 'مفيش جهاز مرتبط';
+  }
+  function invOptions(selected, asset) {
+    let list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+    list = list.filter(function (i) { return i && (i.code || i.id); });
+    const fitted = list.filter(function (i) { return fitsDevice(i, asset); });
+    const fellBack = fitted.length === 0 && list.length > 0;
+    if (!fellBack) list = fitted;
+    const opts = list.map(function (i) {
       const code = String(i.code || i.id);
       const label = (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')';
       return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + '>' + esc(label) + '</option>';
@@ -799,13 +843,14 @@
       '<div class="nzt-card-rows">' +
         '<div class="nzt-row"><i>الصنف</i><b>' + (hasItems ? esc(r.itemName || r.itemId) : '<span style="color:#b45309">مفيش بنود لسه</span>') + '</b></div>' +
         '<div class="nzt-row"><i>الكمية</i><b>' + (hasItems ? (esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit)) : '—') + '</b></div>' +
+        '<div class="nzt-row"><i>الجهاز</i><b>' + esc(deviceLabel(t)) + '</b></div>' +
         '<div class="nzt-row"><i>الحالة</i><b>' + esc(srStatusText(r.status)) + '</b></div>' +
       '</div>' +
       (canEdit
         ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية') + '</button>' +
           '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
             '<div class="nzt-sr-lbl">الصنف</div>' +
-            '<select id="nzt-sr-item" class="nzt-sr-input">' + invOptions(r.itemId) + '</select>' +
+            '<select id="nzt-sr-item" class="nzt-sr-input">' + invOptions(r.itemId, deviceOf(t)) + '</select>' +
             '<div class="nzt-sr-lbl">الكمية</div>' +
             '<input id="nzt-sr-qty" type="number" min="1" step="1" value="' + esc(String(r.qtyRequested || 1)) + '" class="nzt-sr-input" />' +
             '<div id="nzt-sr-err" class="hidden nzt-sr-err"></div>' +
@@ -835,7 +880,10 @@
       r = { id: 'SR-' + String(Date.now()).slice(-6), ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket' };
       try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(r); } catch (e) { /* تجاهل */ }
     }
+    const dev = deviceOf(t);
     r.itemId = code; r.itemName = name; r.qtyRequested = qty; r.at = r.at || nowS;
+    r.deviceBarcode = dev.barcode || ''; r.deviceModel = dev.model || ''; r.deviceType = dev.type || '';
+    r.deviceLabel = deviceLabel(t);
     t.storeRequestId = r.id;
     t.itemId = code; t.itemName = name; t.qty = qty;
     t.waitingOn = { type: 'store', at: nowS, detail: 'راحت المخزن ' + shortStamp(nowS) };
