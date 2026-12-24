@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.330";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.331";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -3510,7 +3510,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         const canIss = (!mine || admin) && (admin || roleKey === 'storekeeper' || roleKey === 'facility_storekeeper');
         let btns = '';
         if (r.status === 'pending' && canApp) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDecide&&window.srDecide(\'' + notifEsc(r.id) + '\',true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
-          '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDecide&&window.srDecide(\'' + notifEsc(r.id) + '\',false)" class="px-3 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
+          '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srReject&&window.srReject(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         if (r.status === 'approved' && canIss) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDispense&&window.srDispense(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
         if (!btns) btns = '<span class="text-[10px] text-slate-500">مفيش إجراء متاح ليك على الطلب ده — عرض بس.</span>';
         return '<div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-1">' + head('تفاصيل طلب المخزن ' + r.id) +
@@ -20641,6 +20641,7 @@ window.nzAbout = function () {
       row('تاريخ الطلب', '<bdi dir="ltr">' + esc(r.createdAt || r.at || '—') + '</bdi>') +
       (r.ticketId ? row('البلاغ المرتبط', '<a href="#" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';if(window.openTicketDetails)window.openTicketDetails(\'' + esc(r.ticketId) + '\');return false;" class="text-teal-800 underline font-extrabold"><bdi dir="ltr">' + esc(r.ticketId) + '</bdi></a>') : '') +
       (r.decidedBy ? row(r.status === 'rejected' ? 'رفضه' : 'اعتمده', esc(personName(r.decidedBy)) + ' — <bdi dir="ltr">' + esc(r.decidedAt || '') + '</bdi>') : '') +
+      (r.status === 'rejected' ? row('سبب الرفض', '<span style="color:#b91c1c">' + esc(r.rejectReason || 'مش مسجل') + (r.rejectNote ? (' — ' + esc(r.rejectNote)) : '') + '</span>') : '') +
       (r.dispensedBy ? row('صرفه', esc(personName(r.dispensedBy)) + ' — <bdi dir="ltr">' + esc(r.dispensedAt || '') + '</bdi>') : '') +
       '<div class="mt-1 text-[11px] font-extrabold text-teal-950">الاعتمادات</div>' +
       '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] space-y-1">' +
@@ -20657,7 +20658,7 @@ window.nzAbout = function () {
         let btns = '';
         if (canApprove() && r.status === 'pending' && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
-                  '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', false)" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
+                  '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
         if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
@@ -20740,9 +20741,57 @@ window.nzAbout = function () {
     window.srRender();
   };
 
-  window.srDecide = function (id, approve) {
+  const SR_REJECT_REASONS = [
+    'الصنف مش متوفر ومش هييجي قريب',
+    'الصنف مش مطابق لموديل الجهاز',
+    'الكمية المطلوبة مبالغ فيها',
+    'محتاج موافقة مالية الأول',
+    'طلب مكرر — فيه طلب شغال بالفعل',
+    'أخرى (اكتب السبب)'
+  ];
+  window.srReject = function (id) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
+    let m = document.getElementById('sr-reject-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sr-reject-modal';
+      m.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+      m.innerHTML = '<div style="width:100%;max-width:26rem;margin:0 auto;background:#fff;border-radius:16px;padding:14px;box-shadow:0 25px 50px -12px rgba(0,0,0,.3)">' +
+          '<div style="font-weight:900;color:#0f172a;font-size:14px;margin-bottom:8px">رفض طلب الصرف — لازم سبب</div>' +
+          '<div id="sr-reject-sub" style="font-size:11px;color:#64748b;margin-bottom:8px"></div>' +
+          '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">السبب</label>' +
+          '<select id="sr-reject-reason" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:8px;font-size:13px"></select>' +
+          '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin:8px 0 4px">ملاحظة (اختياري — إلزامية لو «أخرى»)</label>' +
+          '<input id="sr-reject-note" maxlength="160" placeholder="تفاصيل قصيرة" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:8px;font-size:13px" />' +
+          '<div id="sr-reject-err" style="display:none;color:#b91c1c;font-size:11px;font-weight:800;margin-top:6px"></div>' +
+          '<div style="display:flex;gap:8px;margin-top:12px">' +
+            '<button type="button" id="sr-reject-ok" style="flex:1;background:#be123c;color:#fff;border:0;border-radius:12px;padding:10px;font-size:12px;font-weight:900;cursor:pointer">تأكيد الرفض</button>' +
+            '<button type="button" id="sr-reject-cancel" style="flex:0 0 auto;background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:900;cursor:pointer">إلغاء</button>' +
+          '</div></div>';
+      document.body.appendChild(m);
+    }
+    m.style.display = 'flex';
+    document.getElementById('sr-reject-sub').textContent = (r.itemName || r.itemId || '') + ' × ' + (Number(r.qtyRequested) || 0) + (r.ticketId ? (' · بلاغ #' + r.ticketId) : '');
+    const sel = document.getElementById('sr-reject-reason');
+    sel.innerHTML = SR_REJECT_REASONS.map((x) => '<option value="' + x.replace(/"/g, '&quot;') + '">' + x + '</option>').join('');
+    document.getElementById('sr-reject-note').value = '';
+    const err = document.getElementById('sr-reject-err');
+    err.style.display = 'none';
+    document.getElementById('sr-reject-cancel').onclick = function () { m.style.display = 'none'; };
+    document.getElementById('sr-reject-ok').onclick = function () {
+      const why = String(sel.value || '').trim();
+      const note = String(document.getElementById('sr-reject-note').value || '').trim();
+      if (!why) { err.textContent = 'اختار سبب الرفض.'; err.style.display = 'block'; return; }
+      if (why.indexOf('أخرى') === 0 && note.length < 4) { err.textContent = 'اكتب السبب في الملاحظة (٤ حروف على الأقل).'; err.style.display = 'block'; return; }
+      m.style.display = 'none';
+      window.srDecide(id, false, why, note);
+    };
+  };
+  window.srDecide = function (id, approve, reason) {
+    const r = reqs().find((x) => String(x.id) === String(id));
+    if (!r) return;
+    if (!approve && !reason) { return window.srReject(id); }
     const atFacilityStage = stageOf(r) === 'awaiting_facility_it';
     if (!canApprove() && !(isFacilityIT() && atFacilityStage)) return showBanner('الاعتماد بصلاحية المشرف العام أو مدير النظام، أو مدير نظم المنشأة في مرحلته.', 'error');
     if (isOwnRequest(r)) return showBanner('مش مسموح تعتمد طلب انت اللي عملته.', 'error');
@@ -20770,13 +20819,22 @@ window.nzAbout = function () {
       r.qtyApproved = 0;
       r.status = 'rejected';
       r.stage = 'rejected';
+      r.rejectReason = String(reason || '').trim();
+      r.rejectNote = String((arguments[3] || '')).trim();
       nzNotifyStage(r, 'rejected');
+      try {
+        const tk = (state.tickets || []).find((t) => String(t.id) === String(r.ticketId));
+        if (tk) {
+          tk.history = Array.isArray(tk.history) ? tk.history : [];
+          tk.history.push({ at: nowStr(), actor: meName(), action: 'رفض طلب الصرف ' + (r.itemName || r.itemId || '') + ' — السبب: ' + r.rejectReason + (r.rejectNote ? (' — ' + r.rejectNote) : '') });
+        }
+      } catch (e) { /* تجاهل */ }
     }
     r.decidedBy = meName();
     r.decidedAt = nowStr();
     activity((approve ? 'اعتماد' : 'رفض') + ' طلب مخزن: ' + r.itemName);
     syncNow();
-    showBanner(approve ? 'تم اعتماد الطلب.' : 'تم رفض الطلب.');
+    showBanner(approve ? 'تم اعتماد الطلب.' : ('تم رفض الطلب — السبب: ' + (r.rejectReason || 'مش مسجل')));
     window.srRender();
   };
 

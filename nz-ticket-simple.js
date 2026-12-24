@@ -779,6 +779,10 @@
   function srOf(t) {
     const rows = linkedRequests(t);
     if (rows.length) return rows.slice(-1)[0];
+    const all = ((typeof state !== 'undefined' && Array.isArray(state.store_requests)) ? state.store_requests : [])
+      .filter(function (r) { return String(r.ticketId || '') === String(t.id); });
+    const lastRej = all.filter(function (r) { return String(r.status || '').toLowerCase() === 'rejected'; }).slice(-1)[0];
+    if (lastRej) return lastRej;
     if (t.storeRequestId) return { id: t.storeRequestId, status: 'pending', itemId: t.itemId || '', itemName: t.itemName || '', qtyRequested: Number(t.qty || 0) || 0, _virtual: true };
     return null;
   }
@@ -894,7 +898,8 @@
     if (!r && !t.storeDraft) return '';
     if (!r) r = { id: '', status: 'pending', itemId: t.itemId || '', itemName: t.itemName || '', qtyRequested: Number(t.qty || 0) || 0, _draft: true };
     const hasItems = !!(r.itemId || r.itemName);
-    const canEdit = String(r.status || '').toLowerCase() === 'pending' || !hasItems;
+    const rejected = String(r.status || '').toLowerCase() === 'rejected';
+    const canEdit = String(r.status || '').toLowerCase() === 'pending' || rejected || !hasItems;
     let unit = '';
     try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); unit = (it && it.unit) ? (' ' + it.unit) : ''; } catch (e) { unit = ''; }
     return '<div class="nzt-sr">' +
@@ -903,7 +908,10 @@
         '<div class="nzt-row"><i>الصنف</i><b>' + (hasItems ? esc(r.itemName || r.itemId) : '<span style="color:#b45309">مفيش بنود لسه</span>') + '</b></div>' +
         '<div class="nzt-row"><i>الكمية</i><b>' + (hasItems ? (esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit)) : '—') + '</b></div>' +
         '<div class="nzt-row"><i>الجهاز</i><b>' + esc(deviceLabel(t)) + '</b></div>' +
-        '<div class="nzt-row"><i>الحالة</i><b>' + esc(srStatusText(r.status)) + '</b></div>' +
+        '<div class="nzt-row"><i>الحالة</i><b' + (rejected ? ' style="color:#b91c1c"' : '') + '>' + esc(srStatusText(r.status)) + '</b></div>' +
+        (rejected
+          ? '<div class="nzt-row"><i>سبب الرفض</i><b style="color:#b91c1c;text-align:left">' + esc(r.rejectReason || 'مش مسجل') + (r.rejectNote ? (' — ' + esc(r.rejectNote)) : '') + (r.decidedBy ? (' · ' + esc(r.decidedBy)) : '') + '</b></div>'
+          : '') +
         '<div class="nzt-row"><i>الرصيد</i><b>' + (r.stockState === 'unavailable' ? '<span style="color:#b45309">غير متاح — محتاج توفير</span>' : (function () {
           try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); return it ? ('متاح ' + (Number(it.qty) || 0) + (it.unit ? (' ' + it.unit) : '')) : '—'; } catch (e) { return '—'; }
         })()) + '</b></div>' +
@@ -916,7 +924,7 @@
         })() +
       '</div>' +
       (canEdit
-        ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية') + '</button>' +
+        ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (rejected ? 'اطلب تاني من المخزن' : (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية')) + '</button>' +
           '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
             srUnlinkedNote(t) +
             '<div class="nzt-sr-lbl">الصنف</div>' +
@@ -1587,15 +1595,37 @@
       if (el.innerHTML !== html) el.innerHTML = html;
     } catch (e) { /* تجاهل */ }
   }
+  /* الرسم على تغيّر الـDOM لازم يمنع نفسه: الرسم بيعدّل الـDOM، فلو مااتقفلش بيلف في حلقة
+     وبيعلّق التاب على الشاشات التقيلة. بنقفل الـobserver وقت الرسم + بنتخطى لو مفيش تغيير فعلي. */
   let __nztPaintTimer = 0;
+  let __nztPainting = false;
+  let __nztPaintSig = '';
+  function paintSig() {
+    try {
+      const a = document.getElementById('rep-equip-summary-body') ? 1 : 0;
+      const b = document.getElementById('nzt-supply-wait') ? 1 : 0;
+      const c = document.getElementById('nzt-eval-wait') ? 1 : 0;
+      const n = (Array.isArray(state.store_requests) ? state.store_requests.length : 0);
+      const m = (Array.isArray(state.tickets) ? state.tickets.length : 0);
+      return [a, b, c, n, m, (location.hash || '')].join('|');
+    } catch (e) { return ''; }
+  }
   function schedulePaint() {
-    if (__nztPaintTimer) return;
-    __nztPaintTimer = setTimeout(function () { __nztPaintTimer = 0; paintSupplyWait(); paintEvalWait(); paintShortages(); }, 150);
+    if (__nztPaintTimer || __nztPainting) return;
+    __nztPaintTimer = setTimeout(function () {
+      __nztPaintTimer = 0;
+      const sig = paintSig();
+      if (sig && sig === __nztPaintSig) return;
+      __nztPaintSig = sig;
+      __nztPainting = true;
+      try { paintSupplyWait(); paintEvalWait(); paintShortages(); } catch (e) { /* تجاهل */ }
+      setTimeout(function () { __nztPainting = false; }, 0);
+    }, 250);
   }
   function watchOutageReport() {
     try {
       if (typeof MutationObserver === 'undefined') return false;
-      const mo = new MutationObserver(function () { schedulePaint(); });
+      const mo = new MutationObserver(function () { if (!__nztPainting) schedulePaint(); });
       mo.observe(document.body, { childList: true, subtree: true });
       schedulePaint();
       return true;
