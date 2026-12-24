@@ -1406,7 +1406,8 @@
         '.nzt-w-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:11.5px;padding:3px 0;border-top:1px solid #f1f5f9}',
         '.nzt-w-k{font-weight:800;color:#0f172a;min-width:0}',
         '.nzt-w-v{font-weight:900;color:#b45309;white-space:nowrap}',
-        '.nzt-w-s{font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap}'
+        '.nzt-w-s{font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap}',
+        '#global-toast{top:calc(env(safe-area-inset-top, 0px) + 16px)!important;max-height:72vh!important;overflow:auto!important}'
       ].join('');
       document.head.appendChild(st);
     } catch (e) { /* تجاهل */ }
@@ -1513,10 +1514,47 @@
       return true;
     } catch (e) { return false; }
   }
+  /* ===== نواقص من طلبات الصرف (غير متاح — محتاج توفير) في تقرير الاحتياجات ===== */
+  function shortageRows() {
+    let reqs = [];
+    try { reqs = Array.isArray(state.store_requests) ? state.store_requests : []; } catch (e) { reqs = []; }
+    return reqs.filter(function (r) {
+      return (r.stockState === 'unavailable' || r.needsSupply) && String(r.status || '').toLowerCase() !== 'issued';
+    }).map(function (r) {
+      return {
+        fac: facName(r.facilityId),
+        item: r.itemName || r.itemId || '-',
+        qty: Number(r.qtyRequested || r.qtyApproved || 0),
+        dev: r.deviceLabel || '',
+        ticket: r.ticketId || '',
+        req: r.id || ''
+      };
+    });
+  }
+  function paintShortages() {
+    try {
+      const box = document.getElementById('rep-equip-summary-body');
+      if (!box) return;
+      const host = box.closest('div.rounded-xl') || box.parentElement;
+      if (!host || !host.parentElement) return;
+      let el = document.getElementById('nzt-shortage-block');
+      const rows = shortageRows();
+      if (!rows.length) { if (el) el.remove(); return; }
+      const html = '<div class="rounded-xl border border-amber-300 bg-amber-50 p-3">' +
+        '<div class="text-[12px] font-black text-amber-900 mb-1">نواقص من طلبات الصرف — محتاج توفير (' + rows.length + ')</div>' +
+        '<table class="w-full text-right text-[11px]"><thead><tr class="bg-amber-100"><th class="p-1.5">المنشأة</th><th class="p-1.5">الصنف</th><th class="p-1.5">المطلوب</th><th class="p-1.5">الجهاز</th><th class="p-1.5">التذكرة</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr><td class="p-1.5">' + esc(r.fac) + '</td><td class="p-1.5 font-bold">' + esc(r.item) + '</td><td class="p-1.5">' + esc(String(r.qty)) + '</td><td class="p-1.5">' + esc(r.dev || '—') + '</td><td class="p-1.5" dir="ltr">' + esc(r.ticket || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>' +
+        '<div class="text-[9.5px] font-bold text-amber-800 mt-1">دي طلبات اتسجلت من التذاكر وصنفها مش متوفر — بتدخل خطة التوفير/الشراء.</div></div>';
+      if (!el) { el = document.createElement('div'); el.id = 'nzt-shortage-block'; host.parentElement.insertBefore(el, host.nextSibling); }
+      if (el.innerHTML !== html) el.innerHTML = html;
+    } catch (e) { /* تجاهل */ }
+  }
   let __nztPaintTimer = 0;
   function schedulePaint() {
     if (__nztPaintTimer) return;
-    __nztPaintTimer = setTimeout(function () { __nztPaintTimer = 0; paintSupplyWait(); paintEvalWait(); }, 150);
+    __nztPaintTimer = setTimeout(function () { __nztPaintTimer = 0; paintSupplyWait(); paintEvalWait(); paintShortages(); }, 150);
   }
   function watchOutageReport() {
     try {
