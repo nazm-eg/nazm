@@ -224,20 +224,30 @@
     h += '<div class="relative pr-4">' +
       '<span class="absolute top-1 bottom-1 right-[5px] w-[2px] bg-slate-200"></span>';
     let prevAt = null;
-    steps.forEach((s) => {
+    const lastIdx = steps.length - 1;
+    steps.forEach((s, si) => {
+      const isCurrent = (si === lastIdx) && !isClosed(t);
       const gap = prevAt ? gapText(prevAt, s.at) : '';
       if (gap && dayKey(prevAt) !== dayKey(s.at)) {
         h += '<div class="text-[9.5px] font-extrabold text-slate-400 my-1 mr-1">' + esc(gap) + '</div>';
       }
       h += '<div class="relative pb-2">' +
-        '<span class="absolute right-[-11px] top-1.5 w-2.5 h-2.5 rounded-full ' + (s.reject ? 'bg-rose-600' : 'bg-teal-700') + ' ring-2 ring-white"></span>' +
-        '<div class="text-[11px] font-extrabold ' + (s.reject ? 'text-rose-800' : 'text-slate-900') + '">' + esc(s.title) + '</div>' +
+        '<span class="absolute right-[-11px] top-1.5 w-2.5 h-2.5 rounded-full ' + (s.reject ? 'bg-rose-600' : (isCurrent ? 'bg-amber-500 ring-4 ring-amber-100' : 'bg-teal-700')) + ' ring-2 ring-white"></span>' +
+        '<div class="text-[11px] font-extrabold ' + (s.reject ? 'text-rose-800' : (isCurrent ? 'text-amber-900' : 'text-slate-900')) + '">' + esc(s.title) + (isCurrent ? ' \u00B7 الحالة الحالية' : '') + '</div>' +
         '<div class="text-[10px] font-bold text-slate-600">' + esc(s.who) + (s.role ? ' — ' + esc(s.role) : '') + '</div>' +
         (s.note ? '<div class="text-[10px] text-slate-500">' + esc(s.note) + '</div>' : '') +
         '<div class="text-[9.5px] font-bold text-slate-400">' + esc(fullStamp(s.at)) + '</div>' +
         '</div>';
       prevAt = s.at;
     });
+    if (!isClosed(t)) {
+      const fut = t.acceptedAt ? 'خلصت واتقفلت (بسبب إجباري) أو متوقفة على حاجة' : 'تم الاستلام';
+      h += '<div class="relative pb-1 opacity-45">' +
+        '<span class="absolute right-[-11px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-slate-300 bg-white ring-2 ring-white"></span>' +
+        '<div class="text-[11px] font-bold text-slate-500">' + esc(fut) + '</div>' +
+        '<div class="text-[9.5px] font-bold text-slate-400">الخطوة الجاية</div>' +
+        '</div>';
+    }
     h += '</div>';
     return h;
   }
@@ -421,6 +431,77 @@
   };
 
   /* ---------- الرسم ---------- */
+  /* ===== دورة التذكرة: استلام → (خلصت واتقفلت | متوقفة على حاجة) ===== */
+  const NZT_CLOSE_REASONS = ['تحديث سوفت وير', 'ظبط فيشة / توصيلات', 'تغيير كابل', 'تغيير قطعة غيار', 'ضبط إعدادات الجهاز', 'إعادة تثبيت النظام', 'تنظيف وصيانة دورية', 'استبدال الجهاز'];
+  function closeReasonOptions() {
+    return '<option value="">اختار السبب…</option>' + NZT_CLOSE_REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+  }
+  function isGenericNote(n) {
+    const t = String(n || '').trim().replace(/[\s.!،,]/g, '');
+    if (t.length < 10) return true;
+    const bad = ['تم', 'خلص', 'خلصت', 'اتصلحت', 'تمالاصلاح', 'تمالإصلاح', 'تمام', 'مفيش', 'ok', 'حلو', 'زيالفل'];
+    return bad.indexOf(t) > -1;
+  }
+  window.nztShow = function (boxId) {
+    ['nzt-close-box', 'nzt-wait-box'].forEach(function (b) {
+      const e = el(b); if (!e) return;
+      if (b === boxId) e.classList.remove('hidden'); else e.classList.add('hidden');
+    });
+  };
+  window.nztAccept = function (ticketId) {
+    const t = ticketOf(ticketId);
+    if (!t) return;
+    if (t.acceptedAt) { render(t.id); return; }
+    const nowS = nowStr();
+    t.acceptedAt = nowS;
+    t.acceptedBy = myName();
+    t.assigneeUserId = myId();
+    t.assignee = myName();
+    t.status = 'تم الاستلام';
+    pushHistory(t, 'تم الاستلام — ' + myName());
+    persist('استلام التذكرة #' + t.id);
+    saveTicket(t, 'استلمت التذكرة #' + t.id);
+    render(t.id);
+  };
+  window.nztWaitOn = function (ticketId, kind) {
+    const t = ticketOf(ticketId);
+    if (!t) return;
+    const labels = { part: 'قطعة غيار', company: 'الشركة', store: 'المخزن', workorder: 'أمر شغل' };
+    const nowS = nowStr();
+    const wtype = kind === 'store' ? 'store' : (kind === 'workorder' ? 'workorder' : 'company');
+    t.waitingOn = { type: wtype, at: nowS, detail: labels[kind] || kind, kind: kind };
+    t.status = 'متوقفة على حاجة — ' + (labels[kind] || kind);
+    pushHistory(t, 'متوقفة على ' + (labels[kind] || kind));
+    persist('توقف التذكرة #' + t.id + ' على ' + (labels[kind] || kind));
+    saveTicket(t, 'التذكرة #' + t.id + ' متوقفة على ' + (labels[kind] || kind));
+    render(t.id);
+  };
+  window.nztFinish = function (ticketId) {
+    const t = ticketOf(ticketId);
+    if (!t) return;
+    const sel = el('nzt-close-reason');
+    const noteEl = el('nzt-close-note');
+    const errEl = el('nzt-close-err');
+    const reason = String((sel && sel.value) || '').trim();
+    const note = String((noteEl && noteEl.value) || '').trim();
+    const fail = function (msg) { if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); } };
+    if (!reason) return fail('اختار سبب الإغلاق من القايمة.');
+    if (isGenericNote(note)) return fail('اكتب ملاحظة قصيرة توضح عملت إيه بالظبط (مش كلام عام).');
+    if (errEl) errEl.classList.add('hidden');
+    const nowS = nowStr();
+    t.status = t.track === 'app_issue' ? 'تمت استعادة السيستم - مغلق' : 'مغلق';
+    t.resolver = myName();
+    t.resolverUserId = myId();
+    t.resolvedAt = nowS;
+    t.closeReason = reason;
+    t.solution = reason + ' — ' + note;
+    t.waitingOn = { type: 'done', at: nowS };
+    pushHistory(t, 'خلصت واتقفلت — ' + reason + ': ' + note);
+    persist('إغلاق التذكرة #' + t.id + ' — ' + reason);
+    saveTicket(t, 'اتقفلت التذكرة #' + t.id + ' — ' + reason);
+    render(t.id);
+  };
+
   const NZT_ICONS = {
     workorder: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
     store: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
@@ -429,6 +510,57 @@
     done: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
   };
 
+  /* ===== أيقونات الموديل: ملوّنة ناعمة في مربعات مدوّرة (مش خطوط ومش إيموجي) ===== */
+  const NZT_ART = {
+    store: {
+      bg: '#FDF1E1', ring: '#F3DCBE',
+      svg: '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 4.6 27 10v12L16 27.4 5 22V10z" fill="#C97B3A"/><path d="M16 4.6 27 10l-11 5.4L5 10z" fill="#E09A5C"/><path d="M16 15.4 27 10v12L16 27.4z" fill="#B0662C"/></svg>'
+    },
+    workorder: {
+      bg: '#EDEFF8', ring: '#D8DCF0',
+      svg: '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="8" y="5" width="16" height="22" rx="3" fill="#8B93B8"/><rect x="11" y="10" width="10" height="1.8" rx=".9" fill="#fff"/><rect x="11" y="14" width="10" height="1.8" rx=".9" fill="#fff"/><rect x="11" y="18" width="6.5" height="1.8" rx=".9" fill="#fff"/></svg>'
+    },
+    done: {
+      bg: '#E7F7EC', ring: '#C9EBD4',
+      svg: '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="6" fill="#22A05B"/><path d="M11.5 16.4l3.2 3.2 6-6.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    },
+    company: {
+      bg: '#FBF6DA', ring: '#EFE4B4',
+      svg: '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M21.5 12.5v9.2a4.2 4.2 0 0 1-8.4 0V10.6a2.9 2.9 0 0 1 5.8 0v10.4a1.5 1.5 0 0 1-3 0v-8.5" fill="none" stroke="#D9B23C" stroke-width="2.6" stroke-linecap="round"/></svg>'
+    },
+    wait: {
+      bg: '#FDF3D9', ring: '#F0DFAF',
+      svg: '<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M10 6h12M10 26h12" stroke="#D9A93C" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 6.5c0 5 4.5 6.5 4.5 9.5s-4.5 4.5-4.5 9.5M20.5 6.5c0 5-4.5 6.5-4.5 9.5s4.5 4.5 4.5 9.5" fill="none" stroke="#D9A93C" stroke-width="2.2" stroke-linecap="round"/><path d="M12.8 23.4h6.4l-3.2-4z" fill="#D9A93C"/></svg>'
+    }
+  };
+  function artTile(kind, size) {
+    const a = NZT_ART[kind] || NZT_ART.wait;
+    const px = size || 46;
+    return '<span class="inline-flex items-center justify-center shrink-0" style="width:' + px + 'px;height:' + px + 'px;border-radius:15px;background:' + a.bg + ';border:1px solid ' + a.ring + '">' + a.svg + '</span>';
+  }
+  function cardTile(ticketId, kind, title, sub) {
+    const acts = {
+      store: "window.nztAction('store','" + esc(ticketId) + "')",
+      workorder: "window.nztAction('workorder','" + esc(ticketId) + "')",
+      company: "window.nztAction('company','" + esc(ticketId) + "')",
+      done: "window.nztShow('nzt-close-box')"
+    };
+    return '<button type="button" onclick="' + (acts[kind] || '') + '" class="rounded-2xl bg-white border border-slate-200 shadow-sm px-3 py-3 cursor-pointer flex flex-col items-center gap-1.5">' +
+      artTile(kind) +
+      '<span class="text-[12.5px] font-black text-slate-900 text-center leading-tight">' + title + '</span>' +
+      '<span class="text-[9.5px] font-bold text-slate-500 text-center">' + sub + '</span></button>';
+  }
+  function stillChoosingCard(w) {
+    const picked = !!(w && w.type && w.type !== 'done');
+    const label = picked ? (w.label || '') : 'لسه محتاج تختار';
+    const detail = picked ? (w.detail || '') : 'اختار من الأربعة فوق';
+    return '<div class="mt-3 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3.5 py-3 flex items-center justify-between gap-3">' +
+      '<span class="min-w-0 text-right">' +
+        '<span class="block text-[10px] font-extrabold text-amber-800">واقف على</span>' +
+        '<span class="block text-[13px] font-black text-amber-950 break-words leading-snug">' + esc(label) + '</span>' +
+        '<span class="block text-[10px] font-bold text-amber-800/80 mt-0.5">' + esc(detail) + '</span>' +
+      '</span>' + artTile('wait', 34) + '</div>';
+  }
   function actionBtn(id, icon, title, sub, tone) {
     const T = {
       sky:     { tile: 'bg-sky-100 text-sky-700',       ring: 'border-sky-200' },
@@ -515,28 +647,39 @@
       return;
     }
 
-    h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">إنت واقف على إيه؟</div>';
-    body.innerHTML = h;
+    const accepted = !!t.acceptedAt;
+    if (!accepted) {
+      body.innerHTML = h;
+      actions.innerHTML =
+        '<button type="button" onclick="window.nztAccept(\'' + esc(t.id) + '\')" class="w-full rounded-2xl bg-teal-800 text-white text-[15px] font-black py-3.5 cursor-pointer shadow">استلام التذكرة</button>' +
+        '<div class="mt-2 text-center text-[10px] font-bold text-slate-500">أول ما تستلمها بتتحول لـ«تم الاستلام» وتخرج من التذاكر النشطة.</div>' +
+        waitingChip(w);
+      syncModal();
+      return;
+    }
 
-    const supply = NZT_SUPPLY_TRACKS.indexOf(String(t.track || '')) > -1;
+    h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">أنت واقف على إيه؟</div>';
+    body.innerHTML = h;
     actions.innerHTML =
       '<div class="grid grid-cols-2 gap-3">' +
-      (supply
-        ? actionBtn('store', NZT_ICONS.store, 'صرف من المخزن', 'يروح للمخزن', 'amber') +
-          actionBtn('done', NZT_ICONS.done, 'خلص / اتصين', 'تقفل التذكرة', 'emerald')
-        : actionBtn('workorder', NZT_ICONS.workorder, 'أمر شغل', 'يتنفذ ويتقفل', 'violet') +
-          actionBtn('store', NZT_ICONS.store, 'صرف من المخزن', 'يروح للمخزن', 'amber') +
-          actionBtn('company', NZT_ICONS.company, 'محتاج قطعة غيار', 'تترفع للشركة', 'sky') +
-          actionBtn('done', NZT_ICONS.done, 'خلص / اتصين', 'تقفل التذكرة', 'emerald')) +
+        cardTile(t.id, 'store', 'صرف من المخزن', 'يروح للمخزن') +
+        cardTile(t.id, 'workorder', 'أمر شغل', 'يتنفذ ويتقفل') +
+        cardTile(t.id, 'done', 'خلص / اتحين', 'تقفل التذكرة') +
+        cardTile(t.id, 'company', 'محتاج قطعة غيار', 'تترفع للشركة') +
       '</div>' +
-      '<div id="nzt-done-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
-      '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">عملت إيه؟</div>' +
-      '<textarea id="nzt-done-note" rows="2" maxlength="400" placeholder="مثال: غيّرت الحبر وطبعت صفحة اختبار" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
-      '<button type="button" onclick="window.nztClose(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">خلص — اقفل التذكرة والشكوى</button>' +
+      '<div id="nzt-close-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
+        '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
+        '<select id="nzt-close-reason" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm bg-white">' + closeReasonOptions() + '</select>' +
+        '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">ملاحظة قصيرة (إجبارية)</div>' +
+        '<textarea id="nzt-close-note" rows="2" maxlength="300" placeholder="مثال: غيّرت كابل الشبكة وظبطت الفيشة وجربت الطباعة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
+        '<div id="nzt-close-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
+        '<button type="button" onclick="window.nztFinish(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">تأكيد الإغلاق</button>' +
       '</div>' +
+      stillChoosingCard(w) +
       supportBlock(t) +
       waitingChip(w) +
-      '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار خانة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';    syncModal();
+      '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار حاجة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
+    syncModal();
   }
 
   /* ===== طلب دعم من جوه التذكرة (الاتجاهين) ===== */
@@ -778,7 +921,46 @@
       mo.observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
     } catch (e) { /* تجاهل */ }
   }
-  function boot() { install(); watchModalClose(); }
+  /* ===== التذاكر اللي اتستلمت تخرج من قائمة النشط وتظهر في قسم «مستلمة — قيد العمل» ===== */
+  function markAcceptedQueue() {
+    try {
+      const list = document.getElementById('tq-list');
+      if (!list) return;
+      const rows = Array.prototype.slice.call(list.querySelectorAll('button[onclick^="tqOpenTicket"]'));
+      const accepted = [];
+      rows.forEach(function (b) {
+        const m = /tqOpenTicket\('([^']+)'\)/.exec(b.getAttribute('onclick') || '');
+        if (!m) return;
+        const t = ticketOf(m[1]);
+        if (t && t.acceptedAt && !isClosed(t)) { b.style.display = 'none'; accepted.push(b); }
+      });
+      let wrap = document.getElementById('nzt-accepted');
+      if (!accepted.length) { if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap); return; }
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'nzt-accepted';
+        wrap.className = 'mt-3 space-y-2';
+        list.parentNode.insertBefore(wrap, list.nextSibling);
+      }
+      wrap.innerHTML = '<div class="text-[11px] font-extrabold text-slate-500 px-1">مستلمة — قيد العمل (' + accepted.length + ')</div>';
+      accepted.forEach(function (b) {
+        const c = b.cloneNode(true);
+        c.style.display = '';
+        wrap.appendChild(c);
+      });
+    } catch (e) { /* تجاهل */ }
+  }
+  function watchQueue() {
+    try {
+      const list = document.getElementById('tq-list');
+      if (!list || typeof MutationObserver === 'undefined') return false;
+      const mo = new MutationObserver(function () { markAcceptedQueue(); });
+      mo.observe(list, { childList: true });
+      markAcceptedQueue();
+      return true;
+    } catch (e) { return false; }
+  }
+  function boot() { install(); watchModalClose(); if (!watchQueue()) { setTimeout(watchQueue, 1500); } }
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
   else document.addEventListener('DOMContentLoaded', boot);
 })();
