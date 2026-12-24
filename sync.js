@@ -626,6 +626,23 @@
         if (!res || res.ok !== true) throw new Error(nzSaveErrText(new Error((res && res.message) || 'رد غير متوقع من الدالة'), res && res.stage));
       }
       await loadUsers();
+      /* تأكيد إن الصلاحيات والمنشآت اتحفظت فعلًا: دالة السيرفر بتحفظ الدور أحيانًا بس،
+         فبنقارن اللي رجع وبعيد كتابة البروفايل لو ناقص عشان الحساب ما يتعملش معطّل من غير ما حد ياخد باله. */
+      try {
+        const nu = (state.users || []).find((u) => String(u.username || '').toLowerCase() === String(username || '').toLowerCase());
+        if (nu) {
+          const pm = Array.isArray(nu.permissions) ? nu.permissions : [];
+          const fc = Array.isArray(nu.facilityIds) ? nu.facilityIds : [];
+          const br = Array.isArray(nu.branchIds) ? nu.branchIds : [];
+          const missing = (data.permissions.length && pm.length !== data.permissions.length) ||
+                          (data.facilityIds.length && fc.length !== data.facilityIds.length) ||
+                          (data.branchIds.length && br.length !== data.branchIds.length);
+          if (missing) {
+            const { error: e2 } = await db.from('hd_profiles').update({ data }).eq('id', nu.id);
+            if (!e2) await loadUsers();
+          }
+        }
+      } catch (_) { /* لو التأكيد فشل، الحساب اتعمل برضه */ }
       resetUserForm();
       populateSelectOptions();
       renderAdminUsersTable();

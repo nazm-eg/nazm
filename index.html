@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.333";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.334";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7716,7 +7716,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     // 6.9) وارد المخزن وطلبات تعديل الأصناف بموافقة المدير
     // =========================================================
     function isInventoryStorekeeper() {
-      return state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
+      /* الدور نفسه هو الصلاحية: أمين المخزن بيتقبل بالدور حتى لو مصفوفة الصلاحيات فاضية
+         (الحسابات الجديدة كانت بتتحفظ من غير صلاحيات فبتتقفل من شغلها). */
+      return state.session.mode === 'staff' && state.session.role === 'storekeeper';
     }
     function isInventoryAdmin() {
       return state.session.mode === 'staff' && hasPermission('admin_panel');
