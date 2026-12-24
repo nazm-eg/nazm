@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-23.299";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-23.300";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -23331,8 +23331,11 @@ window.nzRefreshFacilities = async function () {
         '<button type="button" onclick="switchTab(\'meddev\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">الداشبورد</button>' +
         '<button type="button" onclick="try{window.dbOpen&&window.dbOpen();window.dbGo&&window.dbGo(\'meddev\')}catch(e){}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold cursor-pointer">التقرير</button>' +
         '</div>';
-      const anchor = host.children[1] || null;
-      host.insertBefore(box, anchor);
+      /* مكانه بعد كارت «المتابعة اليومية السريعة» — مدخل واضح، مش أول حاجة في الشاشة */
+      const grid = document.getElementById('dashboard-daily-icons-grid');
+      const iconsCard = grid && grid.parentElement ? grid.parentElement : null;
+      if (iconsCard && iconsCard.parentElement === host) iconsCard.insertAdjacentElement('afterend', box);
+      else host.appendChild(box);
     } catch (e) { /* تجاهل */ }
   };
 
