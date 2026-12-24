@@ -441,23 +441,6 @@
       '<span class="block text-[10px] font-bold text-slate-400 mt-0.5">' + sub + '</span></button>';
   }
 
-  function woBlock(t) {
-    const wo = t && t.workOrder;
-    if (!wo) return '';
-    const st = String(wo.status || 'جديد');
-    const tone = st === 'مُنجَز' ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-      : (st === 'جديد' ? 'bg-sky-50 border-sky-300 text-sky-900' : 'bg-indigo-50 border-indigo-300 text-indigo-900');
-    return '<div class="mt-2.5 rounded-2xl border-2 ' + tone + ' px-3.5 py-2.5">' +
-      '<div class="flex items-center justify-between gap-2">' +
-      '<span class="text-[11.5px] font-black">أمر الشغل ' + esc(wo.id || '') + ' · ' + esc(st) + '</span>' +
-      '<button type="button" onclick="window.nzWoPrint && window.nzWoPrint(\'' + esc(t.id) + '\')" class="text-[10px] font-extrabold underline cursor-pointer">طباعة أمر الشغل</button></div>' +
-      '<div class="text-[10px] font-bold opacity-80 mt-0.5">' +
-      'الشركة: ' + esc(wo.companyName || 'فريق الدعم الفني الداخلي') +
-      ' · المستلم: ' + esc(wo.receivedBy || 'لم يُستلَم بعد') +
-      (wo.createdAt ? (' · أُنشئ ' + esc(wo.createdAt)) : '') +
-      '</div></div>';
-  }
-
   function render(ticketId) {
     const t = ticketOf(ticketId);
     const body = el('tq-ticket-body');
@@ -482,8 +465,6 @@
       '<br>' + esc(fullStamp(t.createdAt)) + '</div>' +
       '<div class="text-center mt-2"><span class="inline-block rounded-lg bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-extrabold text-teal-900">\u23F1 ' + esc(durationLine(t)) + '</span></div>' +
       '</div>';
-
-    h += woBlock(t);
 
     h += '<button type="button" onclick="window.nztToggleTimeline(\'' + esc(t.id) + '\')" class="w-full mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer">' +
       '<span class="text-[11.5px] font-extrabold text-teal-950">الخط الزمني \u00B7 ' + timelineSteps(t).length + ' خطوات</span>' +
@@ -637,64 +618,18 @@
 
   window.nztPrint = printTimeline;
 
-  /* ---------- استبدال شاشة الفني في كل المداخل ---------- */
-  // المسارات اللي بتاخد الشاشة المبسطة. مسارات المستلزمات/الحبر ليها مودال باعتماد وصرف، فبتفضل زي ما هي.
-  const NZT_SIMPLE_TRACKS = ['hw_fault', 'machine_issue', 'app_issue'];
-  function isSimpleTrack(t) {
-    return NZT_SIMPLE_TRACKS.indexOf(String((t || {}).track || '')) > -1;
-  }
-  function openSimple(id) {
-    try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e) { /* تجاهل */ }
-    try { window.__nztCurrent = id; } catch (e) { /* تجاهل */ }
-    try { if (typeof tqCurrentId !== 'undefined') tqCurrentId = id; } catch (e) { /* تجاهل */ }
-    render(id);
-    try { if (typeof closeTicketDetailsModal === 'function') closeTicketDetailsModal(); } catch (e) { /* تجاهل */ }
-    try { if (typeof tqShow === 'function') tqShow('tq-ticket'); } catch (e) { /* تجاهل */ }
-    return true;
-  }
-
+  /* ---------- استبدال شاشة الفني ---------- */
   function install() {
-    // 1) شاشة الفني القديمة
-    const prevTq = window.tqOpenTicket;
+    const prev = window.tqOpenTicket;
     window.tqOpenTicket = function (id) {
       const t = ticketOf(id);
-      if (!t) { if (typeof prevTq === 'function') return prevTq(id); return; }
-      return openSimple(id);
+      if (!t) { if (typeof prev === 'function') return prev(id); return; }
+      try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e) { /* تجاهل */ }
+      try { window.__nztCurrent = id; } catch (e) { /* تجاهل */ }
+      if (typeof tqCurrentId !== 'undefined') { try { tqCurrentId = id; } catch (e) { /* تجاهل */ } }
+      render(id);
+      try { if (typeof tqShow === 'function') tqShow('tq-ticket'); } catch (e) { /* تجاهل */ }
     };
-
-    // 2) مودال «تفاصيل التذكرة» — ده المدخل الأساسي من تاب البلاغات والإشعارات والروابط
-    if (typeof window.openTicketDetailsModal !== 'function') {
-      // السكريبت ممكن يتنفذ قبل ما التطبيق يعرّف الدالة — بنستنى ونعيد التثبيت مرة واحدة
-      let tries = 0;
-      const t = setInterval(function () {
-        tries++;
-        if (typeof window.openTicketDetailsModal === 'function' || tries > 40) { clearInterval(t); if (tries <= 40) install(); }
-      }, 150);
-      return;
-    }
-    const prevModal = window.openTicketDetailsModal;
-    window.openTicketDetailsModal = function (id) {
-      try {
-        const t = ticketOf(id);
-        if (t && isSimpleTrack(t)) return openSimple(id);
-      } catch (e) { /* تجاهل */ }
-      if (typeof prevModal === 'function') return prevModal.apply(this, arguments);
-      return false;
-    };
-
-    // 3) فتح تذكرة من الباركود
-    const prevBarcode = window.nzOpenTicketFor;
-    if (typeof prevBarcode === 'function') {
-      window.nzOpenTicketFor = function () {
-        const r = prevBarcode.apply(this, arguments);
-        try {
-          const t = r && typeof r === 'object' ? r : null;
-          if (t && t.id && isSimpleTrack(t)) { openSimple(t.id); return t; }
-          if (typeof r === 'string' && ticketOf(r)) { openSimple(r); return r; }
-        } catch (e) { /* تجاهل */ }
-        return r;
-      };
-    }
   }
   if (document.readyState === 'complete' || document.readyState === 'interactive') install();
   else document.addEventListener('DOMContentLoaded', install);
