@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.327";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.328";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -13973,6 +13973,8 @@ window.nzAbout = function () {
         const model = modelOf(dev);
         const base = prefix === 'install' ? items().filter((i) => onDevice(i.code)) : items();
         let list = base;
+        let matched = [];
+        let others = [];
         let note = '';
         const NO_LINK = 'لا يوجد ربط الأصناف لهذا الجهاز بالمخزون — الرجوع للمخزن لربط الأصناف';
         if (prefix === 'install') {
@@ -14001,20 +14003,34 @@ window.nzAbout = function () {
           }
         } else if (!dev) {
           note = 'اختار الصنف الأول — طبيعته بتحدد المسار.';
-        } else if (model && !st.showAll) {
-          list = base.filter((i) => compatOf(i.code).indexOf(model) >= 0);
-          if (!list.length) note = 'مفيش أصناف مربوطة بموديل «' + esc(model) + '» — اربطها من «ربط الأصناف بالموديلات».';
-        } else if (!model) note = 'الجهاز من غير موديل مسجل، فبيظهر كل الأصناف اللي بتتركب على أجهزة.';
+        } else if (model) {
+          matched = base.filter((i) => compatOf(i.code).indexOf(model) >= 0);
+          const unlinkedList = base.filter((i) => !compatOf(i.code).length && !compatTypesOf(i.code).length);
+          others = st.showAll ? base.filter((i) => matched.indexOf(i) < 0) : unlinkedList;
+          list = matched.concat(others);
+          note = matched.length
+            ? ('القائمة متصفية على موديل ' + esc(model) + ' — ' + matched.length + ' صنف متوافق' + (others.length ? ('، و' + others.length + ' صنف غير مربوط تحت للمراجعة') : ''))
+            : ('مفيش صنف مربوط بموديل «' + esc(model) + '» — الأصناف الغير مربوطة تحت، راجعها مع المخزن.');
+        } else note = 'الجهاز من غير موديل مسجل، فبيظهر كل الأصناف اللي بتتركب على أجهزة.';
         if (st.item && !list.some((i) => i.code === st.item)) st.item = '';
         host.innerHTML = '<div class="flex items-center justify-between gap-2 mt-1">' +
             '<label class="block text-[11px] font-bold text-slate-700">الصنف</label>' +
             (prefix === 'out' ? '<label class="flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer"><input id="sc-out-all" type="checkbox"' + (st.showAll ? ' checked' : '') + ' onchange="window.scPickAll && window.scPickAll(\'out\', this.checked)" />إظهار كل الأصناف</label>' : '') +
           '</div>' +
           '<select id="sc-' + prefix + '-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">' +
-            (list.length ? list.map((i) => '<option value="' + esc(i.code) + '"' + (i.code === st.item ? ' selected' : '') + '>' + esc(i.name) + ' (' + esc(i.unit) + ') — المتاح: ' + i.stock + '</option>').join('') : '<option value="">— مفيش أصناف —</option>') +
+            (list.length ? (function () {
+              const optOf = (i) => '<option value="' + esc(i.code) + '"' + (i.code === st.item ? ' selected' : '') + '>' + esc(i.name) + ' (' + esc(i.unit) + ') — المتاح: ' + i.stock + '</option>';
+              if (prefix === 'out' && model && (matched.length || others.length)) {
+                return (matched.length ? '<optgroup label="متوافق مع موديل ' + esc(model) + '">' + matched.map(optOf).join('') + '</optgroup>' : '') +
+                       (others.length ? '<optgroup label="أصناف غير مربوطة بموديل الجهاز — راجعها مع المخزن">' + others.map(optOf).join('') + '</optgroup>' : '');
+              }
+              return list.map(optOf).join('');
+            })() : '<option value="">— مفيش أصناف —</option>') +
           '</select>' +
           (note ? '<p class="text-[10px] text-amber-800 font-bold mt-1">' + note + '</p>' : '') +
-          (dev && model ? '<p class="text-[10px] text-slate-500 mt-1">بيظهر ' + list.length + ' صنف مربوط بموديل ' + esc(model) + '.</p>' : '');
+          (dev && model ? '<p class="text-[10px] text-slate-500 mt-1">' + (prefix === 'out'
+              ? ('متوافق مع موديل ' + esc(model) + ': ' + matched.length + ' صنف' + (others.length ? (' · غير مربوط: ' + others.length) : ''))
+              : ('بيظهر ' + list.length + ' صنف مربوط بموديل ' + esc(model))) + '.</p>' : '');
       }
       function repaint(prefix) { if (prefix === 'out') paintOut(); else paintInstall(); }
       window.scPickBarcode = function (prefix) {
@@ -15330,14 +15346,13 @@ window.nzAbout = function () {
               '<div class="text-[11px] text-slate-700">الباركود: <b class="font-mono" dir="ltr">' + esc(code) + '</b></div>' +
               '<div class="bg-white flex justify-center pt-1" dir="ltr">' + (typeof code128Svg === 'function' ? code128Svg(code, { height: 34 }) : '') + '</div>' +
             '</div>' +
-            (onDeviceKind(nat)
-              ? '<label class="block text-[11px] font-bold text-slate-700">يركب على — نوع جهاز</label>' +
+            ('<div class="text-[11px] font-extrabold text-teal-950">الموديلات المتوافقة</div>' +
+              '<label class="block text-[11px] font-bold text-slate-700">يركب على — نوع جهاز</label>' +
                 '<select id="sc-f-type" onchange="window.scFormAddType && window.scFormAddType(this.value); this.value=\'\';" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]"><option value="">اختار نوع الجهاز</option>' + typeOpts + '</select>' +
                 '<label class="block text-[11px] font-bold text-slate-700">يركب على — جهاز/موديل</label>' +
                 '<select id="sc-f-dev" onchange="window.scFormAddDevice && window.scFormAddDevice(this.value); this.value=\'\';" class="w-full rounded-xl border border-slate-300 px-2 py-2 text-[11px]"><option value="">اختار الجهاز</option>' + devOpts + '</select>' +
                 '<div class="flex flex-wrap gap-1">' + typeChips + chips + '</div>' +
-                '<p class="text-[10px] text-slate-500">الأنواع للمستهلكات العامة (كابل شبكة لكمبيوتر)، والموديلات للأحبار والدرامات. بيتحفظ الموديل مش الباركود — أي جهاز تاني من نفس الموديل هيتصفّى عليه تلقائيًا. لو الصنف مش مربوط بأي حاجة، بيظهر لكل الأجهزة.</p>'
-              : '<p class="text-[10px] text-slate-500">صنف بيتصرف للمنشأة — مش محتاج أجهزة.</p>') +
+                '<p class="text-[10px] text-slate-500">الأنواع للمستهلكات العامة (كابل شبكة لكمبيوتر)، والموديلات للأحبار والدرامات. بيتحفظ الموديل مش الباركود — أي جهاز تاني من نفس الموديل هيتصفّى عليه تلقائيًا. لو الصنف مش مربوط بأي حاجة، بيظهر تحت «أصناف غير مربوطة» في شاشة الصرف.</p>') +
             '<div class="flex gap-2">' +
               '<button type="button" onclick="window.scItemSave && window.scItemSave()" class="flex-1 px-3 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">' + (editing ? 'حفظ التعديل' : 'حفظ الصنف') + '</button>' +
               '<button type="button" onclick="window.scItemBack && window.scItemBack()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold cursor-pointer">إلغاء</button>' +
@@ -15352,8 +15367,8 @@ window.nzAbout = function () {
         const priceRaw = (document.getElementById('sc-f-price')?.value || '').trim();
         const priceVal = priceRaw === '' ? null : Math.max(0, Number(priceRaw) || 0);
         if (!name) return showBanner('اكتب اسم الصنف.', 'error');
-        const models = onDeviceKind(nat) ? formModels.slice() : [];
-        const types = onDeviceKind(nat) ? formTypes.slice() : [];
+        const models = formModels.slice();
+        const types = formTypes.slice();
         let code = curItem;
         const saveModels = async (c) => {
           const res = await setCompatModels(c, models, types);
