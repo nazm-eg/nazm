@@ -526,6 +526,16 @@
     }
     if (kind === 'store') {
       const reqs = linkedRequests(t);
+      if (!reqs.length && !t.itemId && !t.itemName) {
+        const t2 = ticketOf(ticketId);
+        t2.waitingOn = { type: 'store', at: nowStr(), detail: 'مستني تحديد البنود' };
+        pushHistory(t2, 'طلب صرف من المخزن — مستني تحديد الصنف والكمية');
+        persist('طلب صرف للتذكرة #' + t2.id + ' — مستني البنود');
+        saveTicket(t2, 'طلب الصرف محتاج تحديد الصنف والكمية.');
+        render(t2.id);
+        setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
+        return;
+      }
       if (!reqs.length) {
         const row = {
           id: 'SR-' + String(Date.now()).slice(-6),
@@ -753,6 +763,89 @@
       '<span class="block text-[10px] font-bold text-slate-400 mt-0.5">' + sub + '</span></button>';
   }
 
+  /* ===== كارت طلب الصرف: البنود والحالة والتعديل ===== */
+  function srStatusText(st) {
+    const k = String(st || '').toLowerCase();
+    if (k === 'pending') return 'مستني اعتماد المخزن';
+    if (k === 'approved') return 'معتمد — مستني الصرف';
+    if (k === 'issued') return 'اتصرف من المخزن';
+    if (k === 'rejected') return 'مرفوض';
+    return st || 'مسودة';
+  }
+  function srOf(t) {
+    const rows = linkedRequests(t);
+    if (rows.length) return rows.slice(-1)[0];
+    if (t.storeRequestId) return { id: t.storeRequestId, status: 'pending', itemId: t.itemId || '', itemName: t.itemName || '', qtyRequested: Number(t.qty || 0) || 0, _virtual: true };
+    return null;
+  }
+  function invOptions(selected) {
+    const list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+    const opts = list.filter(function (i) { return i && (i.code || i.id); }).map(function (i) {
+      const code = String(i.code || i.id);
+      const label = (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')';
+      return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + '>' + esc(label) + '</option>';
+    });
+    return '<option value="">اختار الصنف…</option>' + opts.join('');
+  }
+  function storeCard(t) {
+    const r = srOf(t);
+    if (!r) return '';
+    const hasItems = !!(r.itemId || r.itemName);
+    const canEdit = String(r.status || '').toLowerCase() === 'pending' || !hasItems;
+    let unit = '';
+    try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); unit = (it && it.unit) ? (' ' + it.unit) : ''; } catch (e) { unit = ''; }
+    return '<div class="nzt-sr">' +
+      '<div class="nzt-sr-h"><span>طلب الصرف</span><span class="nzt-sr-id" dir="ltr">#' + esc(r.id || '') + '</span></div>' +
+      '<div class="nzt-card-rows">' +
+        '<div class="nzt-row"><i>الصنف</i><b>' + (hasItems ? esc(r.itemName || r.itemId) : '<span style="color:#b45309">مفيش بنود لسه</span>') + '</b></div>' +
+        '<div class="nzt-row"><i>الكمية</i><b>' + (hasItems ? (esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit)) : '—') + '</b></div>' +
+        '<div class="nzt-row"><i>الحالة</i><b>' + esc(srStatusText(r.status)) + '</b></div>' +
+      '</div>' +
+      (canEdit
+        ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية') + '</button>' +
+          '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
+            '<div class="nzt-sr-lbl">الصنف</div>' +
+            '<select id="nzt-sr-item" class="nzt-sr-input">' + invOptions(r.itemId) + '</select>' +
+            '<div class="nzt-sr-lbl">الكمية</div>' +
+            '<input id="nzt-sr-qty" type="number" min="1" step="1" value="' + esc(String(r.qtyRequested || 1)) + '" class="nzt-sr-input" />' +
+            '<div id="nzt-sr-err" class="hidden nzt-sr-err"></div>' +
+            '<button type="button" onclick="window.nztSaveStore(\'' + esc(t.id) + '\')" class="nzt-sr-save">حفظ البنود</button>' +
+          '</div>'
+        : '') +
+      '</div>';
+  }
+  window.nztEditStore = function (tid) {
+    const f = el('nzt-sr-form');
+    if (f) f.classList.toggle('hidden');
+  };
+  window.nztSaveStore = function (tid) {
+    const t = ticketOf(tid);
+    if (!t) return;
+    const sel = el('nzt-sr-item'), qtyEl = el('nzt-sr-qty'), err = el('nzt-sr-err');
+    const code = String((sel && sel.value) || '').trim();
+    const qty = Math.max(1, Math.round(Number((qtyEl && qtyEl.value) || 0) || 0));
+    const fail = function (m) { if (err) { err.textContent = m; err.classList.remove('hidden'); } };
+    if (!code) return fail('اختار الصنف من القايمة.');
+    if (!qty) return fail('اكتب كمية أكبر من صفر.');
+    const it = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.find(function (x) { return String(x.code) === code; }) : null;
+    const name = it ? (it.name || code) : code;
+    let r = linkedRequests(t).slice(-1)[0] || null;
+    const nowS = nowStr();
+    if (!r) {
+      r = { id: 'SR-' + String(Date.now()).slice(-6), ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket' };
+      try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(r); } catch (e) { /* تجاهل */ }
+    }
+    r.itemId = code; r.itemName = name; r.qtyRequested = qty; r.at = r.at || nowS;
+    t.storeRequestId = r.id;
+    t.itemId = code; t.itemName = name; t.qty = qty;
+    t.waitingOn = { type: 'store', at: nowS, detail: 'راحت المخزن ' + shortStamp(nowS) };
+    pushHistory(t, 'بنود طلب الصرف: ' + name + ' × ' + qty + (r.id ? (' — ' + r.id) : ''));
+    persist('بنود طلب الصرف للتذكرة #' + t.id);
+    cloudSave('store_requests', r.id, r, null);
+    saveTicket(t, 'اتحفظت بنود طلب الصرف — ' + name + ' × ' + qty);
+    render(t.id);
+  };
+
   function woBlock(t) {
     const wo = t && t.workOrder;
     if (!wo) return '';
@@ -808,6 +901,7 @@
       '</div>';
 
     h += woBlock(t);
+    h += storeCard(t);
 
     h += '<button type="button" onclick="window.nztToggleTimeline(\'' + esc(t.id) + '\')" class="w-full mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer">' +
       '<span class="text-[11.5px] font-extrabold text-teal-950">الخط الزمني \u00B7 ' + timelineSteps(t).length + ' خطوات</span>' +
@@ -1185,7 +1279,16 @@
         '.nzt-row b{color:#0f172a;font-weight:800;text-align:left;min-width:0}',
         '.nzt-nowrap{white-space:nowrap;font-size:11.5px}',
         '.nzt-card-dur{margin-top:8px;text-align:center;font-size:11px;font-weight:800;color:#0f766e;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:10px;padding:3px 6px}',
-        '#modal-ticket-title,#ticket-details-modal h3{white-space:nowrap;font-size:15px!important;letter-spacing:0}'
+        '#modal-ticket-title,#ticket-details-modal h3{white-space:nowrap;font-size:15px!important;letter-spacing:0}',
+        '.nzt-sr{margin-top:10px;border:1px solid #e2e8f0;border-radius:18px;background:#fff;padding:10px 12px}',
+        '.nzt-sr-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#0b2545}',
+        '.nzt-sr-id{font-family:monospace;font-size:11.5px;color:#0f766e;unicode-bidi:isolate}',
+        '.nzt-sr-btn{margin-top:8px;width:100%;border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;border-radius:12px;padding:8px;font-size:12px;font-weight:900;cursor:pointer}',
+        '.nzt-sr-form{margin-top:8px;border-top:1px dashed #e2e8f0;padding-top:8px}',
+        '.nzt-sr-lbl{font-size:10.5px;font-weight:800;color:#64748b;margin:6px 0 3px}',
+        '.nzt-sr-input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font-size:12px;background:#fff;font-family:inherit}',
+        '.nzt-sr-err{font-size:10.5px;font-weight:800;color:#b91c1c;margin-top:6px}',
+        '.nzt-sr-save{width:100%;margin-top:8px;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:9px;font-size:12.5px;font-weight:900;cursor:pointer}'
       ].join('');
       document.head.appendChild(st);
     } catch (e) { /* تجاهل */ }
