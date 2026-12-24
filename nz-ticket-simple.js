@@ -1390,12 +1390,128 @@
         '.nzt-sr-lbl{font-size:10.5px;font-weight:800;color:#64748b;margin:6px 0 3px}',
         '.nzt-sr-input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font-size:12px;background:#fff;font-family:inherit}',
         '.nzt-sr-err{font-size:10.5px;font-weight:800;color:#b91c1c;margin-top:6px}',
-        '.nzt-sr-save{width:100%;margin-top:8px;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:9px;font-size:12.5px;font-weight:900;cursor:pointer}'
+        '.nzt-sr-save{width:100%;margin-top:8px;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:9px;font-size:12.5px;font-weight:900;cursor:pointer}',
+        '.nzt-w-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:11.5px;padding:3px 0;border-top:1px solid #f1f5f9}',
+        '.nzt-w-k{font-weight:800;color:#0f172a;min-width:0}',
+        '.nzt-w-v{font-weight:900;color:#b45309;white-space:nowrap}',
+        '.nzt-w-s{font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap}'
       ].join('');
       document.head.appendChild(st);
     } catch (e) { /* تجاهل */ }
   }
-  function boot() { install(); watchModalClose(); ensureTlCss(); if (!watchQueue()) { setTimeout(watchQueue, 1500); } }
+  /* ===== ساعات انتظار التوفير من المخزن (من بيانات طلب الصرف) ===== */
+  function supplyWaitRows() {
+    let reqs = [];
+    let tickets = [];
+    try { reqs = Array.isArray(state.store_requests) ? state.store_requests : []; } catch (e) { reqs = []; }
+    try { tickets = Array.isArray(state.tickets) ? state.tickets : []; } catch (e) { tickets = []; }
+    const out = [];
+    reqs.forEach(function (r) {
+      const start = parseWhen(r.waitStartedAt || r.at);
+      if (!start) return;
+      const end = r.suppliedAt ? parseWhen(r.suppliedAt) : 0;
+      const t = tickets.find(function (x) { return String(x.id) === String(r.ticketId); }) || null;
+      const ms = (end || Date.now()) - start;
+      if (ms <= 0) return;
+      out.push({
+        ms: ms,
+        supply: (r.stockState === 'unavailable' || r.needsSupply) ? ms : 0,
+        live: !end,
+        facId: r.facilityId || (t && t.facilityId) || '',
+        dev: r.deviceLabel || (t ? deviceLabel(t) : ''),
+        ticket: r.ticketId || '',
+        item: r.itemName || r.itemId || ''
+      });
+    });
+    return out;
+  }
+  function aggBy(rows, keyFn) {
+    const map = {};
+    rows.forEach(function (r) {
+      const k = keyFn(r) || 'غير محدد';
+      if (!map[k]) map[k] = { k: k, ms: 0, supply: 0, n: 0 };
+      map[k].ms += r.ms; map[k].supply += r.supply; map[k].n += 1;
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.ms - a.ms; });
+  }
+  function supplyWaitHtml() {
+    const rows = supplyWaitRows();
+    if (!rows.length) return '';
+    const totalMs = rows.reduce(function (a, r) { return a + r.ms; }, 0);
+    const supplyMs = rows.reduce(function (a, r) { return a + r.supply; }, 0);
+    const liveN = rows.filter(function (r) { return r.live; }).length;
+    const byFac = aggBy(rows, function (r) { return facName(r.facId); });
+    const byDev = aggBy(rows, function (r) { return r.dev; }).slice(0, 6);
+    const line = function (x) {
+      return '<div class="nzt-w-row"><span class="nzt-w-k">' + esc(x.k) + '</span>' +
+        '<span class="nzt-w-v">' + esc(hoursText(x.ms)) + '</span>' +
+        '<span class="nzt-w-s">' + (x.supply ? ('منها انتظار توفير ' + esc(hoursText(x.supply))) : '') + '</span></div>';
+    };
+    return '<div class="rounded-2xl bg-white border border-amber-300 p-3 shadow-sm">' +
+      '<div class="text-[12px] font-black text-amber-900 mb-1">انتظار التوفير من المخزن</div>' +
+      '<div class="grid grid-cols-3 gap-2 mb-2">' +
+        '<div class="rounded-xl bg-amber-50 border border-amber-200 p-2 text-center"><div class="text-[9.5px] text-amber-800 font-bold">إجمالي التوقف</div><div class="text-[12.5px] font-black text-amber-950">' + esc(hoursText(totalMs)) + '</div></div>' +
+        '<div class="rounded-xl bg-rose-50 border border-rose-200 p-2 text-center"><div class="text-[9.5px] text-rose-800 font-bold">منها انتظار توفير</div><div class="text-[12.5px] font-black text-rose-950">' + esc(hoursText(supplyMs)) + '</div></div>' +
+        '<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center"><div class="text-[9.5px] text-slate-600 font-bold">طلبات لسه مفتوحة</div><div class="text-[12.5px] font-black text-slate-900">' + liveN + '</div></div>' +
+      '</div>' +
+      '<div class="text-[11px] font-extrabold text-slate-700 mb-1">لكل منشأة</div>' + byFac.map(line).join('') +
+      '<div class="text-[11px] font-extrabold text-slate-700 mt-2 mb-1">لكل جهاز</div>' + byDev.map(line).join('') +
+      '<div class="text-[9.5px] font-bold text-slate-400 mt-2">المصدر: أوقات وقوف كل طلب صرف (من وقوف الجهاز لحد التوفر/الصرف).</div>' +
+      '</div>';
+  }
+  let __nztPaintBusy = false, __nztLastHtml = '';
+  function paintSupplyWait() {
+    if (__nztPaintBusy) return;
+    const box = document.getElementById('dt-report-body');
+    if (!box) return;
+    __nztPaintBusy = true;
+    try {
+      const html = supplyWaitHtml();
+      let el = document.getElementById('nzt-wait-block');
+      if (!html) { if (el) el.remove(); __nztLastHtml = ''; return; }
+      if (html === __nztLastHtml && el && document.contains(el)) return;
+      if (!el) { el = document.createElement('div'); el.id = 'nzt-wait-block'; box.appendChild(el); }
+      el.innerHTML = html;
+      __nztLastHtml = html;
+    } finally { __nztPaintBusy = false; }
+  }
+  function paintEvalWait() {
+    try {
+      const box = document.getElementById('asg-eval-body');
+      if (!box) return;
+      const rows = supplyWaitRows();
+      let el = document.getElementById('nzt-eval-wait');
+      if (!rows.length) { if (el) el.remove(); return; }
+      const totalMs = rows.reduce(function (a, r) { return a + r.ms; }, 0);
+      const supplyMs = rows.reduce(function (a, r) { return a + r.supply; }, 0);
+      const html = '<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-bold text-amber-900">' +
+        'ساعات توقف بسبب انتظار توفير من المخزن: <b>' + esc(hoursText(supplyMs)) + '</b> من إجمالي ' + esc(hoursText(totalMs)) + ' توقف مرتبط بطلبات صرف.' +
+        '</div>';
+      if (!el) { el = document.createElement('div'); el.id = 'nzt-eval-wait'; box.appendChild(el); }
+      if (el.innerHTML !== html) el.innerHTML = html;
+    } catch (e) { /* تجاهل */ }
+  }
+  function watchEvalPanel() {
+    try {
+      const box = document.getElementById('asg-eval-body');
+      if (!box || typeof MutationObserver === 'undefined') return false;
+      const mo = new MutationObserver(function () { paintEvalWait(); });
+      mo.observe(box, { childList: true });
+      paintEvalWait();
+      return true;
+    } catch (e) { return false; }
+  }
+  function watchOutageReport() {
+    try {
+      const box = document.getElementById('dt-report-body');
+      if (!box || typeof MutationObserver === 'undefined') return false;
+      const mo = new MutationObserver(function () { paintSupplyWait(); });
+      mo.observe(box, { childList: true });
+      paintSupplyWait();
+      return true;
+    } catch (e) { return false; }
+  }
+  function boot() { install(); watchModalClose(); ensureTlCss(); watchOutageReport(); watchEvalPanel(); if (!watchQueue()) { setTimeout(watchQueue, 1500); } }
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
   else document.addEventListener('DOMContentLoaded', boot);
 })();
