@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-23.303";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-23.304";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -18277,7 +18277,26 @@ window.nzAbout = function () {
       };
 
       const VIEWS = ['dash', 'reports', 'report'];
+      /* مصدر الفتح: لو التقرير اتفتح من جوه شاشة التقارير، «رجوع» يرجع لنفس الشاشة
+         اللي جوه التقارير (قايمة التقارير/اللوحة) — مش للمتابعة. ولو اتفتح من تاب،
+         «رجوع» يقفل الشاشة ويرجع للتاب اللي جيت منه. */
+      let dbPrevView = '';
+      let dbFromTab = '';
+      const dbViewNow = () => {
+        for (const x of VIEWS) { const el = document.getElementById('db-' + x); if (el && !el.classList.contains('hidden')) return x; }
+        return '';
+      };
       function dbShow(v) {
+        if (v === 'report') {
+          const shell = document.getElementById('db-shell');
+          const wasOpen = !!(shell && !shell.classList.contains('hidden'));
+          const now = dbViewNow();
+          if (wasOpen && now && now !== 'report') { dbPrevView = now; }
+          else if (!wasOpen) {
+            dbPrevView = '';
+            dbFromTab = (typeof state !== 'undefined' && state && state.activeTab) ? state.activeTab : '';
+          }
+        }
         VIEWS.forEach((x) => document.getElementById('db-' + x)?.classList.toggle('hidden', x !== v));
         document.getElementById('db-shell')?.classList.remove('hidden');
         ['att-shell', 'st-shell', 'tech-shell', 'requester-shell', 'sc-shell', 'dt-shell', 'asg-shell'].forEach((x) => document.getElementById(x)?.classList.add('hidden'));
@@ -18292,9 +18311,17 @@ window.nzAbout = function () {
       window.dbGo = function (v) { dbShow(v || 'dash'); };
       window.dbOpen = function () { dbShow('dash'); };
       window.dbBack = function () {
+        // رجوع من تقرير اتفتح من جوه شاشة التقارير → لنفس الشاشة اللي جوه التقارير
+        if (dbPrevView) {
+          const back = dbPrevView; dbPrevView = '';
+          dbShow(back);
+          return;
+        }
         document.getElementById('db-shell')?.classList.add('hidden');
         document.getElementById('main-top-nav')?.classList.remove('hidden');
-        if (typeof switchTab === 'function') switchTab((typeof state !== 'undefined' && state.activeTab) || 'dashboard');
+        const tab = dbFromTab || (typeof state !== 'undefined' && state && state.activeTab) || 'dashboard';
+        dbFromTab = '';
+        if (typeof switchTab === 'function') switchTab(tab);
         window.scrollTo(0, 0);
       };
     })();

@@ -467,12 +467,20 @@
     const w = waitingInfo(t);
     const closed = isClosed(t);
     window.__nztId = t.id;
-    const chip = closed
-      ? '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-900">\u25CF مقفولة</span>'
-      : '<span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-extrabold text-rose-900">\u25CF مفتوحة</span>';
+    const chipMap = {
+      store: 'bg-sky-100 text-sky-900',
+      company: 'bg-amber-100 text-amber-900',
+      workorder: 'bg-indigo-100 text-indigo-900'
+    };
+    const chipTxt = closed ? 'مقفولة'
+      : (w.type === 'store' ? 'واقف على المخزن'
+        : w.type === 'company' ? 'واقف على الشركة'
+          : w.type === 'workorder' ? 'واقف على أمر الشغل' : 'مفتوحة');
+    const chipCls = closed ? 'bg-emerald-100 text-emerald-900' : (chipMap[w.type] || 'bg-rose-100 text-rose-900');
+    const chip = '<span class="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ' + chipCls + '">\u25CF ' + chipTxt + '</span>';
 
     let h = '<div class="flex items-center justify-between gap-2 mb-2">' + chip +
-      '<span class="text-[12px] font-black text-slate-900">تذكرة #' + esc(t.id) + '</span></div>';
+      '<span class="text-[11px] font-black text-slate-900 whitespace-nowrap" dir="ltr">#' + esc(t.id) + '</span></div>';
 
     h += '<div class="rounded-3xl bg-white border border-slate-200 px-5 py-5 shadow-sm">' +
       '<div class="text-[10px] font-extrabold text-slate-400 text-right">الشكوى</div>' +
@@ -510,12 +518,16 @@
     h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">إنت واقف على إيه؟</div>';
     body.innerHTML = h;
 
+    const supply = NZT_SUPPLY_TRACKS.indexOf(String(t.track || '')) > -1;
     actions.innerHTML =
       '<div class="grid grid-cols-2 gap-3">' +
-      actionBtn('workorder', NZT_ICONS.workorder, 'أمر شغل', 'يتنفذ ويتقفل', 'violet') +
-      actionBtn('store', NZT_ICONS.store, 'صرف من المخزن', 'يروح للمخزن', 'amber') +
-      actionBtn('company', NZT_ICONS.company, 'محتاج قطعة غيار', 'تترفع للشركة', 'sky') +
-      actionBtn('done', NZT_ICONS.done, 'خلص / اتصين', 'تقفل التذكرة', 'emerald') +
+      (supply
+        ? actionBtn('store', NZT_ICONS.store, 'صرف من المخزن', 'يروح للمخزن', 'amber') +
+          actionBtn('done', NZT_ICONS.done, 'خلص / اتصين', 'تقفل التذكرة', 'emerald')
+        : actionBtn('workorder', NZT_ICONS.workorder, 'أمر شغل', 'يتنفذ ويتقفل', 'violet') +
+          actionBtn('store', NZT_ICONS.store, 'صرف من المخزن', 'يروح للمخزن', 'amber') +
+          actionBtn('company', NZT_ICONS.company, 'محتاج قطعة غيار', 'تترفع للشركة', 'sky') +
+          actionBtn('done', NZT_ICONS.done, 'خلص / اتصين', 'تقفل التذكرة', 'emerald')) +
       '</div>' +
       '<div id="nzt-done-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
       '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">عملت إيه؟</div>' +
@@ -640,7 +652,8 @@
 
   /* ---------- الشاشة المبسطة جوه مودال التذكرة ---------- */
   // مسارات الأعطال اللي بتاخد الشاشة المبسطة. المستلزمات/الحبر ليها مودال باعتماد وصرف، فبتفضل زي ما هي.
-  const NZT_SIMPLE_TRACKS = ['hw_fault', 'machine_issue', 'app_issue'];
+  const NZT_SIMPLE_TRACKS = ['hw_fault', 'machine_issue', 'app_issue', 'toner_req', 'consumable_req', 'new_device_req'];
+  const NZT_SUPPLY_TRACKS = ['toner_req', 'consumable_req', 'new_device_req'];
   function isSimpleTrack(t) {
     return NZT_SIMPLE_TRACKS.indexOf(String((t || {}).track || '')) > -1;
   }
@@ -704,7 +717,19 @@
     } catch (e) { /* تجاهل */ }
   }
 
+  // مساحة سفلية عشان آخر كارت ما يتغطاش بالشريط الثابت على الموبايل
+  function ensureCss() {
+    try {
+      if (document.getElementById('nzt-css')) return;
+      const st = document.createElement('style');
+      st.id = 'nzt-css';
+      st.textContent = '#tq-ticket-body,#tq-actions,#modal-ticket-body{padding-bottom:104px}' +
+        '#modal-ticket-body .nzt-id{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}';
+      document.head.appendChild(st);
+    } catch (e) { /* تجاهل */ }
+  }
   function install() {
+    ensureCss();
     // 1) شاشة الفني القديمة
     const prevTq = window.tqOpenTicket;
     window.tqOpenTicket = function (id) {
