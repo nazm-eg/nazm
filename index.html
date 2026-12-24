@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.353";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.354";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -250,40 +250,9 @@ window.NZ_ROLE_LABEL = function (key, fallback) {
   <!-- <script src="https://cdn.tailwindcss.com"></script> -->
   <!-- <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script> -->
   <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script> -->
-  <script>
-    /* المكتبات التقيلة (الرسوم، الباركود، قارئ QR) مش محتاجة وقت أول رسم —
-       بنحمّلها بعد ما الصفحة تخلص وتفضى، عشان أول فتحة تبقى أسرع.
-       كل مكان بيستخدمها بيتأكد إنها موجودة قبل الاستخدام، وبينادي nzLoadLibs() لو لسه. */
-    (function () {
-      var files = ['vendor-chart.js', 'vendor-jsbarcode.js', 'vendor-html5-qrcode.js'];
-      var st = window.__nzLibs = window.__nzLibs || { ready: false, loading: false };
-      function load() {
-        if (st.loading || st.ready) return;
-        st.loading = true;
-        var i = 0;
-        (function next() {
-          if (i >= files.length) {
-            st.ready = true; st.loading = false;
-            try { window.__nzBoot && window.__nzBoot('libs:done'); } catch (e) { /* تجاهل */ }
-            return;
-          }
-          var sc = document.createElement('script');
-          sc.src = files[i++];
-          sc.async = false;
-          sc.onload = next;
-          sc.onerror = next;
-          document.head.appendChild(sc);
-        })();
-      }
-      window.nzLoadLibs = load;
-      function go() {
-        try { window.__nzBoot && window.__nzBoot('libs:start'); } catch (e) { /* تجاهل */ }
-        load();
-      }
-      if (document.readyState === 'complete') setTimeout(go, 400);
-      else window.addEventListener('load', function () { setTimeout(go, 400); });
-    })();
-  </script>
+  <script src="vendor-html5-qrcode.js"></script>
+  <script src="vendor-jsbarcode.js"></script>
+  <script src="vendor-chart.js"></script>
   <!-- خط Cairo محلي: مفيش اعتماد على الإنترنت -->
   <link rel="stylesheet" href="vendor-cairo.css" />
   <style>
