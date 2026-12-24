@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-23.298";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-23.299";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -23308,26 +23308,31 @@ window.nzRefreshFacilities = async function () {
     } catch (e) { return ''; }
   };
 
-  /* كارت مختصر في لوحة المتابعة الرئيسية */
+  /* مدخل «أجهزة المعمل والأشعة» في المتابعة:
+     زرار واحد يوصل للداشبورد والتقرير — مش بلوك داشبورد يومي (منير ٢٤/١٢). */
   window.nzMedDevDashCard = function () {
     try {
+      ['dash-meddev-card', 'dash-meddev-entry'].forEach(function (id) { const o = document.getElementById(id); if (o) o.remove(); });
       const host = document.querySelector('[data-tab-panel="dashboard"]');
-      if (!host || !window.nzCanMedDev()) { const old = document.getElementById('dash-meddev-card'); if (old) old.remove(); return; }
-      let box = document.getElementById('dash-meddev-card');
-      if (!box) {
-        box = document.createElement('div');
-        box.id = 'dash-meddev-card';
-        box.className = 'rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3';
-        host.insertBefore(box, host.firstChild);
-      }
-      const rows = mdScope();
-      const down = rows.filter((d) => d.status === 'down').length;
-      const out = rows.filter((d) => d.status === 'out').length;
-      const incomplete = rows.filter((d) => mdMissing(d) > 0).length;
-      const soon = rows.filter(mdWarrantySoon).length;
-      box.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm font-extrabold text-teal-950">أجهزة المعمل والأشعة</h2>' +
-        '<button type="button" onclick="switchTab(\'meddev\')" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-900 text-[11px] font-bold cursor-pointer">فتح الشاشة</button></div>' +
-        '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">' + kpiCard('إجمالي الأجهزة', rows.length) + kpiCard('متعطلة', down, 'rose') + kpiCard('خارج الخدمة', out, 'slate') + kpiCard('سجلات ناقصة', incomplete, 'amber') + kpiCard('ضمان قرب الانتهاء', soon, 'amber') + '</div>';
+      if (!host || !window.nzCanMedDev()) return;
+      let down = 0;
+      try { down = mdScope().filter(function (d) { return d.status === 'down'; }).length; } catch (e) { down = 0; }
+      const box = document.createElement('div');
+      box.id = 'dash-meddev-entry';
+      box.className = 'rounded-2xl bg-white border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3';
+      box.innerHTML = '<div class="flex items-center gap-3 min-w-0">' +
+        '<span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 grid place-items-center shrink-0">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>' +
+        '</span>' +
+        '<div class="min-w-0"><div class="text-[13px] font-black text-teal-950">أجهزة المعمل والأشعة</div>' +
+        '<div class="text-[11px] font-bold text-slate-500">الداشبورد والتقرير — من هنا وقت ما تحتاجه</div></div></div>' +
+        '<div class="flex items-center gap-2">' +
+        (down ? '<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold">متعطلة ' + down + '</span>' : '') +
+        '<button type="button" onclick="switchTab(\'meddev\')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">الداشبورد</button>' +
+        '<button type="button" onclick="try{window.dbOpen&&window.dbOpen();window.dbGo&&window.dbGo(\'meddev\')}catch(e){}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold cursor-pointer">التقرير</button>' +
+        '</div>';
+      const anchor = host.children[1] || null;
+      host.insertBefore(box, anchor);
     } catch (e) { /* تجاهل */ }
   };
 
