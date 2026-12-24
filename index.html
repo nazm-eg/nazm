@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.320";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.322";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20293,6 +20293,7 @@ window.nzAbout = function () {
   }
 
   function srRenderCore() {
+    /* متاحة من برّه الـIIFE عشان الغلاف الآمن اللي تحت يقدر ينادي عليها */
     const tabsEl = document.getElementById('sr-tabs');
     if (tabsEl) {
       // تابين بس لكل دور، ومفيش تابين معناهم نفس الحاجة
@@ -20434,6 +20435,8 @@ window.nzAbout = function () {
         }).join('') + '</div>' : '';
     }
   };
+
+  try { window.__srRenderCore = srRenderCore; } catch (e) { /* تجاهل */ }
 
   window.srSetTab = function (t) { tab = t; window.srRender(); };
   window.srShowAllDecisions = function () { decisionsLimit = 1000; window.srRender(); };
@@ -20818,7 +20821,7 @@ window.nzAbout = function () {
   /* غلاف آمن: لو حصل خطأ في رسم «طلبات المخزن» نظهر رسالة مفهومة بدل شاشة فاضية */
   window.srRender = function () {
     try {
-      srRenderCore();
+      (window.__srRenderCore || srRenderCore)();
     } catch (e) {
       try { console.error('[srRender]', e); } catch (err) { }
       var box = document.getElementById('sr-list');

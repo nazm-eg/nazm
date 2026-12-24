@@ -528,6 +528,7 @@
       const reqs = linkedRequests(t);
       if (!reqs.length && !t.itemId && !t.itemName) {
         const t2 = ticketOf(ticketId);
+        t2.storeDraft = true;
         t2.waitingOn = { type: 'store', at: nowStr(), detail: 'مستني تحديد البنود' };
         pushHistory(t2, 'طلب صرف من المخزن — مستني تحديد الصنف والكمية');
         persist('طلب صرف للتذكرة #' + t2.id + ' — مستني البنود');
@@ -803,10 +804,12 @@
   function fitsDevice(it, asset) {
     const models = Array.isArray(it.compatibleModels) ? it.compatibleModels : [];
     const types = Array.isArray(it.compatibleTypes) ? it.compatibleTypes : [];
-    if (!models.length && !types.length) return true;
+    // الجهاز مش محدد → نعرض الكل
     if (!asset) return true;
-    const model = String(asset.model || asset.brand || '').trim();
+    const model = String(asset.model || '').trim();
     const fam = deviceFamily(asset.type);
+    // الجهاز محدد: لازم توافق حقيقي (موديل أو نوع)، مفيش «كل حاجة» لما التوافق مش مسجل
+    if (!models.length && !types.length) return false;
     if (model && models.indexOf(model) >= 0) return true;
     if (fam && types.indexOf(fam) >= 0) return true;
     return false;
@@ -827,7 +830,11 @@
     if (catOk.length) list = catOk;
     // المتوافق مع موديل الجهاز (زي قاعدة الاستهلاك)
     const fitted = list.filter(function (i) { return fitsDevice(i, asset); });
-    if (fitted.length) list = fitted;
+    const hasDevice = !!(asset && (asset.model || asset.type));
+    list = hasDevice ? fitted : list;
+    if (hasDevice && !list.length) {
+      return '<option value="">مفيش أصناف متوافقة مسجلة للجهاز ده — سجّل توافق الصنف مع الموديل في المخزن</option>';
+    }
     const opts = list.map(function (i) {
       const code = String(i.code || i.id);
       const qty = Number(i.qty) || 0;
@@ -861,15 +868,17 @@
     const start = parseWhen(startRaw);
     if (!start) return null;
     let end = 0;
-    if (r && r.suppliedAt) end = parseWhen(r.suppliedAt);
+    const dispAt = (r && (r.dispensedAt || (String(r.status || '').toLowerCase() === 'issued' ? (r.suppliedAt || '') : ''))) || '';
+    if (dispAt) end = parseWhen(dispAt);
     else if (t.resolvedAt) end = parseWhen(t.resolvedAt);
     const live = !end;
     const ms = (end || Date.now()) - start;
     return { start: startRaw, end: r && r.suppliedAt ? r.suppliedAt : (t.resolvedAt || ''), ms: ms, live: live };
   }
   function storeCard(t) {
-    const r = srOf(t);
-    if (!r) return '';
+    let r = srOf(t);
+    if (!r && !t.storeDraft) return '';
+    if (!r) r = { id: '', status: 'pending', itemId: t.itemId || '', itemName: t.itemName || '', qtyRequested: Number(t.qty || 0) || 0, _draft: true };
     const hasItems = !!(r.itemId || r.itemName);
     const canEdit = String(r.status || '').toLowerCase() === 'pending' || !hasItems;
     let unit = '';
@@ -881,7 +890,9 @@
         '<div class="nzt-row"><i>الكمية</i><b>' + (hasItems ? (esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit)) : '—') + '</b></div>' +
         '<div class="nzt-row"><i>الجهاز</i><b>' + esc(deviceLabel(t)) + '</b></div>' +
         '<div class="nzt-row"><i>الحالة</i><b>' + esc(srStatusText(r.status)) + '</b></div>' +
-        (r.stockState === 'unavailable' ? '<div class="nzt-row"><i>الرصيد</i><b style="color:#b45309">غير متاح — محتاج توفير</b></div>' : '') +
+        '<div class="nzt-row"><i>الرصيد</i><b>' + (r.stockState === 'unavailable' ? '<span style="color:#b45309">غير متاح — محتاج توفير</span>' : (function () {
+          try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); return it ? ('متاح ' + (Number(it.qty) || 0) + (it.unit ? (' ' + it.unit) : '')) : '—'; } catch (e) { return '—'; }
+        })()) + '</b></div>' +
         (function () {
           const dt = downtimeInfo(t, r);
           if (!dt) return '';
@@ -934,11 +945,12 @@
     r.deviceLabel = deviceLabel(t);
     const needSupply = !!(it && qtyNow <= 0);
     r.stockState = needSupply ? 'unavailable' : 'available';
-    if (!needSupply && !r.suppliedAt) r.suppliedAt = nowS;
+    /* suppliedAt بيتختم وقت الصرف الفعلي بس — مش وقت اختيار الصنف */
     if (!r.waitStartedAt) r.waitStartedAt = (t.waitingOn && t.waitingOn.at) || nowS;
     r.needsSupply = needSupply;
     r.itemCategory = cat || '';
     t.storeRequestId = r.id;
+    t.storeDraft = false;
     t.itemId = code; t.itemName = name; t.qty = qty;
     t.waitingOn = { type: 'store', at: nowS, detail: 'راحت المخزن ' + shortStamp(nowS) };
     pushHistory(t, 'بنود طلب الصرف: ' + name + ' × ' + qty + (r.id ? (' — ' + r.id) : '') + (needSupply ? ' — غير متاح، محتاج توفير' : ''));
@@ -1441,7 +1453,7 @@
     const supplyMs = rows.reduce(function (a, r) { return a + r.supply; }, 0);
     const liveN = rows.filter(function (r) { return r.live; }).length;
     const byFac = aggBy(rows, function (r) { return facName(r.facId); });
-    const byDev = aggBy(rows, function (r) { return r.dev; }).slice(0, 6);
+    const byDev = aggBy(rows.filter(function (r) { return r.dev && r.dev !== 'مفيش جهاز مرتبط'; }), function (r) { return r.dev; }).slice(0, 6);
     const line = function (x) {
       return '<div class="nzt-w-row"><span class="nzt-w-k">' + esc(x.k) + '</span>' +
         '<span class="nzt-w-v">' + esc(hoursText(x.ms)) + '</span>' +
@@ -1450,7 +1462,7 @@
     return '<div class="rounded-2xl bg-white border border-amber-300 p-3 shadow-sm">' +
       '<div class="text-[12px] font-black text-amber-900 mb-1">انتظار التوفير من المخزن</div>' +
       '<div class="grid grid-cols-3 gap-2 mb-2">' +
-        '<div class="rounded-xl bg-amber-50 border border-amber-200 p-2 text-center"><div class="text-[9.5px] text-amber-800 font-bold">إجمالي التوقف</div><div class="text-[12.5px] font-black text-amber-950">' + esc(hoursText(totalMs)) + '</div></div>' +
+        '<div class="rounded-xl bg-amber-50 border border-amber-200 p-2 text-center"><div class="text-[9.5px] text-amber-800 font-bold">توقف طلبات الصرف</div><div class="text-[12.5px] font-black text-amber-950">' + esc(hoursText(totalMs)) + '</div></div>' +
         '<div class="rounded-xl bg-rose-50 border border-rose-200 p-2 text-center"><div class="text-[9.5px] text-rose-800 font-bold">منها انتظار توفير</div><div class="text-[12.5px] font-black text-rose-950">' + esc(hoursText(supplyMs)) + '</div></div>' +
         '<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center"><div class="text-[9.5px] text-slate-600 font-bold">طلبات لسه مفتوحة</div><div class="text-[12.5px] font-black text-slate-900">' + liveN + '</div></div>' +
       '</div>' +
@@ -1515,7 +1527,61 @@
       return true;
     } catch (e) { return false; }
   }
-  function boot() { install(); watchModalClose(); ensureTlCss(); watchOutageReport(); watchEvalPanel(); if (!watchQueue()) { setTimeout(watchQueue, 1500); } }
+  /* ===== قصة حياة الجهاز: أي صرف حبر/مستهلك/قطعة على جهاز يتسجل تلقائي ===== */
+  function supplyEventsFor(barcode) {
+    const bc = String(barcode || '').trim();
+    if (!bc) return [];
+    let reqs = [];
+    try { reqs = Array.isArray(state.store_requests) ? state.store_requests : []; } catch (e) { reqs = []; }
+    const out = [];
+    reqs.forEach(function (r) {
+      const rbc = String(r.deviceBarcode || '').trim();
+      if (!rbc || rbc !== bc) return;
+      const st = String(r.status || '').toLowerCase();
+      const dispensed = !!(r.dispensedAt || st === 'issued' || st === 'delivered');
+      if (!dispensed) return;
+      const cat = String(r.itemCategory || '');
+      const kind = 'part'; // نوع الحركة بيتكتب في العنوان، والفئة بتفضل مفهومة في الشيب
+      const label = cat === 'أحبار' ? 'حبر' : (cat === 'قطع غيار' ? 'قطعة غيار' : 'مستهلك');
+      const qty = Number(r.qtyDispensed || r.qtyApproved || r.qtyRequested || 0);
+      const at = r.dispensedAt || r.suppliedAt || r.at || '';
+      out.push({
+        at: at,
+        kind: kind,
+        title: label + ' مصروف للجهاز: ' + (r.itemName || r.itemId || 'صنف'),
+        text: 'الكمية: ' + qty + ' · طلب صرف #' + (r.id || '') + ' · تذكرة #' + (r.ticketId || ''),
+        by: r.dispensedBy || r.requestedByName || ''
+      });
+    });
+    return out;
+  }
+  function hookAssetTimeline() {
+    try {
+      if (window.__nztTlHooked) return true;
+      const orig = window.nzAssetTimeline;
+      if (typeof orig !== 'function') return false;
+      window.nzAssetTimeline = function (asset) {
+        let base = [];
+        try { base = orig.apply(this, arguments) || []; } catch (e) { base = []; }
+        try {
+          const extra = supplyEventsFor(asset && asset.barcode);
+          if (extra.length) {
+            const seen = {};
+            base = base.concat(extra).filter(function (ev) {
+              const k = String(ev.at || '') + '|' + String(ev.title || '') + '|' + String(ev.text || '');
+              if (seen[k]) return false;
+              seen[k] = 1; return true;
+            });
+            base.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+          }
+        } catch (e) { /* تجاهل */ }
+        return base;
+      };
+      window.__nztTlHooked = true;
+      return true;
+    } catch (e) { return false; }
+  }
+  function boot() { install(); watchModalClose(); ensureTlCss(); watchOutageReport(); watchEvalPanel(); if (!hookAssetTimeline()) setTimeout(hookAssetTimeline, 1200); if (!watchQueue()) { setTimeout(watchQueue, 1500); } }
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
   else document.addEventListener('DOMContentLoaded', boot);
 })();
