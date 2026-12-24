@@ -607,8 +607,10 @@
     const chipTxt = closed ? 'مقفولة'
       : (w.type === 'store' ? 'واقف على المخزن'
         : w.type === 'company' ? 'واقف على الشركة'
-          : w.type === 'workorder' ? 'واقف على أمر الشغل' : 'مفتوحة');
-    const chipCls = closed ? 'bg-emerald-100 text-emerald-900' : (chipMap[w.type] || 'bg-rose-100 text-rose-900');
+          : w.type === 'workorder' ? 'واقف على أمر الشغل'
+            : (t.acceptedAt ? 'تم الاستلام' : 'مفتوحة'));
+    const chipCls = closed ? 'bg-emerald-100 text-emerald-900'
+      : (chipMap[w.type] || (t.acceptedAt ? 'bg-teal-100 text-teal-900' : 'bg-rose-100 text-rose-900'));
     const chip = '<span class="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ' + chipCls + '">\u25CF ' + chipTxt + '</span>';
 
     let h = '<div class="flex items-center justify-between gap-2 mb-2">' + chip +
