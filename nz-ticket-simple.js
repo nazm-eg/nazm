@@ -842,6 +842,31 @@
     });
     return '<option value="">اختار الصنف…</option>' + opts.join('');
   }
+  /* مدة التوقف: من لحظة وقوف الجهاز لحد التوفر/الصرف/القفل */
+  function parseWhen(v) {
+    const d = parseAt(v);
+    return d ? d.getTime() : 0;
+  }
+  function hoursText(ms) {
+    const m = Math.max(0, Math.round(ms / 60000));
+    const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
+    const parts = [];
+    if (d) parts.push(d + ' يوم');
+    if (h) parts.push(h + ' ساعة');
+    if (!d && mi) parts.push(mi + ' دقيقة');
+    return parts.join(' و') || 'أقل من دقيقة';
+  }
+  function downtimeInfo(t, r) {
+    const startRaw = (r && (r.waitStartedAt || r.at)) || (t.waitingOn && t.waitingOn.at) || '';
+    const start = parseWhen(startRaw);
+    if (!start) return null;
+    let end = 0;
+    if (r && r.suppliedAt) end = parseWhen(r.suppliedAt);
+    else if (t.resolvedAt) end = parseWhen(t.resolvedAt);
+    const live = !end;
+    const ms = (end || Date.now()) - start;
+    return { start: startRaw, end: r && r.suppliedAt ? r.suppliedAt : (t.resolvedAt || ''), ms: ms, live: live };
+  }
   function storeCard(t) {
     const r = srOf(t);
     if (!r) return '';
@@ -856,6 +881,14 @@
         '<div class="nzt-row"><i>الكمية</i><b>' + (hasItems ? (esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit)) : '—') + '</b></div>' +
         '<div class="nzt-row"><i>الجهاز</i><b>' + esc(deviceLabel(t)) + '</b></div>' +
         '<div class="nzt-row"><i>الحالة</i><b>' + esc(srStatusText(r.status)) + '</b></div>' +
+        (r.stockState === 'unavailable' ? '<div class="nzt-row"><i>الرصيد</i><b style="color:#b45309">غير متاح — محتاج توفير</b></div>' : '') +
+        (function () {
+          const dt = downtimeInfo(t, r);
+          if (!dt) return '';
+          return '<div class="nzt-row"><i>مدة التوقف</i><b>' + esc(hoursText(dt.ms)) + (dt.live ? ' (شغالة)' : '') + '</b></div>' +
+            '<div class="nzt-row"><i>بدأ التوقف</i><b class="nzt-nowrap">' + esc(shortStamp(dt.start)) + '</b></div>' +
+            (dt.end ? '<div class="nzt-row"><i>اتوفر/اتقفل</i><b class="nzt-nowrap">' + esc(shortStamp(dt.end)) + '</b></div>' : '');
+        })() +
       '</div>' +
       (canEdit
         ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية') + '</button>' +
@@ -901,6 +934,8 @@
     r.deviceLabel = deviceLabel(t);
     const needSupply = !!(it && qtyNow <= 0);
     r.stockState = needSupply ? 'unavailable' : 'available';
+    if (!needSupply && !r.suppliedAt) r.suppliedAt = nowS;
+    if (!r.waitStartedAt) r.waitStartedAt = (t.waitingOn && t.waitingOn.at) || nowS;
     r.needsSupply = needSupply;
     r.itemCategory = cat || '';
     t.storeRequestId = r.id;
