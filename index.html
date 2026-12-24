@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.345";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.346";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7597,8 +7597,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const tbody = document.getElementById('inventory-table-body');
       if (!tbody) return;
       const isStorekeeper = state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
+      const INV_PAGE = 100;
+      const invShown = Math.min(state.inventory.length, window.__nzInvShown || INV_PAGE);
+      const invRows = state.inventory.slice(0, invShown);
       tbody.innerHTML = state.inventory.length
-        ? state.inventory
+        ? invRows
             .map((item) => {
               const _bal = (window.__nzBalMap || {})[String(item.code || item.id)];
               const _qty = (_bal !== undefined && _bal !== null) ? Number(_bal) : Number(item.qty);
@@ -7623,6 +7626,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             })
             .join('')
         : '<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد أصناف في المخزن.</td></tr>';
+      if (state.inventory.length > invShown) {
+        const moreTr = document.createElement('tr');
+        moreTr.innerHTML = '<td colspan="8" class="p-2"><button type="button" class="w-full rounded-xl border border-teal-700 text-teal-800 text-[12px] font-extrabold py-2 cursor-pointer">عرض المزيد (' + (state.inventory.length - invShown) + ')</button></td>';
+        moreTr.querySelector('button').onclick = function () { window.__nzInvShown = (window.__nzInvShown || 100) + 100; renderInventory(); };
+        tbody.appendChild(moreTr);
+      }
       if (nzLastMovesWanted()) window.nzLoadLastMoves(true);
       populateInventoryWorkflowItemOptions();
       loadInventoryWorkflowPanels();
@@ -14973,11 +14982,16 @@ window.nzAbout = function () {
       const need = force || !(state.inventory || []).length || !(state.inventory_movements || []).length || !(state.store_requests || []).length;
       if (!need) return true;
       try {
-        const res = await Promise.all([
-          db.from('hd_records').select('data').eq('collection', 'inventory').limit(1000),
-          db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000),
-          db.from('hd_records').select('data').eq('collection', 'store_requests').limit(1000)
-        ]);
+        /* تحميل على دفعات: كل استعلام لوحده مع فرصة للـmain thread يتنفس بينهم،
+           عشان أول فتحة للمخزن ماتعلّقش التاب على الموبايل. */
+        const _tick = () => new Promise((r) => setTimeout(r, 0));
+        const res = [];
+        res[0] = await db.from('hd_records').select('data').eq('collection', 'inventory').limit(1000);
+        await _tick();
+        res[1] = await db.from('hd_records').select('data').eq('collection', 'inventory_movements').order('updated_at', { ascending: false }).limit(1500);
+        await _tick();
+        res[2] = await db.from('hd_records').select('data').eq('collection', 'store_requests').limit(1000);
+        await _tick();
         const inv = res[0], mv = res[1], rq = res[2];
         if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
         if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
@@ -20986,9 +21000,35 @@ window.nzAbout = function () {
     if (!r) return;
     if (!approve && !reason) { return window.srReject(id); }
     const atFacilityStage = stageOf(r) === 'awaiting_facility_it';
+    /* أمين المخزن صاحب الطلب في الصرف المباشر: من حقه يرفضه بسببه */
+    const storeQueueReject = (!approve && r.status === 'direct_pending' && canIssue());
+    if (storeQueueReject) {
+      if (r.status === 'dispensed') return showBanner('الطلب اتصرف خلاص — مينفعش يترفض.', 'error');
+      r.qtyApproved = 0;
+      r.status = 'rejected';
+      r.stage = 'rejected';
+      r.rejectReason = String(reason || '').trim();
+      r.rejectNote = String((arguments[3] || '')).trim();
+      r.decidedBy = meName();
+      r.decidedAt = nowStr();
+      try { nzNotifyStage(r, 'rejected'); } catch (e) { /* تجاهل */ }
+      try {
+        const tk = (state.tickets || []).find((t) => String(t.id) === String(r.ticketId));
+        if (tk) {
+          if (tk.waitingOn && String(tk.waitingOn.type || '') === 'store') tk.waitingOn = null;
+          tk.history = Array.isArray(tk.history) ? tk.history : [];
+          tk.history.push({ at: nowStr(), actor: meName(), action: 'رفض طلب الصرف ' + (r.itemName || r.itemId || '') + ' — السبب: ' + r.rejectReason + (r.rejectNote ? (' — ' + r.rejectNote) : '') });
+        }
+      } catch (e) { /* تجاهل */ }
+      try { activity('رفض طلب مخزن (صرف مباشر): ' + (r.itemName || r.itemId) + ' — ' + r.rejectReason); } catch (e) { /* تجاهل */ }
+      syncNow();
+      showBanner('تم رفض الطلب — السبب: ' + (r.rejectReason || 'مش مسجل'));
+      window.srRender();
+      return;
+    }
     if (!canApprove() && !(isFacilityIT() && atFacilityStage)) return showBanner('الاعتماد بصلاحية المشرف العام أو مدير النظام، أو مدير نظم المنشأة في مرحلته.', 'error');
-    if (isOwnRequest(r)) return showBanner('مش مسموح تعتمد طلب انت اللي عملته.', 'error');
-    if (r.status !== 'pending') return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
+    if (isOwnRequest(r) && approve) return showBanner('مش مسموح تعتمد طلب انت اللي عملته.', 'error');
+    if (r.status !== 'pending' && approve) return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
     if (!canApprove() && atFacilityStage) {
       r.stage = 'awaiting_general';
       r.facilityApprovedBy = meName();
@@ -21745,6 +21785,10 @@ window.nzActivatePendingProfile = async function (user) {
     if (cur === 'follow') paintKpis();
   }
   window.tkSetTab = setTab;
+  /* الافتراضي لتاب التذاكر = قايمة المتابعة، مش فورم فتح بلاغ */
+  try {
+    if (typeof setTab === 'function') setTimeout(function () { try { setTab('follow'); } catch (e) { /* تجاهل */ } }, 600);
+  } catch (e) { /* تجاهل */ }
   function init(){
     if (cur) { setTab(cur); return; }
     var r = roleKeySafe();
