@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.342";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.343";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7589,20 +7589,23 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       tbody.innerHTML = state.inventory.length
         ? state.inventory
             .map((item) => {
-              const lowStock = !item.unverified && Number(item.qty) <= Number(item.minQty ?? 3);
+              const _bal = (window.__nzBalMap || {})[String(item.code || item.id)];
+              const _qty = (_bal !== undefined && _bal !== null) ? Number(_bal) : Number(item.qty);
+              const _unv = item.unverified && (_bal === undefined || _bal === null);
+              const lowStock = !_unv && _qty <= Number(item.minQty ?? 3);
               return `
                 <tr class="hover:bg-slate-50">
                   <td class="p-3 font-mono font-bold text-teal-900">${escapeEquipmentHtml(item.code)}</td>
                   <td class="p-3">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600">${escapeEquipmentHtml(item.brand)}</td>
-                  <td class="p-3 font-extrabold">${item.unverified ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>' : nzQtyText(Number(item.qty)||0)}</td>
+                  <td class="p-3 font-extrabold">${_unv ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>' : nzQtyText(_qty||0)}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 rounded-full font-bold ${
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
-                    }">${item.unverified ? 'محتاج مراجعة' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
+                    }">${_unv ? 'محتاج مراجعة' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
                   </td>
                 </tr>
               `;
@@ -7909,7 +7912,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if(String(next)!==String(item[key]??(key==='minQty'?3:''))) changes[key]=next;
       });
       if(invalid) return showBanner('القيم الرقمية يجب أن تكون صفرًا أو أكبر.','error');
-      if(!Object.keys(changes).length) return showBanner('لم تدخل أي تغيير جديد.','error');
+      /* الموديلات/الأنواع بتتحفظ على الصنف — لازم تتحسب كتغيير برضه */
+      const mRawChk = (document.getElementById('admin-inv-edit-models')?.value || '').trim();
+      const tRawChk = (document.getElementById('admin-inv-edit-types')?.value || '').trim();
+      const clearChk = !!(document.getElementById('admin-inv-edit-clear') || {}).checked;
+      const hasCompatEdit = !!(mRawChk || tRawChk || clearChk);
+      if(!Object.keys(changes).length && !hasCompatEdit) return showBanner('لم تدخل أي تغيير جديد.','error');
       const button=event.submitter; if(button) button.disabled=true;
       try {
         const {error}=await window.SB.db.rpc('admin_update_inventory_item',{
@@ -14987,6 +14995,7 @@ window.nzAbout = function () {
           if (t === 'in' || t === 'receipt' || t === 'return') bal[code] += q;
           else if (t === 'out' || t === 'issue' || t === 'dispense' || t === 'consumption') bal[code] -= q;
         });
+        window.__nzBalMap = bal;
         let fixed = 0;
         (state.inventory || []).forEach(function (it) {
           if (!it) return;
