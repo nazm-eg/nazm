@@ -115,7 +115,7 @@
     return '<div class="mt-2.5 rounded-2xl border-2 px-3.5 py-3 flex items-center justify-between gap-3 ' + (map[w.type] || map['']) + '">' +
       '<span class="min-w-0 text-right">' +
       '<span class="block text-[10px] font-extrabold opacity-70">واقف على</span>' +
-      '<span class="block text-[13px] font-black break-words leading-snug">' + esc(w.label) + '</span>' +
+      '<span class="block text-[13px] font-black break-words leading-snug">' + tlCodes(esc(w.label)) + '</span>' +
       (w.detail ? '<span class="block text-[10px] font-bold opacity-70 mt-0.5">' + esc(w.detail) + '</span>' : '') +
       '</span>' +
       '<span class="shrink-0 opacity-80" style="width:20px;height:20px">' + icon + '</span></div>';
@@ -209,6 +209,10 @@
     if (s.indexOf('قفل') > -1 || s.indexOf('خلص') > -1) return NZT_TL_ICON.close;
     return NZT_TL_ICON.open;
   }
+  /* الأكواد (SR-123 / TKT-...) تفضل قطعة واحدة في الاتجاه الصحيح */
+  function tlCodes(html) {
+    return String(html || '').replace(/((?:SR|TKT|WO|AST)-[A-Za-z0-9\-]+)/g, '<span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">$1</span>');
+  }
   function timelineHtml(t, opts) {
     const steps = timelineSteps(t);
     const print = opts && opts.print;
@@ -226,13 +230,12 @@
     }
     // بيانات الطلب
     const det = [];
-    if (t.storeRequestId) det.push('رقم طلب المخزن: ' + t.storeRequestId);
     if (t.workOrder && t.workOrder.companyName) det.push('الشركة: ' + t.workOrder.companyName);
     if (t.workOrder && t.workOrder.invoiceNo) det.push('رقم الفاتورة: ' + t.workOrder.invoiceNo);
     if (det.length) {
       h += '<div class="nzt-tl-det">' + det.map(function (d) { return '<span>' + esc(d) + '</span>'; }).join('') + '</div>';
     }
-    // فتحها
+    // فتحها (بيتخطى في التقرير لأن بيانات مقدم الطلب فوق في صفوف)
     const skipOpen = !!(opts && opts.noOpen);
     if (!skipOpen) h += '<div class="nzt-tl-open">' +
       '<div class="nzt-tl-open-h">فتحها</div>' +
@@ -248,7 +251,7 @@
       h += '<div class="nzt-tl-step ' + cls + '">' +
         '<div class="nzt-tl-ico">' + tlIconFor(s.title) + '</div>' +
         '<div class="nzt-tl-body">' +
-          '<div class="nzt-tl-title">' + esc(s.title) + '</div>' +
+          '<div class="nzt-tl-title">' + tlCodes(esc(s.title)) + '</div>' +
           (s.who ? '<div class="nzt-tl-who">' + esc(s.who) + (s.role ? ' — ' + esc(s.role) : '') + '</div>' : '') +
           (s.note ? '<div class="nzt-tl-note">' + esc(s.note) + '</div>' : '') +
           '<div class="nzt-tl-date">' + esc(fullStamp(s.at)) + '</div>' +
@@ -1023,7 +1026,7 @@
       if (tg.b.parentNode !== body) { body.innerHTML = ''; body.appendChild(tg.b); }
       if (tg.a && tg.a.parentNode !== body) body.appendChild(tg.a);
       const title = document.getElementById('modal-ticket-title');
-      if (title && window.__nztCurrent) title.textContent = '\u062A\u0630\u0643\u0631\u0629 #' + window.__nztCurrent;
+      if (title && window.__nztCurrent) title.innerHTML = '\u062A\u0630\u0643\u0631\u0629 <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">#' + String(window.__nztCurrent).replace(/[<>&]/g, '') + '</span>';
       return true;
     } catch (e) { return false; }
   }
