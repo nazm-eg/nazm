@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.341";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.342";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20322,7 +20322,17 @@ window.nzAbout = function () {
   const pad = (n) => String(n).padStart(2, '0');
   const nowStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const facName = (id) => (typeof getFacilityName === 'function' ? getFacilityName(id) : (id || '—'));
-  const STATUS = { pending: 'بانتظار', approved: 'معتمد', rejected: 'مرفوض', dispensed: 'اتصرف' };
+  const STATUS = {
+    pending: 'بانتظار الاعتماد',
+    approved: 'معتمد',
+    rejected: 'مرفوض',
+    dispensed: 'اتصرف',
+    direct_pending: 'صرف مباشر — بانتظار أمين المخزن',
+    waiting_stock: 'مستني التوفر',
+    tech_pending: 'مستني تأكيد الدعم الفني',
+    manager_pending: 'مستني اعتماد المدير',
+    approver_missing: 'مفيش معتمد للمنشأة'
+  };
   const TONE = { pending: 'bg-amber-100 text-amber-900 border-amber-300', approved: 'bg-sky-100 text-sky-900 border-sky-300', rejected: 'bg-rose-100 text-rose-900 border-rose-300', dispensed: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
 
   function reqs() { if (!Array.isArray(state.store_requests)) state.store_requests = []; return state.store_requests; }
@@ -20417,7 +20427,9 @@ window.nzAbout = function () {
   }
 
   function statusChip(st) {
-    return '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (TONE[st] || TONE.pending) + '">' + (STATUS[st] || st) + '</span>';
+    const k = String(st || '');
+    const ar = STATUS[k] || (/^[a-z_]+$/.test(k) ? 'قيد الإجراء' : k) || 'قيد الإجراء';
+    return '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (TONE[k] || TONE.pending) + '">' + ar + '</span>';
   }
 
   let srItemRetry = 0;
@@ -20813,8 +20825,12 @@ window.nzAbout = function () {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
                   '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
-        if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
+        if (canIssue() && (r.status === 'approved' || r.status === 'direct_pending') && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
+        }
+        /* الصرف المباشر (مدير النظام عمل الطلب) بيترفض من أمين المخزن بسباب كمان */
+        if (canIssue() && r.status === 'direct_pending' && !isOwnRequest(r)) {
+          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-rose-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
         document.getElementById('sr-details-foot').innerHTML = btns;
         return '';
