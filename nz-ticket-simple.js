@@ -818,16 +818,23 @@
     if (a.barcode) parts.push(a.barcode);
     return parts.join(' — ') || 'مفيش جهاز مرتبط';
   }
+  const SR_CATS = ['أحبار', 'مستهلكات', 'قطع غيار'];
   function invOptions(selected, asset) {
     let list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
     list = list.filter(function (i) { return i && (i.code || i.id); });
+    // أحبار + مستهلكات + قطع غيار بس (لو التصنيف مسجل)
+    const catOk = list.filter(function (i) { return !i.category || SR_CATS.indexOf(String(i.category)) > -1; });
+    if (catOk.length) list = catOk;
+    // المتوافق مع موديل الجهاز (زي قاعدة الاستهلاك)
     const fitted = list.filter(function (i) { return fitsDevice(i, asset); });
-    const fellBack = fitted.length === 0 && list.length > 0;
-    if (!fellBack) list = fitted;
+    if (fitted.length) list = fitted;
     const opts = list.map(function (i) {
       const code = String(i.code || i.id);
-      const label = (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')';
-      return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + '>' + esc(label) + '</option>';
+      const qty = Number(i.qty) || 0;
+      const unit = i.unit ? (' ' + i.unit) : '';
+      const label = (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')' +
+        (qty > 0 ? (' — متاح ' + qty + unit) : ' — غير متاح');
+      return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + (qty > 0 ? '' : ' disabled') + '>' + esc(label) + '</option>';
     });
     return '<option value="">اختار الصنف…</option>' + opts.join('');
   }
@@ -873,6 +880,7 @@
     if (!code) return fail('اختار الصنف من القايمة.');
     if (!qty) return fail('اكتب كمية أكبر من صفر.');
     const it = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.find(function (x) { return String(x.code) === code; }) : null;
+    if (it && Number(it.qty) <= 0) return fail('الصنف ده رصيده صفر في المخزن — اختار صنف متاح.');
     const name = it ? (it.name || code) : code;
     let r = linkedRequests(t).slice(-1)[0] || null;
     const nowS = nowStr();
