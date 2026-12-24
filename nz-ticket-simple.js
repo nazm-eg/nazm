@@ -545,7 +545,7 @@
           qtyRequested: Number(t.qty || 1), status: 'pending', at: nowStr(),
           requestedByName: myName(), requestedByUserId: myId(), source: 'ticket',
           createdBy: myId(), createdByName: myName(), createdAt: nowStr(),
-          deviceBarcode: (deviceOf(t).barcode || ''), deviceModel: (deviceOf(t).model || ''),
+          deviceBarcode: (deviceOf(t).barcode || ''), deviceModel: (deviceOf(t).model || deviceOf(t).brand || ''),
           deviceType: (deviceOf(t).type || ''), deviceLabel: deviceLabel(t)
         };
         try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(row); } catch (e) { /* تجاهل */ }
@@ -946,7 +946,7 @@
     }
     const dev = deviceOf(t);
     r.itemId = code; r.itemName = name; r.qtyRequested = qty; r.at = r.at || nowS;
-    r.deviceBarcode = dev.barcode || ''; r.deviceModel = dev.model || ''; r.deviceType = dev.type || '';
+    r.deviceBarcode = dev.barcode || ''; r.deviceModel = dev.model || dev.brand || ''; r.deviceType = dev.type || '';
     r.deviceLabel = deviceLabel(t);
     const needSupply = !!(it && qtyNow <= 0);
     r.stockState = needSupply ? 'unavailable' : 'available';
