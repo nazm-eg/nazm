@@ -28,6 +28,23 @@
       };
       window.__nzBootTrace = function () { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return []; } };
       window.__nzBootReset = function () { try { localStorage.removeItem(K); localStorage.removeItem('nz_perf_longtasks'); } catch (e) { /* تجاهل */ } };
+      /* غلاف قياس: بيسجل «بدأ» قبل تنفيذ أي دالة، و«خلص + المدة» بعده،
+         فأي تعليق بيسيب آخر سطر عند الدالة اللي وقف جواها. */
+      window.__nzRun = function (label, fn) {
+        var t0 = now();
+        try { window.__nzBoot(label + ':start'); return fn(); }
+        catch (e) { window.__nzBoot(label + ':err ' + (e && e.message ? e.message : e)); throw e; }
+        finally { window.__nzBoot(label + ':end ' + Math.round(now() - t0) + 'ms'); }
+      };
+      try {
+        var _st = window.setTimeout;
+        window.setTimeout = function (fn, ms) {
+          if (typeof fn !== 'function') return _st.apply(window, arguments);
+          var rest = Array.prototype.slice.call(arguments, 2);
+          var delay = Number(ms) || 0;
+          return _st(function () { window.__nzRun('timer:' + delay, function () { return fn.apply(null, rest); }); }, ms);
+        };
+      } catch (e) { /* تجاهل */ }
       window.__nzBoot('head:start');
       /* كل معالج إقلاع بيتقاس لوحده: سطر «بدأ» قبل التنفيذ وسطر «خلص + المدة» بعده،
          فأي تعليق بيسيب آخر سطر عند المكان اللي وقف فيه بالظبط. */
@@ -138,7 +155,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.349";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.350";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -19459,7 +19476,9 @@ window.nzAbout = function () {
       const first = g.subs.find(subAllowed);
       sel = { group: g.id, sub: first ? first.id : null };
       render();
-      if (first && first.id !== state.activeTab) first.run();
+      if (first && first.id !== state.activeTab) {
+        try { window.__nzRun ? window.__nzRun('nav:' + first.id, function () { first.run(); }) : first.run(); } catch (e) { /* تجاهل */ }
+      }
     }));
   }
 
@@ -19482,7 +19501,7 @@ window.nzAbout = function () {
       if (!sub) return;
       sel = { group: sel.group, sub: id };
       render();
-      sub.run();
+      try { window.__nzRun ? window.__nzRun('nav:' + id, function () { sub.run(); }) : sub.run(); } catch (e) { /* تجاهل */ }
     }));
   }
 
@@ -19492,7 +19511,10 @@ window.nzAbout = function () {
   window.switchTab = function (t) {
     const hit = findSub(t);
     if (hit) sel = { group: hit.g.id, sub: hit.s.id };
-    const r = typeof origSwitch === 'function' ? origSwitch.apply(this, arguments) : undefined;
+    const self = this, args = arguments;
+    const r = typeof origSwitch === 'function'
+      ? (window.__nzRun ? window.__nzRun('switchTab:' + t, function () { return origSwitch.apply(self, args); }) : origSwitch.apply(self, args))
+      : undefined;
     try { render(); } catch (e) { /* تجاهل */ }
     return r;
   };
