@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-23.302";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-23.303";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20865,13 +20865,13 @@ window.nzAbout = function () {
   window.nzBack = function () {
     // لو الشاشة الحالية لها زرار رجوع خاص بيها، زرار «رجوع» في الشريط العلوي بينفّذه
     // (نفس السلوك القديم، بس من غير زرار تاني ظاهر في الصفحة).
-    if (overlayOpen()) { window.nzCloseOverlays(); return; }
     /* شاشة التقارير (#db-shell) ليها رجوعها الخاص: تقفل الشاشة وترجع للتاب اللي جيت منه.
        من غير كده history.back() كان بيسيب شاشة فاضية أو يطلع بره البرنامج. */
     var dbs = document.getElementById('db-shell');
     if (dbs && !dbs.classList.contains('hidden') && typeof window.dbBack === 'function') {
       try { window.dbBack(); return; } catch (e) { /* تجاهل */ }
     }
+    if (overlayOpen()) { window.nzCloseOverlays(); return; }
     var bbar = document.getElementById('nz-back-bar');
     var sb = (bbar && !bbar.classList.contains('hidden') && typeof window.nzScreenBack === 'function') ? window.nzScreenBack() : null;
     if (sb && typeof sb.click === 'function') { try { sb.click(); return; } catch (e) { /* تجاهل */ } }
