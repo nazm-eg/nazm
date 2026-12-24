@@ -192,7 +192,7 @@
     if (m === null) return '';
     if (t.resolvedAt) return 'مدة التنفيذ: ' + durationText(m);
     if (storeStopAt(t)) return 'مدة التوقف: ' + durationText(m);
-    return 'مفتوحة — لحد الآن ' + durationText(m);
+    return 'لسه واقف — ' + durationText(m);
   }
   function totalDurationCard(t) {
     const start = parseAt(t.createdAt);
@@ -207,7 +207,7 @@
       : '<div class="text-[10px] font-bold text-slate-600">مفتوحة من: ' + esc(fullStamp(t.createdAt)) + '</div>';
     const total = end
       ? '<div class="text-sm font-black text-teal-950">المجموع: ' + esc(durationText(mins)) + '</div>'
-      : '<div class="text-sm font-black text-teal-950">لحد الآن: ' + esc(durationText(mins)) + '</div>';
+      : '<div class="text-sm font-black text-teal-950">لسه واقف — ' + esc(durationText(mins)) + '</div>';
     return '<div class="rounded-2xl border border-teal-200 bg-teal-50 px-3 py-2 mb-2">' + head + line + total + '</div>';
   }
 
@@ -241,7 +241,7 @@
     if (mins !== null && !compact) {
       h += '<div class="nzt-tl-sum">' +
         '<div class="nzt-tl-sum-h">المدة الكلية</div>' +
-        '<div class="nzt-tl-sum-v">' + esc((closed || stopRaw) ? durationText(mins) : ('لحد الآن ' + durationText(mins))) + '</div>' +
+        '<div class="nzt-tl-sum-v">' + esc((closed || stopRaw) ? durationText(mins) : ('لسه واقف — ' + durationText(mins))) + '</div>' +
         '<div class="nzt-tl-sum-s">' + esc(fullStamp(t.createdAt)) + (stopRaw ? (' → ' + esc(fullStamp(stopRaw))) : '') + '</div>' +
         '</div>';
     }

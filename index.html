@@ -9,6 +9,85 @@
   <meta name="apple-mobile-web-app-title" content="نُظُم" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script>
+    /* ===== تشخيص الإقلاع — لازم أول سكربت في الصفحة =====
+       بيسجل خطوة في localStorage قبل كل مرحلة من مراحل الإقلاع، وبيقيس مدة كل
+       معالج DOMContentLoaded/load لوحده، وبيسجل أي مهمة طويلة (>٣٠٠ms).
+       القراءة: __nzBootTrace() و __nzPerf() و __nzBootReset(). */
+    (function () {
+      var K = 'nz_boot_trace';
+      function now() { try { return (window.performance && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
+      var T0 = now();
+      window.__nzBoot = function (step) {
+        try {
+          var a = [];
+          try { a = JSON.parse(localStorage.getItem(K) || '[]') || []; } catch (e) { a = []; }
+          a.push({ t: Math.round(now() - T0), s: String(step || '').slice(0, 140) });
+          if (a.length > 80) a = a.slice(a.length - 80);
+          localStorage.setItem(K, JSON.stringify(a));
+        } catch (e) { /* تجاهل */ }
+      };
+      window.__nzBootTrace = function () { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return []; } };
+      window.__nzBootReset = function () { try { localStorage.removeItem(K); localStorage.removeItem('nz_perf_longtasks'); } catch (e) { /* تجاهل */ } };
+      window.__nzBoot('head:start');
+      /* كل معالج إقلاع بيتقاس لوحده: سطر «بدأ» قبل التنفيذ وسطر «خلص + المدة» بعده،
+         فأي تعليق بيسيب آخر سطر عند المكان اللي وقف فيه بالظبط. */
+      try {
+        var _dAdd = document.addEventListener.bind(document);
+        var _n = 0;
+        document.addEventListener = function (type, fn, opt) {
+          if ((type === 'DOMContentLoaded' || type === 'load') && typeof fn === 'function') {
+            var id = type + '#' + (++_n);
+            var wrapped = function (ev) {
+              window.__nzBoot(id + ':start');
+              var t0 = now();
+              try { return fn.call(this, ev); }
+              finally { window.__nzBoot(id + ':end ' + Math.round(now() - t0) + 'ms'); }
+            };
+            return _dAdd(type, wrapped, opt);
+          }
+          return _dAdd(type, fn, opt);
+        };
+        var _wAdd = window.addEventListener.bind(window);
+        window.addEventListener = function (type, fn, opt) {
+          if ((type === 'load' || type === 'DOMContentLoaded') && typeof fn === 'function') {
+            var id = 'win:' + type + '#' + (++_n);
+            var wrapped = function (ev) {
+              window.__nzBoot(id + ':start');
+              var t0 = now();
+              try { return fn.call(this, ev); }
+              finally { window.__nzBoot(id + ':end ' + Math.round(now() - t0) + 'ms'); }
+            };
+            return _wAdd(type, wrapped, opt);
+          }
+          return _wAdd(type, fn, opt);
+        };
+      } catch (e) { /* تجاهل */ }
+      /* مهمة طويلة = الـmain thread مقفول أكتر من ٣٠٠ms */
+      try {
+        if (typeof PerformanceObserver !== 'undefined') {
+          var PL = 'nz_perf_longtasks';
+          var po = new PerformanceObserver(function (list) {
+            try {
+              var a = [];
+              try { a = JSON.parse(localStorage.getItem(PL) || '[]') || []; } catch (e) { a = []; }
+              list.getEntries().forEach(function (e) {
+                if (e.duration < 300) return;
+                var where = '';
+                try { where = (e.attribution && e.attribution[0] && (e.attribution[0].containerName || e.attribution[0].containerType)) || ''; } catch (er) { /* تجاهل */ }
+                a.push({ ms: Math.round(e.duration), at: new Date().toISOString().slice(11, 19), where: where });
+              });
+              if (a.length > 30) a = a.slice(a.length - 30);
+              localStorage.setItem(PL, JSON.stringify(a));
+            } catch (e2) { /* تجاهل */ }
+          });
+          po.observe({ entryTypes: ['longtask'] });
+        }
+      } catch (e) { /* تجاهل */ }
+      window.addEventListener('load', function () { window.__nzBoot('window:load'); });
+      document.addEventListener('DOMContentLoaded', function () { window.__nzBoot('dom:ready'); });
+    })();
+  </script>
+  <script>
     /* حفظ رابط الإشعار/التذكرة قبل أي سكربت تاني — عشان لو الصفحة نضّفت الرابط يفضل محفوظ */
     (function () {
       try {
@@ -59,7 +138,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.348";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.349";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -14976,21 +15055,6 @@ window.nzAbout = function () {
       openPrintableReportWindow('حركة المخزن', box.innerHTML, css);
     };
 
-    /* أثر تشخيصي: بنكتب خطوة في localStorage قبل أي خطوة تقيلة، عشان لو التاب علّق
-       نعرف وقف فين بالظبط. __nzBootTrace() بيرجّع آخر ٤٠ خطوة. */
-    window.__nzBoot = function (step) {
-      try {
-        var k = 'nz_boot_trace';
-        var a = [];
-        try { a = JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (e) { a = []; }
-        a.push({ at: new Date().toISOString(), step: String(step || '') });
-        if (a.length > 40) a = a.slice(a.length - 40);
-        localStorage.setItem(k, JSON.stringify(a));
-      } catch (e) { /* تجاهل */ }
-    };
-    window.__nzBootTrace = function () {
-      try { return JSON.parse(localStorage.getItem('nz_boot_trace') || '[]'); } catch (e) { return []; }
-    };
     window.nzInvRepLoad = async function (force) {
       const db = window.SB && window.SB.db;
       if (!db) return false;
