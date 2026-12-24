@@ -832,9 +832,13 @@
       const code = String(i.code || i.id);
       const qty = Number(i.qty) || 0;
       const unit = i.unit ? (' ' + i.unit) : '';
+      const cat = String(i.category || '');
+      const isPart = cat === 'قطع غيار';
+      const avail = qty > 0;
       const label = (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')' +
-        (qty > 0 ? (' — متاح ' + qty + unit) : ' — غير متاح');
-      return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + (qty > 0 ? '' : ' disabled') + '>' + esc(label) + '</option>';
+        (avail ? (' — متاح ' + qty + unit) : (isPart ? ' — غير متاح' : ' — غير متاح · محتاج توفير'));
+      const dis = (!avail && isPart) ? ' disabled' : '';
+      return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + dis + '>' + esc(label) + '</option>';
     });
     return '<option value="">اختار الصنف…</option>' + opts.join('');
   }
@@ -880,7 +884,10 @@
     if (!code) return fail('اختار الصنف من القايمة.');
     if (!qty) return fail('اكتب كمية أكبر من صفر.');
     const it = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.find(function (x) { return String(x.code) === code; }) : null;
-    if (it && Number(it.qty) <= 0) return fail('الصنف ده رصيده صفر في المخزن — اختار صنف متاح.');
+    const cat = it ? String(it.category || '') : '';
+    const isPart = cat === 'قطع غيار';
+    const qtyNow = it ? (Number(it.qty) || 0) : 0;
+    if (it && qtyNow <= 0 && isPart) return fail('قطعة الغيار دي رصيدها صفر — اختار صنف متاح من المخزن.');
     const name = it ? (it.name || code) : code;
     let r = linkedRequests(t).slice(-1)[0] || null;
     const nowS = nowStr();
@@ -892,10 +899,14 @@
     r.itemId = code; r.itemName = name; r.qtyRequested = qty; r.at = r.at || nowS;
     r.deviceBarcode = dev.barcode || ''; r.deviceModel = dev.model || ''; r.deviceType = dev.type || '';
     r.deviceLabel = deviceLabel(t);
+    const needSupply = !!(it && qtyNow <= 0);
+    r.stockState = needSupply ? 'unavailable' : 'available';
+    r.needsSupply = needSupply;
+    r.itemCategory = cat || '';
     t.storeRequestId = r.id;
     t.itemId = code; t.itemName = name; t.qty = qty;
     t.waitingOn = { type: 'store', at: nowS, detail: 'راحت المخزن ' + shortStamp(nowS) };
-    pushHistory(t, 'بنود طلب الصرف: ' + name + ' × ' + qty + (r.id ? (' — ' + r.id) : ''));
+    pushHistory(t, 'بنود طلب الصرف: ' + name + ' × ' + qty + (r.id ? (' — ' + r.id) : '') + (needSupply ? ' — غير متاح، محتاج توفير' : ''));
     persist('بنود طلب الصرف للتذكرة #' + t.id);
     cloudSave('store_requests', r.id, r, null);
     saveTicket(t, 'اتحفظت بنود طلب الصرف — ' + name + ' × ' + qty);
