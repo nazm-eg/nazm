@@ -35,6 +35,18 @@
         } catch (e) { /* تجاهل */ }
       };
       window.__nzBootTrace = function () { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return []; } };
+      /* أثر التنقلات: آخر ٤٠ تنقلة بس، بيتسجل دايمًا (مش بيتأثر بأثر الإقلاع) */
+      window.__nzNav = function (label, ms, err) {
+        try {
+          var k = 'nz_nav_trace';
+          var a = [];
+          try { a = JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (e) { a = []; }
+          a.push({ at: new Date().toISOString().slice(11, 19), s: String(label || '').slice(0, 80), ms: ms, e: err ? String(err).slice(0, 80) : null });
+          if (a.length > 40) a = a.slice(a.length - 40);
+          localStorage.setItem(k, JSON.stringify(a));
+        } catch (e) { /* تجاهل */ }
+      };
+      window.__nzNavTrace = function () { try { return JSON.parse(localStorage.getItem('nz_nav_trace') || '[]'); } catch (e) { return []; } };
       window.__nzBootReset = function () { try { localStorage.removeItem(K); localStorage.removeItem('nz_perf_longtasks'); } catch (e) { /* تجاهل */ } };
       /* غلاف قياس: بيسجل «بدأ» قبل تنفيذ أي دالة، و«خلص + المدة» بعده،
          فأي تعليق بيسيب آخر سطر عند الدالة اللي وقف جواها. */
@@ -43,9 +55,14 @@
         var quick = String(label || '').indexOf('timer:') === 0;
         window.__nzBoot(label + ':start');
         try { return fn(); }
-        catch (e) { window.__nzBoot(label + ':err ' + (e && e.message ? e.message : e)); throw e; }
+        catch (e) {
+          window.__nzBoot(label + ':err ' + (e && e.message ? e.message : e));
+          if (/^(nav|switchTab):/.test(String(label || ''))) { try { window.__nzNav(label + ':err', Math.round(now() - t0), e && e.message ? e.message : e); } catch (e5) { /* تجاهل */ } }
+          throw e;
+        }
         finally {
           var ms = Math.round(now() - t0);
+          if (/^(nav|switchTab):/.test(String(label || ''))) { try { window.__nzNav(label, ms); } catch (e4) { /* تجاهل */ } }
           /* مؤقت سريع: بنشيل سطر «بدأ» بتاعه عشان المؤقتات الدورية ماتغرقش الأثر.
              لو المؤقت علّق، سطر «بدأ» بيفضل موجود وده اللي بندور عليه. */
           if (quick && ms < 100) { try { window.__nzBootDrop && window.__nzBootDrop(); } catch (e3) { /* تجاهل */ } }
@@ -171,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.352";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.353";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
