@@ -59,7 +59,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.331";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.332";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20825,6 +20825,7 @@ window.nzAbout = function () {
       try {
         const tk = (state.tickets || []).find((t) => String(t.id) === String(r.ticketId));
         if (tk) {
+          if (tk.waitingOn && String(tk.waitingOn.type || '') === 'store') tk.waitingOn = null;
           tk.history = Array.isArray(tk.history) ? tk.history : [];
           tk.history.push({ at: nowStr(), actor: meName(), action: 'رفض طلب الصرف ' + (r.itemName || r.itemId || '') + ' — السبب: ' + r.rejectReason + (r.rejectNote ? (' — ' + r.rejectNote) : '') });
         }

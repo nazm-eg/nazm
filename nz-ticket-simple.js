@@ -85,9 +85,20 @@
     const rows = (typeof state !== 'undefined' && Array.isArray(state.store_requests)) ? state.store_requests : [];
     return rows.filter((r) => String(r.ticketId || '') === String(t.id) && String(r.status || '') !== 'rejected');
   }
+  function lastRequestAny(t) {
+    try {
+      const rows = (Array.isArray(state.store_requests) ? state.store_requests : [])
+        .filter(function (r) { return String(r.ticketId || '') === String(t.id); });
+      return rows.slice(-1)[0] || null;
+    } catch (e) { return null; }
+  }
   function waitingInfo(t) {
     if (isClosed(t)) return { type: 'done', label: 'خلص — التذكرة مقفولة', detail: t.resolver ? ('قفلها: ' + t.resolver) : '' };
     const w = t.waitingOn || null;
+    const lastAny = lastRequestAny(t);
+    if (lastAny && String(lastAny.status || '').toLowerCase() === 'rejected') {
+      return { type: 'rejected', label: 'طلب الصرف مرفوض — محتاج طلب جديد', detail: 'السبب: ' + (lastAny.rejectReason || 'مش مسجل') + (lastAny.decidedAt ? (' · ' + lastAny.decidedAt) : '') };
+    }
     if (w && w.type === 'store') {
       const req = linkedRequests(t).slice(-1)[0];
       return { type: 'store', label: 'المخزن' + (req ? (' — طلب صرف #' + (req.id || '')) : ''), detail: w.detail || ('راحت المخزن ' + shortStamp(w.at)) };
@@ -106,6 +117,7 @@
   function waitingChip(w) {
     const map = {
       store: 'bg-sky-50 border-sky-300 text-sky-900',
+      rejected: 'bg-rose-50 border-rose-300 text-rose-900',
       company: 'bg-amber-50 border-amber-300 text-amber-900',
       workorder: 'bg-indigo-50 border-indigo-300 text-indigo-900',
       done: 'bg-emerald-50 border-emerald-300 text-emerald-900',
@@ -886,12 +898,14 @@
     const start = parseWhen(startRaw);
     if (!start) return null;
     let end = 0;
+    const rejAt = (r && String(r.status || '').toLowerCase() === 'rejected') ? (r.decidedAt || r.rejectedAt || r.at || '') : '';
     const dispAt = (r && (r.dispensedAt || (String(r.status || '').toLowerCase() === 'issued' ? (r.suppliedAt || '') : ''))) || '';
-    if (dispAt) end = parseWhen(dispAt);
+    if (rejAt) end = parseWhen(rejAt);
+    else if (dispAt) end = parseWhen(dispAt);
     else if (t.resolvedAt) end = parseWhen(t.resolvedAt);
     const live = !end;
     const ms = (end || Date.now()) - start;
-    return { start: startRaw, end: r && r.suppliedAt ? r.suppliedAt : (t.resolvedAt || ''), ms: ms, live: live };
+    return { start: startRaw, end: rejAt || (r && r.suppliedAt ? r.suppliedAt : (t.resolvedAt || '')), ms: ms, live: live };
   }
   function storeCard(t) {
     let r = srOf(t);
@@ -912,9 +926,16 @@
         (rejected
           ? '<div class="nzt-row"><i>سبب الرفض</i><b style="color:#b91c1c;text-align:left">' + esc(r.rejectReason || 'مش مسجل') + (r.rejectNote ? (' — ' + esc(r.rejectNote)) : '') + (r.decidedBy ? (' · ' + esc(r.decidedBy)) : '') + '</b></div>'
           : '') +
-        '<div class="nzt-row"><i>الرصيد</i><b>' + (r.stockState === 'unavailable' ? '<span style="color:#b45309">غير متاح — محتاج توفير</span>' : (function () {
-          try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); return it ? ('متاح ' + (Number(it.qty) || 0) + (it.unit ? (' ' + it.unit) : '')) : '—'; } catch (e) { return '—'; }
-        })()) + '</b></div>' +
+        '<div class="nzt-row"><i>الرصيد</i><b>' + (function () {
+          if (r.stockState === 'unavailable') return '<span style="color:#b45309">غير متاح — محتاج توفير</span>';
+          try {
+            const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); });
+            if (!it) return '—';
+            const q = Number(it.qty) || 0;
+            if (q <= 0) return '<span style="color:#b45309">غير متاح — محتاج توفير</span>';
+            return 'متاح ' + q + (it.unit ? (' ' + it.unit) : '');
+          } catch (e) { return '—'; }
+        })() + '</b></div>' +
         (function () {
           const dt = downtimeInfo(t, r);
           if (!dt) return '';
