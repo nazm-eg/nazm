@@ -358,11 +358,87 @@
       if (st) st.remove();
     };
     const bPdf = wrap.querySelector('#nzt-rep-pdf');
-    if (bPdf) bPdf.onclick = function () { try { window.print(); } catch (e) { /* تجاهل */ } };
+    if (bPdf) bPdf.onclick = function () {
+      bPdf.disabled = true; const oldTxt = bPdf.textContent; bPdf.textContent = 'بيتم التحضير…';
+      makeReportPdf(t).then(function (doc) {
+        doc.save('ticket-' + t.id + '.pdf');
+        bPdf.disabled = false; bPdf.textContent = oldTxt;
+      }).catch(function (e) {
+        bPdf.disabled = false; bPdf.textContent = oldTxt;
+        try { window.print(); } catch (e2) { /* تجاهل */ }
+      });
+    };
     const bShare = wrap.querySelector('#nzt-rep-share');
-    if (bShare) bShare.onclick = function () { shareReport(t, statusTxt); };
+    if (bShare) bShare.onclick = function () {
+      bShare.disabled = true; const oldTxt = bShare.textContent; bShare.textContent = 'بيتم التحضير…';
+      makeReportPdf(t).then(function (doc) {
+        const blob = doc.output('blob');
+        const file = new File([blob], 'ticket-' + t.id + '.pdf', { type: 'application/pdf' });
+        bShare.disabled = false; bShare.textContent = oldTxt;
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'سجل التذكرة #' + t.id, text: 'سجل التذكرة #' + t.id }).catch(function () { /* المستخدم قفل الشيت */ });
+        } else {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'ticket-' + t.id + '.pdf';
+          a.click();
+          banner('ملف PDF اتحفظ على جهازك — ابعته من واتساب.', 'ok');
+        }
+      }).catch(function () {
+        bShare.disabled = false; bShare.textContent = oldTxt;
+        shareReport(t, statusTxt);
+      });
+    };
     const bBack = wrap.querySelector('#nzt-rep-back');
     if (bBack) bBack.onclick = close;
+  }
+
+  /* ===== توليد PDF حقيقي من التقرير (html2canvas + jsPDF، بيتحمّلوا وقت الضغط بس) ===== */
+  function loadScriptOnce(src) {
+    return new Promise(function (resolve, reject) {
+      const ex = document.querySelector('script[data-nzt="' + src + '"]');
+      if (ex) { if (ex.__loaded) return resolve(); ex.addEventListener('load', function () { resolve(); }); ex.addEventListener('error', reject); return; }
+      const sc = document.createElement('script');
+      sc.src = src;
+      sc.async = true;
+      sc.setAttribute('data-nzt', src);
+      sc.onload = function () { sc.__loaded = true; resolve(); };
+      sc.onerror = function () { reject(new Error('load ' + src)); };
+      document.head.appendChild(sc);
+    });
+  }
+  function makeReportPdf(t) {
+    const node = document.querySelector('#nzt-print-wrap .nzt-rep');
+    if (!node) return Promise.reject(new Error('no report'));
+    return loadScriptOnce('./vendor-html2canvas.js')
+      .then(function () { return loadScriptOnce('./vendor-jspdf.js'); })
+      .then(function () {
+        return window.html2canvas(node, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: node.scrollWidth });
+      })
+      .then(function (canvas) {
+        const jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        if (!jsPDFCtor) throw new Error('no jspdf');
+        const doc = new jsPDFCtor({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+        const pageW = 210, pageH = 297, margin = 8;
+        const imgW = pageW - margin * 2;
+        const ratio = imgW / canvas.width;
+        const pageImgH = pageH - margin * 2;
+        const sliceH = Math.floor(pageImgH / ratio); // px per page
+        let y = 0, first = true;
+        while (y < canvas.height) {
+          const h = Math.min(sliceH, canvas.height - y);
+          const part = document.createElement('canvas');
+          part.width = canvas.width; part.height = h;
+          const ctx = part.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, part.width, part.height);
+          ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+          const img = part.toDataURL('image/jpeg', 0.92);
+          if (!first) doc.addPage();
+          doc.addImage(img, 'JPEG', margin, margin, imgW, h * ratio);
+          first = false; y += h;
+        }
+        return doc;
+      });
   }
 
   /* مشاركة التقرير: Web Share، ولو المتصفح مش داعم ننزّل/نطبع ونقول للمستخدم يبعته */
