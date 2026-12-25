@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.356";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.358";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -13615,14 +13615,15 @@ window.nzAbout = function () {
         const rec = {
           id: 'D-' + Date.now(), direct: true, by: (state.session || {}).userName || 'مدير نظم المعلومات بالمنشأة',
           userId: '', facilityId, kind: it.kind, itemCode: it.code, qty, at: fmtAt(new Date()),
-          receiver, reason, note: '', status: 'direct_pending', target
+          receiver, reason, note: '', status: 'pending', target,
+          stage: (typeof nzFacilityStage === 'function' ? nzFacilityStage(facilityId) : 'awaiting_general')
         };
         data.requests.push(rec);
         write(data);
         ['st-direct-receiver', 'st-direct-reason', 'st-direct-device'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
-        say('تم — الطلب رايح لأمين المخزن يصرفه.', true);
+        say('تم — الطلب دخل سلسلة الاعتماد.', true);
         stManager();
-        if (typeof showBanner === 'function') showBanner('تم إرسال الصرف المباشر لأمين المخزن.');
+        if (typeof showBanner === 'function') showBanner('تم إرسال الطلب — هيمشي في سلسلة الاعتماد قبل المخزن.');
       };
 
       function stDirectMine() {
@@ -20623,7 +20624,11 @@ window.nzAbout = function () {
       return d >= cutoff;
     };
     if (t === 'facility') return (canManage() || canApprove() || isAdminPerm() || isFacilityIT()) ? scoped : mineOnly;
-    if (t === 'incoming') return scoped.filter((r) => r.status === 'pending' || r.status === 'approved' || r.status === 'direct_pending');
+    /* أمين المخزن يشوف الطلب بعد آخر اعتماد بس (جاهز للصرف) */
+    if (t === 'incoming') {
+      const readyOnly = canIssue() && !canApprove() && !isAdminPerm();
+      return scoped.filter((r) => readyOnly ? r.status === 'approved' : (r.status === 'pending' || r.status === 'approved'));
+    }
     if (t === 'awaiting_approval') return scoped.filter((r) => r.status === 'pending');
     if (t === 'issued') return scoped.filter((r) => r.status === 'dispensed' && inPeriod(r));
     if (t === 'mine_issued') return mineOnly.filter((r) => r.status === 'dispensed' && inPeriod(r));
@@ -20662,21 +20667,50 @@ window.nzAbout = function () {
   }
   /* مرحلة الطلب عند الإنشاء: مدير نظم المنشأة الأول لو موجود، وبعدها نوع المنشأة (عربي/إنجليزي) */
   function nzFacilityStage(facilityId) {
+    /* السلسلة المعتمدة:
+       مستشفى: فني → مدير التحول الرقمي بالمنشأة → المشرف العام → أمين المخزن
+       وحدة/مركز: فني → المشرف العام → أمين المخزن
+       نوع المنشأة بيتقري عربي وإنجليزي. لو النوع مش واضح، بنستخدم وجود مدير نظم
+       معلومات للمنشأة كإشارة إن مرحلته موجودة (أحسن من تخطيها). */
     try {
-      if (nzHasFacilityIT(facilityId)) return 'awaiting_facility_it';
       const f = (state.facilities || []).find(function (x) { return nzNormFac(x.id) === nzNormFac(facilityId); }) || {};
-      const t = [f.type, f.kind, f.name].filter(Boolean).join(' ');
-      if (/مستشف|hospital|hosp\b/i.test(t)) return 'awaiting_facility_it';
-      return 'awaiting_general';
-    } catch (e) { return 'awaiting_facility_it'; }
+      const t = [f.type, f.kind, f.name, f.nameEn, f.typeEn].filter(Boolean).join(' ');
+      if (/مستشف|hospital|hosp\b|clinic|عياد/i.test(t)) return 'awaiting_facility_it';
+      if (/وحدة|مركز|unit|center|centre/i.test(t)) return 'awaiting_general';
+      return nzHasFacilityIT(facilityId) ? 'awaiting_facility_it' : 'awaiting_general';
+    } catch (e) { return 'awaiting_general'; }
   }
+  /* ترحيل الطلبات اللي كانت على «صرف مباشر» لسلسلة الاعتماد — مرة واحدة في الجلسة */
+  window.nzMigrateDirectPending = function () {
+    try {
+      if (window.__nzMigratedDirect) return 0;
+      window.__nzMigratedDirect = true;
+      const rows = reqs().filter(function (r) { return String(r.status || '') === 'direct_pending'; });
+      if (!rows.length) return 0;
+      rows.forEach(function (r) {
+        r.status = 'pending';
+        r.stage = nzFacilityStage(r.facilityId);
+        r.qtyApproved = 0;
+        r.decidedBy = '';
+        r.decidedAt = '';
+        r.migratedFrom = 'direct_pending';
+        r.migratedAt = nowStr();
+        r.history = Array.isArray(r.history) ? r.history : [];
+        r.history.push({ at: nowStr(), actor: meName(), action: 'تحويل الطلب لسلسلة الاعتماد (إلغاء الصرف المباشر)' });
+      });
+      try { activity('تحويل ' + rows.length + ' طلب من الصرف المباشر لسلسلة الاعتماد'); } catch (e1) { /* تجاهل */ }
+      try { syncNow(); } catch (e2) { /* تجاهل */ }
+      return rows.length;
+    } catch (e) { return 0; }
+  };
   function stageOf(r) {
     if (r && r.status === 'dispensed') return 'dispensed';
     if (r && r.status === 'rejected') return 'rejected';
     if (r && r.stage) return String(r.stage);
     if (!r) return 'awaiting_general';
     if (r.status === 'pending') return 'awaiting_general';
-    if (r.status === 'approved' || r.status === 'direct_pending') return 'ready';
+    if (r.status === 'approved') return 'ready';
+    if (r.status === 'direct_pending') return 'awaiting_general';
     if (r.status === 'dispensed') return 'dispensed';
     if (r.status === 'rejected') return 'rejected';
     return 'awaiting_general';
@@ -20775,6 +20809,7 @@ window.nzAbout = function () {
   }
 
   function srRenderCore() {
+    try { if (typeof window.nzMigrateDirectPending === 'function') window.nzMigrateDirectPending(); } catch (e0) { /* تجاهل */ }
     /* متاحة من برّه الـIIFE عشان الغلاف الآمن اللي تحت يقدر ينادي عليها */
     const tabsEl = document.getElementById('sr-tabs');
     if (tabsEl) {
@@ -21110,12 +21145,8 @@ window.nzAbout = function () {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
                   '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
-        if (canIssue() && (r.status === 'approved' || r.status === 'direct_pending') && !isOwnRequest(r)) {
+        if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
-        }
-        /* الصرف المباشر (مدير النظام عمل الطلب) بيترفض من أمين المخزن بسباب كمان */
-        if (canIssue() && r.status === 'direct_pending' && !isOwnRequest(r)) {
-          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-rose-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
         document.getElementById('sr-details-foot').innerHTML = btns;
         return '';
@@ -21242,8 +21273,8 @@ window.nzAbout = function () {
     if (!r) return;
     if (!approve && !reason) { return window.srReject(id); }
     const atFacilityStage = stageOf(r) === 'awaiting_facility_it';
-    /* أمين المخزن صاحب الطلب في الصرف المباشر: من حقه يرفضه بسببه */
-    const storeQueueReject = (!approve && r.status === 'direct_pending' && canIssue());
+    /* مسار الصرف المباشر اتلغى — مفيش رفض من المخزن قبل الاعتماد */
+    const storeQueueReject = false;
     if (storeQueueReject) {
       if (r.status === 'dispensed') return showBanner('الطلب اتصرف خلاص — مينفعش يترفض.', 'error');
       r.qtyApproved = 0;
@@ -21320,7 +21351,7 @@ window.nzAbout = function () {
     if (!r) return;
     if (isOwnRequest(r)) return showBanner('مش مسموح تصرف طلب انت اللي عملته — محتاج أمين مخزن تاني.', 'error');
     if (r.status === 'dispensed') return showBanner('الطلب ده اتصرف قبل كده — مفيش خصم تاني.', 'error');
-    if (r.status !== 'approved' && r.status !== 'direct_pending') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
+    if (r.status !== 'approved') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
     const it = itemOf(r.itemId);
     if (!it) return showBanner('الصنف مش موجود في المخزن دلوقتي.', 'error');
     const qty = Number(r.qtyApproved || r.qtyRequested || 0);
@@ -21392,8 +21423,20 @@ window.nzAbout = function () {
 
   /* غلاف آمن: لو حصل خطأ في رسم «طلبات المخزن» نظهر رسالة مفهومة بدل شاشة فاضية */
   window.srRender = function () {
+    /* الموديول ممكن لسه ما اتحمّلش (نداء بدري من شاشة تانية أو رابط مباشر):
+       ما نرميش ReferenceError — نستنى ونعيد المحاولة لحد ما يبقى جاهز. */
+    var fn = window.__srRenderCore;
+    if (typeof fn !== 'function') {
+      try { fn = (typeof srRenderCore === 'function') ? srRenderCore : null; } catch (e0) { fn = null; }
+    }
+    if (!fn) {
+      window.__srRenderTries = (window.__srRenderTries || 0) + 1;
+      if (window.__srRenderTries < 40) setTimeout(function () { try { window.srRender(); } catch (e9) { /* تجاهل */ } }, 150);
+      return;
+    }
+    window.__srRenderTries = 0;
     try {
-      (window.__srRenderCore || srRenderCore)();
+      fn();
     } catch (e) {
       try { console.error('[srRender]', e); } catch (err) { }
       var box = document.getElementById('sr-list');
