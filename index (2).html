@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.399";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.404";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -207,10 +207,38 @@ window.NZ_ROLES = {
   storekeeper: 'أمين المخزن',
   facility_storekeeper: 'أمين مخزن المنشأة',
   general_supervisor: 'مشرف عام (كل التقارير — عرض فقط)',
+  lab_radiology: 'مسؤول المعمل والأشعة',
   employee: 'موظف'
 };
 /* ترتيب ظهور الأدوار في القوايم */
-window.NZ_ROLE_ORDER = ['admin','branch_supervisor','facility_manager','it_manager','digital_transformation','digital_transformation_facility','branch_technician','technician','storekeeper','facility_storekeeper'];
+window.NZ_ROLE_ORDER = ['admin','branch_supervisor','facility_manager','it_manager','digital_transformation','digital_transformation_facility','branch_technician','technician','lab_radiology','storekeeper','facility_storekeeper'];
+/* ===== أنظمة الهيئة: مصدر واحد لكل الشاشات (حسابات المستخدمين، الأجهزة، البلاغات، التقارير) =====
+   القائمة المعتمدة: HP / EM / LDM / PACS / نظام رفع المطالبات المالية. */
+window.NZ_SYSTEMS = [
+  { id: 'APP-HP', code: 'HP', name: 'HP' },
+  { id: 'APP-EM', code: 'EM', name: 'EM' },
+  { id: 'APP-LDM', code: 'LDM', name: 'LDM' },
+  { id: 'APP-PACS', code: 'PACS', name: 'PACS' },
+  { id: 'APP-CLAIMS', code: 'CLAIMS', name: 'نظام رفع المطالبات المالية' }
+];
+window.NZ_SYSTEM_IDS = window.NZ_SYSTEMS.map(function (x) { return x.id; });
+window.NZ_SYSTEM_LABEL = function (idOrCode, fallback) {
+  var v = String(idOrCode == null ? '' : idOrCode).trim();
+  var hit = (window.NZ_SYSTEMS || []).find(function (x) { return x.id === v || x.code === v; });
+  if (hit) return hit.name;
+  try {
+    var a = ((typeof state !== 'undefined' && state && state.apps) || []).find(function (x) { return String(x.id) === v; });
+    if (a && a.name) return a.name;
+  } catch (e) { /* تجاهل */ }
+  return fallback || v || '—';
+};
+window.NZ_SYSTEMS_TEXT = 'HP / EM / LDM / PACS / نظام رفع المطالبات المالية';
+/* الأنظمة اللي تظهر في أي قايمة اختيار — من المصدر الواحد، ومفيش أنظمة قديمة في القوايم */
+window.NZ_ACTIVE_SYSTEMS = function () {
+  var list = (window.NZ_SYSTEMS || []);
+  if (list.length) return list.map(function (x) { return { id: x.id, name: x.name }; });
+  try { return (((typeof state !== 'undefined' && state) || {}).apps || []).filter(function (a) { return a && a.active !== false; }).map(function (a) { return { id: a.id, name: a.name }; }); } catch (e) { return []; }
+};
 /* الصلاحيات الأساسية لكل دور: بتتكتب فعليًا في permissions وقت إنشاء/تعديل المستخدم
    عشان السيرفر يقبل العملية، مش الواجهة بس. */
 window.NZ_ROLE_BASE_PERMS = {
@@ -224,10 +252,11 @@ window.NZ_ROLE_BASE_PERMS = {
   digital_transformation_facility: ['tickets_manage', 'reports_view'],
   branch_supervisor: ['tickets_manage', 'reports_view', 'branch_approve'],
   general_supervisor: ['reports_view'],
+  lab_radiology: ['tickets_manage', 'lab_radiology_manage', 'assets_manage', 'reports_view'],
   employee: []
 };
 /* الأدوار اللي لازم تكون متعينة على منشأة واحدة */
-window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician'];
+window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician','lab_radiology'];
 window.NZ_ROLE_LABEL = function (key, fallback) {
   var k = String(key == null ? '' : key).trim();
   return (window.NZ_ROLES && window.NZ_ROLES[k]) || fallback || k || '';
@@ -1829,7 +1858,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
             </div>
 
-            <!-- مسار 8: طلب حساب على أنظمة الهيئة (HIS / EM / PACS / LDM) -->
+            <!-- مسار 8: طلب حساب على أنظمة الهيئة (HP / EM / LDM / PACS / المطالبات المالية) -->
             <div id="track-fields-sysacct_req" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-sky-50/70 border border-sky-200">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">نوع العملية</label>
@@ -2596,7 +2625,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       <section data-tab-panel="admin" class="hidden space-y-5">
         <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-base sm:text-lg font-extrabold text-teal-950">أنظمة الهيئة (HIS / EM / PACS / LDM)</h2>
+            <h2 class="text-base sm:text-lg font-extrabold text-teal-950">أنظمة الهيئة (HP / EM / LDM / PACS / المطالبات المالية)</h2>
             <span class="text-[11px] text-slate-500">قائمة الأنظمة — إضافة وتعديل وإيقاف من غير تعديل كود.</span>
           </div>
           <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-bold text-amber-900 leading-relaxed">
@@ -2853,6 +2882,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       'مسؤول اوامر الشغل': 'technician',
       'مشرف عام بالفرع': 'branch_supervisor',
       'المشرف العام': 'branch_supervisor',
+      'مسؤول المعمل والأشعة': 'lab_radiology',
+      'مسؤول المعمل': 'lab_radiology',
+      'مسؤول الأشعة': 'lab_radiology',
       'مسؤول التحول الرقمي': 'digital_transformation',
       'مسؤول التحول الرقمي بالفرع': 'digital_transformation',
       'مسؤول تحول رقمي بالفرع': 'digital_transformation',
@@ -2982,13 +3014,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         { id: 'DEPT-06', name: 'الإدارة المالية والإدارية' },
         { id: 'DEPT-07', name: 'نظم المعلومات والتحول الرقمي' }
       ],
-      apps: [
-        { id: 'APP-HIS', name: 'نظام الملف الطبي الموحد (HIS)', status: 'يعمل بكفاءة' },
-        { id: 'APP-LIS', name: 'نظام إدارة المعامل (LIS)', status: 'يعمل بكفاءة' },
-        { id: 'APP-RIS', name: 'نظام الأشعة (RIS / PACS)', status: 'يعمل بكفاءة' },
-        { id: 'APP-PHARM', name: 'نظام صرف الأدوية والمخزون', status: 'يعمل بكفاءة' },
-        { id: 'APP-ERP', name: 'منظومة الموارد البشرية والمالية', status: 'يعمل بكفاءة' }
-      ],
+      apps: (window.NZ_SYSTEMS || []).map(function (x) { return { id: x.id, name: x.name, status: 'يعمل بكفاءة' }; }),
       assets: [
         { barcode: 'AST-SUZ-1001', type: 'جهاز حاسب مكتبي', brand: 'Dell OptiPlex 7090', facilityId: 'FAC-02', departmentId: 'DEPT-01', status: 'يعمل' },
         { barcode: 'AST-SUZ-1002', type: 'طابعة ليزر', brand: 'HP LaserJet Pro M404', facilityId: 'FAC-02', departmentId: 'DEPT-01', status: 'يعمل' },
@@ -4548,7 +4574,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       const appSelect = document.getElementById('tkt-app-name');
       if (appSelect) {
-        appSelect.innerHTML = state.apps.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+        appSelect.innerHTML = window.NZ_ACTIVE_SYSTEMS().map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
       }
 
       // لا نعرض كتالوج المخزن أو أرصدته في نموذج طلب الاحتياج.
@@ -4564,7 +4590,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (repOutageApp) {
         repOutageApp.innerHTML =
           `<option value="ALL">جميع التطبيقات والأنظمة</option>` +
-          state.apps.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+          window.NZ_ACTIVE_SYSTEMS().map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
       }
 
       populateInventoryReportFilterOptions();
@@ -10425,7 +10451,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=3.7"></script>
+  <script src="sync.js?v=3.8"></script>
   <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=2.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -10862,7 +10888,7 @@ window.nzAbout = function () {
             '<p class="text-[11px] text-slate-400 mt-1">مش مطلوب — الاختيار من القائمة كفاية.</p></div>';
         }
         if (track === 'app_issue') {
-          const apps = (state.apps || []).map((a) => '<option value="' + a.id + '">' + a.name + '</option>').join('');
+          const apps = window.NZ_ACTIVE_SYSTEMS().map((a) => '<option value="' + a.id + '">' + a.name + '</option>').join('');
           return dept +
             '<div><label class="block text-xs font-bold text-slate-700 mb-1">التطبيق / النظام المتوقف</label>' +
             '<select id="rq-app" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + apps + '</select></div>' +
@@ -18082,6 +18108,7 @@ window.nzAbout = function () {
         digital_transformation: ['tickets', 'downtime', 'asg', 'eval', 'stock'],
         storekeeper: ['stock', 'tickets', 'asg'],
         technician: ['tickets', 'asg', 'eval', 'activity'],
+        lab_radiology: ['tickets', 'downtime', 'asg', 'activity'],
         observer: ['tickets', 'asg', 'eval', 'activity']
       };
       function sectionsFor() {
@@ -18312,7 +18339,7 @@ window.nzAbout = function () {
         { key: 'activity', name: 'سجل نشاط الموظف', desc: 'عدد المسحات وأول وآخر مسح لكل موظف.' },
         { key: 'cost', name: 'تقرير تكلفة الصرف لكل منشأة', desc: 'تكلفة قطع الغيار والمستلزمات المصروفة على البلاغات، لكل منشأة ولكل بلاغ.' },
         { key: 'demand', name: 'تقرير الاحتياج', desc: 'الأصناف والأجهزة اللي اتطلبت ومش متاحة — المتطلِّب والمنشأة والتاريخ والكمية.' },
-        { key: 'sysacct', name: 'تقرير حسابات الأنظمة', desc: 'طلبات حسابات HIS وEM وPACS وLDM: لكل نظام ومنشأة ونوع عملية، وزمن التنفيذ، مع فلتر فترة.' },
+        { key: 'sysacct', name: 'تقرير حسابات الأنظمة', desc: 'طلبات حسابات HP وEM وLDM وPACS ونظام رفع المطالبات المالية: لكل نظام ومنشأة ونوع عملية، وزمن التنفيذ، مع فلتر فترة.' },
         { key: 'meddev', name: 'تقرير أجهزة المعمل والأشعة', desc: 'الأجهزة الطبية: التخصص والمنشأة والنظام المتصل والحالة، مع الإجماليات والسجلات الناقصة.' },
         { key: 'sysusers', name: 'تقرير مستخدمي أنظمة الهيئة', desc: 'المستخدمون لكل نظام ومنشأة وحالة، والطلبات وزمن التنفيذ، مع سطر إجمالي.' }
       ];
@@ -24096,14 +24123,63 @@ window.nzRefreshFacilities = async function () {
     main.appendChild(sec);
     return sec;
   }
-  window.nzCanMedDev = () => isAdmin() || perm('lab_radiology_manage') || perm('assets_manage');
+  /* ===== صلاحية إدارة أجهزة المعمل والأشعة =====
+     النهاردة: شخص واحد ماسك المعمل والأشعة، فالصلاحية واحدة.
+     كل التحقق بيمر من هنا، فلو اتقرر فصل المعمل عن الأشعة بعدين، التغيير بيحصل في الدالة دي بس.
+     نوع الجهاز (معمل/أشعة) متسجل صريح في صف الجهاز (category: lab / rad)، مش مستنتج من الاسم. */
+  /* إشعار تغيّر حالة جهاز (متعطل / خارج الخدمة): بيتوجه لدور «مسؤول المعمل والأشعة» الحقيقي
+     وبيتسجل في hd_records/notifications — قبل كده الحدث ده مكانش بيولّد إشعار أصلًا. */
+  window.nzNotifyDeviceStatus = function (device, fromStatus, toStatus) {
+    try {
+      if (!device || !toStatus || toStatus === fromStatus) return '';
+      if (toStatus !== 'down' && toStatus !== 'out') return '';
+      const stTxt = (typeof MD_ST !== 'undefined' && MD_ST[toStatus]) || toStatus;
+      const catTxt = (typeof MD_CAT !== 'undefined' && MD_CAT[device.category]) || '';
+      const now = new Date();
+      const n = {
+        id: 'NB-' + now.getTime() + '-' + Math.floor(Math.random() * 1000),
+        kind: 'device',
+        targetType: 'medical_device',
+        targetId: String(device.id || ''),
+        title: 'جهاز ' + (catTxt ? (catTxt + ' ') : '') + 'بقى ' + stTxt,
+        body: (device.name || 'جهاز') + ' — ' + (device.model || '') + (device.serialNumber ? (' — سيريال ' + device.serialNumber) : '') + ' — ' + (typeof getFacilityName === 'function' ? (getFacilityName(device.facilityId) || '') : ''),
+        text: 'جهاز ' + (catTxt ? (catTxt + ' ') : '') + 'بقى ' + stTxt + ': ' + (device.name || ''),
+        priority: 'important',
+        audience: { type: 'role', id: 'lab_radiology' },
+        senderId: (state.session && state.session.userId) || null,
+        senderName: (state.session && state.session.userName) || null,
+        createdAt: now.toISOString(),
+        time: now.toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        read: false,
+        facilityId: device.facilityId || null,
+        targetRole: 'lab_radiology'
+      };
+      try { state.notifications = Array.isArray(state.notifications) ? state.notifications : []; state.notifications.unshift(n); } catch (e0) { /* تجاهل */ }
+      try {
+        const dbs = window.SB && window.SB.db;
+        if (dbs) dbs.from('hd_records').insert([{ collection: 'notifications', id: n.id, data: n }]).then(function (r) { if (r && r.error) console.error('[nz] device notify', r.error); });
+      } catch (e1) { /* تجاهل */ }
+      try { if (typeof window.nzRefreshNotif === 'function') window.nzRefreshNotif(); } catch (e2) { /* تجاهل */ }
+      return n.id;
+    } catch (e) { return ''; }
+  };
+  window.nzCanManageDevice = function (device) {
+    try {
+      if (isAdmin()) return true;
+      if (perm('lab_radiology_manage')) return true;   /* مسؤول المعمل والأشعة — الاتنين */
+      if (perm('assets_manage')) return true;          /* مسؤول الأصول (زي الأول) */
+      return false;
+      /* لو حصل فصل مستقبلًا: return device && device.category === 'lab' ? perm('lab_manage') : perm('rad_manage'); */
+    } catch (e) { return false; }
+  };
+  window.nzCanMedDev = function () { return window.nzCanManageDevice(); };
   window.nzCanSysUsers = () => isAdmin() || perm('sysacct_execute') || perm('sysacct_request') || perm('users_manage');
 
   /* ================= أجهزة المعمل والأشعة ================= */
   const MD_CAT = { lab: 'معمل', rad: 'أشعة' };
   const MD_ST = { working: 'شغال', down: 'متعطل', out: 'خارج الخدمة' };
   const MD_CONN = { network: 'شبكة', serial: 'سيريال' };
-  const MD_IFACES = ['HIS', 'LIS', 'RIS', 'PACS'];
+  const MD_IFACES = (window.NZ_SYSTEMS || []).map(function (x) { return x.code; });
   const mdRows = () => list('medical_devices');
   const mdScope = () => { const ids = facScope().map((f) => f.id); return mdRows().filter((d) => !d.facilityId || ids.indexOf(d.facilityId) >= 0); };
   const mdMissing = (d) => ['name', 'category', 'facilityId', 'manufacturer', 'model', 'serialNumber', 'status'].filter((k) => !String(d[k] || '').trim()).length;
@@ -24216,7 +24292,7 @@ window.nzRefreshFacilities = async function () {
     chart('md-chart-sys', { type: 'doughnut', data: { labels: labels(bySys), datasets: [{ data: vals(bySys), backgroundColor: PAL }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' } } } } } });
     chart('md-chart-st', { type: 'bar', data: { labels: labels(bySt).map((k) => MD_ST[k] || k), datasets: [{ label: 'أجهزة', data: vals(bySt), backgroundColor: ['#059669', '#dc2626', '#64748b'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
 
-    const canEdit = isAdmin() || perm('lab_radiology_manage') || perm('assets_manage');
+    const canEdit = window.nzCanManageDevice();
     const head = '<thead class="bg-slate-50 text-slate-600 text-[10px]"><tr><th class="p-2 text-right">الجهاز</th><th class="p-2">التخصص</th><th class="p-2">المنشأة / القسم</th><th class="p-2">المصنع / الموديل</th><th class="p-2">السيريال</th><th class="p-2">النظام</th><th class="p-2">الوصلة</th><th class="p-2">الحالة</th><th class="p-2">الضمان</th><th class="p-2">إجراءات</th></tr></thead>';
     const body = rows.length ? rows.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).map((d) => {
       const miss = mdMissing(d);
@@ -24264,7 +24340,7 @@ window.nzRefreshFacilities = async function () {
     try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { }
   };
   window.nzMdSave = function (id) {
-    if (!(isAdmin() || perm('lab_radiology_manage') || perm('assets_manage'))) return toast('تسجيل الأجهزة الطبية متاح لمسؤول المعمل والأشعة أو مدير النظام.', 'error');
+    if (!(window.nzCanManageDevice())) return toast('تسجيل الأجهزة الطبية متاح لمسؤول المعمل والأشعة أو مدير النظام.', 'error');
     const g = (k) => ((document.getElementById(k) || {}).value || '').trim();
     const rec = {
       name: g('md-name'), category: g('md-cat'), facilityId: g('md-fac'), departmentId: g('md-dep'),
@@ -24274,7 +24350,14 @@ window.nzRefreshFacilities = async function () {
     };
     if (!rec.name) return toast('اكتب اسم الجهاز.', 'error');
     if (!rec.facilityId) return toast('اختار المنشأة.', 'error');
+    if (rec.category !== 'lab' && rec.category !== 'rad') return toast('اختار نوع الجهاز: معمل أو أشعة.', 'error');
     const rows = mdRows();
+    /* السيريال فريد على مستوى المنشأة: نفس السيريال مايتسجلش مرتين لنفس المنشأة */
+    const _sn = String(rec.serialNumber || '').trim().toLowerCase();
+    if (_sn) {
+      const clash = rows.find((x) => String(x.id) !== String(id || '') && String(x.facilityId || '') === String(rec.facilityId) && String(x.serialNumber || '').trim().toLowerCase() === _sn);
+      if (clash) return toast('السيريال ' + rec.serialNumber + ' مسجّل بالفعل لجهاز تاني في نفس المنشأة (' + (clash.name || '') + ' — ' + (clash.model || '') + '). السيريال لازم يكون فريد في المنشأة.', 'error');
+    }
     const at = nowStr(); const who = me();
     if (id) {
       const d = rows.find((x) => String(x.id) === String(id)); if (!d) return;
@@ -24284,11 +24367,15 @@ window.nzRefreshFacilities = async function () {
         const before = String(d[k] || ''); const after = String(rec[k] || '');
         if (before !== after) changes.push(label + ': ' + (fmt ? fmt(before) : (before || '—')) + ' ← ' + (fmt ? fmt(after) : (after || '—')));
       });
+      const prevStatus = String(d.status || '');
       Object.assign(d, rec, { updatedAt: at, updatedBy: who });
       d.history = Array.isArray(d.history) ? d.history : [];
       d.history.push({ at: at, by: who, action: 'تعديل بيانات الجهاز', detail: changes.join(' • ') || 'تحديث بيانات' });
       save(); window.nzMdFormClose(); window.nzMdRender();
-      return toast('تم تعديل بيانات الجهاز.');
+      /* الإشعار بيتولد بعد الحفظ الفعلي — عشان مايتبعتش لو الحفظ فشل */
+      let devNotifId = '';
+      try { if (typeof window.nzNotifyDeviceStatus === 'function') devNotifId = window.nzNotifyDeviceStatus(d, prevStatus, String(d.status || '')) || ''; } catch (eN) { /* تجاهل */ }
+      return toast('تم تعديل بيانات الجهاز.' + (devNotifId ? ' واتبعث إشعار لمسؤول المعمل والأشعة.' : ''));
     }
     rows.push(Object.assign({ id: uid('MDV'), createdAt: at, createdBy: who, updatedAt: at, updatedBy: who, history: [{ at: at, by: who, action: 'تسجيل جهاز جديد', detail: '' }] }, rec));
     save(); window.nzMdFormClose(); window.nzMdRender();
@@ -24331,7 +24418,7 @@ window.nzRefreshFacilities = async function () {
   function suPanelHtml() {
     return '<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">' +
       '<div><h2 class="text-base sm:text-lg font-extrabold text-teal-950">مستخدمو أنظمة الهيئة</h2>' +
-      '<p class="text-xs text-slate-500 mt-1">سجل حسابات الموظفين على أنظمة الهيئة (HIS / EM / PACS / LDM) — بيتغذى من الطلبات المنفذة.</p></div>' +
+      '<p class="text-xs text-slate-500 mt-1">سجل حسابات الموظفين على أنظمة الهيئة (HP / EM / LDM / PACS / المطالبات المالية) — بيتغذى من الطلبات المنفذة.</p></div>' +
       '<div class="flex items-center gap-2">' +
       '<button type="button" onclick="window.nzSuRefresh()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">تحديث</button>' +
       '<button type="button" onclick="window.nzSuOpenReport()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-900 text-xs font-bold cursor-pointer">تقرير الحسابات</button>' +
