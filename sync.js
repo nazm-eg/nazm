@@ -164,6 +164,10 @@
   async function loadData() {
     if (demoActive()) return;
     const staff = state.session.mode === 'staff';
+    /* قايمة المستخدمين بتتحمّل بالتوازي مع البيانات الأساسية — مش بعدها */
+    const usersPromise = (staff && hasPermission('admin_panel'))
+      ? loadUsers().catch(function () { /* تجاهل */ })
+      : Promise.resolve();
     let rows;
     if (staff) {
       rows = await fetchAll('hd_records');
@@ -179,7 +183,7 @@
       if (list.length || !BASE.includes(k)) state[k] = list.map((r) => r.data);
       SB.snap[k] = new Map(state[k].map((o) => [String(o[KEYS[k]]), JSON.stringify(o)]));
     });
-    if (staff && hasPermission('admin_panel')) await loadUsers(); else state.users = [];
+    if (staff && hasPermission('admin_panel')) await usersPromise; else state.users = [];
     populateSelectOptions();
     generateAutoInventoryCode();
     refreshViews();
