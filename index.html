@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.468";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.469";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -4991,9 +4991,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         }
       } catch (e) { /* تجاهل */ }
     };
-    function switchTab(tabName) {
-      /* مرحلة ١: التنقّل بيقفل الشاشات الفرعية المفتوحة — إخفاء بس.
-         مفيش sync() ولا re-render هنا: أي re-render في المسار ده بيرجّع الشاشة الفرعية فوق التاب. */
+    /* مرحلة ١: مصدر واحد لإخفاء الشاشات الفرعية — إخفاء بس، بدون أي re-render.
+       بيتنادى من switchTab ومن كليكات النافبار (كليك مجموعة على نفس التاب مكانش بينادي switchTab أصلًا). */
+    window.nzCloseSubShells = function () {
       try {
         ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','nzr-overlay','asset-details-modal','ticket-details-modal','qr-scanner-modal'].forEach(function (id) {
           var el = document.getElementById(id);
@@ -5002,6 +5002,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           if (el.style && el.style.display) el.style.display = '';
         });
       } catch (eH) { /* تجاهل */ }
+    };
+    function switchTab(tabName) {
+      try { window.nzCloseSubShells(); } catch (eS) { /* تجاهل */ }
       if (tabName === 'admin') { setTimeout(function () { try { window.nzAdminApply && window.nzAdminApply(); } catch (e) {} }, 60); }
       if (tabName === 'meddev') { setTimeout(function () { try { window.nzMedDevRender && window.nzMedDevRender(); } catch (e) {} }, 60); }
       if (tabName === 'sysusers') { setTimeout(function () { try { window.nzSysUsersRender && window.nzSysUsersRender(); } catch (e) {} }, 60); }
@@ -12659,9 +12662,18 @@ window.nzAbout = function () {
       window.attShowManager = function () {
         /* أول ما الشاشة تفتح بنجيب آخر المسحات والمأموريات من السيرفر، وبعدين نرسم */
         try {
-          if (!window.__attMgrRefreshPending) {
+          /* التحديث بينادي attShowManager تاني — قبل كده كان بيعمل حلقة (تحديث ← رسم ← تحديث…)
+             وكان بيرجّع يوري الشاشة بعد ما المستخدم يتنقّل. دلوقتي: مرة واحدة بس، وبس لو الشاشة ظاهرة. */
+          if (!window.__attMgrRefreshPending && !window.__attMgrRenderDepth) {
             window.__attMgrRefreshPending = 1;
-            attRefreshServer().then(function () { window.__attMgrRefreshPending = 0; try { window.attShowManager(); } catch (e) { /* تجاهل */ } });
+            attRefreshServer().then(function () {
+              window.__attMgrRefreshPending = 0;
+              var _sh = document.getElementById('att-shell');
+              if (!_sh || _sh.classList.contains('hidden')) return; /* مقفولة = تحديث بيانات بس */
+              window.__attMgrRenderDepth = 1;
+              try { window.attShowManager(); } catch (e) { /* تجاهل */ }
+              window.__attMgrRenderDepth = 0;
+            });
           }
         } catch (e) { /* تجاهل */ }
         try {
@@ -13166,7 +13178,8 @@ window.nzAbout = function () {
         const managerSide = ['facility_manager', 'system_manager', 'it_manager', 'admin', 'storekeeper'].includes(roleKey)
           || ['dashboard_view', 'reports_view', 'admin_panel', 'requests_approve'].some((p) => typeof hasPermission === 'function' && hasPermission(p));
         // الموظف العادي بس هو اللي بيفتح على «أنا هنا» تلقائيًا؛ الفني والمدير بيفتحوا من زر «الحضور والمواقع»
-        if (s.mode === 'staff' && !isTech && !managerSide) window.attShowEmployee();
+        /* فتح تلقائي مرة واحدة عند أول تحميل بس — بعد أول تنقّل من المستخدم ممنوع يفتحها لوحده */
+        if (s.mode === 'staff' && !isTech && !managerSide && !window.nzUserNavigated) window.attShowEmployee();
         else shell.classList.add('hidden');
       };
     })();
@@ -20421,6 +20434,9 @@ window.nzAbout = function () {
     wrap.querySelectorAll('[data-nav-group]').forEach((b) => b.addEventListener('click', () => {
       const g = GROUPS.find((x) => x.id === b.getAttribute('data-nav-group'));
       if (!g) return;
+      /* أي كليك في النافبار يقفل الشاشة الفرعية المفتوحة، حتى لو التاب المطلوب هو نفسه الحالي */
+      try { if (window.nzCloseSubShells) window.nzCloseSubShells(); } catch (eC) { /* تجاهل */ }
+      window.nzUserNavigated = true;
       const first = g.subs.find(subAllowed);
       sel = { group: g.id, sub: first ? first.id : null };
       render();
@@ -20447,6 +20463,8 @@ window.nzAbout = function () {
       const id = b.getAttribute('data-nav-sub');
       const sub = subs.find((x) => x.id === id);
       if (!sub) return;
+      try { if (window.nzCloseSubShells) window.nzCloseSubShells(); } catch (eC2) { /* تجاهل */ }
+      window.nzUserNavigated = true;
       sel = { group: sel.group, sub: id };
       render();
       try { window.__nzRun ? window.__nzRun('nav:' + id, function () { sub.run(); }) : sub.run(); } catch (e) { /* تجاهل */ }
