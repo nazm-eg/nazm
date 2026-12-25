@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.404";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.405";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -4003,7 +4003,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         }
         if (isAdmin) return true;
         if (n.userId && n.userId === state.session.userId) return true;
-        if (n.targetRole === 'all' || n.targetRole === state.session.role) {
+        const myRole = normalizeRoleKey(state.session.role) || state.session.role;
+        const roleHit = n.targetRole === 'all' || n.targetRole === myRole
+          || (Array.isArray(n.targetRoles) && n.targetRoles.some((r) => (normalizeRoleKey(r) || r) === myRole))
+          || (Array.isArray(n.alsoRoles) && n.alsoRoles.some((r) => (normalizeRoleKey(r) || r) === myRole))
+          || (n.audience && n.audience.type === 'role' && ((normalizeRoleKey(n.audience.id) || n.audience.id) === myRole));
+        if (roleHit) {
           if (!n.facilityId || (state.session.facilityIds || []).includes(n.facilityId)) return true;
         }
         return false;
@@ -24146,6 +24151,10 @@ window.nzRefreshFacilities = async function () {
         text: 'جهاز ' + (catTxt ? (catTxt + ' ') : '') + 'بقى ' + stTxt + ': ' + (device.name || ''),
         priority: 'important',
         audience: { type: 'role', id: 'lab_radiology' },
+        /* المستلمون: كل من عنده صلاحية المعمل والأشعة في نفس المنشأة + الأدوار الإدارية الأعلى.
+           مش دور واحد بس — عشان لو اتضاف حد تاني بعدين يوصله. */
+        targetRoles: ['lab_radiology', 'facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
+        alsoRoles: ['facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
         senderId: (state.session && state.session.userId) || null,
         senderName: (state.session && state.session.userName) || null,
         createdAt: now.toISOString(),
