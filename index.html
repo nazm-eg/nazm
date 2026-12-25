@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.521";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.522";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8439,7 +8439,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 return `
                   <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
                     <div>
-                      <span class="font-black text-teal-950">#${o.id || o.outageId || o.code || o.ref || '—'}</span> —
+                      <span class="font-black text-teal-950">${(o.id || o.outageId || o.code || o.ref) ? ('#' + (o.id || o.outageId || o.code || o.ref)) : 'توقف بدون رقم'}</span> —
                       <span class="font-bold">${appNames || 'أنظمة غير محددة'}</span> (${getFacilityName(o.facilityId)}) •
                       <span class="text-slate-600">السبب: ${o.reason || o.cause || 'غير مصنف'}</span>
                     </div>
@@ -17182,7 +17182,15 @@ window.nzAbout = function () {
         try {
           const v = JSON.parse(localStorage.getItem(KEY) || 'null');
           if (v && Array.isArray(v.outages)) {
-            v.outages.forEach((o) => { if (!Array.isArray(o.entries)) o.entries = []; });
+            v.outages.forEach((o, k) => {
+              if (!Array.isArray(o.entries)) o.entries = [];
+              /* صفوف قديمة في الكاش من غير رقم — بنولّد رقم ثابت من وقت البداية بدل ما يظهر «# —» */
+              if (!o.id) {
+                const seedStr = String(o.occurredAt || o.startedAt || '') + '|' + String(o.facilityId || '') + '|' + k;
+                let h = 0; for (let ci = 0; ci < seedStr.length; ci++) { h = (h * 31 + seedStr.charCodeAt(ci)) >>> 0; }
+                o.id = 'OUT-' + h.toString(36).toUpperCase().slice(0, 8);
+              }
+            });
             return v;
           }
         } catch (err) { /* تجاهل */ }
