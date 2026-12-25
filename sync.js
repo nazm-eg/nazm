@@ -138,6 +138,29 @@
     } catch (e) { console.error('[nz] pending', e); }
     return out;
   };
+  /* صفوف رفضها السيرفر (صلاحيات) — تتعلّم مرفوضة بسببها، وتخرج من عدّاد «مش مرفوع»
+     بدل ما تفضل معلّقة للأبد وتلخبط المستخدم */
+  const REJ_KEY = 'nz_rejected_v1';
+  function rejRead() { try { return JSON.parse(localStorage.getItem(REJ_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function rejWrite(o) { try { localStorage.setItem(REJ_KEY, JSON.stringify(o || {})); } catch (e) { } }
+  function rejAdd(k, id, reason) {
+    try {
+      const all = rejRead();
+      all[k] = all[k] || {};
+      all[k][String(id)] = { reason: String(reason || '').slice(0, 160), at: new Date().toISOString() };
+      rejWrite(all);
+    } catch (e) { }
+  }
+  window.nzSyncRejected = function () {
+    const out = [];
+    try {
+      const all = rejRead();
+      Object.keys(all).forEach((k) => Object.keys(all[k] || {}).forEach((id) => out.push({ collection: k, id: id, reason: (all[k][id] || {}).reason || '' })));
+    } catch (e) { }
+    return out;
+  };
+  window.nzSyncClearRejected = function () { try { rejWrite({}); } catch (e) { } };
+
   window.nzSyncRetryNow = function () {
     try { setSync('syncing'); return pushChanges(); }
     catch (e) { console.error('[nz] retry', e); return false; }
@@ -321,7 +344,18 @@
             if (error) throw error;
             part.forEach((id) => { old.delete(id); delQDone(k, id); });
           }
-          } catch (eK) { if (!firstErr) firstErr = eK; console.warn('[nz] push failed for ' + k, (eK && eK.message) || eK); }
+          } catch (eK) {
+            if (!firstErr) firstErr = eK;
+            const _msg = String((eK && (eK.message || eK.details || eK.hint)) || eK || '');
+            /* رفض صلاحيات: الصف بيتعلّم مرفوض بسبب ظاهر، وبيخرج من العدّاد */
+            if (/42501|permission denied|row-level security|violates row-level/i.test(_msg)) {
+              try {
+                up.forEach((r) => { rejAdd(k, r.id, _msg); old.set(r.id, r.s); });
+                del.forEach((id) => { rejAdd(k, id, _msg); old.delete(id); delQDone(k, id); });
+              } catch (eR) { /* تجاهل */ }
+            }
+            console.warn('[nz] push failed for ' + k, (eK && eK.message) || eK);
+          }
         }
         if (conflicts.length) {
           window.__nzConflicts = conflicts.slice();
