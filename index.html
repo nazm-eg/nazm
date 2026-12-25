@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.522";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.523";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5816,6 +5816,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       let supplyItemCode = '';
       let supplyItemName = '';
+      let supplyUnavailable = false;
       if (track === 'new_device_req') {
         supplyItemName = document.getElementById('tkt-supply-item-free')?.value.trim() || '';
       } else if (['toner_req', 'consumable_req'].includes(track)) {
@@ -5826,10 +5827,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           showBanner('اختار الصنف المطلوب من قائمة أصناف المخزن.', 'error');
           return;
         }
-        if (itSel && Number(document.getElementById('tkt-supply-qty')?.value || 0) > itSel.qty) {
-          showBanner('الكمية المطلوبة غير متاحة حاليًا.', 'error');
-          return;
-        }
+        /* الرصيد بيحدد حالة الطلب مش رفضه: الكمية الأكتر من المتاح تتسجل «بانتظار التوافر»
+           وتدخل تقرير الاحتياج، بدل ما الموظف يقف عند رسالة رفض ومفيش طلب يتسجل. */
+        const _wantQty = Number(document.getElementById('tkt-supply-qty')?.value || 0);
+        supplyUnavailable = Boolean(itSel && Number.isFinite(_wantQty) && _wantQty > (Number(itSel.qty) || 0));
       }
       const supplyQty = Number(document.getElementById('tkt-supply-qty')?.value || 1);
       if (track === 'new_device_req' && (!supplyItemName || !Number.isInteger(supplyQty) || supplyQty < 1)) {
@@ -5855,8 +5856,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       let sysAcct = null;
       if (track === 'sysacct_req') {
-        if (!window.nzSysAcctCan || !window.nzSysAcctCan('request')) {
-          showBanner('رفع طلبات حسابات الأنظمة متاح لصاحب صلاحية «رفع طلبات حسابات الأنظمة» — كلم مدير النظام.', 'error');
+        /* قرار منير (١٨ ديسمبر): الموظف العادي يقدر يرفع طلب حساب نظام.
+           الطلب يتسجل كتذكرة «مرفوع»، والاعتماد والتنفيذ لأصحاب صلاحية التنفيذ. */
+        const _sysCanExec = !!(window.nzSysAcctCan && window.nzSysAcctCan('execute'));
+        const _sysAction = (document.getElementById('tkt-sys-action')?.value || 'create');
+        if (!_sysCanExec && _sysAction !== 'create') {
+          showBanner('النقل والتعديل على حسابات الأنظمة محتاج صلاحية التنفيذ — اختار «إنشاء حساب» ومدير النظام يكمّل.', 'error');
           return;
         }
         const sAction = document.getElementById('tkt-sys-action')?.value || 'create';
@@ -5980,6 +5985,32 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       };
 
       state.tickets.unshift(ticket);
+      /* طلب المخزن بيتسجل من نفس البلاغ: الصنف غير المتاح بيدخل تقرير الاحتياج بحالة «بانتظار التوافر» */
+      try {
+        if (['toner_req', 'consumable_req', 'new_device_req'].includes(track) && (supplyItemCode || supplyItemName)) {
+          reqs().push({
+            id: 'SR-' + Date.now().toString(36).toUpperCase(),
+            ticketId: newId,
+            facilityId: facilityId,
+            itemId: supplyItemCode || supplyItemName,
+            itemCode: supplyItemCode || supplyItemName,
+            itemName: supplyItemName || supplyItemCode,
+            deptId: String(departmentId || ''),
+            deptName: (typeof getDepartmentName === 'function' ? (getDepartmentName(departmentId) || '') : ''),
+            qty: supplyQty,
+            qtyRequested: supplyQty,
+            qtyApproved: 0,
+            status: supplyUnavailable ? 'waiting_stock' : 'pending',
+            stockState: supplyUnavailable ? 'unavailable' : '',
+            needsSupply: supplyUnavailable,
+            stage: (typeof nzFacilityStage === 'function' ? nzFacilityStage(facilityId) : ''),
+            note: supplyUnavailable ? 'غير متاح وقت الطلب — مستني التوافر' : '',
+            createdAt: nowStr,
+            createdBy: (state.session && state.session.userId) || '',
+            createdByName: name
+          });
+        }
+      } catch (eSR) { /* تجاهل */ }
       /* توجيه تذاكر الأجهزة الطبية لمسؤول المعمل والأشعة + الدعم الفني مع بعض */
       try {
         const _depTxt = (typeof getDepartmentName === 'function') ? String(getDepartmentName(departmentId) || '') : '';
@@ -26189,6 +26220,47 @@ window.nzRefreshFacilities = async function () {
       setTimeout(function () { window.__nzQuiet = false; }, 30000);
     });
   } catch (e) { /* تجاهل */ }
+})();
+</script>
+<script>
+/* رسائل التحقق بالعربي: المتصفح بيطلع "Please fill out this field." في فورم عربي بالكامل.
+   بنستبدلها باسم الحقل نفسه: «رقم الهاتف مطلوب». */
+(function () {
+  function fieldName(el) {
+    try {
+      var box = el.closest ? el.closest('label') : null;
+      var lbl = box ? box.querySelector('.fld-lbl, .fld-lbl span, span') : null;
+      var t = lbl ? String(lbl.textContent || '').trim() : '';
+      if (t) return t;
+      var ph = String(el.getAttribute('placeholder') || '').trim();
+      if (ph) return ph;
+      var al = String(el.getAttribute('aria-label') || '').trim();
+      if (al) return al;
+      var lb = String(el.getAttribute('name') || el.id || '').trim();
+      return lb;
+    } catch (e) { return ''; }
+  }
+  document.addEventListener('invalid', function (ev) {
+    var el = ev.target;
+    if (!el || !el.setCustomValidity) return;
+    var name = fieldName(el) || 'الحقل';
+    var msg = name + ' مطلوب';
+    var v = el.validity || {};
+    if (!v.valueMissing) {
+      if (el.type === 'email') msg = 'اكتب بريد إلكتروني صحيح في ' + name;
+      else if (el.type === 'tel') msg = 'اكتب رقم هاتف صحيح في ' + name;
+      else if (el.type === 'number') msg = 'اكتب رقم صحيح في ' + name;
+      else if (el.type === 'url') msg = 'اكتب رابط صحيح في ' + name;
+      else if (v.patternMismatch) msg = 'الصيغة غير صحيحة في ' + name;
+      else if (v.tooShort || v.tooLong) msg = 'الطول غير مناسب في ' + name;
+      else if (v.rangeUnderflow || v.rangeOverflow) msg = 'القيمة خارج المدى في ' + name;
+      else msg = 'راجع ' + name;
+    }
+    el.setCustomValidity(msg);
+  }, true);
+  function clear(ev) { var el = ev.target; if (el && el.setCustomValidity) el.setCustomValidity(''); }
+  document.addEventListener('input', clear, true);
+  document.addEventListener('change', clear, true);
 })();
 </script>
 </body>
