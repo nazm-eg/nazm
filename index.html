@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.367";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.368";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -21414,7 +21414,7 @@ window.nzAbout = function () {
         if (r.status === 'pending') {
           const role = STAGE_ROLE[stg] || 'المشرف العام';
           msg = 'المرحلة الحالية: <b>' + (STAGE_LBL[stg] || 'بانتظار اعتماد') + '</b> — المسؤول: <b>' + role + '</b>. الطلب مش متاح للصرف لحد ما يعتمد.';
-          if (!canApprove()) msg += '<div class="mt-1 text-[11px] font-bold">مالكش إجراء على الطلب ده في المرحلة الحالية — المسؤول: ' + role + '.</div>';
+          if (!nzCanDecide(r)) msg += '<div class="mt-1 text-[11px] font-bold">مالكش إجراء على الطلب ده في المرحلة الحالية — المسؤول: ' + role + '.</div>';
         } else if (r.status === 'approved') {
           tone = 'bg-emerald-50 border-emerald-300 text-emerald-900';
           msg = 'معتمد وجاهز للصرف.' + (canIssue() ? ' اضغط «صرف» تحت.' : ' الصرف مسؤولية أمين المخزن.');
@@ -21456,7 +21456,7 @@ window.nzAbout = function () {
       (r.note ? row('ملاحظات', esc(r.note)) : '') +
       (function () {
         let btns = '';
-        if (canApprove() && r.status === 'pending' && !isOwnRequest(r)) {
+        if (nzCanDecide(r) && r.status === 'pending' && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
                   '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
@@ -21468,6 +21468,27 @@ window.nzAbout = function () {
       })();
     m.classList.remove('hidden');
   };
+
+  /* مين يقدر يقرر على الطلب في مرحلته الحالية — لازم يطابق الدور المكتوب على المرحلة:
+     مدير التحول الرقمي بالمنشأة بيعتمد في مرحلته هو، والمشرف العام/مدير النظام في أي مرحلة. */
+  function nzCanDecide(r) {
+    if (!r) return false;
+    try { if (canApprove()) return true; } catch (e) { /* تجاهل */ }
+    let stg = '';
+    try { stg = stageOf(r); } catch (e) { stg = ''; }
+    if (stg === 'awaiting_facility_it') {
+      let isIT = false;
+      try { isIT = isFacilityIT(); } catch (e) { isIT = false; }
+      if (!isIT) return false;
+      try {
+        const mine = myFacilities().map(nzNormFac).filter(Boolean);
+        if (!mine.length) return true;
+        return mine.indexOf(nzNormFac(r.facilityId)) > -1;
+      } catch (e) { return true; }
+    }
+    return false;
+  }
+  try { window.nzCanDecide = nzCanDecide; } catch (e) { /* تجاهل */ }
 
   function nzLocalTime(v) {
     if (!v) return '';
