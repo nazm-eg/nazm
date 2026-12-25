@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.432";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.433";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -10476,6 +10476,11 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="editUserPermissions('${u.id}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 font-bold cursor-pointer">تعديل</button>
                 <button type="button" onclick="openChangePasswordModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-bold cursor-pointer">كلمة المرور</button>
+                ${
+                  (function(){try{return (typeof hasPermission==='function' && (hasPermission('users_manage')||hasPermission('admin_panel')));}catch(e){return false;}})()
+                    ? `<button type="button" onclick="nzForcePasswordChange('${u.id}', this.getAttribute('data-n'))" data-n="${(u.name||'').replace(/"/g,'')}" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 font-bold cursor-pointer">اطلب تغيير كلمة المرور</button>`
+                    : ''
+                }
                 ${
                   u.username !== 'admin'
                     ? `<button type="button" onclick="confirmDeleteUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-900 border border-rose-200 font-bold cursor-pointer">حذف</button>`
