@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.514";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.515";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -19417,6 +19417,14 @@ window.nzAbout = function () {
       function nzAssetLabel(a) {
         return [a.type, a.brand, a.model].map((x) => String(x || '').trim()).filter(Boolean).join(' ') || String(a.barcode || '—');
       }
+      function nzDeptName(rec) {
+        const nm = String((rec && (rec.departmentName || rec.deptName)) || '').trim();
+        if (nm) return nm;
+        const id = rec && rec.departmentId;
+        if (!id) return '—';
+        const n = getDepartmentName(id);
+        return (n && String(n) !== String(id)) ? n : String(id);
+      }
       function nzGrp(rows, keyFn) {
         const o = {};
         rows.forEach((r) => { const k = keyFn(r) || '—'; o[k] = (o[k] || 0) + 1; });
@@ -19510,12 +19518,12 @@ window.nzAbout = function () {
           nzGrpLines('حسب القسم', byDept, assets.length) +
           (sorted.length ? wrap('الأصول (' + sorted.length + ')', sorted.slice(0, 200).map((a) =>
             line(e(a.barcode || '—') + ' — ' + e(nzAssetLabel(a)),
-              e(facName(a.facilityId)) + ' • ' + e(a.departmentId ? getDepartmentName(a.departmentId) : 'بدون قسم') + ' • ' + e(nzAssetPlace(a)) +
+              e(facName(a.facilityId)) + ' • ' + e(a.departmentId ? nzDeptName(a) : 'بدون قسم') + ' • ' + e(nzAssetPlace(a)) +
               (a.serialNumber ? ' • سيريال ' + e(a.serialNumber) : ' • بدون سيريال'),
               e(a.status || '—'))).join('')) : wrap('الأصول', '<div class="text-[11px] text-slate-500">مفيش أصول مسجلة في نطاقك.</div>'));
         const print = ptable(['الباركود', 'النوع', 'الماركة', 'الموديل', 'السيريال', 'المنشأة', 'القسم', 'المكان', 'الحالة', 'تاريخ الشراء', 'نهاية الضمان'],
           sorted.map((a) => trow([e(a.barcode || '—'), e(a.type || '—'), e(a.brand || '—'), e(a.model || '—'), e(a.serialNumber || '—'),
-            e(facName(a.facilityId)), e(a.departmentId ? getDepartmentName(a.departmentId) : '—'), e(nzAssetPlace(a)), e(a.status || '—'),
+            e(facName(a.facilityId)), e(nzDeptName(a)), e(nzAssetPlace(a)), e(a.status || '—'),
             nzDayStr(a.purchaseDate), nzDayStr(a.warrantyEnd)]))
             .concat([trow(['<b>الإجمالي</b>', '<b>' + assets.length + '</b>', '', '', '', '', '', '', '', '', ''])])) +
           ptable(['التجميع', 'العدد'],
@@ -20085,7 +20093,13 @@ window.nzAbout = function () {
       let curRep = 'tickets';
       window.dbOpenReport = function (key) {
         const k = key || 'tickets';
-        if (!nzCanSeeReport(k)) { showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error'); return; }
+        if (!nzCanSeeReport(k)) {
+          /* ممنوع نطبع تقرير تاني بالغلط: بنمسح حالة التقرير المفتوح مع أي رفض */
+          curRep = '';
+          window.__nzRepKey = '';
+          showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error');
+          return;
+        }
         curRep = k;
         window.__nzRepKey = k;
         /* «فتح» من مركز التقارير كان بينادي العرض جوه شاشة التقارير من غير ما يفتحها،
@@ -20103,9 +20117,17 @@ window.nzAbout = function () {
         dbShow('report');
       };
       window.dbPrint = function () {
-        const rep = buildReport(curRep);
+        /* مفيش طباعة لتقرير مش مفتوح أو مش مسموح — ممنوع تطبع آخر تقرير قديم */
+        const printKey = String(curRep || '');
+        if (!printKey || window.__nzRepKey !== printKey || !nzCanSeeReport(printKey)) {
+          curRep = '';
+          window.__nzRepKey = '';
+          showBanner('مفيش تقرير مفتوح للطباعة — افتح التقرير من قسم «التقارير» الأول.', 'error');
+          return;
+        }
+        const rep = buildReport(printKey);
         if (window.NZPrintKit) {
-          window.NZPrintKit.open(Object.assign(nzPrintBase(curRep, null, rep.title), {
+          window.NZPrintKit.open(Object.assign(nzPrintBase(printKey, null, rep.title), {
             title: rep.title,
             subtitle: rep.sub,
             body: rep.print
