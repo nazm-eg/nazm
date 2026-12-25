@@ -145,9 +145,12 @@
         var firstHead = (hcells[0].textContent || '').trim();
         if (/تجميع|بيان|بند|مجموعة|تصنيف/.test(firstHead)) return;
         var hasTotalRow = false;
-        for (var q = 0; q < rows.length; q++) {
-          var fc = rows[q].children[0];
-          if (fc && /^إجمالي/.test((fc.textContent || '').trim())) { hasTotalRow = true; break; }
+        /* صف الإجمالي ممكن يكون في أي خانة (مش أول خانة بس) — نفحص كل خانات الصف */
+        for (var q = 0; q < rows.length && !hasTotalRow; q++) {
+          var qc = rows[q].children;
+          for (var qz = 0; qz < qc.length; qz++) {
+            if (/^إجمالي/.test((qc[qz].textContent || '').trim())) { hasTotalRow = true; break; }
+          }
         }
         if (hasTotalRow) return;
         var sums = [], any = false, c, r;
