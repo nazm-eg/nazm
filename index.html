@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.448";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.449";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12398,7 +12398,15 @@ window.nzAbout = function () {
           row('من أول مسح', String(pres.first.at).slice(11) + ' • ' + durText(minsSince(pres.first.at))) +
           row('مسحات النهاردة', String(pres.scans)) +
           (nowErrand ? row('مأموريتك الآن', errandName(nowErrand) + ' حتى ' + String(nowErrand.toAt).slice(11), 'text-sky-800') : '') +
-          (m ? row('مطابقة المأمورية', (m.external ? 'مكان خارجي — مش مقاس بالمسح' : (m.matched ? 'مطابقة (' + m.matched + ' مسح في منشأة المأمورية)' : (m.scans ? 'غير مطابقة — مسحاتك خارج منشأة المأمورية' : 'مفيش مسح في فترة المأمورية'))), m && !m.external && m.matched ? 'text-emerald-700' : (m && !m.external && m.scans ? 'text-rose-700' : 'text-amber-800')) : '');
+          (m ? (function () {
+            if (!m.external) {
+              return row('مطابقة المأمورية', (m.matched ? 'مطابقة (' + m.matched + ' مسح في منشأة المأمورية)' : (m.scans ? 'غير مطابقة — مسحاتك خارج منشأة المأمورية' : 'مفيش مسح في فترة المأمورية')), m.matched ? 'text-emerald-700' : (m.scans ? 'text-rose-700' : 'text-amber-800'));
+            }
+            /* مأمورية خارجية: مفيش جهاز في الوجهة يتقاس. أي مسح داخل منشأتك في الفترة = غير مطابقة */
+            const inside = errandScans(data, nowErrand).filter((x) => (x.facilityId || deviceFacility(x.barcode)) === me.facilityId);
+            if (inside.length) return row('مطابقة المأمورية', 'غير مطابقة — سجلت مسح داخل منشأتك في فترة مأمورية خارجية (' + inside.length + ' مسح)', 'text-rose-700');
+            return row('مطابقة المأمورية', 'مأمورية خارجية — مش قابلة للقياس بالمسح', 'text-slate-700');
+          })() : '');
       }
 
       function statusChip(e) {
