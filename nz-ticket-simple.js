@@ -63,8 +63,37 @@
   /* ---------- التذكرة الحالية ---------- */
   function ticketOf(id) {
     const list = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets : [];
-    return list.find((t) => String(t.id) === String(id)) || null;
+    const found = list.find((t) => String(t.id) === String(id)) || null;
+    try {
+      window.__nzTkSeen = window.__nzTkSeen || {};
+      if (found) window.__nzTkSeen[String(found.id)] = String(found.status || '');
+    } catch (e) { /* تجاهل */ }
+    return found;
   }
+  /* إشعار صاحب البلاغ نفسه عند أي تحول في حالته — الاستلام، الإغلاق، الرفض */
+  function nzNotifyRequester(t) {
+    try {
+      const db = window.SB && window.SB.db; if (!db || !t) return;
+      const uid = String(t.requesterUserId || t.createdByUserId || '');
+      if (!uid) return;
+      const st = String(t.status || '');
+      let text = '';
+      if (st.indexOf('قيد التنفيذ') > -1) text = 'تم استلام بلاغك #' + t.id + ' — جاري التنفيذ.';
+      else if (st.indexOf('مغلق') > -1 || st.indexOf('مستعادة') > -1) text = 'تم إغلاق بلاغك #' + t.id + ' بعد المعالجة.';
+      else if (st.indexOf('مرفوض') > -1) text = 'تم رفض بلاغك #' + t.id + (t.rejectReason ? ' — السبب: ' + t.rejectReason : '.');
+      if (!text) return;
+      const nid = 'NTF-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
+      const iso = new Date().toISOString();
+      let who = '';
+      try { who = (state.session && (state.session.userName || state.session.name)) || ''; } catch (e) { who = ''; }
+      db.from('hd_records').insert([{ collection: 'notifications', id: nid, data: {
+        id: nid, text: text, time: iso, createdAt: iso, read: false,
+        notificationType: 'ticket_update', targetType: 'ticket', targetId: String(t.id),
+        audience: 'user', userId: uid, facilityId: t.facilityId || '', senderName: who || 'نُظُم'
+      } }]).then(function () { /* تجاهل */ });
+    } catch (e) { /* الإشعار مش حرج */ }
+  }
+  window.nzNotifyRequester = nzNotifyRequester;
   function isClosed(t) {
     const st = String((t || {}).status || '');
     return st.indexOf('مغلق') > -1 || st.indexOf('تمت استعادة') > -1 || st.indexOf('مرفوض') > -1 || st.indexOf('ملغاة') > -1 || st === 'مقفول';
@@ -512,6 +541,16 @@
   }
   // الحفظ الحقيقي على السحابة (hd_records) — من غيره التغيير يضيع بعد الريفريش
   function cloudSave(collection, id, data, okLabel) {
+    try {
+      if (collection === 'tickets' && data) {
+        const key = String(id);
+        const seen = (window.__nzTkSeen || {})[key];
+        const nowSt = String(data.status || '');
+        if (seen !== undefined && seen !== nowSt && nowSt) nzNotifyRequester(data);
+        window.__nzTkSeen = window.__nzTkSeen || {};
+        window.__nzTkSeen[key] = nowSt;
+      }
+    } catch (e) { /* تجاهل */ }
     let db = null;
     try { db = window.SB && window.SB.db; } catch (e) { db = null; }
     if (!db) { if (okLabel) banner(okLabel + ' — محلي بس، مفيش اتصال'); return; }
