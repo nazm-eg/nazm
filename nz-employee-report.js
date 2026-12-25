@@ -129,6 +129,7 @@
       '<tr><th>الاسم</th><td>' + esc(d.name) + '</td><th>المسمى الوظيفي</th><td>' + esc(d.role) + '</td></tr>' +
       '<tr><th>المنشأة / الفرع</th><td>' + esc(d.facility) + '</td><th>الفترة</th><td>' + esc(d.periodLine) + '</td></tr>' +
       '</tbody></table>' +
+      (d.headline ? ('<p style="margin:0 0 6mm;padding:3mm 4mm;border:1px solid #0f766e;border-radius:2mm;background:#f0fdfa;font-weight:700">' + esc(d.headline) + '</p>') : '') +
       '<h2><span>الأرقام</span></h2><table class="nums"><tbody>' + rows + '</tbody></table>' +
       '<h2><span>الأرقام الوصفية</span></h2><table><colgroup><col style="width:64%"><col style="width:36%"></colgroup>' +
       '<thead><tr><th class="t">البند</th><th>القيمة</th></tr></thead><tbody>' + (d.items || []).map(function (it) { return '<tr><td class="t">' + esc(it.title) + '</td><td>' + esc(it.status) + '</td></tr>'; }).join('') + '</tbody></table>';
@@ -167,13 +168,8 @@
       name: emp ? (emp.name + (emp.username ? ' (' + emp.username + ')' : '')) : 'غير محدد',
       role: roleLabel || 'غير محدد',
       facility: facName || 'غير محدد',
-      numbers: [
-        ['البلاغات المسندة في الفترة', String(total)],
-        ['البلاغات المقفولة', String(closed)],
-        ['نسبة الإنجاز', total ? Math.round(closed * 100 / total) + '%' : 'غير محدد'],
-        ['متوسط زمن الحل', facts.avgResolve === null || facts.avgResolve === undefined ? 'غير محدد' : facts.avgResolve + ' ساعة (على ' + closed + ' بلاغ)'],
-        ['متوسط زمن أول رد', facts.avgFirstResponse === null || facts.avgFirstResponse === undefined ? 'غير محدد' : facts.avgFirstResponse + ' ساعة (على ' + facts.responded + ' بلاغ)']
-      ],
+      headline: (function () { try { return headlineOf(emp, p, facts).line; } catch (e) { return ''; } })(),
+      numbers: (st.rows || []).map(function (r) { return [r.label, r.value]; }),
       items: (st.rows || []).map(function (r) { return { title: r.label, weight: '', status: r.value }; }),
       dateLine: arDate(now),
       printedAt: arDate(now) + ' — ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
@@ -312,6 +308,42 @@
     });
   }
 
+  /* أوزان النسبة — config مش أرقام مدفونة (هتتبدل بـH34/H36 لما يوصلوا) */
+  var NZ_SCORE = {
+    closedWeight: 50,        /* نسبة المقفول من المسند */
+    responseWeight: 25,      /* الالتزام بزمن أول استجابة */
+    overdueWeight: 25,       /* الالتزام بالمواعيد (مفيش متأخرات) */
+    responseTargetHours: 24  /* الهدف: أول استجابة خلال 24 ساعة */
+  };
+
+  function scoreOf(f) {
+    var parts = [];
+    var closedRatio = f.ticketsAssigned ? (f.ticketsClosed / f.ticketsAssigned) : null;
+    var respRatio = (f.avgFirstResponse === null || f.avgFirstResponse === undefined) ? null
+      : Math.max(0, Math.min(1, 1 - (f.avgFirstResponse / NZ_SCORE.responseTargetHours)));
+    var overRatio = f.overdueCount ? Math.max(0, 1 - (f.overdueCount * 0.25)) : 1;
+    var known = [], total = 0, got = 0;
+    if (closedRatio !== null) { known.push(NZ_SCORE.closedWeight); total += NZ_SCORE.closedWeight; got += closedRatio * NZ_SCORE.closedWeight; }
+    if (respRatio !== null) { known.push(NZ_SCORE.responseWeight); total += NZ_SCORE.responseWeight; got += respRatio * NZ_SCORE.responseWeight; }
+    known.push(NZ_SCORE.overdueWeight); total += NZ_SCORE.overdueWeight; got += overRatio * NZ_SCORE.overdueWeight;
+    if (!total) return null;
+    return Math.round((got / total) * 100);
+  }
+  function verdictOf(pct) {
+    if (pct === null) return { label: 'مفيش أرقام كفاية في الفترة', tone: 'text-slate-200' };
+    if (pct >= 85) return { label: 'مستواك ممتاز', tone: 'text-emerald-200' };
+    if (pct >= 70) return { label: 'مستواك فوق المتوسط', tone: 'text-teal-200' };
+    if (pct >= 50) return { label: 'مستواك مقبول', tone: 'text-amber-200' };
+    return { label: 'محتاج متابعة مع مديرك', tone: 'text-amber-200' };
+  }
+  function headlineOf(emp, p, f) {
+    var pct = scoreOf(f);
+    var v = verdictOf(pct);
+    var tail = f.overdueCount ? ('وعندك ' + f.overdueCount + ' حاجة متأخرة محتاجة تتقفل') : 'ومفيش عليك حاجة متأخرة';
+    var main = (pct === null) ? 'مفيش أرقام كفاية في الفترة دي' : ('إنجازك في الفترة ' + pct + '%');
+    return { pct: pct, verdict: v, line: main + ' — ' + v.label + '، ' + tail + '.' };
+  }
+
   function roleKeyOfUser(u) {
     try { return (typeof normalizeRoleKey === 'function') ? (normalizeRoleKey(u && (u.role || u.roleKey)) || '') : String((u && u.role) || ''); } catch (e) { return String((u && u.role) || ''); }
   }
@@ -336,6 +368,10 @@
       return;
     }
     var emp = users.filter(function (u) { return String(u.id) === String(empId); })[0] || null;
+    if (!window.__nzEmpMvTried && (!Array.isArray(state.inventory_movements) || !state.inventory_movements.length)) {
+      window.__nzEmpMvTried = true;
+      try { if (typeof window.nzLoadLastMoves === 'function') { window.nzLoadLastMoves(true); setTimeout(function () { try { render(); } catch (e) { /* تجاهل */ } }, 1800); } } catch (e) { /* تجاهل */ }
+    }
     var facts = emp ? factsFor(emp, p.from, p.to) : {};
     var keys = (emp && ROLE_KEYS[roleKeyOfUser(emp)]) || DEFAULT_KEYS;
     var rows = metricRows(keys, facts);
@@ -349,6 +385,13 @@
     sum.appendChild(el('div', 'text-[11px] text-teal-100 mt-0.5', (rl || (emp && (emp.roleLabel || emp.role)) || '—')));
     sum.appendChild(el('div', 'text-[11px] text-teal-200 mt-1', p.label + ' · ' + arDate(p.from) + ' – ' + arDate(p.to)));
     body.appendChild(sum);
+
+    /* الرقم الواحد في الأول — جملة بالعربي */
+    var hl = headlineOf(emp, p, facts);
+    var hero = el('div', 'mt-2 rounded-2xl bg-teal-900 text-white p-3');
+    hero.appendChild(el('div', 'text-[13px] font-extrabold leading-6', hl.line));
+    hero.appendChild(el('div', 'text-[10px] text-teal-200 mt-1', 'النسبة = ' + NZ_SCORE.closedWeight + '% نسبة المقفول من المسند + ' + NZ_SCORE.responseWeight + '% الالتزام بأول استجابة خلال ' + NZ_SCORE.responseTargetHours + ' ساعة + ' + NZ_SCORE.overdueWeight + '% الالتزام بالمواعيد (خصم ربع لكل حاجة متأخرة). الأوزان قابلة للتعديل.'));
+    body.appendChild(hero);
 
     /* جدول الأرقام */
     var box = el('div', 'mt-3 rounded-2xl border border-slate-200 bg-white overflow-hidden');
