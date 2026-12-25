@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.369";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.399";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -502,7 +502,14 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 #nz-bar-title{min-width:0 !important;flex:0 1 auto !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
 #main-app-shell,#sc-shell,#co-shell,#dt-shell,#att-shell,#sr-shell,#st-shell,#tech-shell,#requester-shell,[data-tab-panel]{max-width:100% !important;min-width:0 !important}
 /* شرائط التابات: سحب أفقي بدل ما تبوّظ الصفحة */
+table.nz-no-facbal .nz-facbal{display:none!important}
 @media (max-width:640px){.nz-sm-hide{display:none!important}#nz-inv-items-wrap td,#nz-inv-items-wrap th{padding:6px 4px!important;font-size:10px!important}}
+/* شاشة المخزن تبدأ بالتابات على طول: شريط التنقل المكرر جواها بيتشال، وبلاطة «المخزن» في الشريط العلوي تبقى أيقونة صغيرة */
+[data-tab-panel="inventory"] .nz-shell-nav{display:none!important}
+[data-nav-group="store"]{padding-left:10px!important;padding-right:10px!important}
+[data-nav-group="store"]>span{display:inline!important;white-space:nowrap}
+/* تابات المخزن تفضل ثابتة فوق تحت الهيدر وانت بتسكرول في المحتوى */
+#nz-inv-tabs{position:sticky!important;top:var(--nz-tabs-top,96px)!important;z-index:40!important;background:#fff!important;box-shadow:0 2px 6px rgba(15,23,42,.06)}
 #sr-tabs,#st-tabs{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-width:100% !important;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 #sr-tabs>button,#st-tabs>button{flex:0 0 auto !important;white-space:nowrap !important}
 /* شبكة أيقونات منتظمة 3 أعمدة بعروض متساوية (رئيسية + فرعية) */
@@ -2080,7 +2087,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           </div>
 
           <div id="nz-inv-tabs" style="position:sticky;top:0;z-index:30;background:#fff" class="flex flex-wrap gap-1 border-b border-slate-200 pb-2">
-            <button type="button" data-inv="items" onclick="nzInvTab('items')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer bg-teal-900 text-white">الأصناف</button>
+            <button type="button" data-inv="dash" onclick="nzInvTab('dash')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer bg-teal-900 text-white">الداشبورد</button>
+            <button type="button" data-inv="items" onclick="nzInvTab('items')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الأصناف</button>
             <button type="button" data-inv="in" onclick="nzInvTab('in')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الوارد</button>
             <button type="button" data-inv="req-in" onclick="nzInvReq('incoming')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">طلبات واردة</button>
             <button type="button" data-inv="req-out" onclick="nzInvReq('issued')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">اللي صرفته</button>
@@ -2201,6 +2209,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div id="nz-inv-reports" class="space-y-2"></div>
           </div>
+          <div id="nz-inv-pane-dash" class="hidden space-y-2"></div>
           <div id="nz-inv-items-wrap" class="overflow-x-auto">
             <table class="w-full text-right text-xs border-collapse">
               <thead>
@@ -2209,7 +2218,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <th class="p-3 nz-sm-hide">الفئة</th>
                   <th class="p-3">اسم الصنف</th>
                   <th class="p-3 text-[11px] nz-sm-hide">الماركة</th>
-                  <th class="p-3">رصيد المنشأة</th>
+                  <th class="p-3 nz-facbal" id="nz-facbal-th">رصيد المنشأة</th>
                   <th class="p-3">الرصيد الحالي</th>
                   <th class="p-3">آخر وارد</th>
                   <th class="p-3">آخر صرف</th>
@@ -4887,6 +4896,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (tabName === 'assets') {
         setTimeout(() => { try { if (window.nzRenderMovePending) window.nzRenderMovePending(); } catch (e) { /* تجاهل */ } }, 600);
       }
+      /* أمين المخزن بيفتح المخزن على تاب «الداشبورد» أول مرة — وبعدها بيفضل على اختياره */
+      if (tabName === 'inventory') {
+        try {
+          const _rk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session && state.session.role) : '';
+          const _isStore = state.session && state.session.mode === 'staff' && (_rk === 'storekeeper' || _rk === 'facility_storekeeper');
+          if (_isStore && !window.__nzInvTab && window.nzInvTab) window.nzInvTab('dash');
+        } catch (eDT) { /* تجاهل */ }
+      }
       document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
         const active = btn.getAttribute('data-tab-btn') === tabName;
         btn.className = `tab-btn px-3.5 py-2 rounded-xl whitespace-nowrap cursor-pointer transition ${
@@ -5951,7 +5968,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const outageText = document.getElementById('outage-emergency-text');
       if (!outageBanner || !outageText) return;
 
-      const activeOutages = (state.outages || []).filter((o) => !o.restoredAt && inSessionFacilities(o.facilityId));
+      /* التوقف بقى ليه سجل لكل منشأة: بنشوف المنشآت اللي لسه مفتوحة في السجل، مش منشأة واحدة بس.
+         والقفل أو أي تغيير بينادي الدالة دي على طول عشان الشريط مايفضلش شايل حالة مقفولة. */
+      const entsOf = (o) => (Array.isArray(o && o.entries) ? o.entries.filter((en) => en && en.facilityId) : []);
+      const activeOutages = (state.outages || []).filter((o) => {
+        if (!o || o.restoredAt) return false;
+        const ents = entsOf(o);
+        if (ents.length) return ents.some((en) => !en.closedAt && inSessionFacilities(en.facilityId));
+        return inSessionFacilities(o.facilityId);
+      });
       if (activeOutages.length === 0) {
         outageBanner.classList.add('hidden');
         return;
@@ -5959,14 +5984,31 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       const details = activeOutages
         .map((o) => {
-          const appNames = (o.appIds || []).map((id) => state.apps.find((a) => a.id === id)?.name || id).join('، ');
-          return `${getFacilityName(o.facilityId)} (${appNames})`;
+          const ents = entsOf(o);
+          const openFacs = ents.length
+            ? ents.filter((en) => !en.closedAt).map((en) => en.facilityId)
+            : [o.facilityId];
+          const facTxt = openFacs.filter(Boolean).map((id) => getFacilityName(id)).filter(Boolean).join('، ');
+          const appNames = (o.appIds || [])
+            .map((id) => ((state.apps || []).find((a) => a.id === id) || {}).name || '')
+            .filter(Boolean)
+            .join('، ');
+          /* الأقواس بتظهر بس لو فيه أسماء أنظمة — «( )» الفاضية كانت بتلخبط */
+          return facTxt + (appNames ? ' (' + appNames + ')' : '');
         })
-        .join(' | ');
+        .filter(Boolean);
+      /* نفس المنشأة ممكن تكون في أكتر من توقف مفتوح — بتتكتب مرة واحدة */
+      const detailTxt = Array.from(new Set(details)).join(' | ');
 
-      outageText.textContent = `تنبيه توقف أنظمة نشط: ${details}`;
+      if (!detailTxt) {
+        outageBanner.classList.add('hidden');
+        return;
+      }
+      outageText.textContent = `تنبيه توقف أنظمة نشط: ${detailTxt}`;
       outageBanner.classList.remove('hidden');
     }
+    /* متاحة لبقية الشاشات (وحدة التوقفات) عشان تنضّف الشريط لحظة القفل */
+    window.nzRefreshOutageBanner = updateOutageEmergencyBanner;
 
     // الإغلاق مرفوض من غير حل مكتوب — اسم اللي قفل والحل الاتنين لازم يتسجلوا
     async function closeNormalTicket(ticketId, solution, parts) {
@@ -7726,12 +7768,33 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         } catch (e) { /* تجاهل */ }
       }, 6000);
     };
+    /* «رصيد المنشأة» عمود ليه معنى لأمين مخزن المنشأة وبس — أمين المخزن الرئيسي مالهوش منشأة، فالعمود يتشال من الجدول */
+    window.nzFacBalVisible = function () {
+      try {
+        const _s = (typeof state !== 'undefined' && state && state.session) ? state.session : {};
+        const rk = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(_s.role) : String(_s.role || '')) || '';
+        if (rk === 'storekeeper') return false;
+        const fac = (_s.facilityIds && _s.facilityIds.length) ? _s.facilityIds : (_s.facilityId ? [_s.facilityId] : []);
+        return fac.length > 0;
+      } catch (e) { return true; }
+    };
     function renderInventory() {
       const tbody = document.getElementById('inventory-table-body');
       if (!tbody) return;
       /* الرصيد من الحركات لازم يتحسب قبل الرسم — كان بيتحسب في مسار التقارير بس،
          فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد» على الجدول. */
       try { if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances(); } catch (eRB) { /* تجاهل */ }
+      /* «رصيد المنشأة» مالوش معنى لأمين المخزن الرئيسي (مالوش منشأة) — العمود بيتشال من بناء الجدول نفسه، مش بـCSS */
+      const _showFacBal = (typeof window.nzFacBalVisible === 'function') ? window.nzFacBalVisible() : true;
+      try {
+        const _th = document.getElementById('nz-facbal-th');
+        if (_th) { window.__nzFacBalTh = _th; window.__nzFacBalThNext = _th.nextElementSibling || null; window.__nzFacBalThParent = _th.parentNode; }
+        if (!_showFacBal) {
+          if (window.__nzFacBalTh && window.__nzFacBalTh.parentNode) window.__nzFacBalTh.parentNode.removeChild(window.__nzFacBalTh);
+        } else if (window.__nzFacBalTh && window.__nzFacBalThParent && !window.__nzFacBalTh.parentNode) {
+          window.__nzFacBalThParent.insertBefore(window.__nzFacBalTh, window.__nzFacBalThNext || null);
+        }
+      } catch (eFB) { /* تجاهل */ }
       const isStorekeeper = state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
       const INV_PAGE = 100;
       const invShown = Math.min(state.inventory.length, window.__nzInvShown || INV_PAGE);
@@ -7740,8 +7803,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         ? invRows
             .map((item) => {
               const _bal = (window.__nzBalMap || {})[String(item.code || item.id)];
-              const _qty = (_bal !== undefined && _bal !== null) ? Number(_bal) : Number(item.qty);
-              const _unv = item.unverified && (_bal === undefined || _bal === null);
+              const _hasBal = (_bal !== undefined && _bal !== null);
+              const _qty = _hasBal ? Number(_bal) : (Number(item.qty) || 0);
+              /* «غير مؤكد» معناها داتا مش مفهومة — صنف ملوش حركة خالص يظهر 0 مع «مفيش رصيد مسجل» */
+              const _unv = item.unverified && !_hasBal;
               const lowStock = !_unv && _qty <= Number(item.minQty ?? 3);
               return `
                 <tr class="hover:bg-slate-50">
@@ -7749,14 +7814,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3 nz-sm-hide">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600 nz-sm-hide">${escapeEquipmentHtml(item.brand)}</td>
-                  <td class="p-3 text-[11px] font-bold">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>
-                  <td class="p-3 font-extrabold">${_unv ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>' : nzQtyText(_qty||0)}</td>
+                  ${_showFacBal ? `<td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>` : ''}
+                  <td class="p-3 font-extrabold">${nzQtyText(_qty || 0)}${_unv ? '<span class="block text-[9px] font-bold text-slate-400">مفيش رصيد مسجل</span>' : ''}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 rounded-full font-bold ${
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
-                    }">${_unv ? 'محتاج مراجعة' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
+                    }">${_unv ? 'مفيش رصيد مسجل' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
                   </td>
                 </tr>
               `;
@@ -7841,6 +7906,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             if (t === 'issue' && (!map[k].out || String(map[k].out.at) < at2)) map[k].out = { qty: Number(m.quantity_delta || 0), at: at2.slice(0, 10) };
           });
           window.__nzLastMoves = map;
+          /* نفس الحركات بندفعها لـstate.inventory_movements — حساب رصيد جدول الأصناف بيقرأ منها،
+             وكانت بتتحمّل في مسار التقارير بس فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد». */
+          try {
+            const rawMv = (r2.data || []).map(function (row) { return row.data || {}; }).filter(function (m) { return m && (m.id || m.itemId || m.itemCode); });
+            if (rawMv.length) state.inventory_movements = rawMv;
+            if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances();
+          } catch (eB) { /* تجاهل */ }
           okLoad = true;
         }
         if (!okLoad) throw (r && r.error) || new Error('no data');
@@ -10355,7 +10427,7 @@ window.nzAbout = function () {
   </script>
   <script src="sync.js?v=3.7"></script>
   <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
-<script src="nz-employee-report.js?v=1.7"></script><script src="offline-auth.js"></script>
+<script src="nz-employee-report.js?v=2.7"></script><script src="offline-auth.js"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
   (function () {
@@ -14982,7 +15054,13 @@ window.nzAbout = function () {
         const reps = document.getElementById('nz-inv-pane-reports');
         const itemsAct = document.getElementById('nz-inv-items-actions');
         const stocktake = document.getElementById('inventory-stocktake-box');
-        [items, receipt, moves, reps, itemsAct, stocktake].forEach(function (el) { if (el) el.classList.add('hidden'); });
+        const dashPane = document.getElementById('nz-inv-pane-dash');
+        [items, receipt, moves, reps, itemsAct, stocktake, dashPane].forEach(function (el) { if (el) el.classList.add('hidden'); });
+        if (id === 'dash' && dashPane) {
+          dashPane.classList.remove('hidden');
+          try { dashPane.innerHTML = (typeof srStoreDash === 'function') ? srStoreDash() : ''; } catch (eD1) { dashPane.innerHTML = ''; }
+          if (!dashPane.innerHTML.trim()) dashPane.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">مفيش بيانات داشبورد ليك دلوقتي.</div>';
+        }
         if (id === 'items' && items) { items.classList.remove('hidden'); if (window.nzInvWatchEmpty) window.nzInvWatchEmpty(); }
         if (id === 'items' && itemsAct) itemsAct.classList.remove('hidden');
         if (id === 'in' && receipt) { receipt.classList.remove('hidden'); if (window.nzInvRenderReceipts) window.nzInvRenderReceipts(); }
@@ -15648,7 +15726,7 @@ window.nzAbout = function () {
       document.getElementById('sc-shell')?.classList.add('hidden');
       const panel = document.querySelector('[data-tab-panel="inventory"]');
       if (panel) panel.classList.remove('hidden');
-      if (window.nzInvTab) window.nzInvTab('items');
+      if (window.nzInvTab) window.nzInvTab((state.session && state.session.mode === 'staff' && (state.session.role === 'storekeeper' || state.session.role === 'facility_storekeeper')) ? 'dash' : 'items');
       window.scrollTo(0, 0);
     };
     window.scItemBack = function () {
@@ -16057,6 +16135,7 @@ window.nzAbout = function () {
       const CAUSES = ['سيرفر', 'برنامج', 'إنترنت', 'كهرباء', 'سبب حر'];
       const RETURN_ROLES = {
         digital_transformation: 'مسؤول التحول الرقمي',
+        digital_transformation_facility: 'مسؤول التحول الرقمي بالمنشأة',
         it_manager: 'مدير نظم المعلومات بالمنشأة',
         facility_manager: 'مدير المنشأة'
       };
@@ -16096,11 +16175,26 @@ window.nzAbout = function () {
       function canReport() { const s = S(); return Boolean(s.userName || s.name || s.userId); }
       /* مدير النظام بيقفل دايمًا + أدوار العودة المعتمدة + صلاحية المعمل والأشعة */
       function canCloseRole() { return roleOf() === 'admin' || Boolean(RETURN_ROLES[roleOf()]) || (typeof hasPermission === 'function' && hasPermission('lab_radiology_manage')); }
+      /* الإغلاق: مدير النظام والتحول الرقمي المركزي (اللي مش مربوط بمنشأة) بيقفلوا أي منشأة،
+         وأي دور تاني (تحول رقمي بالمنشأة / نظم معلومات / مدير منشأة) بيقفل منشأته بس. */
       function canCloseEntry(en) {
-        if (!canCloseRole() || en.closedAt) return false;
-        if (roleOf() === 'digital_transformation') return true;
+        if (!canCloseRole() || !en || en.closedAt) return false;
+        const r = roleOf();
+        if (r === 'admin') return true;
+        if (r === 'digital_transformation') return myFacility() ? (String(myFacility()) === String(en.facilityId)) : true;
         return myFacilities().indexOf(en.facilityId) >= 0;
       }
+      /* هل الحساب ده فعلًا يقدر يقفل حاجة في التوقف ده؟ (بتحكم ظهور زر «افتح الحالة» في الهب) */
+      function canCloseOutage(o) {
+        if (!o || !canCloseRole()) return false;
+        const r = roleOf();
+        if (r === 'admin') return true;
+        if (r === 'digital_transformation' && !myFacility()) return true;
+        const opens = openEntries(o);
+        if (!opens.length) return false;
+        return opens.some((en) => canCloseEntry(en));
+      }
+      window.nzCanCloseOutage = function (id) { try { return canCloseOutage(get(id)); } catch (e) { return false; } };
 
       const AR_MONTH = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
       const p2 = (x) => String(x).padStart(2, '0');
@@ -16353,6 +16447,26 @@ window.nzAbout = function () {
         window.__dtLoadError = '';
         return true;
       };
+      /* شريط التنبيه بيقرا من state.outages — بنحدّثه محليًا لحظة القفل عشان مايفضلش شايل حالة مقفولة
+         لحد ما الريفريش يجي (والسيرفر بيتزامن بعده في نفس اللحظة). */
+      function nzSyncLocalOutage(o) {
+        try {
+          const list = (typeof state !== 'undefined' && Array.isArray(state.outages)) ? state.outages : null;
+          if (list && o) {
+            const rec = list.find((x) => String(x.id) === String(o.id));
+            if (rec) {
+              const ents = (o.entries || []).map((en) => ({ facilityId: en.facilityId, startedAt: en.startedAt, closedAt: en.closedAt || '', closedBy: en.closedBy || null }));
+              const allClosed = ents.length ? ents.every((en) => en.closedAt) : !!o.restoredAt;
+              rec.entries = ents;
+              rec.facilityId = rec.facilityId || (ents[0] && ents[0].facilityId) || '';
+              rec.restoredAt = allClosed ? (o.restoredAt || (ents.length ? (ents.map((x) => x.closedAt).filter(Boolean).sort().pop() || '') : '')) : '';
+              if (allClosed) rec.status = 'مستعادة';
+            }
+          }
+        } catch (e) { /* تجاهل */ }
+        try { if (typeof window.nzRefreshOutageBanner === 'function') window.nzRefreshOutageBanner(); } catch (e2) { /* تجاهل */ }
+      }
+
       function get(id) { return read().outages.find((o) => o.id === id) || null; }
       function nextId(d) {
         let max = 0;
@@ -16431,7 +16545,9 @@ window.nzAbout = function () {
               '<div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold">توقف مفتوح — ' + e(scopeLabel(o)) + '</span><span class="text-[10px] font-bold">من ' + fmtAt(o.startedAt) + '</span></div>' +
               '<div class="text-xs font-extrabold">' + e(causeLabel(o)) + '</div>' +
               '<div class="text-[10px] font-bold">' + o.entries.length + ' منشأة متأثرة — ' + op + ' لسه مفتوحين</div>' +
-              '<button type="button" onclick="window.dtGo && window.dtGo(\'card\',\'' + o.id + '\')" class="w-full mt-1 px-3 py-2 rounded-xl bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">افتح الحالة وسجّل عودة التشغيل</button>' +
+              (canCloseOutage(o)
+                ? '<button type="button" onclick="window.dtGo && window.dtGo(\'card\',\'' + o.id + '\')" class="w-full mt-1 px-3 py-2 rounded-xl bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">افتح الحالة وسجّل عودة التشغيل</button>'
+                : '<div class="mt-1 rounded-xl bg-white border border-rose-200 px-3 py-2 text-[10px] font-bold text-rose-900">التوقف ده في منشأة تانية — مش من حسابك. تقدر تفتحه للعرض بس.</div>') +
               '</div>';
           }).join('');
         }
@@ -16508,13 +16624,15 @@ window.nzAbout = function () {
       };
       function entryCard(o, en) {
         const open = !en.closedAt;
-        const mine = canCloseEntry(en);
+        const classified = !!o.cause && o.cause !== 'غير مصنف';
+        const mine = canCloseEntry(en) && classified;
         const h = '<div class="rounded-xl border border-slate-200 p-2 space-y-1 ' + (open ? 'bg-amber-50 border-amber-300' : 'bg-white') + '">' +
           '<div class="flex items-center justify-between gap-2">' +
           '<span class="text-[11px] font-extrabold text-slate-900">' + e(facName(en.facilityId)) + '</span>' +
           '<span class="text-[11px] font-extrabold ' + (open ? 'text-amber-900' : 'text-teal-900') + '">' + (open ? 'مفتوح — ' + fmtDur(durMin(en)) : hoursText(durMin(en))) + '</span></div>' +
           '<div class="text-[10px] text-slate-600">من ' + fmtAt(en.startedAt) + (en.closedAt ? (' إلى ' + fmtAt(en.closedAt)) : ' — لسه مفتوح') + '</div>' +
           (en.closedBy ? '<div class="text-[10px] text-slate-500">قفلها: ' + e(en.closedBy.name) + ' — ' + e(en.closedBy.roleLabel || '') + '</div>' : '') +
+          ((canCloseEntry(en) && !classified) ? '<div class="mt-1 rounded-lg bg-amber-100 border border-amber-300 px-2 py-1 text-[10px] font-bold text-amber-900">التصنيف الأول: صنّف سبب التوقف فوق، وبعدها يظهر زر عودة التشغيل.</div>' : '') +
           (mine ? '<div class="pt-1 space-y-1">' +
             '<input id="dt-r-' + e(en.facilityId) + '" type="datetime-local" value="' + nowLocal() + '" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px]" />' +
             '<button type="button" onclick="window.dtCloseEntry && window.dtCloseEntry(\'' + o.id + '\',\'' + e(en.facilityId) + '\')" class="w-full px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">' + (isCentral(o) ? 'سجّل عودة التشغيل (هتقفل على كل المنشآت)' : 'سجّل عودة التشغيل') + '</button>' +
@@ -16540,6 +16658,10 @@ window.nzAbout = function () {
           '<div class="text-[10px] text-slate-500">سجّله: ' + e(o.reportedBy && o.reportedBy.name) + ' — ' + e((o.reportedBy && o.reportedBy.roleLabel) || '') + ' • بدأ ' + fmtAt(o.startedAt) + '</div>' +
           '<div class="text-[11px] font-bold text-teal-900">مجموع ساعات المنشآت: ' + hoursText(totalMin(o.entries)) + '</div>' +
           '</div>';
+        if (isOpen(o) && !canCloseOutage(o) && (o.entries || []).length && !(o.entries || []).some((en) => !en.closedAt && myFacilities().indexOf(en.facilityId) >= 0)) {
+          h += '<div class="rounded-2xl bg-white border border-rose-200 p-3 shadow-sm"><div class="text-[11px] font-extrabold text-rose-900">التوقف ده في منشأة تانية</div>' +
+            '<div class="text-[10px] text-slate-600">مفيش عندك صلاحية تسجيل عودة التشغيل لحالة مش منشأتك. اللي يقفلها: مسؤول التحول الرقمي بالمنشأة المتأثرة أو مدير النظام.</div></div>';
+        }
         if (o.scope === 'all' && isOpen(o) && myFacility() && !attached && canReport()) {
           h += '<div class="rounded-2xl bg-white border border-teal-300 p-3 shadow-sm space-y-2">' +
             '<div class="text-[11px] font-extrabold text-teal-950">منشأتك متأثرة؟</div>' +
@@ -16618,6 +16740,7 @@ window.nzAbout = function () {
       window.dtCloseCentralEmpty = function (id) {
         const o = get(id); if (!o) return;
         if (!canCloseRole()) return showBanner('مش من حقك تقفل التوقف ده.', 'error');
+        if (!o.cause || o.cause === 'غير مصنف') return showBanner('التوقف لسه مش متصنف — صنّف السبب الأول وبعدها سجّل عودة التشغيل.', 'error');
         const at = document.getElementById('dt-rc-' + id)?.value || nowLocal();
         if (+new Date(at) > Date.now() + 60000) return showBanner('وقت العودة بعد الوقت الحالي.', 'error');
         const d = read();
@@ -16630,6 +16753,7 @@ window.nzAbout = function () {
           window.nzPushOutage(t).catch((err) => showBanner('القفل اتحفظ محليًا بس — ' + err.message, 'error'));
         }
         showBanner('اتقفل التوقف المركزي على كل المنشآت.');
+        nzSyncLocalOutage(t);
         paintCard();
         window.dtBadge && window.dtBadge();
       };
@@ -16650,6 +16774,7 @@ window.nzAbout = function () {
           window.nzPushOutage(t).catch((err) => showBanner('تأثر منشأتك اتسجل على الجهاز بس — ' + err.message, 'error'));
         }
         showBanner('اتسجّلت منشأتك على التوقف — ساعاتها بتتحسب لوحدها.');
+        nzSyncLocalOutage(t);
         paintCard();
         window.dtBadge && window.dtBadge();
       };
@@ -16659,6 +16784,7 @@ window.nzAbout = function () {
         const en = (o.entries || []).find((x) => x.facilityId === fac);
         if (!en) return;
         if (!canCloseEntry(en)) return showBanner('مش من حقك تقفل التوقف ده.', 'error');
+        if (!o.cause || o.cause === 'غير مصنف') return showBanner('التوقف لسه مش متصنف — صنّف السبب الأول وبعدها سجّل عودة التشغيل.', 'error');
         const at = document.getElementById('dt-r-' + fac)?.value || nowLocal();
         if (+new Date(at) < +new Date(en.startedAt)) return showBanner('وقت العودة قبل بداية التوقف.', 'error');
         if (+new Date(at) > Date.now() + 60000) return showBanner('وقت العودة بعد الوقت الحالي.', 'error');
@@ -16684,6 +16810,7 @@ window.nzAbout = function () {
         if (typeof window.nzPushOutage === 'function') {
           window.nzPushOutage(t).catch((err) => showBanner('القفل اتحفظ محليًا بس — ' + err.message, 'error'));
         }
+        nzSyncLocalOutage(t);
         paintCard();
         window.dtBadge && window.dtBadge();
       };
@@ -20702,7 +20829,17 @@ window.nzAbout = function () {
       const readyOnly = canIssue() && !canApprove() && !isAdminPerm();
       return scoped.filter((r) => readyOnly ? (r.status === 'approved' || r.status === 'direct_pending') : (r.status === 'pending' || r.status === 'approved' || r.status === 'direct_pending'));
     }
-    if (t === 'awaiting_approval') return scoped.filter((r) => r.status === 'pending');
+    if (t === 'awaiting_approval') {
+      /* القايمة بتتفلتر على المرحلة بتاعة صاحبها بالحرف — مش أي «اعتماد ناقص» */
+      const onlyIT = isFacilityIT() && !isAdminPerm() && !isSupervisor();
+      return scoped.filter((r) => {
+        if (r.status !== 'pending') return false;
+        if (isAdminPerm()) return true;
+        const stg = stageOf(r);
+        if (onlyIT) return stg === 'awaiting_facility_it';
+        return stg === 'awaiting_general';
+      });
+    }
     if (t === 'issued') return scoped.filter((r) => r.status === 'dispensed' && inPeriod(r));
     if (t === 'mine_issued') return mineOnly.filter((r) => r.status === 'dispensed' && inPeriod(r));
     if (t === 'all') return (isAdminPerm() || canApprove()) ? scoped : mineOnly;
@@ -21012,14 +21149,95 @@ window.nzAbout = function () {
   }
 
   /* داشبورد أمين المخزن: ٣ أرقام + الطلبات اللي في الطريق (وواقف عند مين) + المخزون اللي محتاج تدخل */
+  /* قايمة مفلترة لكل كارت: بتفتح تحت الكروت بنفس الأيقونات والمرحلة ومدة الانتظار */
+  function nzDashListHtml(kind) {
+    try {
+      const all = reqs();
+      const readySet = ['approved', 'direct_pending', 'dispensed', 'rejected', 'issued', 'delivered'];
+      const mins = function (at) {
+        try {
+          const t0 = new Date(String(at || '').replace(' ', 'T')).getTime();
+          if (!t0 || isNaN(t0)) return '';
+          const m = Math.max(0, Math.round((Date.now() - t0) / 60000));
+          const h = Math.floor(m / 60), d = Math.floor(h / 24);
+          if (d >= 1) return d + ' يوم';
+          return (h ? h + ' س ' : '') + (m % 60) + ' د';
+        } catch (e) { return ''; }
+      };
+      const stageWho = function (r) {
+        const m = { awaiting_tech: 'الدعم الفني', awaiting_facility_it: 'مدير التحول الرقمي بالمنشأة', awaiting_general: 'المشرف العام', ready: 'جاهز للصرف', dispensed: 'اتصرف', rejected: 'مرفوض' };
+        try { return m[stageOf(r)] || 'بانتظار الاعتماد'; } catch (e) { return 'بانتظار الاعتماد'; }
+      };
+      const ico = function (k) {
+        if (k === 'flight') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+        if (k === 'ready') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>';
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.5v6a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 7 6h6"/><path d="M16 3.5h4.5V8"/><path d="M20.5 3.5 12 12"/></svg>';
+      };
+      let rows = [], title = '', tone = '';
+      if (kind === 'flight') {
+        title = 'في الطريق';
+        tone = 'text-sky-800 bg-sky-50 border-sky-200';
+        rows = all.filter(function (r) { return readySet.indexOf(String(r.status || '')) === -1; });
+      } else if (kind === 'ready') {
+        title = 'جاهز للصرف';
+        tone = 'text-emerald-800 bg-emerald-50 border-emerald-200';
+        rows = all.filter(function (r) { return ['approved', 'direct_pending'].indexOf(String(r.status || '')) > -1; });
+      } else {
+        title = 'صرفت النهاردة';
+        tone = 'text-amber-800 bg-amber-50 border-amber-200';
+        const today = (function () { const d = new Date(); const p2 = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); })();
+        const localDay = function (v) {
+          try {
+            const d = new Date(String(v || '').replace(' ', 'T'));
+            if (!isNaN(d.getTime())) return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+          } catch (e) { /* تجاهل */ }
+          return String(v || '').slice(0, 10);
+        };
+        rows = all.filter(function (r) { return String(r.status) === 'dispensed' && localDay(r.dispensedAt) === today; });
+      }
+      rows = rows.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+      const head = '<div class="flex items-center justify-between gap-2 px-1 pb-1">' +
+        '<div class="text-[11px] font-extrabold text-teal-950">' + title + ' (' + rows.length + ')</div>' +
+        '<button type="button" onclick="window.nzDashPick&&window.nzDashPick(\'' + kind + '\')" class="text-[10px] font-bold text-slate-500 cursor-pointer">إغلاق</button></div>';
+      const body = rows.length ? rows.map(function (r) {
+        const qty = Number(r.qtyApproved || r.qtyRequested || r.qtyDispensed || 0);
+        const when = kind === 'done' ? (r.dispensedAt || '') : (r.createdAt || r.at || '');
+        return '<button type="button" onclick="window.srDetails&&window.srDetails(\'' + esc(r.id) + '\')" class="w-full text-right rounded-xl border border-slate-200 bg-white px-3 py-2 flex items-start gap-2 cursor-pointer">' +
+          '<span class="shrink-0 mt-0.5 ' + tone + ' rounded-full p-1">' + ico(kind) + '</span>' +
+          '<span class="min-w-0 flex-1">' +
+            '<span class="block text-[12px] font-extrabold text-teal-950 truncate">' + esc(r.itemName || r.itemId) + ' × ' + qty + '</span>' +
+            '<span class="block text-[10px] text-slate-500">' + esc(facName(r.facilityId) || '') + ' · ' + esc(stageWho(r)) + (mins(when) ? (' · ' + mins(when)) : '') + '</span>' +
+          '</span></button>';
+      }).join('') : '<div class="rounded-xl bg-white border border-slate-200 p-3 text-center text-[11px] text-slate-500">مفيش سطور في الحالة دي.</div>';
+      return '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5">' + head + body + '</div>';
+    } catch (e) { return ''; }
+  }
+  window.nzDashPick = function (kind) {
+    try {
+      window.__nzDashSel = (window.__nzDashSel === kind) ? '' : kind;
+      if (typeof window.nzInvTab === 'function') window.nzInvTab('dash');
+      else if (typeof window.srRender === 'function') window.srRender();
+    } catch (e) { /* تجاهل */ }
+  };
+
   function srStoreDash() {
     if (!canIssue()) return '';
     try {
       const all = reqs();
-      const inFlight = all.filter(function (r) { return String(r.status || '') === 'pending'; });
+      /* «في الطريق» = كل طلب مخزن من لحظة إنشائه لحد ما يبقى جاهز للصرف — أيًا كانت مرحلته */
+      const nzReadyOrDone = ['approved', 'direct_pending', 'dispensed', 'rejected', 'issued', 'delivered'];
+      const inFlight = all.filter(function (r) { return nzReadyOrDone.indexOf(String(r.status || '')) === -1; });
       const ready = all.filter(function (r) { return r.status === 'approved' || r.status === 'direct_pending'; });
       const today = nowStr().slice(0, 10);
-      const doneToday = all.filter(function (r) { return r.status === 'dispensed' && String(r.dispensedAt || '').slice(0, 10) === today; });
+      /* التاريخ المحلي (أفريقيا/القاهرة) — السطر المخزّن UTC كان بيخلّي صرف إمبارح يتحسب النهاردة */
+      const nzLocalDay = function (v) {
+        try {
+          const d = new Date(String(v || '').replace(' ', 'T'));
+          if (!isNaN(d.getTime())) return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        } catch (e) { /* تجاهل */ }
+        return String(v || '').slice(0, 10);
+      };
+      const doneToday = all.filter(function (r) { return r.status === 'dispensed' && nzLocalDay(r.dispensedAt) === today; });
       const mins = function (at) {
         try {
           const t0 = new Date(String(at || '').replace(' ', 'T')).getTime();
@@ -21029,10 +21247,22 @@ window.nzAbout = function () {
           return (h ? h + ' س ' : '') + (m % 60) + ' د';
         } catch (e) { return ''; }
       };
-      const card = function (label, val, tone) {
-        return '<div class="rounded-2xl border p-3 text-center ' + tone + '">' +
-          '<div class="text-[11px] font-bold">' + label + '</div>' +
-          '<div class="text-2xl font-black">' + val + '</div></div>';
+      /* أيقونة خط رفيع (ستroke 1.5) بنفس ستايل التابات — كحلي/تركواز */
+      const nzIco = function (kind, cls) {
+        const c = 'nz-ico ' + (cls || '');
+        if (kind === 'flight') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+        if (kind === 'ready') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>';
+        if (kind === 'done') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.5v6a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 7 6h6"/><path d="M16 3.5h4.5V8"/><path d="M20.5 3.5 12 12"/></svg>';
+        return '';
+      };
+      const card = function (label, val, tone, kind) {
+        const on = (window.__nzDashSel === kind);
+        return '<button type="button" onclick="window.nzDashPick&&window.nzDashPick(\'' + kind + '\')" class="rounded-2xl border p-2.5 text-center ' + tone + (on ? ' ring-2 ring-teal-700' : '') + ' min-h-[68px] w-full cursor-pointer" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">' +
+          '<div style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:700;white-space:nowrap;line-height:1">' +
+            '<span style="display:inline-flex;align-items:center;flex:0 0 auto">' + nzIco(kind) + '</span>' +
+            '<span style="display:inline-block">' + label + '</span>' +
+          '</div>' +
+          '<div class="text-xl font-black leading-6">' + val + '</div></button>';
       };
       const stageWho = function (r) {
         const st = stageOf(r);
@@ -21055,11 +21285,14 @@ window.nzAbout = function () {
       }).join('');
       return '<div class="space-y-2 mb-2">' +
         '<div class="grid grid-cols-3 gap-2">' +
-          card('في الطريق', inFlight.length, 'bg-sky-50 border-sky-200 text-sky-900') +
-          card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-200 text-emerald-900') +
-          card('صرفت النهاردة', doneToday.length, 'bg-teal-50 border-teal-200 text-teal-900') +
+          card('في الطريق', inFlight.length, 'bg-sky-50 border-sky-300 text-sky-800', 'flight') +
+          card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-300 text-emerald-800', 'ready') +
+          card('صرفت النهاردة', doneToday.length, 'bg-amber-50 border-amber-300 text-amber-800', 'done') +
         '</div>' +
-        (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '') +
+        /* بلوك واحد بس: لو فيه كارت مختار نعرض القايمة المفلترة، وإلا نعرض قايمة «في الطريق» الافتراضية */
+        (window.__nzDashSel
+          ? nzDashListHtml(window.__nzDashSel)
+          : (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '')) +
         (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل</div>' + lowStock + '</div>' : '') +
         '</div>';
     } catch (e) { return ''; }
@@ -21093,21 +21326,7 @@ window.nzAbout = function () {
       if (tabs.every((t) => t.id !== tab)) tab = tabs[0].id;
       tabsEl.innerHTML = tabs.map((t) => {
         let n = visibleListBase(t.id).length;
-        /* «اللي صرفته» = عدد عمليات الصرف مش عدد الطلبات */
-        if (t.id === 'issued' || t.id === 'mine_issued') {
-          try {
-            const per = window.__srPeriod || 'month';
-            const mv = (state.inventory_movements || []).filter(function (m) {
-              const ty = String(m.movementType || m.type || '');
-              if (['issue', 'out', 'dispense', 'consumption'].indexOf(ty) < 0) return false;
-              const d = String(m.performedAt || m.createdAt || m.at || '').slice(0, 10);
-              if (!d || per === 'all') return true;
-              const days = per === 'month' ? 30 : (per === '3m' ? 90 : 100000);
-              return d >= new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
-            });
-            if (mv.length) n = mv.length;
-          } catch (e) { /* تجاهل */ }
-        }
+        /* عدّاد «اللي صرفته» = نفس عدد السطور المعروضة (نفس الفلتر) */
         return '<button type="button" onclick="srSetTab(\'' + t.id + '\')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (tab === t.id ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100') + '">' + t.label + ' <span class="' + (tab === t.id ? 'text-teal-200' : 'text-slate-400') + '">(' + n + ')</span></button>';
       }).join('');
     }
@@ -21189,18 +21408,13 @@ window.nzAbout = function () {
       try {
         const capEl = document.getElementById('sr-caption');
         if (capEl && (tab === 'issued' || tab === 'mine_issued')) {
-          const per0 = window.__srPeriod || 'month';
-          const mv = (state.inventory_movements || []).filter(function (m) {
-            if (['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) < 0) return false;
-            const d = String(m.performedAt || m.createdAt || m.at || '').slice(0, 10);
-            if (!d || per0 === 'all') return true;
-            const days0 = per0 === 'month' ? 30 : (per0 === '3m' ? 90 : 100000);
-            return d >= new Date(Date.now() - days0 * 86400000).toISOString().slice(0, 10);
-          });
-          const qtySum = mv.reduce(function (a, m) { return a + (Math.abs(Number(m.quantity || m.qty || 0)) || 0); }, 0);
+          /* العدادات بتعدّ نفس السطور المعروضة بنفس الفلتر — مش كل الحركات في المخزن */
+          const qtySum = rows.reduce(function (a, r) {
+            return a + (Math.abs(Number(r.qtyDispensed || r.qtyApproved || r.qtyRequested || 0)) || 0);
+          }, 0);
           capEl.classList.remove('hidden');
           capEl.className = 'block text-[10px] font-bold text-teal-900 bg-teal-50 border border-teal-200 rounded-xl px-2.5 py-1.5';
-          capEl.innerHTML = 'عدد عمليات الصرف: <b>' + mv.length + '</b> • إجمالي الكميات المصروفة: <b>' + qtySum + '</b>';
+          capEl.innerHTML = 'عدد عمليات الصرف: <b>' + rows.length + '</b> • إجمالي الكميات المصروفة: <b>' + qtySum + '</b>';
         } else if (capEl) {
           capEl.classList.add('hidden');
           capEl.innerHTML = '';
@@ -21269,6 +21483,7 @@ window.nzAbout = function () {
       });
     }
   } catch (eD) { /* تجاهل */ }
+  try { window.srStoreDash = srStoreDash; } catch (e) { /* تجاهل */ }
   try { window.__srRenderCore = srRenderCore; } catch (e) { /* تجاهل */ }
 
   window.srSetTab = function (t) { tab = t; window.srRender(); };
@@ -23808,7 +24023,21 @@ window.nzRefreshFacilities = async function () {
   window.addEventListener('load', function () { setTimeout(checkVersion, 2500); });
 })();
 </script>
-<script>(function(){var b=(window.NAZM_BUILD_HTML||"1");document.write('<script src="./nz-ticket-simple.js?v='+b+'"><\/script>');})();</script>
+<script>(function(){
+  function setTop(){
+    try{
+      var h=0;
+      ['nz-globalbar','main-top-nav'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e);if(cs.position!=='sticky'&&cs.position!=='fixed')return;var r=e.getBoundingClientRect();if(r.height>0&&r.bottom>0)h=Math.max(h,r.bottom);});
+      document.documentElement.style.setProperty('--nz-tabs-top', Math.round(h+4)+'px');
+      var sb=document.querySelector('[data-nav-group="store"]');
+      if(sb){ if(!sb.getAttribute('title')) sb.setAttribute('title','المخزن'); if(!sb.getAttribute('aria-label')) sb.setAttribute('aria-label','المخزن'); }
+    }catch(e){}
+  }
+  setTop();
+  window.addEventListener('load',setTop);
+  window.addEventListener('resize',setTop);
+  setInterval(setTop, 4000);
+})();</script><script>(function(){var b=(window.NAZM_BUILD_HTML||"1");document.write('<script src="./nz-ticket-simple.js?v='+b+'"><\/script>');})();</script>
 <script id="nz-meddev-sysusers-js">
 /* ===== أجهزة المعمل والأشعة + سجل مستخدمي أنظمة الهيئة (جوه نُظُم) ===== */
 (function () {
