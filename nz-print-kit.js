@@ -149,7 +149,8 @@
         for (var q = 0; q < rows.length && !hasTotalRow; q++) {
           var qc = rows[q].children;
           for (var qz = 0; qz < qc.length; qz++) {
-            if (/^إجمالي/.test((qc[qz].textContent || '').trim())) { hasTotalRow = true; break; }
+            /* «الإجمالي» بأل التعريف أو «إجمالي» — الاتنين صف إجمالي */
+            if (/إجمالي/.test((qc[qz].textContent || '').trim())) { hasTotalRow = true; break; }
           }
         }
         if (hasTotalRow) return;
