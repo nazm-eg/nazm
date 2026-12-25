@@ -52,13 +52,26 @@
 
   // رسائل أخطاء الإدارة: نحوّل رد السيرفر الإنجليزي لسبب عربي واضح وخطوة عملية.
   window.nzAdminErr = function (e) {
-    let m = String((e && (e.message || e.error_description)) || e || '');
-    if (!m || m === '[object Object]') return 'خطأ غير معروف من السيرفر — حاول تاني.';
+    /* بنقرا الخطأ من أي شكل بيوصل بيه: رد سوبابيز {data,error}، أو PostgrestError، أو Error عادي.
+       قبل كده أي شكل غير مباشر كان بيرجع «خطأ غير معروف» وضيّعنا سبب الرفع الحقيقي. */
+    const src = (e && e.error && (e.error.message || e.error.code || e.error.details)) ? e.error : e;
+    let m = String((src && (src.message || src.error_description || src.details || src.hint)) || (typeof src === 'string' ? src : '') || '');
+    const code = String((src && src.code) || '');
+    if (!m || m === '[object Object]') {
+      try { m = JSON.stringify(src); } catch (_) { m = ''; }
+      if (!m || m === '{}' || m === '[object Object]') m = '';
+    }
+    if (!m) return 'خطأ غير معروف من السيرفر' + (code ? ' [' + code + ']' : '') + ' — حاول تاني.';
     if (/password too short/i.test(m)) return 'كلمة المرور قصيرة — 6 أحرف على الأقل.';
     if (/not allowed/i.test(m)) return 'الجلسة الحالية مش جلسة مدير النظام — اقفل التابات التانية، اعمل خروج، وادخل تاني بحساب المدير.';
+    if (/violates check constraint/i.test(m)) {
+      const cname = (/constraint "([^"]+)"/.exec(m) || [])[1] || '';
+      return 'السيرفر رفض الحفظ: نوع السجل ده مش مسموح في قاعدة البيانات' + (cname ? ' (' + cname + ')' : '') + '. ابعت الرسالة دي للدعم الفني بالكامل.';
+    }
+    if (/duplicate key|23505/i.test(m)) return 'فيه سجل بنفس الرقم موجود بالفعل على السيرفر.';
     if (/permission denied/i.test(m)) return 'صلاحية السيرفر مش مفعّلة للحساب ده — راجع صلاحيات مدير النظام.';
     if (/jwt|token|session|expired/i.test(m)) return 'الجلسة انتهت — سجّل الدخول تاني.';
-    return m;
+    return m + (code ? ' [' + code + ']' : '');
   };
 
   // التاب اللي فيه شاشة الإدارة ممكن تكون جلسة المتصفح اتغيّرت من تاب تاني، فالتوكن المرسل مش توكن المستخدم المعروض.
@@ -305,6 +318,23 @@
         if (!window.__nzSaveBlockedNotified) {
           window.__nzSaveBlockedNotified = true;
           try { showBanner('الحفظ على السيرفر اترفض — صلاحية الحساب مش كافية. التغيير محفوظ على الجهاز بس ومش هيتشاف عند حد تاني.', 'error'); } catch (e3) { /* تجاهل */ }
+        }
+        clearTimeout(SB.retry);
+        SB.retry = setTimeout(pushChanges, 60000);
+        return false;
+      }
+      /* خطأ في البيانات نفسها (مش نت): لازم نقول السبب الحقيقي بدل «تعذر الرفع» و«هيعيد المحاولة» للأبد */
+      const dataErr = /violates check constraint|duplicate key|invalid input syntax|null value in column|23514|23505|22P02/i.test(rawErr);
+      if (dataErr) {
+        let pendN2 = 0;
+        try { const pd2 = window.nzSyncPending(); pendN2 = Object.keys(pd2).reduce((a, k) => a + pd2[k].up + pd2[k].del, 0); } catch (e6) { pendN2 = 0; }
+        const cname = (/constraint "([^"]+)"/.exec(rawErr) || [])[1] || '';
+        setSync('error', 'السيرفر رفض حفظ بعض التغييرات — ' + (cname || rawErr || 'سبب غير معروف'));
+        if (!window.__nzDataErrNotified || window.__nzDataErrNotified !== rawErr) {
+          window.__nzDataErrNotified = rawErr;
+          try {
+            showBanner('السيرفر رفض حفظ ' + (pendN2 || '') + ' تغيير — ' + (cname ? ('القيد ' + cname) : (rawErr || 'سبب غير معروف')) + '. ده مش عطل نت: التغيير محفوظ على الجهاز بس ومش هيتشاف عند حد تاني، ومحتاج تدخّل الدعم الفني.', 'error');
+          } catch (e7) { /* تجاهل */ }
         }
         clearTimeout(SB.retry);
         SB.retry = setTimeout(pushChanges, 60000);

@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.399";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.400";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -10425,7 +10425,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=3.7"></script>
+  <script src="sync.js?v=3.8"></script>
   <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=2.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -24275,6 +24275,12 @@ window.nzRefreshFacilities = async function () {
     if (!rec.name) return toast('اكتب اسم الجهاز.', 'error');
     if (!rec.facilityId) return toast('اختار المنشأة.', 'error');
     const rows = mdRows();
+    /* السيريال فريد على مستوى المنشأة: نفس السيريال مايتسجلش مرتين لنفس المنشأة */
+    const _sn = String(rec.serialNumber || '').trim().toLowerCase();
+    if (_sn) {
+      const clash = rows.find((x) => String(x.id) !== String(id || '') && String(x.facilityId || '') === String(rec.facilityId) && String(x.serialNumber || '').trim().toLowerCase() === _sn);
+      if (clash) return toast('السيريال ' + rec.serialNumber + ' مسجّل بالفعل لجهاز تاني في نفس المنشأة (' + (clash.name || '') + ' — ' + (clash.model || '') + '). السيريال لازم يكون فريد في المنشأة.', 'error');
+    }
     const at = nowStr(); const who = me();
     if (id) {
       const d = rows.find((x) => String(x.id) === String(id)); if (!d) return;
