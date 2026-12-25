@@ -45,9 +45,10 @@
       '.hd .r{display:flex;align-items:center;gap:4mm;width:66%}' +
       '.hd .l{width:34%;text-align:left;display:flex;flex-direction:column;justify-content:center}' +
       '.hd img{width:19mm;height:19mm;object-fit:contain;flex:0 0 auto}' +
-      '.hd .lines{line-height:1.35}' +
+      '.hd .lines{line-height:1.35;min-width:0}' +
+      '.hd .l1,.hd .l3{white-space:nowrap}' +
       '.hd .l1{font-size:10pt;font-weight:400;color:#334155}' +
-      '.hd .l2{font-family:"Cairo",sans-serif;font-size:16pt;font-weight:700;margin-top:.8mm}' +
+      '.hd .l2{font-family:"Cairo",sans-serif;font-size:16pt;font-weight:700;margin-top:.8mm;white-space:nowrap}' +
       '.hd .l3{font-family:"Cairo",sans-serif;font-size:12pt;font-weight:600;color:#0f766e;margin-top:.8mm}' +
       '.hd .tt{font-family:"Cairo",sans-serif;font-size:15pt;font-weight:700;color:#0f172a;line-height:1.25;white-space:nowrap}' +
       '.hd .per{font-size:9.5pt;color:#475569;margin-top:1mm}' +
@@ -234,7 +235,13 @@
        من غير الـviewport ده الموبايل بيعرض الصفحة بعرض ٩٨٠ وهمي فيطلع المحتوى مضغوط والترويسة مقصوصة */
     var vpW = o.landscape ? 1123 : 794;
     return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><meta name="viewport" content="width=' + vpW + '"><title>' + esc(o.title || 'تقرير') + '</title><style>' + css() + pageCss + extra + '</style></head><body>' +
-      header(o) + stripHTML(o) + bodyHtml + sig + (o.meta ? '<div class="meta">' + esc(o.meta) + '</div>' : '') + footScript(pageMM) + '</body></html>';
+      header(o) + stripHTML(o) + bodyHtml + sig + (o.meta ? '<div class="meta">' + esc(o.meta) + '</div>' : '') + footScript(pageMM) + fitScript() + '</body></html>';
+  }
+
+  /* اسم الهيئة والإدارة والفرع في سطر واحد: لو المساحة ضيقة نصغّر الخط لحد ما يدخل،
+     بدل ما يتكسر على سطرين (طلب منير). */
+  function fitScript() {
+    return '<script>(function(){function fit(){var els=document.querySelectorAll(".hd .l1,.hd .l2,.hd .l3");for(var i=0;i<els.length;i++){var el=els[i];el.style.whiteSpace="nowrap";var s=parseFloat(getComputedStyle(el).fontSize)||16;var g=0;while(el.scrollWidth>el.clientWidth+1&&s>7&&g<60){s-=0.5;el.style.fontSize=s+"px";g++;}}}function boot(){setTimeout(fit,40);setTimeout(fit,400);}if(document.readyState!=="loading")boot();else document.addEventListener("DOMContentLoaded",boot);window.addEventListener("resize",function(){setTimeout(fit,60);});})();<' + '/script>';
   }
 
   function ensureFonts() {
