@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.404";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.416";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -257,6 +257,11 @@ window.NZ_ROLE_BASE_PERMS = {
 };
 /* الأدوار اللي لازم تكون متعينة على منشأة واحدة */
 window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician','lab_radiology'];
+/* أمين المخزن الرئيسي وأمين مخزن المنشأة نفس الشغل — أي شرط على «أمين مخزن» لازم يشمل الاتنين */
+window.nzIsStoreRole = function (r) {
+  var k = String(r || ((typeof state !== 'undefined' && state && state.session) ? state.session.role : '') || '');
+  return k === 'storekeeper' || k === 'facility_storekeeper';
+};
 window.NZ_ROLE_LABEL = function (key, fallback) {
   var k = String(key == null ? '' : key).trim();
   return (window.NZ_ROLES && window.NZ_ROLES[k]) || fallback || k || '';
@@ -4003,7 +4008,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         }
         if (isAdmin) return true;
         if (n.userId && n.userId === state.session.userId) return true;
-        if (n.targetRole === 'all' || n.targetRole === state.session.role) {
+        const myRole = normalizeRoleKey(state.session.role) || state.session.role;
+        const roleHit = n.targetRole === 'all' || n.targetRole === myRole
+          || (Array.isArray(n.targetRoles) && n.targetRoles.some((r) => (normalizeRoleKey(r) || r) === myRole))
+          || (Array.isArray(n.alsoRoles) && n.alsoRoles.some((r) => (normalizeRoleKey(r) || r) === myRole))
+          || (n.audience && n.audience.type === 'role' && ((normalizeRoleKey(n.audience.id) || n.audience.id) === myRole));
+        if (roleHit) {
+          /* لو الإشعار محدد بدور محتاج صلاحية معينة (مثلًا المعمل والأشعة) — الصلاحية لازم تكون موجودة */
+          const permReq = n.permRoles && n.permRoles[myRole];
+          if (permReq && !(typeof hasPermission === 'function' && hasPermission(permReq))) return false;
           if (!n.facilityId || (state.session.facilityIds || []).includes(n.facilityId)) return true;
         }
         return false;
@@ -4732,7 +4745,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')) && _scrOk('meddev'),
         sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')) && _scrOk('sysusers'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _scrOk('apps'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))) && _scrOk('inventory'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (window.nzIsStoreRole() && hasPermission('inventory_manage'))) && _scrOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _scrOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _scrOk('admin')
       };
@@ -4780,7 +4793,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       // أمين المخزن يدير التشغيل اليومي: إضافة أصناف جديدة والوارد والصرف.
       // تعديل الصنف الموجود يتم بطلب اعتماد من مدير النظام فقط.
       const canOperateInventory = state.session.mode === 'staff' &&
-        state.session.role === 'storekeeper' && hasPermission('inventory_manage');
+        window.nzIsStoreRole() && hasPermission('inventory_manage');
       const invForm = document.getElementById('inventory-add-item-form');
       if (invForm) {
         invForm.classList.toggle('hidden', !canOperateInventory);
@@ -4906,7 +4919,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')) && _sOk('meddev'),
         sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')) && _sOk('sysusers'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _sOk('apps'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _sOk('inventory'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || window.nzIsStoreRole() || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _sOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _sOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _sOk('admin')
       };
@@ -4923,8 +4936,35 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         setTimeout(() => { try { if (window.nzRenderMovePending) window.nzRenderMovePending(); } catch (e) { /* تجاهل */ } }, 600);
       }
       /* أمين المخزن بيفتح المخزن على تاب «الداشبورد» أول مرة — وبعدها بيفضل على اختياره */
+      /* أي إعادة رسم بتعمل لوحات جديدة مخفية، فكانت الشاشة تفضل مخفية أو ترجع لتاب تاني.
+         بنثبّت التاب النشط على اللوحات بعد أي تغيير في الصفحة. */
+      try {
+        window.__nzActiveTab = tabName;
+        if (!window.__nzTabObserver) {
+          let _t = null;
+          const _apply = function () {
+            try {
+              if (typeof state === 'undefined' || !state || !state.session) return;
+              const want = state.activeTab || 'dashboard';
+              document.querySelectorAll('[data-tab-panel]').forEach(function (pnl) {
+                pnl.classList.toggle('hidden', pnl.getAttribute('data-tab-panel') !== want);
+              });
+            } catch (e0) { /* تجاهل */ }
+          };
+          window.__nzTabObserver = new MutationObserver(function () { clearTimeout(_t); _t = setTimeout(_apply, 80); });
+          window.__nzTabObserver.observe(document.body, { childList: true, subtree: true });
+          window.nzReapplyActiveTab = _apply;
+        }
+      } catch (eObs) { /* تجاهل */ }
       if (tabName === 'inventory') {
         try {
+          /* شاشة المخزن هي اللي تكسب: قفل شاشة طلبات المخزن لو كانت مفتوحة فوقها،
+             وأظهر لوحة المخزن تاني بعد أي إعادة رسم — قبل كده كانت بتفضل مخفية والمستخدم يشوف تاب فاضي. */
+          const _sr = document.getElementById('sr-shell'); if (_sr) _sr.classList.add('hidden');
+          const _main = document.getElementById('main-app-shell'); if (_main) _main.classList.remove('hidden');
+          document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
+            panel.classList.toggle('hidden', panel.getAttribute('data-tab-panel') !== 'inventory');
+          });
           const _rk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session && state.session.role) : '';
           const _isStore = state.session && state.session.mode === 'staff' && (_rk === 'storekeeper' || _rk === 'facility_storekeeper');
           if (_isStore && !window.__nzInvTab && window.nzInvTab) window.nzInvTab('dash');
@@ -5725,6 +5765,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           ticket.assignedParty = 'lab_radiology+technician';
           state.notifications.unshift({
             id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
+            targetRoles: ['lab_radiology', 'technician'],
             notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
             text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
             time: 'الآن', createdAt: nowStr, read: false
@@ -6262,8 +6303,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       const filtered = state.tickets.filter((t) => {
         if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
-        if (state.session.mode === 'staff' && state.session.role === 'storekeeper' && t.track !== 'new_device_req') return false;
-        if (state.session.mode === 'staff' && !hasPermission('admin_panel') && state.session.role !== 'storekeeper' && !(state.session.facilityIds || []).includes(t.facilityId)) return false;
+        if (state.session.mode === 'staff' && window.nzIsStoreRole() && t.track !== 'new_device_req') return false;
+        if (state.session.mode === 'staff' && !hasPermission('admin_panel') && !window.nzIsStoreRole() && !(state.session.facilityIds || []).includes(t.facilityId)) return false;
         if (trackFilter !== 'all' && t.track !== trackFilter) return false;
         const isClosed = (typeof nzTicketIsClosed === 'function') ? nzTicketIsClosed(t) : (t.status === 'مغلق' || t.status.includes('استعادة'));
         if (statusFilter === 'open' && isClosed) return false;
@@ -6466,7 +6507,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         hasPermission('admin_panel') &&
         ['pending', 'needs_review'].includes(status);
       const canIssue = state.session.mode === 'staff' &&
-        state.session.role === 'storekeeper' && hasPermission('inventory_manage') &&
+        window.nzIsStoreRole() && hasPermission('inventory_manage') &&
         ['approved', 'partially_fulfilled'].includes(status) && remaining > 0;
       const stockOptions = (state.inventory || []).map(function (item) {
         const code = escapeEquipmentHtml(item.code);
@@ -6532,7 +6573,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         window.SB.snap.tickets.set(ticketId, JSON.stringify(latest));
       }
       if (latest.track === 'new_device_req' && latest.itemId &&
-          (hasPermission('admin_panel') || state.session.role === 'storekeeper')) {
+          (hasPermission('admin_panel') || window.nzIsStoreRole())) {
         const stockResult = await db.from('hd_records').select('data')
           .eq('collection', 'inventory').eq('id', latest.itemId).maybeSingle();
         if (!stockResult.error && stockResult.data) {
@@ -6615,7 +6656,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
     async function submitEquipmentIssue(event, ticketId) {
       event.preventDefault();
-      if (state.session.mode !== 'staff' || state.session.role !== 'storekeeper' || !hasPermission('inventory_manage')) {
+      if (state.session.mode !== 'staff' || !window.nzIsStoreRole() || !hasPermission('inventory_manage')) {
         return showBanner('صرف الأجهزة من المخزن متاح لأمين المخزن فقط.', 'error');
       }
       const stockItemId = document.getElementById('issue-item-' + ticketId).value;
@@ -7821,7 +7862,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           window.__nzFacBalThParent.insertBefore(window.__nzFacBalTh, window.__nzFacBalThNext || null);
         }
       } catch (eFB) { /* تجاهل */ }
-      const isStorekeeper = state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
+      const isStorekeeper = state.session.mode === 'staff' && window.nzIsStoreRole() && hasPermission('inventory_manage');
       const INV_PAGE = 100;
       const invShown = Math.min(state.inventory.length, window.__nzInvShown || INV_PAGE);
       const invRows = state.inventory.slice(0, invShown);
@@ -7840,7 +7881,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3 nz-sm-hide">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600 nz-sm-hide">${escapeEquipmentHtml(item.brand)}</td>
-                  ${_showFacBal ? `<td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>` : ''}
+                  ${_showFacBal ? `<td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="font-extrabold">0</span><span class="block text-[9px] font-bold text-slate-400">مفيش حركة للمنشأة</span>' : nzQtyText(fb); })()}</td>` : ''}
                   <td class="p-3 font-extrabold">${nzQtyText(_qty || 0)}${_unv ? '<span class="block text-[9px] font-bold text-slate-400">مفيش رصيد مسجل</span>' : ''}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
@@ -8055,7 +8096,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function isInventoryStorekeeper() {
       /* الدور نفسه هو الصلاحية: أمين المخزن بيتقبل بالدور حتى لو مصفوفة الصلاحيات فاضية
          (الحسابات الجديدة كانت بتتحفظ من غير صلاحيات فبتتقفل من شغلها). */
-      return state.session.mode === 'staff' && state.session.role === 'storekeeper';
+      return state.session.mode === 'staff' && window.nzIsStoreRole();
     }
     function isInventoryAdmin() {
       return state.session.mode === 'staff' && hasPermission('admin_panel');
@@ -9220,7 +9261,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
     function getEquipmentStockMatch(t) {
       const canViewStock = hasPermission('admin_panel') ||
-        (state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage'));
+        (state.session.mode === 'staff' && window.nzIsStoreRole() && hasPermission('inventory_manage'));
       if (!canViewStock) return {status:'restricted',label:'بيانات المخزون غير متاحة لهذا الدور',qty:null};
       const name=String(t.requestedItemName||t.itemName||t.itemId||'').trim().toLowerCase();
       const id=String(t.itemId||'').trim().toLowerCase();
@@ -10451,7 +10492,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=3.8"></script>
+  <script src="sync.js?v=4.1"></script>
   <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=2.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -11141,6 +11182,7 @@ window.nzAbout = function () {
             ticket.assignedParty = 'lab_radiology+technician';
             state.notifications.unshift({
               id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
+            targetRoles: ['lab_radiology', 'technician'],
               notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
               text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
               time: 'الآن', createdAt: nowStr, read: false
@@ -12947,7 +12989,7 @@ window.nzAbout = function () {
         return map[facilityId] || '';
       }
       const hasApprover = (facilityId) => !!approverOf(facilityId);
-      const canDispense = () => roleKey() === 'storekeeper' || (typeof hasPermission === 'function' && hasPermission('inventory_manage'));
+      const canDispense = () => window.nzIsStoreRole() || (typeof hasPermission === 'function' && hasPermission('inventory_manage'));
       // الأدوار اللي بتشوف كل المنشآت معرّفة بالنص هنا — أي دور تاني نطاقه منشآته المسجلة بس
       const ALL_FACS_ROLES = ['admin', 'storekeeper', 'work_order_manager', 'digital_transformation'];
       const seesAllFacs = () => ALL_FACS_ROLES.indexOf(roleKey()) >= 0;
@@ -13869,7 +13911,7 @@ window.nzAbout = function () {
         return normalizeRoleKey(s.role) || normalizeRoleKey(s.roleLabel) || '';
       };
       const hasPerm = (k) => (typeof hasPermission === 'function' && hasPermission(k));
-      const canStore = () => roleKey() === 'storekeeper' || hasPerm('inventory_manage');
+      const canStore = () => window.nzIsStoreRole() || hasPerm('inventory_manage');
       const canInstall = () => canStore() || roleKey() === 'technician' || hasPerm('support_team_manage');
       const myFacilities = () => {
         const s = (typeof state !== 'undefined' && state.session) ? state.session : {};
@@ -15752,7 +15794,7 @@ window.nzAbout = function () {
       document.getElementById('sc-shell')?.classList.add('hidden');
       const panel = document.querySelector('[data-tab-panel="inventory"]');
       if (panel) panel.classList.remove('hidden');
-      if (window.nzInvTab) window.nzInvTab((state.session && state.session.mode === 'staff' && (state.session.role === 'storekeeper' || state.session.role === 'facility_storekeeper')) ? 'dash' : 'items');
+      if (window.nzInvTab) window.nzInvTab((state.session && state.session.mode === 'staff' && (window.nzIsStoreRole() || state.session.role === 'facility_storekeeper')) ? 'dash' : 'items');
       window.scrollTo(0, 0);
     };
     window.scItemBack = function () {
@@ -18231,7 +18273,7 @@ window.nzAbout = function () {
         admin: NZ_REPORTS_ALL,
         general_supervisor: NZ_REPORTS_ALL,
         branch_supervisor: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
-        facility_manager: ['tickets','downtime','asg','eval','sysacct'],
+        facility_manager: ['tickets','downtime','asg','eval','sysacct','meddev'],
         it_manager: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
         storekeeper: ['stock','demand'],
         facility_storekeeper: ['stock','demand'],
@@ -18865,7 +18907,15 @@ window.nzAbout = function () {
       window.dbOpenReport = function (key) {
         const k = key || 'tickets';
         if (!nzCanSeeReport(k)) { showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error'); return; }
-        curRep = k; dbShow('report');
+        curRep = k;
+        /* «فتح» من مركز التقارير كان بينادي العرض جوه شاشة التقارير من غير ما يفتحها،
+           فالكارت ماكانش بيفتح حاجة. بنفتح الشاشة الأول لو مقفولة. */
+        try {
+          const shell = document.getElementById('db-shell');
+          const closed = !shell || shell.classList.contains('hidden');
+          if (closed && typeof window.dbOpen === 'function') window.dbOpen();
+        } catch (e0) { /* تجاهل */ }
+        dbShow('report');
       };
       window.dbPrint = function () {
         const rep = buildReport(curRep);
@@ -18957,7 +19007,7 @@ window.nzAbout = function () {
       const MOVE_LABEL = { in: 'استلام للرئيسي', to_facility: 'صرف للمنشأة / تحويل', ticket: 'صرف على تيكت', issue: 'صرف على طلب', consume: 'استهلاك', opinion: 'رأي الدعم الفني', approve: 'اعتماد', branch_approve: 'اعتماد المشرف العام', reject: 'رفض', resend: 'إرسال للاعتماد' };
 
       window.stIsFacStore = () => rk() === 'facility_storekeeper';
-      window.stCanTransfer = () => rk() === 'storekeeper' || rk() === 'admin' || (typeof hasPermission === 'function' && hasPermission('inventory_manage'));
+      window.stCanTransfer = () => window.nzIsStoreRole() || rk() === 'admin' || (typeof hasPermission === 'function' && hasPermission('inventory_manage'));
       // مين أمين مخزن المنشأة؟ من مستخدمي البرنامج
       window.stHasFacStore = function (fac) {
         const users = Array.isArray(state.users) ? state.users : [];
@@ -19667,7 +19717,7 @@ window.nzAbout = function () {
     meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')),
     sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')),
     apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
-    inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
+    inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (window.nzIsStoreRole() && hasPermission('inventory_manage'))),
     reports: state.session.mode === 'staff' && hasPermission('reports_view'),
     meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')),
     sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')),
@@ -19698,7 +19748,7 @@ window.nzAbout = function () {
       var p = function (k) { return typeof hasPermission === 'function' && hasPermission(k); };
       var role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session.role) : state.session.role;
       if (p('admin_panel')) return null;
-      if (role === 'storekeeper') return ['inventory', 'st'];
+      if (role === 'storekeeper' || role === 'facility_storekeeper') return ['inventory', 'st'];
       if (role === 'technician') return ['dashboard', 'tq', 'tickets', 'dt', 'att', 'asg', 'assets', 'st', 'ntf'];
       if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
       if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
@@ -24146,6 +24196,13 @@ window.nzRefreshFacilities = async function () {
         text: 'جهاز ' + (catTxt ? (catTxt + ' ') : '') + 'بقى ' + stTxt + ': ' + (device.name || ''),
         priority: 'important',
         audience: { type: 'role', id: 'lab_radiology' },
+        /* المستلمون: كل من عنده صلاحية المعمل والأشعة في نفس المنشأة + الأدوار الإدارية الأعلى.
+           مش دور واحد بس — عشان لو اتضاف حد تاني بعدين يوصله. */
+        targetRoles: ['lab_radiology', 'technician', 'facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
+        alsoRoles: ['facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
+        /* الأدوار دي بيوصلها الإشعار بس لو معاها صلاحية المعمل والأشعة فعلاً
+           (مسؤول المعمل والأشعة في التحول الرقمي = دور digital_transformation + الصلاحية) */
+        permRoles: { lab_radiology: 'lab_radiology_manage', digital_transformation: 'lab_radiology_manage', digital_transformation_facility: 'lab_radiology_manage' },
         senderId: (state.session && state.session.userId) || null,
         senderName: (state.session && state.session.userName) || null,
         createdAt: now.toISOString(),
