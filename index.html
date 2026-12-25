@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.374";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.375";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7759,8 +7759,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         ? invRows
             .map((item) => {
               const _bal = (window.__nzBalMap || {})[String(item.code || item.id)];
-              const _qty = (_bal !== undefined && _bal !== null) ? Number(_bal) : Number(item.qty);
-              const _unv = item.unverified && (_bal === undefined || _bal === null);
+              const _hasBal = (_bal !== undefined && _bal !== null);
+              const _qty = _hasBal ? Number(_bal) : (Number(item.qty) || 0);
+              /* «غير مؤكد» معناها داتا مش مفهومة — صنف ملوش حركة خالص يظهر 0 مع «مفيش رصيد مسجل» */
+              const _unv = item.unverified && !_hasBal;
               const lowStock = !_unv && _qty <= Number(item.minQty ?? 3);
               return `
                 <tr class="hover:bg-slate-50">
@@ -7769,13 +7771,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600 nz-sm-hide">${escapeEquipmentHtml(item.brand)}</td>
                   <td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>
-                  <td class="p-3 font-extrabold">${_unv ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>' : nzQtyText(_qty||0)}</td>
+                  <td class="p-3 font-extrabold">${nzQtyText(_qty || 0)}${_unv ? '<span class="block text-[9px] font-bold text-slate-400">مفيش رصيد مسجل</span>' : ''}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3">
                     <span class="px-2.5 py-0.5 rounded-full font-bold ${
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
-                    }">${_unv ? 'محتاج مراجعة' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
+                    }">${_unv ? 'مفيش رصيد مسجل' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
                   </td>
                 </tr>
               `;
@@ -21135,21 +21137,7 @@ window.nzAbout = function () {
       if (tabs.every((t) => t.id !== tab)) tab = tabs[0].id;
       tabsEl.innerHTML = tabs.map((t) => {
         let n = visibleListBase(t.id).length;
-        /* «اللي صرفته» = عدد عمليات الصرف مش عدد الطلبات */
-        if (t.id === 'issued' || t.id === 'mine_issued') {
-          try {
-            const per = window.__srPeriod || 'month';
-            const mv = (state.inventory_movements || []).filter(function (m) {
-              const ty = String(m.movementType || m.type || '');
-              if (['issue', 'out', 'dispense', 'consumption'].indexOf(ty) < 0) return false;
-              const d = String(m.performedAt || m.createdAt || m.at || '').slice(0, 10);
-              if (!d || per === 'all') return true;
-              const days = per === 'month' ? 30 : (per === '3m' ? 90 : 100000);
-              return d >= new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
-            });
-            if (mv.length) n = mv.length;
-          } catch (e) { /* تجاهل */ }
-        }
+        /* عدّاد «اللي صرفته» = نفس عدد السطور المعروضة (نفس الفلتر) */
         return '<button type="button" onclick="srSetTab(\'' + t.id + '\')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (tab === t.id ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100') + '">' + t.label + ' <span class="' + (tab === t.id ? 'text-teal-200' : 'text-slate-400') + '">(' + n + ')</span></button>';
       }).join('');
     }
@@ -21231,18 +21219,13 @@ window.nzAbout = function () {
       try {
         const capEl = document.getElementById('sr-caption');
         if (capEl && (tab === 'issued' || tab === 'mine_issued')) {
-          const per0 = window.__srPeriod || 'month';
-          const mv = (state.inventory_movements || []).filter(function (m) {
-            if (['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) < 0) return false;
-            const d = String(m.performedAt || m.createdAt || m.at || '').slice(0, 10);
-            if (!d || per0 === 'all') return true;
-            const days0 = per0 === 'month' ? 30 : (per0 === '3m' ? 90 : 100000);
-            return d >= new Date(Date.now() - days0 * 86400000).toISOString().slice(0, 10);
-          });
-          const qtySum = mv.reduce(function (a, m) { return a + (Math.abs(Number(m.quantity || m.qty || 0)) || 0); }, 0);
+          /* العدادات بتعدّ نفس السطور المعروضة بنفس الفلتر — مش كل الحركات في المخزن */
+          const qtySum = rows.reduce(function (a, r) {
+            return a + (Math.abs(Number(r.qtyDispensed || r.qtyApproved || r.qtyRequested || 0)) || 0);
+          }, 0);
           capEl.classList.remove('hidden');
           capEl.className = 'block text-[10px] font-bold text-teal-900 bg-teal-50 border border-teal-200 rounded-xl px-2.5 py-1.5';
-          capEl.innerHTML = 'عدد عمليات الصرف: <b>' + mv.length + '</b> • إجمالي الكميات المصروفة: <b>' + qtySum + '</b>';
+          capEl.innerHTML = 'عدد عمليات الصرف: <b>' + rows.length + '</b> • إجمالي الكميات المصروفة: <b>' + qtySum + '</b>';
         } else if (capEl) {
           capEl.classList.add('hidden');
           capEl.innerHTML = '';
