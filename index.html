@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.478";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.479";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5586,7 +5586,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
     // ===== أصناف المخزن في فورم البلاغ: دروب ليست مفلترة على الجهاز المختار =====
     function supplyInventory() {
-      return (Array.isArray(state.inventory) ? state.inventory : []).filter((i) => i && i.code).map((i) => ({
+      const _src = (Array.isArray(state.inventory) && state.inventory.length) ? state.inventory
+                 : (Array.isArray(window.__nzReqItems) ? window.__nzReqItems : []);
+      return _src.filter((i) => i && i.code).map((i) => ({
         code: String(i.code),
         name: i.name || String(i.code),
         unit: i.unit || 'قطعة',
@@ -5636,8 +5638,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         sel.innerHTML = '<option value="">بيحمّل الأصناف…</option>';
         const _done = function () { window.__nzSupplyLoading = 0; try { populateSupplyItems(); } catch (e) { /* تجاهل */ } };
         try {
+          const _db = window.SB && window.SB.db;
+          if (_db && typeof _db.rpc === 'function') {
+            /* الأصناف بتيجي من دالة سيرفر (بدون أرصدة للموظف) — جدول المخزن نفسه مقفول عليه بـRLS */
+            _db.rpc('hd_items_for_request').then(function (r) {
+              if (!r.error && Array.isArray(r.data) && r.data.length) {
+                window.__nzReqItems = r.data.map(function (x) {
+                  return { code: x.code, name: x.name, unit: x.unit || 'قطعة',
+                    qty: (typeof x.qty === 'number' ? x.qty : (x.available ? 1 : 0)),
+                    category: x.category || '', models: x.models || [], types: x.types || [], available: !!x.available };
+                });
+              }
+              _done();
+            }).catch(_done);
+            return;
+          }
           if (typeof window.nzInvRepLoad === 'function') { window.nzInvRepLoad(true).then(_done, _done); }
-          else if (typeof window.nzLoadInventoryCatalog === 'function') { window.nzLoadInventoryCatalog(); setTimeout(_done, 1500); }
           else { _done(); }
         } catch (e0) { window.__nzSupplyLoading = 0; }
         return;
@@ -5654,7 +5670,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       list = fellBack ? list : fitted;
       const prev = sel.value;
       sel.innerHTML = list.length
-        ? list.map((i) => '<option value="' + i.code + '"' + (i.code === prev ? ' selected' : '') + '>' + i.name + '</option>').join('')
+        ? list.map((i) => '<option value="' + i.code + '"' + (i.code === prev ? ' selected' : '') + '>' + i.name + (i.available === false ? ' — غير متوفر حاليًا' : '') + '</option>').join('')
         : '<option value="">مفيش أصناف مسجّلة في المخزن — كلّم أمين المخزن</option>';
       const hint = document.getElementById('tkt-supply-hint');
       if (hint) {
