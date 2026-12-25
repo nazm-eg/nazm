@@ -345,6 +345,26 @@
       ['الجهاز المرتبط', deviceLine(t)],
       ['تاريخ الفتح', fullStamp(t.createdAt)]
     ];
+    /* القالب الموحد: نفس عدة الطباعة الرسمية بدل ترويسة خاصة */
+    if (window.NZPrintKit) {
+      var base = (typeof window.nzPrintBase === 'function')
+        ? window.nzPrintBase('ticket', { period: false, codeLabel: 'رقم المستند', scope: facName(t.facilityId) }, 'سجل التذكرة')
+        : { logo: (window.orgLogoUrl ? window.orgLogoUrl() : '') };
+      var steps = timelineSteps(t);
+      var body = '<table><thead><tr><th class="t">البيان</th><th class="t">القيمة</th></tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr><td class="t">' + esc(r[0]) + '</td><td class="t">' + esc(r[1]) + '</td></tr>'; }).join('') +
+          '</tbody></table>' +
+        '<h2><span>الخطوات — من عمل ماذا</span></h2>' +
+        '<table><thead><tr><th class="t">الخطوة</th><th>التاريخ والوقت</th><th class="t">بواسطة</th><th class="t">ملاحظة</th></tr></thead><tbody>' +
+          steps.map(function (x) { return '<tr><td class="t">' + esc(x.title) + '</td><td>' + esc(fullStamp(x.at)) + '</td><td class="t">' + esc(x.who) + '</td><td class="t">' + esc(x.note || '—') + '</td></tr>'; }).join('') +
+        '</tbody></table>';
+      window.NZPrintKit.open(Object.assign(base, {
+        title: 'سجل التذكرة',
+        subtitle: '#' + t.id + ' • ' + statusTxt + (mins === null ? '' : ' • ' + durationText(mins)),
+        body: body
+      }));
+      return;
+    }
     const wrap = document.createElement('div');
     wrap.id = 'nzt-print-wrap';
     wrap.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;display:none';

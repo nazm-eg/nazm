@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.496";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.497";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6996,9 +6996,17 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         '.org-sub { font-size: 12.5px; }' +
         '.logo { width: 58px; height: 58px; }';
       openPrintableReportWindow(
-        `تذكرة #${t.id}`,
+        'تذكرة دعم فني',
         infoHtml + deviceHtml + descHtml + repairHtml + (histHtml ? '<div class="card" style="margin-top:10px"><b>سجل الإجراءات:</b></div>' + histHtml : ''),
-        ticketCss
+        ticketCss,
+        'ticketDoc',
+        {
+          codeLabel: 'رقم المستند',
+          code: String(t.id || ''),
+          period: false,
+          scope: getFacilityName(t.facilityId),
+          subtitle: String(t.id || '') + ' • ' + (t.status || '') + ' • ' + getFacilityName(t.facilityId)
+        }
       );
     }
 
@@ -9563,19 +9571,68 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       }
     }
 
-    function openPrintableReportWindow(reportTitle, bodyHtml, extraCss) {
+    /* ---------- القالب الموحد للطباعة: شريط البيانات + الشعار + المستخدم ---------- */
+    const NZ_NO_SIG = { wo: 1, form: 1 };
+    const NZ_CODE_MAP = [['قصة حياة', 'AST'], ['أمر شغل', 'WO'], ['سجل التذكرة', 'TKT'], ['تذكرة', 'TKT'],
+      ['حركة المخزن', 'STK-MOV'], ['سجل الوارد', 'STK-IN'], ['المخزن الرئيسي', 'MAIN-STK'], ['تقرير المخزن', 'STK'],
+      ['المجمع', 'SUM'], ['توقف الأنظمة', 'OUTAGES'], ['التحول الرقمي', 'DTRANS'], ['تقرير موظف', 'EMP'], ['الموظفين', 'EMP'],
+      ['طلبات الأجهزة', 'DEVREQ'], ['رسم بياني', 'CHART'], ['المخزون', 'STOCK']];
+    function nzPrintUser() { return (state.session && state.session.userName) || 'النظام'; }
+    function nzCodeFor(key, title) {
+      let k = key;
+      if (!k && title) { const hit = NZ_CODE_MAP.find((x) => String(title).indexOf(x[0]) !== -1); k = hit ? hit[1] : 'DOC'; }
+      return String(k || 'DOC').toUpperCase();
+    }
+    function nzRepCode(key, title) {
+      const d = new Date(), p = (x) => (x < 10 ? '0' : '') + x;
+      return 'RPT-' + nzCodeFor(key, title) + '-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+    }
+    function nzScopeText() {
+      try {
+        const facs = (typeof nzScopedFacilities === 'function') ? nzScopedFacilities() : [];
+        const ids = (state.session && state.session.facilityIds) || [];
+        if (ids.length === 1) return getFacilityName(ids[0]) || 'منشأة واحدة';
+        return 'فرع السويس — ' + (facs.length ? ('كل المنشآت (' + facs.length + ' منشأة)') : 'كل المنشآت');
+      } catch (e) { return 'فرع السويس'; }
+    }
+    function nzPrintStrip(key, opts, title) {
+      const o = opts || {};
+      const K = window.NZPrintKit || {};
+      const stamp = K.arStamp ? K.arStamp(new Date()) : '';
+      const rows = [{ k: o.codeLabel || 'رقم التقرير', v: o.code || nzRepCode(key, title) }];
+      if (o.period !== false) {
+        const per = (typeof getReportDateRangeText === 'function') ? getReportDateRangeText() : '';
+        rows.push({ k: 'الفترة', v: per || 'كل الفترات' });
+      }
+      rows.push({ k: 'النطاق', v: o.scope || nzScopeText() });
+      rows.push({ k: 'تاريخ الإصدار', v: stamp });
+      return rows;
+    }
+    function nzPrintBase(key, opts, title) {
+      const o = opts || {};
+      const code = nzCodeFor(key, title);
+      return {
+        logo: window.orgLogoUrl(),
+        printer: nzPrintUser(),
+        strip: nzPrintStrip(key, o, title),
+        noSig: !!(o.noSig || NZ_NO_SIG[code.toLowerCase()])
+      };
+    }
+
+    function openPrintableReportWindow(reportTitle, bodyHtml, extraCss, printKey, opts) {
+      const nzo = opts || {};
       const nzP = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
       const title = nzP(reportTitle);
       const body = nzP(bodyHtml);
       const stampMeta = 'تاريخ الطباعة: ' + new Date().toLocaleString('ar-EG') + ' • المستخدم: ' + ((state.session && state.session.userName) || 'النظام');
       if (window.NZPrintKit) {
-        window.NZPrintKit.open({
+        window.NZPrintKit.open(Object.assign(nzPrintBase(printKey, nzo, title), {
           title: title,
-          subtitle: getReportDateRangeText(),
+          subtitle: (nzo.subtitle !== undefined ? nzo.subtitle : getReportDateRangeText()),
           body: body,
           css: extraCss || '',
-          meta: stampMeta
-        });
+          landscape: (nzo.landscape !== undefined ? nzo.landscape : (printKey === 'STK-MOV' ? true : undefined))
+        }));
         return;
       }
       const printWin = window.open('', '_blank', 'width=900,height=680');
@@ -10307,23 +10364,16 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     }
 
     // فتح تقرير على القالب الموحد (print-kit)
-    function nzReportOpen(title, bodyHtml, subtitle) {
+    function nzReportOpen(title, bodyHtml, subtitle, key) {
       if (!window.NZPrintKit) { showBanner('عدة الطباعة لم تُحمَّل — أعد تحميل الصفحة.', 'error'); return; }
       const AR_MONTH = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
       const now = new Date();
       const arDate = now.getDate() + ' ' + AR_MONTH[now.getMonth()] + ' ' + now.getFullYear();
-      window.NZPrintKit.open({
-        logo: window.orgLogoUrl(),
+      window.NZPrintKit.open(Object.assign(nzPrintBase(key, null, title), {
         title: title,
         subtitle: subtitle || '',
-        body: bodyHtml,
-        sig: [
-          { label: 'إعداد', sub: 'التحول الرقمي' },
-          { label: 'اعتماد', sub: 'إدارة نظم المعلومات والتحول الرقمي\nفرع السويس' },
-          { label: 'التاريخ', sub: arDate }
-        ],
-        meta: 'طُبع في ' + arDate
-      });
+        body: bodyHtml
+      }));
     }
 
     function printOutageReportPDF() {
@@ -10410,18 +10460,11 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         '<h2><span>تفصيل التوقفات</span></h2><table class="det"><colgroup><col style="width:4%"><col style="width:15%"><col style="width:13%"><col style="width:17%"><col style="width:14.5%"><col style="width:14.5%"><col style="width:13%"><col style="width:9%"></colgroup>' +
         '<thead><tr><th>م</th><th class="t">المنشأة</th><th class="t">النظام</th><th class="t">السبب</th><th>من</th><th>إلى</th><th>المدة</th><th>الحالة</th></tr></thead><tbody>' + (detailRows || '<tr><td colspan="8">لا توجد حالات توقف مطابقة</td></tr>') + (filtered.length ? detailTotals : '') + '</tbody></table>';
 
-      window.NZPrintKit.open({
-        logo: window.orgLogoUrl(),
+      window.NZPrintKit.open(Object.assign(nzPrintBase('outages', null, 'تقرير توقف الأنظمة'), {
         title: 'تقرير توقف الأنظمة',
         subtitle: getReportDateRangeText(),
-        body: body,
-        sig: [
-          { label: 'إعداد', sub: 'التحول الرقمي' },
-          { label: 'اعتماد', sub: 'إدارة نظم المعلومات والتحول الرقمي\nفرع السويس' },
-          { label: 'التاريخ', sub: arDate }
-        ],
-        meta: 'طُبع في ' + arDate
-      });
+        body: body
+      }));
     }
 
     function exportOutagesReportExcel() {
@@ -10896,8 +10939,8 @@ window.nzAbout = function () {
   </script>
   <script src="sync.js?v=4.9"></script>
   <!-- ملفات مش لازمة لأول رسمة: بتتحمّل بعد ما الصفحة تتفرز (أسرع في الفتح البارد) -->
-  <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=2.2"></script>
-<script defer src="nz-employee-report.js?v=2.8"></script><script defer src="offline-auth.js?v=1.2"></script>
+  <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=2.3"></script>
+<script defer src="nz-employee-report.js?v=2.9"></script><script defer src="offline-auth.js?v=1.2"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
   (function () {
@@ -14462,13 +14505,12 @@ window.nzAbout = function () {
         const signCss = '.p-sign{display:flex;justify-content:space-between;gap:8mm;margin-top:9mm;page-break-inside:avoid}' +
           '.p-sign>div{flex:1;border-top:.75pt solid #334155;padding-top:2.5mm;font-size:10pt;font-weight:700;text-align:center}';
         if (window.NZPrintKit) {
-          window.NZPrintKit.open({
+          window.NZPrintKit.open(Object.assign(nzPrintBase('form', { codeLabel: 'رقم المستند', period: false }, title), {
             title: title,
             subtitle: '',
             body: inner,
-            css: signCss,
-            meta: 'تاريخ الطباعة: ' + fmtAt(new Date()) + ' • المستخدم: ' + ((state.session && state.session.userName) || 'النظام')
-          });
+            css: signCss
+          }));
           return;
         }
         const box = document.getElementById('st-print');
@@ -15954,10 +15996,9 @@ window.nzAbout = function () {
     window.nzInvPrintMoves = function () {
       const box = document.getElementById('nz-mv-list');
       if (!box || !box.querySelector('table')) { showBanner('مفيش حركة للطباعة.', 'error'); return; }
-      const css = '@page{size:A4 landscape;margin:0}body{padding:14mm 14mm 12mm!important}' +
-        'table{width:100%!important;border-collapse:collapse}th,td{border:.75pt solid #94a3b8;padding:2mm 2.6mm;font-size:9pt}' +
+      const css = 'table{width:100%!important;border-collapse:collapse}th,td{border:.75pt solid #94a3b8;padding:2mm 2.6mm;font-size:9pt}' +
         'thead th{background:#0f766e;color:#fff}tfoot th{background:#f1f5f9;font-weight:700}';
-      openPrintableReportWindow('حركة المخزن', box.innerHTML, css);
+      openPrintableReportWindow('حركة المخزن', box.innerHTML, css, 'STK-MOV');
     };
 
     window.nzInvRepLoad = async function (force) {
@@ -17663,18 +17704,11 @@ window.nzAbout = function () {
           '<h2><span>تفصيل التوقفات</span></h2><table class="det"><colgroup><col style="width:12%"><col style="width:20%"><col style="width:10%"><col style="width:15%"><col style="width:28%"><col style="width:15%"></colgroup>' +
           '<thead><tr><th>الكود</th><th class="t">السبب</th><th>النطاق</th><th>البداية</th><th class="t">ساعات المنشآت</th><th>المجموع</th></tr></thead><tbody>' + outRows + '</tbody></table>';
         if (!window.NZPrintKit) return showBanner('عدة الطباعة لم تُحمَّل — أعد تحميل الصفحة.', 'error');
-        window.NZPrintKit.open({
-          logo: window.orgLogoUrl(),
+        window.NZPrintKit.open(Object.assign(nzPrintBase('dtrans', null, 'تقرير التحول الرقمي'), {
           title: 'تقرير التحول الرقمي',
           subtitle: 'حالات التوقف · ' + d.all.length + ' توقف · ' + d.facs.length + ' منشأة · الإجمالي ' + hoursText(d.total),
-          body: body,
-          sig: [
-            { label: 'إعداد', sub: 'التحول الرقمي' },
-            { label: 'اعتماد', sub: 'إدارة نظم المعلومات والتحول الرقمي\nفرع السويس' },
-            { label: 'التاريخ', sub: arDate }
-          ],
-          meta: 'طُبع في ' + arDate
-        });
+          body: body
+        }));
       };
 
       window.dtBadge = function () {
@@ -19759,13 +19793,11 @@ window.nzAbout = function () {
       window.dbPrint = function () {
         const rep = buildReport(curRep);
         if (window.NZPrintKit) {
-          window.NZPrintKit.open({
-            logo: window.orgLogoUrl(),
+          window.NZPrintKit.open(Object.assign(nzPrintBase(curRep, null, rep.title), {
             title: rep.title,
             subtitle: rep.sub,
-            body: rep.print,
-            meta: 'تاريخ الطباعة: ' + new Date().toLocaleString('ar-EG') + ' • المستخدم: ' + ((state.session && state.session.userName) || 'النظام')
-          });
+            body: rep.print
+          }));
           return;
         }
         const w = window.open('', '_blank');

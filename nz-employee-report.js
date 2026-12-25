@@ -136,10 +136,19 @@
   }
 
   function printPayload(d) {
+    var K = window.NZPrintKit || {};
+    var strip = [];
+    try {
+      strip.push({ k: 'رقم التقرير', v: 'RPT-EMP-' + new Date().getFullYear() + ('0' + (new Date().getMonth() + 1)).slice(-2) + ('0' + new Date().getDate()).slice(-2) });
+      strip.push({ k: 'الفترة', v: d.periodLine || '' });
+      strip.push({ k: 'النطاق', v: (d.name || '') + (d.facility ? (' — ' + d.facility) : '') });
+      strip.push({ k: 'تاريخ الإصدار', v: K.arStamp ? K.arStamp(new Date()) : d.printedAt });
+    } catch (e) { strip = null; }
     return {
       logo: d.logo,
       title: 'تقرير أداء موظف',
       subtitle: d.periodLine.replace(/^[^·]*·\s*/, ''),
+      strip: strip,
       body: empBodyHTML(d),
       sig: [
         { label: 'توقيع الموظف', sub: d.name },
