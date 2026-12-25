@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.425";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.426";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -8006,8 +8006,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             }).filter(function (m) { return m.itemCode && m.itemCode !== 'undefined'; });
             const merged = srvMv.concat(localMv);
             if (merged.length) state.inventory_movements = merged;
-            try { if (typeof window.nzLoadFacilityStock === 'function') window.nzLoadFacilityStock(); } catch (eFS) { /* تجاهل */ }
+            /* رصيد المنشأة من السيرفر الأول — وبعدين الحساب والرسم (من غير سباق) */
+            try { if (typeof window.nzLoadFacilityStock === 'function') await window.nzLoadFacilityStock(); } catch (eFS) { /* تجاهل */ }
             if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances();
+            try { if (typeof renderInventory === 'function') renderInventory(); } catch (eR) { /* تجاهل */ }
           } catch (eB) { /* تجاهل */ }
           okLoad = true;
         }
