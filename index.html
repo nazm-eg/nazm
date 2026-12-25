@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.395";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.396";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -506,8 +506,8 @@ table.nz-no-facbal .nz-facbal{display:none!important}
 @media (max-width:640px){.nz-sm-hide{display:none!important}#nz-inv-items-wrap td,#nz-inv-items-wrap th{padding:6px 4px!important;font-size:10px!important}}
 /* شاشة المخزن تبدأ بالتابات على طول: شريط التنقل المكرر جواها بيتشال، وبلاطة «المخزن» في الشريط العلوي تبقى أيقونة صغيرة */
 [data-tab-panel="inventory"] .nz-shell-nav{display:none!important}
-[data-nav-group="store"]>span{display:none!important}
 [data-nav-group="store"]{padding-left:10px!important;padding-right:10px!important}
+[data-nav-group="store"]>span{display:inline!important;white-space:nowrap}
 /* تابات المخزن تفضل ثابتة فوق تحت الهيدر وانت بتسكرول في المحتوى */
 #nz-inv-tabs{position:sticky!important;top:var(--nz-tabs-top,96px)!important;z-index:40!important;background:#fff!important;box-shadow:0 2px 6px rgba(15,23,42,.06)}
 #sr-tabs,#st-tabs{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-width:100% !important;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
@@ -23940,6 +23940,8 @@ window.nzRefreshFacilities = async function () {
       var h=0;
       ['nz-globalbar','main-top-nav'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e);if(cs.position!=='sticky'&&cs.position!=='fixed')return;var r=e.getBoundingClientRect();if(r.height>0&&r.bottom>0)h=Math.max(h,r.bottom);});
       document.documentElement.style.setProperty('--nz-tabs-top', Math.round(h+4)+'px');
+      var sb=document.querySelector('[data-nav-group="store"]');
+      if(sb){ if(!sb.getAttribute('title')) sb.setAttribute('title','المخزن'); if(!sb.getAttribute('aria-label')) sb.setAttribute('aria-label','المخزن'); }
     }catch(e){}
   }
   setTop();
