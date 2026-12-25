@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.438";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.440";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12192,8 +12192,12 @@ window.nzAbout = function () {
             { id: 'E-3', userId: 'U-12', kind: 'facility', facilityId: 'FAC-01', fromAt: minsAgo(-30), toAt: minsAgo(-180), assignedBy: 'م. أحمد كمال', status: 'pending' }
           ]
         };
-        write(seeded);
-        return seeded;
+        const _isDemo = !!(state.session && state.session.demo);
+        if (_isDemo) { write(seeded); return seeded; }
+        /* على حساب حقيقي ممنوع أي بيانات تجربة: الشاشة تفضل فاضية لحد ما يبقى فيه سكان حقيقي */
+        const _empty = { scans: [], errands: [], facilities: Object.assign({}, SEED_FACS) };
+        write(_empty);
+        return _empty;
       }
 
       // ===== الموقع: نقطة المنشأة + نصف القطر =====
@@ -12391,7 +12395,7 @@ window.nzAbout = function () {
           ? '<button type="button" onclick="window.attResendErrand && window.attResendErrand(\'' + e.id + '\')" class="mt-1 px-2 py-1 rounded-lg border border-teal-600 text-teal-800 text-[11px] font-bold cursor-pointer">إعادة إرسال</button>'
           : '';
         return '<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><div class="flex items-start justify-between gap-2"><div class="text-xs font-extrabold text-slate-900">' + errandName(e) + '</div>' + statusChip(e) + '</div>' +
-          '<div class="text-[11px] text-slate-500 mt-0.5">' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' + reason + resend + '</div>';
+          '<div class="text-[11px] text-slate-500 mt-0.5">' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' + reason + resend + '</div>';
       }
 
       // منشآت الجلسة فقط: مدير النظام بيشوف الكل، وغيره منشآته المسندة (أو منشآت فرعه للمشرف العام).
@@ -12498,7 +12502,7 @@ window.nzAbout = function () {
           const m = errandMatch(data, e);
           const range = String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11);
           if (m.external) {
-            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية خارجية: ' + errandName(e) + '</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + ' • مفيش جهاز يتقاس</div>' });
+            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية خارجية: ' + errandName(e) + '</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + ' • مفيش جهاز يتقاس</div>' });
             return;
           }
           if (m.mismatched > 0) {
@@ -12506,14 +12510,14 @@ window.nzAbout = function () {
             const a = firstBad ? assetOf(firstBad.barcode) : null;
             groups.badErrand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div>' +
               '<div class="text-[11px] font-extrabold text-rose-700">مأمورية إلى «' + errandName(e) + '» — مسح ' + m.mismatched + ' جهاز خارجها' + (a ? ' (آخرها ' + a.type + ' في ' + deviceWhere(a) + ')' : '') + '</div>' +
-              '<div class="text-[11px] text-slate-500">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + (firstBad ? ' • مسح الساعة ' + String(firstBad.at).slice(11) : '') + '</div>' });
+              '<div class="text-[11px] text-slate-500">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + (firstBad ? ' • مسح الساعة ' + String(firstBad.at).slice(11) : '') + '</div>' });
             return;
           }
           if (!m.scans) {
-            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-amber-800">مأمورية إلى «' + errandName(e) + '» — بدون مسح في الفترة</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' });
+            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-amber-800">مأمورية إلى «' + errandName(e) + '» — بدون مسح في الفترة</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' });
             return;
           }
-          groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية إلى «' + errandName(e) + '» — ' + m.matched + ' مسح داخل منشأة المأمورية</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' });
+          groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية إلى «' + errandName(e) + '» — ' + m.matched + ' مسح داخل منشأة المأمورية</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' });
         });
 
         /* اعتماد المأمورية على مرحلتين: لازم تظهر في المرحلتين، والقرار من دالة واحدة (canApproveErrand) */
@@ -12527,7 +12531,7 @@ window.nzAbout = function () {
               '<button type="button" onclick="window.attErrandReject && window.attErrandReject(\'' + e.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div>'
             : '<div class="mt-1 text-[11px] text-amber-800">' + (e.status === 'pending_branch' ? 'بانتظار اعتماد المشرف العام بالفرع' : 'الاعتماد عند مدير منشأة الموظف — ' + facName(empFacility)) + '</div>';
           groups.pending.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + '</div>' +
-            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' + actions });
+            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' + actions });
         });
 
         const adminInfo = [];
@@ -12537,7 +12541,7 @@ window.nzAbout = function () {
           if (typeof window.__scopeAllowsFacility === 'function' && empFacility && !window.__scopeAllowsFacility(empFacility)) return;
           const acked = e.acks && Object.keys(e.acks).length;
           adminInfo.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + '</div>' +
-            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' · من: ' + (e.assignedBy || 'الإدارة') + '</div>' +
+            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' · من: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' +
             (acked ? '<div class="mt-1 text-[11px] text-emerald-700">تم العلم</div>'
                    : '<button type="button" onclick="window.attErrandAck && window.attErrandAck(\'' + e.id + '\')" class="mt-1 px-2 py-1 rounded-lg border border-teal-600 text-teal-800 text-[11px] font-bold">تم العلم</button>') });
         });
@@ -12835,6 +12839,7 @@ window.nzAbout = function () {
         if (e.status === 'pending') {
           e.status = 'pending_branch';
           e.facilityApprovedBy = who;
+          e.facilityApprovedByUserId = (state.session || {}).userId || '';
           e.facilityApprovedAt = fmtAt(new Date());
           write(data); pushErrand(e); window.attShowManager();
           if (typeof showBanner === 'function') showBanner('تم اعتماد مدير المنشأة — الطلب راح لاعتماد الفرع.');
@@ -12842,6 +12847,7 @@ window.nzAbout = function () {
         }
         e.status = 'approved';
         e.approvedBy = who;
+        e.approvedByUserId = (state.session || {}).userId || '';
         e.approvedAt = fmtAt(new Date());
         write(data);
         pushErrand(e);
@@ -12889,6 +12895,16 @@ window.nzAbout = function () {
         if (typeof showBanner === 'function') showBanner('تم إعادة إرسال الطلب.');
       };
 
+      function nzUserNameById(id, fallback) {
+        try {
+          if (id) {
+            const u = (state.users || []).find((x) => String(x.id) === String(id));
+            if (u && u.name) return u.name;
+          }
+        } catch (e) { /* تجاهل */ }
+        return fallback || 'غير مربوط';
+      }
+
       window.attAddErrand = function () {
         const val = (id) => (document.getElementById(id)?.value || '').trim();
         const placeVal = val('att-errand-place'), addr = val('att-errand-addr');
@@ -12899,7 +12915,7 @@ window.nzAbout = function () {
         const today = todayStr();
         const data = read();
         const me = myPerson();
-        const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, facilityId: me.facilityId || '', fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, status: 'pending' };
+        const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, facilityId: me.facilityId || '', fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, assignedByUserId: (state.session || {}).userId || '', status: 'pending' };
         if (placeVal === 'EXT') { rec.kind = 'external'; rec.placeName = addr; rec.address = addr; }
         else { rec.kind = 'facility'; rec.facilityId = placeVal; }
         const _adminInitiated = (typeof hasPermission === 'function' && hasPermission('admin_panel'));
