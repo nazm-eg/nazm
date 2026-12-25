@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.392";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.393";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -504,6 +504,8 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 /* شرائط التابات: سحب أفقي بدل ما تبوّظ الصفحة */
 table.nz-no-facbal .nz-facbal{display:none!important}
 @media (max-width:640px){.nz-sm-hide{display:none!important}#nz-inv-items-wrap td,#nz-inv-items-wrap th{padding:6px 4px!important;font-size:10px!important}}
+/* تابات المخزن تفضل ثابتة فوق تحت الهيدر وانت بتسكرول في المحتوى */
+#nz-inv-tabs{position:sticky!important;top:calc(var(--nz-sticky-h,96px))!important;z-index:40!important;background:#fff!important;box-shadow:0 2px 6px rgba(15,23,42,.06)}
 #sr-tabs,#st-tabs{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-width:100% !important;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 #sr-tabs>button,#st-tabs>button{flex:0 0 auto !important;white-space:nowrap !important}
 /* شبكة أيقونات منتظمة 3 أعمدة بعروض متساوية (رئيسية + فرعية) */
