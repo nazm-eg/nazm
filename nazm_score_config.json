@@ -1,0 +1,1325 @@
+{
+  "config_version": "1.0",
+  "generated_at": "2026-12-25",
+  "purpose_ar": "بديل NZ_SCORE: أوزان وقواعد درجات ومصادر بيانات لكل دور، مقروءة من ملف واحد بدل أرقام مدفونة في الكود.",
+  "source_documents_ar": [
+    "نموذج تقييم أداء الموظف H34 — مسؤول الدعم الفني (IT / نظام المعلومات)",
+    "نموذج تقييم أداء الموظف H36 — مسؤول المعلوماتية الصحية (نظم المعلومات)",
+    "دليل مهام إدارة التحول الرقمي: التقييم الشهري وبنود الرئيس المباشر ودليل الإثبات لكل بند"
+  ],
+  "rules": {
+    "period": "monthly",
+    "time_reference": "server",
+    "band_evaluation": "first_match_in_order",
+    "band_order_note_ar": "الشرائح بتتقيّم بالترتيب، وأول شريحة تنطبق هي اللي بتتحسب. كده الحدود المتداخلة (زي 90%) بتتحسم بقاعدة النموذج: «أكثر من 90%» مش «90% أو أكثر».",
+    "missing_item_policy": "excluded_from_denominator",
+    "missing_item_note_ar": "البند اللي مالوش بيانات ما يتحسبش صفر. يتحول لـ«ناقص بيانات» ويتشال من المقام، ويظهر للرئيس إن التقييم غير مكتمل.",
+    "no_invented_numbers": true,
+    "total_scope_note_ar": "النموذج بيغطي 60% من تقييم الفرد: 20% سلوكية و40% فنية. الرقم الرسمي هو مجموع النقاط من 60.",
+    "progress_indicator_ar": "نسبة الإنجاز = النقاط المحققة ÷ النقاط المتاحة × 100، وتُعرض كرقم مساعد جنب مجموع النقاط مش بدله.",
+    "rounding": "no_rounding_up",
+    "manual_entry": {
+      "allowed": true,
+      "requires_reason": true,
+      "requires_approval": true,
+      "audit_log": true
+    }
+  },
+  "band_ops": {
+    "gt": "أكبر من",
+    "gte": "أكبر من أو يساوي",
+    "lt": "أقل من",
+    "lte": "أقل من أو يساوي",
+    "eq": "يساوي",
+    "between": "من min إلى max شاملة الطرفين"
+  },
+  "metrics": {
+    "percent": "نسبة مئوية من 0 إلى 100",
+    "count": "عدد مرات",
+    "days": "عدد أيام تأخير"
+  },
+  "forms": {
+    "H34": {
+      "title_ar": "مسؤول الدعم الفني - IT",
+      "behavioral_points": 20,
+      "technical_points": 40,
+      "form_total": 60,
+      "direct_manager_points": 35,
+      "outside_match_points": 5
+    },
+    "H36": {
+      "title_ar": "مسؤول المعلوماتية الصحية - نظم المعلومات",
+      "behavioral_points": 20,
+      "technical_points": 40,
+      "form_total": 60,
+      "direct_manager_points": 35,
+      "outside_match_points": 5
+    }
+  },
+  "roles": [
+    {
+      "role_id": "support_tech",
+      "label_ar": "مسؤول الدعم الفني",
+      "scope": [
+        "facility",
+        "branch"
+      ],
+      "form": "H34",
+      "form_title_ar": "مسؤول الدعم الفني - IT (نظام المعلومات)",
+      "program_role_match": {
+        "field": "hd_profiles.data.role",
+        "candidates": [
+          "technician"
+        ],
+        "verified": false
+      },
+      "evaluation": "auto_partial",
+      "totals": {
+        "form_total": 60.0,
+        "computed_today": 15,
+        "computed_after_additions": 25,
+        "estimated_only": 10,
+        "manual_or_missing": 25.0
+      },
+      "items": [
+        {
+          "key": "b1_presence",
+          "n": 1,
+          "section": "behavioral",
+          "name_ar": "نسبة التواجد بمكان العمل",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "100%",
+          "formula_ar": "100% ناقص (عدد مرات عدم التواجد بدون إذن ÷ عدد مرات المرور)",
+          "official_rule_ar": "100% يحصل على 5%، وأقل من 100% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 100,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 100,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرات المرور ومرات الغياب بدون إذن (المصدر الرسمي: الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [
+              "att_local_v1 (جهاز الموظف)"
+            ],
+            "fields": [],
+            "how_ar": "الحضور في البرنامج بيتسجل على جهاز الموظف ومش بيوصل السيرفر.",
+            "missing_ar": "جدول حضور على السيرفر، وقرار: هل حضور البرنامج هو المعتمد أم الموارد البشرية."
+          }
+        },
+        {
+          "key": "b2_schedules",
+          "n": 2,
+          "section": "behavioral",
+          "name_ar": "نسبة الالتزام بخطة الجداول التشغيلية",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد الإجراءات التي لم يتم الالتزام بها",
+          "official_rule_ar": "0 يحصل على 5%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 5
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل المخالفات (المصدر الرسمي: الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش جداول تشغيلية ولا سجل مخالفات في البرنامج.",
+            "missing_ar": "تعريف «الإجراء»، وسجل مخالفة يدخله الرئيس بتاريخ وسبب."
+          }
+        },
+        {
+          "key": "b3_training",
+          "n": 3,
+          "section": "behavioral",
+          "name_ar": "نسبة الالتزام بخطة التدريب والتطوير وبرامج التأهيل الإلزامي",
+          "weight": 10,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد التدريبات التي لم يتم اجتيازها",
+          "official_rule_ar": "0 يحصل على 10%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 10
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "محاضر التدريب وشيت المتدربين",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "المحاضر شيتات Excel برّه البرنامج.",
+            "missing_ar": "قائمة التدريبات الإلزامية لكل وظيفة، وسجل اجتياز لكل موظف."
+          }
+        },
+        {
+          "key": "t1_tasks",
+          "n": 4,
+          "section": "technical",
+          "name_ar": "نسبة إنجاز المهام",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "أكثر من 90%",
+          "formula_ar": "عدد المهام التي تم إنجازها ÷ إجمالي عدد المهام المستهدفة × 100",
+          "official_rule_ar": "أكثر من 90% يحصل على 10%، من 80% إلى 90% يحصل على 5%، أقل من 80% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gt",
+              "value": 90,
+              "points": 10
+            },
+            {
+              "metric": "percent",
+              "op": "between",
+              "min": 80,
+              "max": 90,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 80,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل الطلبات وشيت الإيقافات (اليوزرات)، شيت المطابقة، ملاحظات المرور (العيادات ومكتب CMO)، تقرير التطابق (الأقسام الداخلية والطوارئ)، سجل الأعطال (الصيدليات)، التيكتات (الأشعة والمعمل)، كشف المتابعة (الغسيل الكلوي)، محاضر التدريب، ملف السياسات",
+          "program_source": {
+            "status": "available_after_addition",
+            "confidence": "estimated",
+            "tables": [
+              "hd_records (collection: assignments) — مقترح",
+              "hd_records (collection: tickets)"
+            ],
+            "fields": [
+              "assignee_user_id",
+              "due_at",
+              "status",
+              "completed_at",
+              "created_at"
+            ],
+            "how_ar": "المستهدف = التكليفات المستحقة في الشهر، والمنجز = التكليفات اللي اتنفذت داخل المدة. البلاغات تتحسب في بند مساعدة المستخدمين مش هنا.",
+            "missing_ar": "شاشة تكليفات بجدول على السيرفر بدل asg_local_v1 (اللي على جهاز المستخدم)."
+          }
+        },
+        {
+          "key": "t2_user_support",
+          "n": 5,
+          "section": "technical",
+          "name_ar": "نسبة مساعده مستخدمي الأجهزة والانظمة الخاصه بالتحول الرقمي",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "100%",
+          "formula_ar": "100% ناقص (عدد مرات عدم المساعدة ÷ اجمالي عدد طلبات المساعدة)",
+          "official_rule_ar": "100% يحصل على 10%، من 80% إلى 100% يحصل على 5%، أقل من 80% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 100,
+              "points": 10
+            },
+            {
+              "metric": "percent",
+              "op": "between",
+              "min": 80,
+              "max": 100,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 80,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "التيكتات وسجل الأعطال: بلاغات الأقسام والاستفسارات، ورقم التيكت ووقته",
+          "program_source": {
+            "status": "available",
+            "confidence": "confirmed",
+            "tables": [
+              "hd_records (collection: tickets)"
+            ],
+            "fields": [
+              "assignee_user_id",
+              "resolver_user_id",
+              "history[].actor",
+              "status",
+              "resolved_at"
+            ],
+            "how_ar": "طلبات المساعدة = البلاغات المسندة له. وعدم المساعدة = بلاغ اتقفل من غير أي إجراء باسمه أو اتحوّل لزميل (يحتاج تعريف معتمد).",
+            "missing_ar": "تعريف واحد معتمد لكلمة «عدم المساعدة»."
+          }
+        },
+        {
+          "key": "t3_maintenance",
+          "n": 6,
+          "section": "technical",
+          "name_ar": "نسبة الالتزام بالمتابعة الدورية بصيانه وتحديث النظم والتطبيقات الخاصه بمختلف الانشطه",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "100%",
+          "formula_ar": "100% ناقص (عدد الاعطال بسبب عدم الالتزام بالمتابعة الدورية ÷ اجمالي عدد الاعطال)",
+          "official_rule_ar": "100% يحصل على 10%، من 80% إلى 100% يحصل على 5%، أقل من 80% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 100,
+              "points": 10
+            },
+            {
+              "metric": "percent",
+              "op": "between",
+              "min": 80,
+              "max": 100,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 80,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل الأعطال، ومحضر توقف النظام وإعادة الإدخال بعد رجوعه",
+          "program_source": {
+            "status": "estimated",
+            "confidence": "estimated",
+            "tables": [
+              "hd_records (collection: outages)",
+              "dt_local_v2 (جهاز المستخدم)"
+            ],
+            "fields": [
+              "cause",
+              "started_at",
+              "ended_at"
+            ],
+            "how_ar": "مجموعة outages فيها سبب وبداية ونهاية، لكن الشاشة الحالية بتحفظ على الجهاز. ولازم تصنيف موحد لسبب العطل.",
+            "missing_ar": "قائمة أسباب ثابتة فيها «عدم متابعة دورية» يختارها الرئيس لكل عطل، ومصدر معتمد واحد (سيرفر)."
+          }
+        },
+        {
+          "key": "t4_infection_control",
+          "n": 7,
+          "section": "technical",
+          "name_ar": "نسبة التزام الفرد بالواجبات الشخصية لمكافحة العدوى",
+          "weight": 2.5,
+          "entitlement": "كامل",
+          "target": "أكثر من 90%",
+          "formula_ar": "100% ناقص (عدد مرات عدم الالتزام بالواجبات الشخصية ÷ عدد مرات المرور)",
+          "official_rule_ar": "90% أو أكثر يحصل على 2.5%، وأقل من 90% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 90,
+              "points": 2.5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 90,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرور ميداني (خارج المطابقة مع بنود الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش أي تسجيل في البرنامج.",
+            "missing_ar": "مرور ميداني يسجله الرئيس: تاريخ، ملاحظة، وصورة اختيارية. أو تتكتب بالإيد."
+          }
+        },
+        {
+          "key": "t5_ohs",
+          "n": 8,
+          "section": "technical",
+          "name_ar": "نسبة التزام الفرد باجراءات السلامة والصحة المهنية",
+          "weight": 2.5,
+          "entitlement": "كامل",
+          "target": "أكثر من 90%",
+          "formula_ar": "100% ناقص (عدد الانحرافات بقائمة المرور ÷ اجمالي عدد الاجراءات)",
+          "official_rule_ar": "90% أو أكثر يحصل على 2.5%، وأقل من 90% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 90,
+              "points": 2.5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 90,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرور ميداني وقائمة انحرافات (خارج المطابقة مع بنود الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش أي تسجيل في البرنامج.",
+            "missing_ar": "مرور ميداني وقائمة انحرافات. أو تتكتب بالإيد."
+          }
+        },
+        {
+          "key": "t6_response",
+          "n": 9,
+          "section": "technical",
+          "name_ar": "سرعة الاستجابة لتعليمات واستدعاءات الرئيس المباشر وتنفيذها",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد مرات عدم سرعة الاستجابة للتعليمات",
+          "official_rule_ar": "0 يحصل على 5%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 5
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل الأعطال بوقت البلاغ ووقت الاستجابة، محضر التوقف، رقم التيكت ووقته، تاريخ الطلب وتاريخ التنفيذ لطلبات اليوزرات العاجلة، سجل التكليفات",
+          "program_source": {
+            "status": "available",
+            "confidence": "confirmed",
+            "tables": [
+              "hd_records (collection: tickets)",
+              "hd_records (collection: outages)",
+              "hd_records (collection: assignments) — مقترح"
+            ],
+            "fields": [
+              "created_at",
+              "history[].at",
+              "history[].actor",
+              "resolved_at",
+              "due_at",
+              "completed_at"
+            ],
+            "how_ar": "زمن أول رد = أول إجراء في history باسمه ناقص وقت البلاغ. وتعليمات الرئيس = تكليف قصير بمدة، فزمنه = وقت التنفيذ ناقص وقت الإرسال. البلاغات: من createdAt لأول إجراء باسمه، ومحضر التوقف في outages.",
+            "missing_ar": "حد زمني متفق عليه (كام ساعة تعتبر بطيئة)، وسجل التكليفات على السيرفر."
+          }
+        }
+      ],
+      "note_ar": "النموذج الرسمي H34. بنود الرئيس المباشر (4 و5 و6 و9) هي نطاق الحساب التلقائي."
+    },
+    {
+      "role_id": "dt_officer",
+      "label_ar": "مسؤول التحول الرقمي",
+      "scope": [
+        "facility",
+        "branch"
+      ],
+      "form": "H36",
+      "form_title_ar": "مسؤول المعلوماتية الصحية - نظم المعلومات (نموذج التحول الرقمي)",
+      "program_role_match": {
+        "field": "hd_profiles.data.role",
+        "candidates": [
+          "dto"
+        ],
+        "verified": false
+      },
+      "evaluation": "auto_partial",
+      "totals": {
+        "form_total": 60.0,
+        "computed_today": 5,
+        "computed_after_additions": 15,
+        "estimated_only": 0,
+        "manual_or_missing": 45.0
+      },
+      "items": [
+        {
+          "key": "b1_presence",
+          "n": 1,
+          "section": "behavioral",
+          "name_ar": "نسبة التواجد بمكان العمل",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "100%",
+          "formula_ar": "100% ناقص (عدد مرات عدم التواجد بدون إذن ÷ عدد مرات المرور)",
+          "official_rule_ar": "100% يحصل على 5%، وأقل من 100% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 100,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 100,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرات المرور ومرات الغياب بدون إذن (المصدر الرسمي: الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [
+              "att_local_v1 (جهاز الموظف)"
+            ],
+            "fields": [],
+            "how_ar": "الحضور في البرنامج بيتسجل على جهاز الموظف ومش بيوصل السيرفر.",
+            "missing_ar": "جدول حضور على السيرفر، وقرار: هل حضور البرنامج هو المعتمد أم الموارد البشرية."
+          }
+        },
+        {
+          "key": "b2_schedules",
+          "n": 2,
+          "section": "behavioral",
+          "name_ar": "نسبة الالتزام بخطة الجداول التشغيلية",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد الإجراءات التي لم يتم الالتزام بها",
+          "official_rule_ar": "0 يحصل على 5%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 5
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل المخالفات (المصدر الرسمي: الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش جداول تشغيلية ولا سجل مخالفات في البرنامج.",
+            "missing_ar": "تعريف «الإجراء»، وسجل مخالفة يدخله الرئيس بتاريخ وسبب."
+          }
+        },
+        {
+          "key": "b3_training",
+          "n": 3,
+          "section": "behavioral",
+          "name_ar": "نسبة الالتزام بخطة التدريب والتطوير وبرامج التأهيل الإلزامي",
+          "weight": 10,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد التدريبات التي لم يتم اجتيازها",
+          "official_rule_ar": "0 يحصل على 10%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 10
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "محاضر التدريب وشيت المتدربين",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "المحاضر شيتات Excel برّه البرنامج.",
+            "missing_ar": "قائمة التدريبات الإلزامية لكل وظيفة، وسجل اجتياز لكل موظف."
+          }
+        },
+        {
+          "key": "t1_tasks",
+          "n": 4,
+          "section": "technical",
+          "name_ar": "نسبة إنجاز المهام",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "أكثر من 90%",
+          "formula_ar": "عدد المهام التي تم إنجازها ÷ إجمالي عدد المهام المستهدفة × 100",
+          "official_rule_ar": "أكثر من 90% يحصل على 10%، من 80% إلى 90% يحصل على 5%، أقل من 80% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gt",
+              "value": 90,
+              "points": 10
+            },
+            {
+              "metric": "percent",
+              "op": "between",
+              "min": 80,
+              "max": 90,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 80,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل الطلبات وشيت الإيقافات (اليوزرات)، شيت المطابقة، ملاحظات المرور (العيادات ومكتب CMO)، تقرير التطابق (الأقسام الداخلية والطوارئ)، سجل الأعطال (الصيدليات)، التيكتات (الأشعة والمعمل)، كشف المتابعة (الغسيل الكلوي)، محاضر التدريب، ملف السياسات",
+          "program_source": {
+            "status": "available_after_addition",
+            "confidence": "estimated",
+            "tables": [
+              "hd_records (collection: assignments) — مقترح",
+              "hd_records (collection: tickets)"
+            ],
+            "fields": [
+              "assignee_user_id",
+              "due_at",
+              "status",
+              "completed_at",
+              "created_at"
+            ],
+            "how_ar": "المستهدف = التكليفات المستحقة في الشهر، والمنجز = التكليفات اللي اتنفذت داخل المدة. البلاغات تتحسب في بند مساعدة المستخدمين مش هنا.",
+            "missing_ar": "شاشة تكليفات بجدول على السيرفر بدل asg_local_v1 (اللي على جهاز المستخدم)."
+          }
+        },
+        {
+          "key": "t2_dt_indicators",
+          "n": 5,
+          "section": "technical",
+          "name_ar": "تسليم مؤشرات قياس التحول الرقمي والتاكد من تحقيق المستهدفات واستدامه عمليات الميكنه لاعمال وخدمات المنشاه في الوقت المحدد",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "0",
+          "formula_ar": "عدد ايام التاخير عن تسليم المؤشرات",
+          "official_rule_ar": "0 يوم يحصل على 10%، 1 إلى 2 يوم يحصل على 5%، أكثر من يومين يحصل على 0",
+          "bands": [
+            {
+              "metric": "days",
+              "op": "eq",
+              "value": 0,
+              "points": 10
+            },
+            {
+              "metric": "days",
+              "op": "between",
+              "min": 1,
+              "max": 2,
+              "points": 5
+            },
+            {
+              "metric": "days",
+              "op": "gt",
+              "value": 2,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "تاريخ الاستحقاق وتاريخ التسليم لكل مؤشر: نسبة التسجيل الإلكتروني بالعيادات، بالطوارئ، بالغسيل الكلوي، نسبة تطابق الحالات، والمتدربون مقارنة بالمستهدف",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "المؤشرات الخمسة وتواريخ استحقاقها مش موجودة في البرنامج.",
+            "missing_ar": "جدول مؤشرات: النوع، الشهر، تاريخ الاستحقاق، تاريخ التسليم، القيمة."
+          }
+        },
+        {
+          "key": "t3_periodic_reports",
+          "n": 6,
+          "section": "technical",
+          "name_ar": "نسبة الالتزام باعداد التقارير الدوريه والتي يتم استخراجها من المنظومه الالكترونيه للمنشاه",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "أكثر من 90%",
+          "formula_ar": "عدد التقارير التي تم رفعها ÷ اجمالي عدد التقارير المستهدفة",
+          "official_rule_ar": "أكثر من 90% يحصل على 10%، من 80% إلى 90% يحصل على 5%، أقل من 80% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gt",
+              "value": 90,
+              "points": 10
+            },
+            {
+              "metric": "percent",
+              "op": "between",
+              "min": 80,
+              "max": 90,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 80,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "التقرير والتكرار والمستهدف والمرفوع: التسجيل الإلكتروني بالعيادات (يومي)، تطابق الأقسام الداخلية (يومي)، التسجيل الإلكتروني بالطوارئ (يومي)، التسجيل الإلكتروني بالغسيل الكلوي (يومي)، شيت المتدربين ومحاضر التدريب (شهري)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش سجل رفع تقارير في البرنامج.",
+            "missing_ar": "سجل رفع: نوع التقرير، الفترة، وقت الرفع، ومين رفعه. المستهدف يتحسب من التكرار."
+          }
+        },
+        {
+          "key": "t4_infection_control",
+          "n": 7,
+          "section": "technical",
+          "name_ar": "نسبة التزام الفرد بالواجبات الشخصية لمكافحة العدوى",
+          "weight": 2.5,
+          "entitlement": "كامل",
+          "target": "أكثر من 90%",
+          "formula_ar": "100% ناقص (عدد مرات عدم الالتزام بالواجبات الشخصية ÷ عدد مرات المرور)",
+          "official_rule_ar": "90% أو أكثر يحصل على 2.5%، وأقل من 90% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 90,
+              "points": 2.5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 90,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرور ميداني (خارج المطابقة مع بنود الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش أي تسجيل في البرنامج.",
+            "missing_ar": "مرور ميداني يسجله الرئيس. أو تتكتب بالإيد."
+          }
+        },
+        {
+          "key": "t5_ohs",
+          "n": 8,
+          "section": "technical",
+          "name_ar": "نسبة التزام الفرد باجراءات السلامة والصحة المهنية",
+          "weight": 2.5,
+          "entitlement": "كامل",
+          "target": "أكثر من 90%",
+          "formula_ar": "100% ناقص (عدد الانحرافات بقائمة المرور ÷ اجمالي عدد الاجراءات)",
+          "official_rule_ar": "90% أو أكثر يحصل على 2.5%، وأقل من 90% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 90,
+              "points": 2.5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 90,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرور ميداني وقائمة انحرافات (خارج المطابقة مع بنود الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش أي تسجيل في البرنامج.",
+            "missing_ar": "مرور ميداني وقائمة انحرافات. أو تتكتب بالإيد."
+          }
+        },
+        {
+          "key": "t6_response",
+          "n": 9,
+          "section": "technical",
+          "name_ar": "سرعة الاستجابة لتعليمات واستدعاءات الرئيس المباشر وتنفيذها",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد مرات عدم سرعة الاستجابة للتعليمات",
+          "official_rule_ar": "0 يحصل على 5%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 5
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل الأعطال بوقت البلاغ ووقت الاستجابة، محضر التوقف، رقم التيكت ووقته، تاريخ الطلب وتاريخ التنفيذ لطلبات اليوزرات العاجلة، سجل التكليفات",
+          "program_source": {
+            "status": "available",
+            "confidence": "confirmed",
+            "tables": [
+              "hd_records (collection: tickets)",
+              "hd_records (collection: outages)",
+              "hd_records (collection: assignments) — مقترح"
+            ],
+            "fields": [
+              "created_at",
+              "history[].at",
+              "history[].actor",
+              "resolved_at",
+              "due_at",
+              "completed_at"
+            ],
+            "how_ar": "زمن أول رد = أول إجراء في history باسمه ناقص وقت البلاغ. وتعليمات الرئيس = تكليف قصير بمدة، فزمنه = وقت التنفيذ ناقص وقت الإرسال. البلاغات: من createdAt لأول إجراء باسمه، ومحضر التوقف في outages.",
+            "missing_ar": "حد زمني متفق عليه (كام ساعة تعتبر بطيئة)، وسجل التكليفات على السيرفر."
+          }
+        }
+      ],
+      "note_ar": "النموذج الرسمي H36. البندين 5 و6 (المؤشرات والتقارير) مالهمش أي أثر في البرنامج، فلازمهم سجلين."
+    },
+    {
+      "role_id": "dt_manager",
+      "label_ar": "مدير التحول الرقمي بالمنشأة",
+      "scope": [
+        "facility"
+      ],
+      "form": "H36",
+      "form_title_ar": "مسؤول المعلوماتية الصحية - نظم المعلومات (نموذج التحول الرقمي)",
+      "program_role_match": {
+        "field": "hd_profiles.data.role",
+        "candidates": [
+          "it_manager"
+        ],
+        "verified": false
+      },
+      "evaluation": "auto_partial",
+      "form_fit": "proposed",
+      "totals": {
+        "form_total": 60.0,
+        "computed_today": 5,
+        "computed_after_additions": 15,
+        "estimated_only": 0,
+        "manual_or_missing": 45.0
+      },
+      "items": [
+        {
+          "key": "b1_presence",
+          "n": 1,
+          "section": "behavioral",
+          "name_ar": "نسبة التواجد بمكان العمل",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "100%",
+          "formula_ar": "100% ناقص (عدد مرات عدم التواجد بدون إذن ÷ عدد مرات المرور)",
+          "official_rule_ar": "100% يحصل على 5%، وأقل من 100% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 100,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 100,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرات المرور ومرات الغياب بدون إذن (المصدر الرسمي: الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [
+              "att_local_v1 (جهاز الموظف)"
+            ],
+            "fields": [],
+            "how_ar": "الحضور في البرنامج بيتسجل على جهاز الموظف ومش بيوصل السيرفر.",
+            "missing_ar": "جدول حضور على السيرفر، وقرار: هل حضور البرنامج هو المعتمد أم الموارد البشرية."
+          }
+        },
+        {
+          "key": "b2_schedules",
+          "n": 2,
+          "section": "behavioral",
+          "name_ar": "نسبة الالتزام بخطة الجداول التشغيلية",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد الإجراءات التي لم يتم الالتزام بها",
+          "official_rule_ar": "0 يحصل على 5%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 5
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل المخالفات (المصدر الرسمي: الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش جداول تشغيلية ولا سجل مخالفات في البرنامج.",
+            "missing_ar": "تعريف «الإجراء»، وسجل مخالفة يدخله الرئيس بتاريخ وسبب."
+          }
+        },
+        {
+          "key": "b3_training",
+          "n": 3,
+          "section": "behavioral",
+          "name_ar": "نسبة الالتزام بخطة التدريب والتطوير وبرامج التأهيل الإلزامي",
+          "weight": 10,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد التدريبات التي لم يتم اجتيازها",
+          "official_rule_ar": "0 يحصل على 10%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 10
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "محاضر التدريب وشيت المتدربين",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "المحاضر شيتات Excel برّه البرنامج.",
+            "missing_ar": "قائمة التدريبات الإلزامية لكل وظيفة، وسجل اجتياز لكل موظف."
+          }
+        },
+        {
+          "key": "t1_tasks",
+          "n": 4,
+          "section": "technical",
+          "name_ar": "نسبة إنجاز المهام",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "أكثر من 90%",
+          "formula_ar": "عدد المهام التي تم إنجازها ÷ إجمالي عدد المهام المستهدفة × 100",
+          "official_rule_ar": "أكثر من 90% يحصل على 10%، من 80% إلى 90% يحصل على 5%، أقل من 80% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gt",
+              "value": 90,
+              "points": 10
+            },
+            {
+              "metric": "percent",
+              "op": "between",
+              "min": 80,
+              "max": 90,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 80,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل الطلبات وشيت الإيقافات (اليوزرات)، شيت المطابقة، ملاحظات المرور (العيادات ومكتب CMO)، تقرير التطابق (الأقسام الداخلية والطوارئ)، سجل الأعطال (الصيدليات)، التيكتات (الأشعة والمعمل)، كشف المتابعة (الغسيل الكلوي)، محاضر التدريب، ملف السياسات",
+          "program_source": {
+            "status": "available_after_addition",
+            "confidence": "estimated",
+            "tables": [
+              "hd_records (collection: assignments) — مقترح",
+              "hd_records (collection: tickets)"
+            ],
+            "fields": [
+              "assignee_user_id",
+              "due_at",
+              "status",
+              "completed_at",
+              "created_at"
+            ],
+            "how_ar": "المستهدف = التكليفات المستحقة في الشهر، والمنجز = التكليفات اللي اتنفذت داخل المدة. البلاغات تتحسب في بند مساعدة المستخدمين مش هنا.",
+            "missing_ar": "شاشة تكليفات بجدول على السيرفر بدل asg_local_v1 (اللي على جهاز المستخدم)."
+          }
+        },
+        {
+          "key": "t2_dt_indicators",
+          "n": 5,
+          "section": "technical",
+          "name_ar": "تسليم مؤشرات قياس التحول الرقمي والتاكد من تحقيق المستهدفات واستدامه عمليات الميكنه لاعمال وخدمات المنشاه في الوقت المحدد",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "0",
+          "formula_ar": "عدد ايام التاخير عن تسليم المؤشرات",
+          "official_rule_ar": "0 يوم يحصل على 10%، 1 إلى 2 يوم يحصل على 5%، أكثر من يومين يحصل على 0",
+          "bands": [
+            {
+              "metric": "days",
+              "op": "eq",
+              "value": 0,
+              "points": 10
+            },
+            {
+              "metric": "days",
+              "op": "between",
+              "min": 1,
+              "max": 2,
+              "points": 5
+            },
+            {
+              "metric": "days",
+              "op": "gt",
+              "value": 2,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "تاريخ الاستحقاق وتاريخ التسليم لكل مؤشر: نسبة التسجيل الإلكتروني بالعيادات، بالطوارئ، بالغسيل الكلوي، نسبة تطابق الحالات، والمتدربون مقارنة بالمستهدف",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "المؤشرات الخمسة وتواريخ استحقاقها مش موجودة في البرنامج.",
+            "missing_ar": "جدول مؤشرات: النوع، الشهر، تاريخ الاستحقاق، تاريخ التسليم، القيمة."
+          }
+        },
+        {
+          "key": "t3_periodic_reports",
+          "n": 6,
+          "section": "technical",
+          "name_ar": "نسبة الالتزام باعداد التقارير الدوريه والتي يتم استخراجها من المنظومه الالكترونيه للمنشاه",
+          "weight": 10,
+          "entitlement": "متغير",
+          "target": "أكثر من 90%",
+          "formula_ar": "عدد التقارير التي تم رفعها ÷ اجمالي عدد التقارير المستهدفة",
+          "official_rule_ar": "أكثر من 90% يحصل على 10%، من 80% إلى 90% يحصل على 5%، أقل من 80% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gt",
+              "value": 90,
+              "points": 10
+            },
+            {
+              "metric": "percent",
+              "op": "between",
+              "min": 80,
+              "max": 90,
+              "points": 5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 80,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "التقرير والتكرار والمستهدف والمرفوع: التسجيل الإلكتروني بالعيادات (يومي)، تطابق الأقسام الداخلية (يومي)، التسجيل الإلكتروني بالطوارئ (يومي)، التسجيل الإلكتروني بالغسيل الكلوي (يومي)، شيت المتدربين ومحاضر التدريب (شهري)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش سجل رفع تقارير في البرنامج.",
+            "missing_ar": "سجل رفع: نوع التقرير، الفترة، وقت الرفع، ومين رفعه. المستهدف يتحسب من التكرار."
+          }
+        },
+        {
+          "key": "t4_infection_control",
+          "n": 7,
+          "section": "technical",
+          "name_ar": "نسبة التزام الفرد بالواجبات الشخصية لمكافحة العدوى",
+          "weight": 2.5,
+          "entitlement": "كامل",
+          "target": "أكثر من 90%",
+          "formula_ar": "100% ناقص (عدد مرات عدم الالتزام بالواجبات الشخصية ÷ عدد مرات المرور)",
+          "official_rule_ar": "90% أو أكثر يحصل على 2.5%، وأقل من 90% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 90,
+              "points": 2.5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 90,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرور ميداني (خارج المطابقة مع بنود الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش أي تسجيل في البرنامج.",
+            "missing_ar": "مرور ميداني يسجله الرئيس. أو تتكتب بالإيد."
+          }
+        },
+        {
+          "key": "t5_ohs",
+          "n": 8,
+          "section": "technical",
+          "name_ar": "نسبة التزام الفرد باجراءات السلامة والصحة المهنية",
+          "weight": 2.5,
+          "entitlement": "كامل",
+          "target": "أكثر من 90%",
+          "formula_ar": "100% ناقص (عدد الانحرافات بقائمة المرور ÷ اجمالي عدد الاجراءات)",
+          "official_rule_ar": "90% أو أكثر يحصل على 2.5%، وأقل من 90% يحصل على 0",
+          "bands": [
+            {
+              "metric": "percent",
+              "op": "gte",
+              "value": 90,
+              "points": 2.5
+            },
+            {
+              "metric": "percent",
+              "op": "lt",
+              "value": 90,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "مرور ميداني وقائمة انحرافات (خارج المطابقة مع بنود الموارد البشرية)",
+          "program_source": {
+            "status": "unavailable",
+            "confidence": "none",
+            "tables": [],
+            "fields": [],
+            "how_ar": "مفيش أي تسجيل في البرنامج.",
+            "missing_ar": "مرور ميداني وقائمة انحرافات. أو تتكتب بالإيد."
+          }
+        },
+        {
+          "key": "t6_response",
+          "n": 9,
+          "section": "technical",
+          "name_ar": "سرعة الاستجابة لتعليمات واستدعاءات الرئيس المباشر وتنفيذها",
+          "weight": 5,
+          "entitlement": "كامل",
+          "target": "0",
+          "formula_ar": "عدد مرات عدم سرعة الاستجابة للتعليمات",
+          "official_rule_ar": "0 يحصل على 5%، وأكبر من 0 يحصل على 0",
+          "bands": [
+            {
+              "metric": "count",
+              "op": "eq",
+              "value": 0,
+              "points": 5
+            },
+            {
+              "metric": "count",
+              "op": "gte",
+              "value": 1,
+              "points": 0
+            }
+          ],
+          "evidence_ar": "سجل الأعطال بوقت البلاغ ووقت الاستجابة، محضر التوقف، رقم التيكت ووقته، تاريخ الطلب وتاريخ التنفيذ لطلبات اليوزرات العاجلة، سجل التكليفات",
+          "program_source": {
+            "status": "available",
+            "confidence": "confirmed",
+            "tables": [
+              "hd_records (collection: tickets)",
+              "hd_records (collection: outages)",
+              "hd_records (collection: assignments) — مقترح"
+            ],
+            "fields": [
+              "created_at",
+              "history[].at",
+              "history[].actor",
+              "resolved_at",
+              "due_at",
+              "completed_at"
+            ],
+            "how_ar": "زمن أول رد = أول إجراء في history باسمه ناقص وقت البلاغ. وتعليمات الرئيس = تكليف قصير بمدة، فزمنه = وقت التنفيذ ناقص وقت الإرسال. البلاغات: من createdAt لأول إجراء باسمه، ومحضر التوقف في outages.",
+            "missing_ar": "حد زمني متفق عليه (كام ساعة تعتبر بطيئة)، وسجل التكليفات على السيرفر."
+          }
+        }
+      ],
+      "note_ar": "مفيش نموذج رسمي لمدير التحول الرقمي؛ النموذج الرسمي لمسؤول. استخدمنا H36 كأقرب نموذج، ومحتاج اعتماد صريح قبل ما يتحسب. لو رفض، الدور يبقى يدوي."
+    },
+    {
+      "role_id": "storekeeper",
+      "label_ar": "أمين المخزن",
+      "scope": [
+        "facility"
+      ],
+      "form": null,
+      "form_title_ar": null,
+      "program_role_match": {
+        "field": "hd_profiles.data.role",
+        "candidates": [
+          "storekeeper",
+          "facility_storekeeper"
+        ],
+        "verified": false
+      },
+      "evaluation": "manual_only",
+      "totals": null,
+      "items": [],
+      "note_ar": "مفيش نموذج تقييم معتمد لأمين المخزن. ممنوع نخترع أوزان. أي مؤشرات تظهر له تبقى «نشاط» مش درجة.",
+      "activity_indicators": [
+        {
+          "key": "store_requests_dispensed",
+          "name_ar": "طلبات صرف اتعاملت معاها",
+          "scored": false,
+          "program_source": {
+            "status": "unavailable",
+            "how_ar": "طلبات المخزن محفوظة على الجهاز (st_local_v1 / sc_local_v1).",
+            "missing_ar": "نقل طلبات وحركات المخزن لجدول على السيرفر."
+          }
+        },
+        {
+          "key": "stock_movements",
+          "name_ar": "حركات المخزون",
+          "scored": false,
+          "program_source": {
+            "status": "unavailable",
+            "how_ar": "حركات المخزون مش على السيرفر.",
+            "missing_ar": "جدول حركات على السيرفر."
+          }
+        }
+      ]
+    },
+    {
+      "role_id": "supervisor",
+      "label_ar": "المشرف العام",
+      "scope": [
+        "all"
+      ],
+      "form": null,
+      "form_title_ar": null,
+      "program_role_match": {
+        "field": "hd_profiles.data.role",
+        "candidates": [
+          "supervisor",
+          "branch_supervisor"
+        ],
+        "verified": false
+      },
+      "evaluation": "manual_only",
+      "totals": null,
+      "items": [],
+      "note_ar": "مفيش نموذج معتمد للمشرف العام. التقييم يدوي لحد ما يبقى فيه نموذج رسمي.",
+      "activity_indicators": [
+        {
+          "key": "facilities_oversight",
+          "name_ar": "منشآت تحت إشرافه ومتابعتها",
+          "scored": false,
+          "program_source": {
+            "status": "available",
+            "how_ar": "المنشآت والبلاغات في hd_records.",
+            "missing_ar": null
+          }
+        }
+      ]
+    },
+    {
+      "role_id": "system_admin",
+      "label_ar": "مدير النظام",
+      "scope": [
+        "all"
+      ],
+      "form": null,
+      "form_title_ar": null,
+      "program_role_match": {
+        "field": "hd_profiles.data.role",
+        "candidates": [
+          "admin"
+        ],
+        "verified": false
+      },
+      "evaluation": "manual_only",
+      "totals": null,
+      "items": [],
+      "note_ar": "مفيش نموذج معتمد لمدير النظام. التقييم يدوي. وممنوع إن مدير النظام يقيس نفسه من بيانات هو بيتحكم فيها.",
+      "activity_indicators": [
+        {
+          "key": "users_managed",
+          "name_ar": "حسابات وصلاحيات",
+          "scored": false,
+          "program_source": {
+            "status": "available",
+            "how_ar": "hd_profiles.",
+            "missing_ar": null
+          }
+        },
+        {
+          "key": "system_uptime",
+          "name_ar": "توقف النظام",
+          "scored": false,
+          "program_source": {
+            "status": "estimated",
+            "how_ar": "outages، ومحتاج مصدر معتمد واحد.",
+            "missing_ar": "توحيد مصدر حالات التوقف على السيرفر."
+          }
+        }
+      ]
+    }
+  ]
+}

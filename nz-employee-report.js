@@ -327,6 +327,66 @@
     try { return (typeof normalizeRoleKey === 'function') ? (normalizeRoleKey(u && (u.role || u.roleKey)) || '') : String((u && u.role) || ''); } catch (e) { return String((u && u.role) || ''); }
   }
 
+  /* ===== التقييم الرسمي: config جاهز من نموذجَي H34/H36 ===== */
+  function loadScoreConfig(cb) {
+    if (window.__nzScoreCfg) { cb(window.__nzScoreCfg); return; }
+    fetch('./nazm_score_config.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { window.__nzScoreCfg = j; cb(j); })
+      .catch(function () { cb(null); });
+  }
+  /* الشرائح: أول واحدة تنطبق بالترتيب، والـgt مش gte (النص الرسمي «أكثر من») */
+  function evalBands(bands, val) {
+    if (!Array.isArray(bands) || val === null || val === undefined) return null;
+    for (var i = 0; i < bands.length; i++) {
+      var b = bands[i], op = String(b.op || 'gte'), v = Number(b.value);
+      var ok = (op === 'gt') ? (val > v) : (op === 'gte') ? (val >= v) : (op === 'lt') ? (val < v) : (op === 'lte') ? (val <= v) : false;
+      if (ok) return Number(b.points);
+    }
+    return null;
+  }
+  function formForRole(cfg, u) {
+    if (!cfg || !Array.isArray(cfg.roles) || !u) return null;
+    var rk = roleKeyOfUser(u);
+    for (var i = 0; i < cfg.roles.length; i++) {
+      var r = cfg.roles[i];
+      var cands = (r.program_role_match && r.program_role_match.candidates) || [];
+      if (cands.indexOf(rk) > -1) return r;
+    }
+    return null;
+  }
+  function officialSection(emp) {
+    var wrap = el('div', 'mt-3 rounded-2xl border border-slate-200 bg-white overflow-hidden');
+    wrap.appendChild(el('div', 'px-3 py-2 bg-slate-50 text-xs font-extrabold text-slate-700 border-b border-slate-200', 'التقييم الرسمي (نموذج الهيئة)'));
+    if (!emp) { wrap.appendChild(el('div', 'p-3 text-[11px] text-slate-500', 'اختر موظف.')); return wrap; }
+    loadScoreConfig(function (cfg) {
+      if (!cfg) { wrap.appendChild(el('div', 'p-3 text-[11px] text-rose-700 font-bold', 'ملف التقييم مش متاح.')); return; }
+      var role = formForRole(cfg, emp);
+      if (!role) {
+        wrap.appendChild(el('div', 'p-3 text-[11px] font-bold text-slate-600', 'مفيش نموذج تقييم مربوط بالدور ده في ملف الهيئة.'));
+        return;
+      }
+      var ev = String(role.evaluation || '');
+      var head = el('div', 'px-3 py-2 border-b border-slate-100');
+      head.appendChild(el('div', 'text-xs font-extrabold text-teal-950', role.label_ar + ' — ' + (role.form_title_ar || role.form || '')));
+      head.appendChild(el('div', 'text-[10px] text-slate-500 mt-0.5', 'النموذج: ' + (role.form || '—') + ' · المجموع الرسمي ' + ((role.totals && role.totals.form_total) || 60) + ' · ' + (ev === 'manual_only' ? 'مؤشرات نشاط غير محتسبة (manual_only)' : 'بيتحسب جزئيًا من البرنامج')));
+      wrap.appendChild(head);
+      var items = role.items || [];
+      items.forEach(function (it) {
+        var row = el('div', 'px-3 py-2 border-b border-slate-100 flex items-start justify-between gap-2');
+        var left = el('div');
+        left.appendChild(el('div', 'text-[11px] font-bold text-slate-800', (it.n ? it.n + '. ' : '') + (it.name_ar || it.key)));
+        left.appendChild(el('div', 'text-[10px] text-slate-500 mt-0.5', 'الوزن ' + it.weight + ' · ' + (it.section === 'behavioral' ? 'سلوكي' : 'فني') + (it.target ? (' · الهدف ' + it.target) : '')));
+        row.appendChild(left);
+        row.appendChild(el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200', 'ناقص بيانات'));
+        wrap.appendChild(row);
+      });
+      wrap.appendChild(el('div', 'p-3 text-[10px] text-slate-500 leading-relaxed',
+        'المجموع الرسمي = مجموع النقاط من ' + ((role.totals && role.totals.form_total) || 60) + '. البند اللي مالوش بيانات بيتشال من المقام (مش صفر)، والشرائح بتتقيّم بالترتيب وأول شريحة تنطبق تتحسب (gt مش gte عند 90% و80%). ربط البنود ببيانات البرنامج لسه محتاج اعتماد منير.'));
+    });
+    return wrap;
+  }
+
   function render() {
     var body = document.getElementById('nzr-body');
     if (!body) return;
@@ -390,7 +450,8 @@
         'مفيش نشاط مسجل للموظف ده في الفترة (' + p.label + ') في الجداول اللي بيقرأ منها البرنامج.'));
     }
     body.appendChild(el('div', 'mt-2 text-[10px] text-slate-500 leading-relaxed',
-      'كل رقم فوق مقروء من نفس الجداول اللي الشاشات بتقرأ منها (البلاغات · حالات التوقف · طلبات المخزن · حركات المخزن · أوامر الشغل · المأموريات). مفيش درجات ولا أوزان في الشاشة دي.'));
+      'كل رقم فوق مقروء من نفس الجداول اللي الشاشات بتقرأ منها (البلاغات · حالات التوقف · طلبات المخزن · حركات المخزن · أوامر الشغل · المأموريات).'));
+    try { body.appendChild(officialSection(emp)); } catch (e) { /* تجاهل */ }
   }
 
   function open() {
