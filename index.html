@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.528";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.529";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -25431,7 +25431,8 @@ window.nzRefreshFacilities = async function () {
       if (df && fid && df !== fid) return false;
       var sc = String(d.scope || 'both');
       if (sc === 'both') return true;
-      return isAdminUnit ? (sc === 'admin') : (sc === 'service');
+      /* الوحدة الإدارية (فرع/إدارة) تشوف الإداري بس · منشأة تقديم الخدمة تشوف الكل (سريري وإداري) */
+      return isAdminUnit ? (sc === 'admin') : true;
     });
   };
 
