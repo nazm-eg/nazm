@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.426";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.427";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -2257,6 +2257,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <th class="p-3">آخر وارد</th>
                   <th class="p-3">آخر صرف</th>
                   <th class="p-3">الحالة</th>
+                  <th class="p-3 nz-actions-th" id="nz-actions-th">إجراءات</th>
                 </tr>
               </thead>
               <tbody id="inventory-table-body" class="divide-y divide-slate-100"></tbody>
@@ -7855,6 +7856,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const _showFacBal = (typeof window.nzFacBalVisible === 'function') ? window.nzFacBalVisible() : true;
       try {
         const _th = document.getElementById('nz-facbal-th');
+        try {
+          const _canAct = state.session && state.session.mode === 'staff' && (hasPermission('inventory_manage') || hasPermission('admin_panel'));
+          const _ath = document.getElementById('nz-actions-th');
+          if (_ath) _ath.classList.toggle('hidden', !_canAct);
+        } catch (eAct) { /* تجاهل */ }
         if (_th) { window.__nzFacBalTh = _th; window.__nzFacBalThNext = _th.nextElementSibling || null; window.__nzFacBalThParent = _th.parentNode; }
         if (!_showFacBal) {
           if (window.__nzFacBalTh && window.__nzFacBalTh.parentNode) window.__nzFacBalTh.parentNode.removeChild(window.__nzFacBalTh);
@@ -7893,6 +7899,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
                     }">${_unv ? 'مفيش رصيد مسجل' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
                   </td>
+                  <td class="p-3 whitespace-nowrap nz-actions-cell">${(state.session && state.session.mode === 'staff' && (hasPermission('inventory_manage') || hasPermission('admin_panel'))) ? ('<button type="button" class="px-2 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-extrabold cursor-pointer" onclick="nzInvRowEdit(\'' + escapeEquipmentHtml(String(item.code || item.id)) + '\')">تعديل</button> <button type="button" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold cursor-pointer" onclick="nzInvRowDelete(\'' + escapeEquipmentHtml(String(item.code || item.id)) + '\')">حذف</button>') : ''}</td>
                 </tr>
               `;
             })
@@ -15431,6 +15438,42 @@ window.nzAbout = function () {
 
     /* الرصيد اللي مش مقروء من المصدر (unverified) بنحسبه من حركات المخزن بدل ما يفضل «غير مؤكد»
        — الوارد/الصرف بيتسجلوا في الحركات، فالمجموع هو الرصيد الحقيقي. */
+    /* أزرار صف جدول الأصناف — لأمين المخزن والأدمن بس (والسيرفر بيرفض أي حد تاني) */
+    window.nzInvRowEdit = function (code) {
+      try {
+        const box = document.getElementById('inventory-admin-edit-box');
+        const sel = document.getElementById('admin-inv-edit-item');
+        const it = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(code); });
+        if (sel) { sel.value = String(code); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (it) {
+          const set = function (id, v) { const el = document.getElementById(id); if (el) el.value = (v == null ? '' : String(v)); };
+          set('admin-inv-edit-name', it.name); set('admin-inv-edit-brand', it.brand);
+          set('admin-inv-edit-category', it.category); set('admin-inv-edit-qty', it.qty);
+          set('admin-inv-edit-minqty', it.minQty);
+          set('admin-inv-edit-models', (it.compatibleModels || []).join(', '));
+          set('admin-inv-edit-types', (it.compatibleTypes || []).join(', '));
+        }
+        if (box) { box.classList.remove('hidden'); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      } catch (e) { /* تجاهل */ }
+    };
+
+    window.nzInvRowDelete = async function (code) {
+      if (!(state.session && state.session.mode === 'staff' && (hasPermission('inventory_manage') || hasPermission('admin_panel')))) {
+        return showBanner('حذف الأصناف صلاحية إدارية — مش متاح لحسابك.', 'error');
+      }
+      const it = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(code); });
+      if (!confirm('متأكد تحذف الصنف ' + (it && it.name ? it.name + ' (' + code + ')' : code) + '؟')) return;
+      try {
+        const r = await window.SB.db.from('hd_records').delete().eq('collection', 'inventory').eq('id', String(code)).select('id');
+        if (r.error) throw r.error;
+        if (!r.data || !r.data.length) throw new Error('السيرفر مرفض الحذف — الصنف لسه موجود.');
+        showBanner('اتحذف الصنف ' + code + '.');
+        renderInventory();
+      } catch (e) {
+        showBanner((e && e.message) ? e.message : 'الحذف فشل.', 'error');
+      }
+    };
+
     /* رصيد المنشأة من جدول facility_stock على السيرفر — مصدر واحد، مش جمع حركات */
     window.nzLoadFacilityStock = async function () {
       try {
