@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.513";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.514";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -10955,7 +10955,7 @@ window.nzAbout = function () {
   </script>
   <script src="sync.js?v=4.9"></script>
   <!-- ملفات مش لازمة لأول رسمة: بتتحمّل بعد ما الصفحة تتفرز (أسرع في الفتح البارد) -->
-  <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=3.5"></script>
+  <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=3.4"></script>
 <script defer src="nz-employee-report.js?v=2.9"></script><script defer src="offline-auth.js?v=1.2"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
@@ -18896,7 +18896,7 @@ window.nzAbout = function () {
           .catch(function () { return []; });
       }
       function nzReportPreload(key) {
-        const need = (key === 'activity') ? ['attendance'] : ((key === 'missions') ? ['missions'] : []);
+        const need = (key === 'attloc') ? ['attendance', 'missions'] : ((key === 'activity') ? ['attendance'] : ((key === 'missions') ? ['missions'] : []));
         if (!need.length) return Promise.resolve();
         return Promise.all(need.map(nzRepFetch)).then(function (out) {
           need.forEach(function (c, i) { NZ_REP_DATA[c] = out[i] || []; });
@@ -19088,19 +19088,19 @@ window.nzAbout = function () {
       }
 
       /* ===== مصفوفة وصول التقارير وكروت لوحة المتابعة حسب الدور ===== */
-      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','missions','cost','demand','sysacct','meddev','sysusers'];
+      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','missions','cost','demand','sysacct','meddev','sysusers','attloc','astinv','warr','wobyco','plan'];
       const NZ_REPORT_ACCESS = {
         admin: NZ_REPORTS_ALL,
         general_supervisor: NZ_REPORTS_ALL,
         /* القاعدة: أي دور بيشوف شاشة لازم يطلّع تقريرها، بنطاقه (RLS هي اللي بتحدد فرقه) */
-        branch_supervisor: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers','stock','demand'],
-        facility_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev'],
-        it_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers'],
-        storekeeper: ['stock','demand'],
-        facility_storekeeper: ['stock','demand'],
+        branch_supervisor: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers','stock','demand','attloc','astinv','warr','wobyco','plan'],
+        facility_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','attloc','astinv','warr','wobyco'],
+        it_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers','attloc','astinv','warr','wobyco'],
+        storekeeper: ['stock','demand','plan'],
+        facility_storekeeper: ['stock','demand','plan'],
         technician: [],
-        digital_transformation: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev'],
-        digital_transformation_facility: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev']
+        digital_transformation: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev','attloc','warr','wobyco'],
+        digital_transformation_facility: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev','attloc','warr','wobyco']
       };
       const NZ_DASH_ACCESS = {
         admin: 'all',
@@ -19205,7 +19205,12 @@ window.nzAbout = function () {
         { key: 'demand', name: 'تقرير الاحتياج', desc: 'الأصناف والأجهزة اللي اتطلبت ومش متاحة — المتطلِّب والمنشأة والتاريخ والكمية.' },
         { key: 'sysacct', name: 'تقرير حسابات الأنظمة', desc: 'طلبات حسابات HP وEM وLDM وPACS ونظام رفع المطالبات المالية: لكل نظام ومنشأة ونوع عملية، وزمن التنفيذ، مع فلتر فترة.' },
         { key: 'meddev', name: 'تقرير أجهزة المعمل والأشعة', desc: 'الأجهزة الطبية: التخصص والمنشأة والنظام المتصل والحالة، مع الإجماليات والسجلات الناقصة.' },
-        { key: 'sysusers', name: 'تقرير مستخدمي أنظمة الهيئة', desc: 'المستخدمون لكل نظام ومنشأة وحالة، والطلبات وزمن التنفيذ، مع سطر إجمالي.' }
+        { key: 'sysusers', name: 'تقرير مستخدمي أنظمة الهيئة', desc: 'المستخدمون لكل نظام ومنشأة وحالة، والطلبات وزمن التنفيذ، مع سطر إجمالي.' },
+        { key: 'attloc', name: 'تقرير الحضور والمواقع', desc: 'مسحات كل موظف وأيام حضوره ومأمورياته، والمسحات اللي بره نطاق منشأته.' },
+        { key: 'astinv', name: 'تقرير جرد الأصول والعهد', desc: 'كل أصل بمكانه ومنشأته وقسمه وحالته وضمانه، والسجلات الناقصة.' },
+        { key: 'warr', name: 'تقرير الضمانات (٩٠ يوم)', desc: 'الضمانات اللي هتنتهي في ٩٠ يوم واللي انتهت، أصول وأجهزة طبية.' },
+        { key: 'wobyco', name: 'تقرير أوامر الشغل لكل شركة صيانة', desc: 'أوامر الشغل مجمّعة على كل شركة: مفتوح ومقفول والقطع ومتوسط الإغلاق.' },
+        { key: 'plan', name: 'تقرير الاستهلاك مقابل خطة الشراء', desc: 'استهلاك ٣٠ يوم لكل صنف مقابل خطة الشراء والتغطية والفرق.' }
       ];
       function trow(cells) { return '<tr>' + cells.map((c) => '<td>' + c + '</td>').join('') + '</tr>'; }
       function ptable(headers, rows) {
@@ -19381,6 +19386,286 @@ window.nzAbout = function () {
         return { title: 'تقرير المأموريات', sub: rows.length ? (rows.length + ' مأمورية • ' + count) : 'مفيش سجلات مأموريات', screen, print };
       }
 
+
+      /* ===== تقارير المرحلة ١: الحضور والمواقع · جرد الأصول والعهد · الضمانات · أوامر الشغل لكل شركة · الاستهلاك مقابل خطة الشراء ===== */
+      function nzDayStr(v) { const s = String(v || '').trim(); return s ? s.slice(0, 10) : '—'; }
+      function nzDaysLeft(v) {
+        const s = String(v || '').trim();
+        if (!s) return null;
+        const t = Date.parse(s.replace(' ', 'T'));
+        if (!t) return null;
+        return Math.ceil((t - Date.now()) / 86400000);
+      }
+      function nzGeoDist(lat1, lon1, lat2, lon2) {
+        const R = 6371000, rad = Math.PI / 180;
+        const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+        const h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return Math.round(2 * R * Math.asin(Math.sqrt(Math.min(1, h))));
+      }
+      function nzFacGeo(fid) {
+        const list = (typeof state !== 'undefined' && state && Array.isArray(state.facilities)) ? state.facilities : [];
+        const f = list.find((x) => String(x.id) === String(fid));
+        if (!f) return null;
+        const lat = Number(f.lat), lon = Number(f.lon);
+        if (!isFinite(lat) || !isFinite(lon) || (lat === 0 && lon === 0)) return null;
+        return { lat: lat, lon: lon, radius: Number(f.radius) || 300 };
+      }
+      function nzAssetPlace(a) {
+        return [a.building, a.floor, a.room, a.storage, a.locationDetails]
+          .map((x) => String(x || '').trim()).filter(Boolean).join(' • ') || '—';
+      }
+      function nzAssetLabel(a) {
+        return [a.type, a.brand, a.model].map((x) => String(x || '').trim()).filter(Boolean).join(' ') || String(a.barcode || '—');
+      }
+      function nzGrp(rows, keyFn) {
+        const o = {};
+        rows.forEach((r) => { const k = keyFn(r) || '—'; o[k] = (o[k] || 0) + 1; });
+        return o;
+      }
+      function nzGrpLines(title, obj, total) {
+        const keys = Object.keys(obj).sort((a, b) => obj[b] - obj[a]);
+        if (!keys.length) return wrap(title, '<div class="text-[11px] text-slate-500">مفيش بيانات.</div>');
+        return wrap(title + (total ? ' — الإجمالي ' + total : ''), keys.map((k) => line(e(k), '', String(obj[k]))).join(''));
+      }
+
+      /* ١) الحضور والمواقع: كل موظف، مسحاته، أيام حضوره، ومين مسح بره نطاق منشأته */
+      function repAttLoc() {
+        const loc = attLocal();
+        const scans = repRows('attendance', loc.scans);
+        const errands = repRows('missions', loc.errands);
+        const pm = peopleMap();
+        const map = {};
+        let outside = 0, noGeo = 0, geoOk = 0;
+        const outRows = [];
+        scans.forEach(function (s) {
+          const k = s.userId || '—';
+          const info = pm[k] || { name: k, facilityId: s.facilityId || '' };
+          const fid = s.facilityId || info.facilityId || '';
+          if (!scopeOk(fid)) return;
+          if (!map[k]) map[k] = { userId: k, name: info.name || k, facilityId: fid, scans: 0, first: '', last: '', days: {}, errands: 0, outside: 0, noGeo: 0 };
+          const r = map[k];
+          r.scans += 1;
+          const at = String(s.at || '');
+          if (!r.first || at < r.first) r.first = at;
+          if (!r.last || at > r.last) r.last = at;
+          r.days[at.slice(0, 10)] = 1;
+          const g = nzFacGeo(fid);
+          const pos = s.pos || s.position || null;
+          const plat = pos ? Number(pos.lat) : NaN, plon = pos ? Number(pos.lon) : NaN;
+          if (g && isFinite(plat) && isFinite(plon)) {
+            geoOk += 1;
+            const d = nzGeoDist(plat, plon, g.lat, g.lon);
+            if (d > g.radius) {
+              r.outside += 1; outside += 1;
+              outRows.push({ who: info.name || k, fac: facName(fid), at: at, d: d, radius: g.radius });
+            }
+          } else { r.noGeo += 1; noGeo += 1; }
+        });
+        errands.forEach(function (x) { const k = x.userId || '—'; if (map[k]) map[k].errands += 1; });
+        const rows = Object.keys(map).map(function (k) { const r = map[k]; r.daysN = Object.keys(r.days).length; return r; })
+          .sort(function (a, b) { return b.scans - a.scans; });
+        const byFac = nzGrp(rows, (r) => facName(r.facilityId));
+        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('موظفين', rows.length) + kpi('مسحات', scans.length) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('مسحات بره نطاق المنشأة', outside) + kpi('مسحات من غير موقع', noGeo) + '</div>' +
+          (rows.length ? wrap('الموظفون (' + rows.length + ')', rows.map((r) => line(e(r.name),
+            e(facName(r.facilityId)) + ' • ' + r.daysN + ' يوم حضور • أول مسح ' + (r.first ? fmtAt(r.first) : '—') + ' • آخر مسح ' + (r.last ? fmtAt(r.last) : '—') +
+            (r.errands ? ' • مأموريات ' + r.errands : '') + (r.outside ? ' • بره النطاق ' + r.outside : ''),
+            r.scans + ' مسحة')).join('')) : wrap('الموظفون', '<div class="text-[11px] text-slate-500">مفيش سجلات حضور في الفترة دي.</div>')) +
+          nzGrpLines('الحضور حسب المنشأة', byFac, rows.length) +
+          (outRows.length ? wrap('مسحات بره نطاق المنشأة (' + outRows.length + ')', outRows.slice(0, 50).map((x) =>
+            line(e(x.who), e(x.fac) + ' • ' + fmtAt(x.at), x.d + ' م')).join('')) : '');
+        const print = ptable(['الموظف', 'المنشأة', 'المسحات', 'أيام الحضور', 'أول مسح', 'آخر مسح', 'مأموريات', 'مسحات بره النطاق', 'بدون موقع'],
+          rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.daysN, r.first ? fmtAt(r.first) : '—', r.last ? fmtAt(r.last) : '—', r.errands, r.outside, r.noGeo]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + rows.length + ' موظف</b>', '<b>' + scans.length + '</b>', '', '', '', '<b>' + rows.reduce((a, r) => a + r.errands, 0) + '</b>', '<b>' + outside + '</b>', '<b>' + noGeo + '</b>'])])) +
+          ptable(['المنشأة', 'عدد الموظفين'], Object.keys(byFac).sort((a, b) => byFac[b] - byFac[a]).map((k) => trow([e(k), byFac[k]])).concat([trow(['<b>الإجمالي</b>', '<b>' + rows.length + '</b>'])])) +
+          (outRows.length ? '<h2>مسحات بره نطاق المنشأة</h2>' + ptable(['الموظف', 'المنشأة', 'الوقت', 'المسافة'],
+            outRows.slice(0, 200).map((x) => trow([e(x.who), e(x.fac), fmtAt(x.at), x.d + ' م (النطاق ' + x.radius + ' م)']))) : '');
+        return {
+          title: 'تقرير الحضور والمواقع',
+          sub: rows.length ? (rows.length + ' موظف • ' + scans.length + ' مسحة • ' + outside + ' مسحة بره النطاق • ' + noGeo + ' من غير موقع') : 'مفيش سجلات حضور',
+          screen, print
+        };
+      }
+
+      /* ٢) جرد الأصول والعهد: كل أصل بمكانه ومنشأته وقسمه، والسجلات الناقصة */
+      function repAssetInv() {
+        const assets = ((typeof state !== 'undefined' && state && Array.isArray(state.assets)) ? state.assets : []).filter((a) => scopeOk(a.facilityId));
+        const noSerial = (a) => !String(a.serialNumber || '').trim();
+        const noPlace = (a) => nzAssetPlace(a) === '—';
+        const noWarranty = (a) => !String(a.warrantyEnd || '').trim();
+        const noPurchase = (a) => !String(a.purchaseDate || '').trim();
+        const noDept = (a) => !String(a.departmentId || '').trim();
+        const byFac = nzGrp(assets, (a) => facName(a.facilityId));
+        const byType = nzGrp(assets, (a) => a.type || 'غير محدد');
+        const byStatus = nzGrp(assets, (a) => a.status || 'غير محدد');
+        const byDept = nzGrp(assets, (a) => (a.departmentId ? getDepartmentName(a.departmentId) : 'بدون قسم'));
+        const missN = assets.filter((a) => noSerial(a) || noPlace(a) || noWarranty(a) || noPurchase(a) || noDept(a)).length;
+        const sorted = assets.slice().sort((a, b) => String(facName(a.facilityId)).localeCompare(String(facName(b.facilityId))) || String(a.barcode || '').localeCompare(String(b.barcode || '')));
+        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('إجمالي الأصول', assets.length) + kpi('سجلات ناقصة', missN) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('بدون سيريال', assets.filter(noSerial).length) + kpi('بدون مكان مسجّل', assets.filter(noPlace).length) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('بدون تاريخ شراء', assets.filter(noPurchase).length) + kpi('بدون ضمان مسجّل', assets.filter(noWarranty).length) + '</div>' +
+          nzGrpLines('الأصول حسب المنشأة', byFac, assets.length) +
+          nzGrpLines('حسب النوع', byType, assets.length) +
+          nzGrpLines('حسب الحالة', byStatus, assets.length) +
+          nzGrpLines('حسب القسم', byDept, assets.length) +
+          (sorted.length ? wrap('الأصول (' + sorted.length + ')', sorted.slice(0, 200).map((a) =>
+            line(e(a.barcode || '—') + ' — ' + e(nzAssetLabel(a)),
+              e(facName(a.facilityId)) + ' • ' + e(a.departmentId ? getDepartmentName(a.departmentId) : 'بدون قسم') + ' • ' + e(nzAssetPlace(a)) +
+              (a.serialNumber ? ' • سيريال ' + e(a.serialNumber) : ' • بدون سيريال'),
+              e(a.status || '—'))).join('')) : wrap('الأصول', '<div class="text-[11px] text-slate-500">مفيش أصول مسجلة في نطاقك.</div>'));
+        const print = ptable(['الباركود', 'النوع', 'الماركة', 'الموديل', 'السيريال', 'المنشأة', 'القسم', 'المكان', 'الحالة', 'تاريخ الشراء', 'نهاية الضمان'],
+          sorted.map((a) => trow([e(a.barcode || '—'), e(a.type || '—'), e(a.brand || '—'), e(a.model || '—'), e(a.serialNumber || '—'),
+            e(facName(a.facilityId)), e(a.departmentId ? getDepartmentName(a.departmentId) : '—'), e(nzAssetPlace(a)), e(a.status || '—'),
+            nzDayStr(a.purchaseDate), nzDayStr(a.warrantyEnd)]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + assets.length + '</b>', '', '', '', '', '', '', '', '', ''])])) +
+          ptable(['التجميع', 'العدد'],
+            Object.keys(byFac).sort((a, b) => byFac[b] - byFac[a]).map((k) => trow([e('المنشأة: ' + k), byFac[k]]))
+              .concat(Object.keys(byType).sort((a, b) => byType[b] - byType[a]).map((k) => trow([e('النوع: ' + k), byType[k]])))
+              .concat(Object.keys(byStatus).sort((a, b) => byStatus[b] - byStatus[a]).map((k) => trow([e('الحالة: ' + k), byStatus[k]])))
+              .concat([trow(['<b>إجمالي الأصول</b>', '<b>' + assets.length + '</b>'])])) +
+          ptable(['بيان النقص', 'العدد'], [
+            trow(['بدون سيريال', assets.filter(noSerial).length]),
+            trow(['بدون مكان مسجّل', assets.filter(noPlace).length]),
+            trow(['بدون قسم', assets.filter(noDept).length]),
+            trow(['بدون تاريخ شراء', assets.filter(noPurchase).length]),
+            trow(['بدون ضمان مسجّل', assets.filter(noWarranty).length])
+          ]);
+        return {
+          title: 'تقرير جرد الأصول والعهد',
+          sub: assets.length + ' أصل • ' + missN + ' سجل ناقص • ' + Object.keys(byFac).length + ' منشأة',
+          screen, print
+        };
+      }
+
+      /* ٣) الضمانات: اللي انتهى واللي هينتهي في ٩٠ يوم، أصول وأجهزة طبية */
+      function repWarranty() {
+        const DAYS = 90;
+        const list = [];
+        ((typeof state !== 'undefined' && state && Array.isArray(state.assets)) ? state.assets : []).forEach(function (a) {
+          if (!scopeOk(a.facilityId)) return;
+          const d = nzDaysLeft(a.warrantyEnd);
+          if (d === null) return;
+          list.push({ kind: 'أصل', name: nzAssetLabel(a), code: a.barcode || '—', fac: a.facilityId, serial: a.serialNumber || '—', end: a.warrantyEnd, days: d });
+        });
+        ((typeof state !== 'undefined' && state && Array.isArray(state.medical_devices)) ? state.medical_devices : []).forEach(function (m) {
+          if (!scopeOk(m.facilityId)) return;
+          const d = nzDaysLeft(m.warrantyEnd);
+          if (d === null) return;
+          list.push({ kind: 'جهاز طبي', name: m.name || '—', code: m.serialNumber || '—', fac: m.facilityId, serial: m.serialNumber || '—', end: m.warrantyEnd, days: d });
+        });
+        const assetsNoDate = ((typeof state !== 'undefined' && state && Array.isArray(state.assets)) ? state.assets : []).filter((a) => scopeOk(a.facilityId) && !String(a.warrantyEnd || '').trim()).length;
+        const expired = list.filter((x) => x.days < 0).length;
+        const b30 = list.filter((x) => x.days >= 0 && x.days <= 30).length;
+        const b60 = list.filter((x) => x.days > 30 && x.days <= 60).length;
+        const b90 = list.filter((x) => x.days > 60 && x.days <= 90).length;
+        const soon = list.filter((x) => x.days >= 0 && x.days <= DAYS).sort((a, b) => a.days - b.days);
+        const exp = list.filter((x) => x.days < 0).sort((a, b) => b.days - a.days);
+        const rows = soon.concat(exp);
+        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('منتهي الضمان', expired) + kpi('خلال ٣٠ يوم', b30) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('٣١–٦٠ يوم', b60) + kpi('٦١–٩٠ يوم', b90) + '</div>' +
+          wrap('بدون تاريخ ضمان', '<div class="text-[11px] font-extrabold text-slate-800">' + assetsNoDate + ' أصل مسجّل من غير تاريخ نهاية ضمان.</div>') +
+          (soon.length ? wrap('هينتهي خلال ' + DAYS + ' يوم (' + soon.length + ')', soon.map((x) =>
+            line(e(x.name), e(x.kind) + ' • ' + e(facName(x.fac)) + ' • ' + e(x.code) + ' • ينتهي ' + nzDayStr(x.end), x.days + ' يوم')).join('')) : wrap('هينتهي خلال ' + DAYS + ' يوم', '<div class="text-[11px] text-slate-500">مفيش ضمانات هتنتهي في الفترة دي.</div>')) +
+          (exp.length ? wrap('ضمانه انتهى (' + exp.length + ')', exp.slice(0, 100).map((x) =>
+            line(e(x.name), e(x.kind) + ' • ' + e(facName(x.fac)) + ' • ' + e(x.code) + ' • انتهى ' + nzDayStr(x.end), Math.abs(x.days) + ' يوم')).join('')) : '');
+        const print = ptable(['البيان', 'العدد'], [
+          trow(['ضمانه انتهى', expired]),
+          trow(['هينتهي خلال ٣٠ يوم', b30]),
+          trow(['هينتهي خلال ٣١–٦٠ يوم', b60]),
+          trow(['هينتهي خلال ٦١–٩٠ يوم', b90]),
+          trow(['أصول من غير تاريخ ضمان', assetsNoDate])
+        ]) + ptable(['الجهاز / الأصل', 'النوع', 'الكود', 'المنشأة', 'السيريال', 'نهاية الضمان', 'الأيام المتبقية'],
+          rows.map((x) => trow([e(x.name), e(x.kind), e(x.code), e(facName(x.fac)), e(x.serial), nzDayStr(x.end), x.days < 0 ? ('منتهي من ' + Math.abs(x.days) + ' يوم') : (x.days + ' يوم')])));
+        return {
+          title: 'تقرير الضمانات (٩٠ يوم)',
+          sub: soon.length ? (soon.length + ' ضمان هينتهي في ٩٠ يوم • ' + expired + ' منتهي • ' + assetsNoDate + ' بدون تاريخ') : ('مفيش ضمانات هتنتهي في ٩٠ يوم • ' + expired + ' منتهي • ' + assetsNoDate + ' بدون تاريخ'),
+          screen, print
+        };
+      }
+
+      /* ٤) أوامر الشغل المجمّعة لكل شركة صيانة */
+      function repWoByCo() {
+        const tickets = ((typeof state !== 'undefined' && state && Array.isArray(state.tickets)) ? state.tickets : []).filter((t) => t.workOrder && scopeOk(t.facilityId));
+        const by = {};
+        const detail = [];
+        tickets.forEach(function (t) {
+          const w = t.workOrder || {};
+          const co = String(w.companyName || 'فريق الدعم الفني الداخلي').trim() || 'فريق الدعم الفني الداخلي';
+          const st = String(w.status || 'جديد');
+          const closed = /مقفول|مغلق|closed|تم/i.test(st) || Boolean(w.closedAt);
+          if (!by[co]) by[co] = { co: co, n: 0, open: 0, closed: 0, parts: 0, days: [], phone: String(w.companyPhone || '').trim() };
+          const b = by[co];
+          b.n += 1;
+          if (closed) b.closed += 1; else b.open += 1;
+          const parts = Array.isArray(w.partsUsed) ? w.partsUsed : (Array.isArray(t.partsUsed) ? t.partsUsed : []);
+          b.parts += parts.reduce((a, p) => a + (Number(p.qty) || 0), 0);
+          const c0 = Date.parse(String(w.createdAt || t.createdAt || '').replace(' ', 'T'));
+          const c1 = Date.parse(String(w.closedAt || t.resolvedAt || '').replace(' ', 'T'));
+          if (c0 && c1 && c1 >= c0) b.days.push((c1 - c0) / 86400000);
+          if (!b.phone && w.companyPhone) b.phone = String(w.companyPhone).trim();
+          detail.push({ id: w.id || ('WO-' + t.id), ticket: t.id, co: co, fac: t.facilityId, st: st, created: w.createdAt || t.createdAt || '', closedAt: w.closedAt || t.resolvedAt || '', parts: parts.reduce((a, p) => a + (Number(p.qty) || 0), 0), closed: closed });
+        });
+        const cos = Object.keys(by).map((k) => by[k]).sort((a, b) => b.n - a.n);
+        const avg = (arr) => arr.length ? (arr.reduce((a, x) => a + x, 0) / arr.length) : null;
+        const fmtAvg = (v) => (v === null ? '—' : (Math.round(v * 10) / 10) + ' يوم');
+        const totN = tickets.length, totOpen = cos.reduce((a, c) => a + c.open, 0), totClosed = cos.reduce((a, c) => a + c.closed, 0), totParts = cos.reduce((a, c) => a + c.parts, 0);
+        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('شركات', cos.length) + kpi('أوامر شغل', totN) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('مفتوحة', totOpen) + kpi('مقفولة', totClosed) + '</div>' +
+          (cos.length ? wrap('الشركات (' + cos.length + ')', cos.map((c) =>
+            line(e(c.co) + (c.phone ? ' — ' + e(c.phone) : ''),
+              'مفتوح ' + c.open + ' • مقفول ' + c.closed + ' • قطع ' + c.parts + ' • متوسط الإغلاق ' + fmtAvg(avg(c.days)),
+              c.n + ' أمر')).join('')) : wrap('الشركات', '<div class="text-[11px] text-slate-500">مفيش أوامر شغل مسجلة.</div>')) +
+          (detail.length ? wrap('أوامر الشغل (' + detail.length + ')', detail.slice().sort((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 100).map((d) =>
+            line(e(d.id) + ' — ' + e(d.ticket), e(d.co) + ' • ' + e(facName(d.fac)) + ' • ' + fmtAt(d.created) + (d.closedAt ? ' • اتقفل ' + fmtAt(d.closedAt) : ''), e(d.st))).join('')) : '');
+        const print = ptable(['الشركة', 'أوامر الشغل', 'مفتوحة', 'مقفولة', 'قطع مستخدمة', 'متوسط أيام الإغلاق'],
+          cos.map((c) => trow([e(c.co), c.n, c.open, c.closed, c.parts, fmtAvg(avg(c.days))]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + totN + '</b>', '<b>' + totOpen + '</b>', '<b>' + totClosed + '</b>', '<b>' + totParts + '</b>', ''])])) +
+          ptable(['أمر الشغل', 'التذكرة', 'الشركة', 'المنشأة', 'الحالة', 'تاريخ الإصدار', 'تاريخ الإغلاق', 'القطع'],
+            detail.slice().sort((a, b) => String(b.created).localeCompare(String(a.created))).map((d) => trow([e(d.id), e(d.ticket), e(d.co), e(facName(d.fac)), e(d.st), fmtAt(d.created), d.closedAt ? fmtAt(d.closedAt) : '—', d.parts])));
+        return {
+          title: 'تقرير أوامر الشغل لكل شركة صيانة',
+          sub: totN + ' أمر شغل • ' + cos.length + ' شركة • مفتوح ' + totOpen + ' • مقفول ' + totClosed,
+          screen, print
+        };
+      }
+
+      /* ٥) الاستهلاك مقابل خطة الشراء */
+      function repPlan() {
+        const items = itemsList();
+        const sc = scData();
+        const cut = daysAgoStr(30);
+        const monthly = {};
+        (sc.installs || []).forEach((m) => { if (String(m.at || '').slice(0, 10) >= cut) monthly[m.code] = (monthly[m.code] || 0) + (Number(m.qty) || 0); });
+        (sc.outs || []).forEach((m) => { if (String(m.at || '').slice(0, 10) >= cut && m.to === 'device') monthly[m.code] = (monthly[m.code] || 0) + (Number(m.qty) || 0); });
+        const rows = items.map(function (it) {
+          const plan = (sc.plan || {})[it.code] || { lead: 30, safety: 2 };
+          const use = monthly[it.code] || 0;
+          const perDay = use / 30;
+          const need = Math.max(Number(plan.safety || 0), Number(plan.safety || 0) + Math.ceil(perDay * Number(plan.lead || 30)));
+          const stock = Number(it.stock || 0);
+          const cover = perDay > 0 ? Math.round(stock / perDay) : null;
+          return { code: it.code, name: it.name, unit: it.unit || '', stock: stock, use: use, perDay: perDay, lead: Number(plan.lead || 30), safety: Number(plan.safety || 0), need: need, gap: need - stock, cover: cover };
+        });
+        const short = rows.filter((r) => r.stock < r.need).sort((a, b) => a.gap - b.gap);
+        const okRows = rows.filter((r) => r.stock >= r.need);
+        const noMove = rows.filter((r) => r.use === 0).length;
+        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('أصناف', rows.length) + kpi('ناقصة عن الخطة', short.length) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('من غير حركة ٣٠ يوم', noMove) + kpi('كافية', okRows.length) + '</div>' +
+          (short.length ? wrap('ناقص عن خطة الشراء (' + short.length + ')', short.map((r) =>
+            line(e(r.name), 'الرصيد ' + r.stock + ' • استهلاك ٣٠ يوم ' + r.use + ' • المطلوب ' + r.need + (r.cover === null ? ' • مفيش استهلاك' : ' • التغطية ' + r.cover + ' يوم'),
+              (r.gap < 0 ? r.gap : 0) + ' ' + e(r.unit))).join('')) : wrap('ناقص عن خطة الشراء', '<div class="text-[11px] text-slate-500">مفيش أصناف ناقصة عن الخطة.</div>')) +
+          (rows.length ? wrap('الاستهلاك مقابل الخطة (كل الأصناف)', rows.slice().sort((a, b) => b.use - a.use).slice(0, 120).map((r) =>
+            line(e(r.name), 'الرصيد ' + r.stock + ' • ٣٠ يوم ' + r.use + ' • الخطة ' + r.need + ' (مهلة ' + r.lead + ' يوم / حد أمان ' + r.safety + ')',
+              r.cover === null ? '—' : r.cover + ' يوم')).join('')) : wrap('الأصناف', '<div class="text-[11px] text-slate-500">مفيش أصناف مسجلة.</div>'));
+        const print = ptable(['الصنف', 'الوحدة', 'الرصيد', 'استهلاك ٣٠ يوم', 'متوسط/يوم', 'مهلة التوريد', 'حد الأمان', 'المطلوب حسب الخطة', 'الفرق', 'تغطية الرصيد (يوم)'],
+          rows.slice().sort((a, b) => a.gap - b.gap).map((r) => trow([e(r.name), e(r.unit || '—'), r.stock, r.use, (Math.round(r.perDay * 100) / 100), r.lead, r.safety, r.need, r.gap, r.cover === null ? '—' : r.cover]))
+            .concat([trow(['<b>الإجمالي</b>', '', '<b>' + rows.reduce((a, r) => a + r.stock, 0) + '</b>', '<b>' + rows.reduce((a, r) => a + r.use, 0) + '</b>', '', '', '', '<b>' + rows.reduce((a, r) => a + r.need, 0) + '</b>', '<b>' + rows.reduce((a, r) => a + r.gap, 0) + '</b>', ''])]));
+        return {
+          title: 'تقرير الاستهلاك مقابل خطة الشراء',
+          sub: rows.length ? (rows.length + ' صنف • ' + short.length + ' ناقص عن الخطة • ' + noMove + ' من غير حركة ٣٠ يوم') : 'مفيش أصناف مسجلة',
+          screen, print
+        };
+      }
 
       const tpMoneyR = (n) => (Math.round(Number(n) || 0)).toLocaleString('en-US') + ' ج.م';
       function tpItemName(code) {
@@ -19674,7 +19959,7 @@ window.nzAbout = function () {
         return { title: 'تقرير مستخدمي أنظمة الهيئة', sub: 'مستخدمون ' + users.length + ' (نشط ' + activeN + ' • موقوف ' + suspN + ') • طلبات ' + tk.length + ' (مفتوحة ' + openN + ' • منفذة ' + doneN + ' • مرفوضة ' + rejN + ') • متوسط التنفيذ ' + avgTxt, screen, print: printSys + printFac + printReq + printUsers };
       }
 
-      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, missions: repMissions, cost: repCost, demand: repDemand, sysacct: repSysacct, meddev: repMedDev, sysusers: repSysUsers };
+      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, missions: repMissions, cost: repCost, demand: repDemand, sysacct: repSysacct, meddev: repMedDev, sysusers: repSysUsers, attloc: repAttLoc, astinv: repAssetInv, warr: repWarranty, wobyco: repWoByCo, plan: repPlan };
       function buildReport(key) { const f = REP_BUILDERS[key]; return f ? f() : { title: 'تقرير', sub: '', screen: '', print: '' }; }
 
       const REPORT_ICONS = {
@@ -19689,7 +19974,12 @@ window.nzAbout = function () {
         missions: '<path d="M12 4.6c-2.6 0-4.2 1.7-4.2 4.1 0 3.4 4.2 6.2 4.2 6.2s4.2-2.8 4.2-6.2c0-2.4-1.6-4.1-4.2-4.1Z"/><circle cx="12" cy="8.7" r="1.4"/><path d="M5.5 20h13"/>',
         cost: '<path d="M12 5.6v12.8"/><path d="M15.2 8.4c0-1.3-1.4-2.3-3.2-2.3s-3.2 1-3.2 2.3 1.4 2.1 3.2 2.3 3.2 1 3.2 2.3-1.4 2.3-3.2 2.3-3.2-1-3.2-2.3"/>',
         demand: '<path d="M3.5 4.5h2l2.3 10.6a1.8 1.8 0 0 0 1.8 1.4h7a1.8 1.8 0 0 0 1.8-1.4L20 8.2H6"/><circle cx="9.5" cy="19.4" r="1.2"/><circle cx="17" cy="19.4" r="1.2"/>',
-        sysacct: '<path d="M12 3.6 4.6 6.9v4.7c0 4.3 3 8 7.4 8.8 4.4-.8 7.4-4.5 7.4-8.8V6.9Z"/><path d="M9.2 12.2l2 2 3.6-3.9"/>'
+        sysacct: '<path d="M12 3.6 4.6 6.9v4.7c0 4.3 3 8 7.4 8.8 4.4-.8 7.4-4.5 7.4-8.8V6.9Z"/><path d="M9.2 12.2l2 2 3.6-3.9"/>',
+        attloc: '<path d="M12 4.6c-2.6 0-4.2 1.7-4.2 4.1 0 3.4 4.2 6.2 4.2 6.2s4.2-2.8 4.2-6.2c0-2.4-1.6-4.1-4.2-4.1Z"/><circle cx="12" cy="8.7" r="1.4"/><path d="M5.5 20h13"/>',
+        astinv: '<path d="M4.6 7.6 12 4l7.4 3.6v8.8L12 20l-7.4-3.6Z"/><path d="M4.6 7.6 12 11.2l7.4-3.6M12 11.2V20"/>',
+        warr: '<path d="M12 3.6 4.6 6.9v4.7c0 4.3 3 8 7.4 8.8 4.4-.8 7.4-4.5 7.4-8.8V6.9Z"/><path d="M12 8.2v4.2l2.6 1.6"/>',
+        wobyco: '<path d="M4.4 6.4h15.2v9.2H4.4z"/><path d="M8 19h8M9.6 15.6 8.6 19M14.4 15.6l1 3.4"/><path d="M7.6 9.4h4.2M7.6 12h6.4"/>',
+        plan: '<path d="M4.4 19.4V6.6"/><path d="M4.4 19.4h15.2"/><path d="m7.6 15.2 3.4-4 3 2.4 4-5.2"/>'
       };
       function nzHubCss() {
         if (document.getElementById('nz-hub-css')) return;
@@ -19741,7 +20031,12 @@ window.nzAbout = function () {
           emp: 'بلاغات موظف واحد وزمن الرد والحل',
           sysacct: 'إنشاء ونقل وإيقاف حسابات الأنظمة — بعدّاد وزمن تنفيذ',
           meddev: 'أجهزة المعمل والأشعة والتخصص والنظام المتصل',
-          sysusers: 'مستخدمو الأنظمة والطلبات وزمن التنفيذ'
+          sysusers: 'مستخدمو الأنظمة والطلبات وزمن التنفيذ',
+          attloc: 'مسحات كل موظف وأيام حضوره والمسحات بره النطاق',
+          astinv: 'جرد الأصول بمكانها وقسمها وحالتها',
+          warr: 'الضمانات اللي هتنتهي في ٩٠ يوم والمنتهية',
+          wobyco: 'أوامر الشغل مجمّعة على كل شركة صيانة',
+          plan: 'الاستهلاك مقابل خطة الشراء والتغطية'
         };
         const byKey = {};
         REPORTS.forEach((r) => { byKey[r.key] = r; });
@@ -19754,11 +20049,12 @@ window.nzAbout = function () {
           (printKey ? '<button type="button" class="nzh-btn" onclick="window.nzHubPrint(\'' + printKey + '\')">طباعة</button>' : '') +
           '</div></div>';
         const GROUPS = [
-          { title: 'تقارير التشغيل', keys: ['tickets', 'downtime', 'sysacct'] },
+          { title: 'تقارير التشغيل', keys: ['tickets', 'downtime', 'wobyco', 'sysacct'] },
           { title: 'تقارير الأجهزة والحسابات', keys: ['meddev', 'sysusers'] },
-          { title: 'تقارير الحضور والمأموريات', keys: ['activity', 'missions'] },
+          { title: 'تقارير الحضور والمأموريات', keys: ['activity', 'missions', 'attloc'] },
+          { title: 'تقارير الأصول والضمانات', keys: ['astinv', 'warr'] },
           { title: 'تقارير الأداء', keys: ['asg', 'eval', 'cost', 'emp'] },
-          { title: 'تقارير المخزن والاحتياج', keys: ['stock', 'demand'] }
+          { title: 'تقارير المخزن والاحتياج', keys: ['stock', 'demand', 'plan'] }
         ];
         const canEmp = nzCanSeeReport('eval');
         const parts = [];
@@ -19800,7 +20096,7 @@ window.nzAbout = function () {
           if (closed && typeof window.dbOpen === 'function') window.dbOpen();
         } catch (e0) { /* تجاهل */ }
         /* تقارير الحضور والمأموريات بتقرا من الداتابيز — بنحمّل الأول وبعدين نعرض */
-        if (k === 'activity' || k === 'missions') {
+        if (k === 'activity' || k === 'missions' || k === 'attloc') {
           nzReportPreload(k).then(function () { dbShow('report'); }).catch(function () { dbShow('report'); });
           return;
         }
