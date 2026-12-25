@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.371";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.372";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -4888,6 +4888,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       });
       if (tabName === 'assets') {
         setTimeout(() => { try { if (window.nzRenderMovePending) window.nzRenderMovePending(); } catch (e) { /* تجاهل */ } }, 600);
+      }
+      /* أمين المخزن بيفتح المخزن على تاب «الداشبورد» أول مرة — وبعدها بيفضل على اختياره */
+      if (tabName === 'inventory') {
+        try {
+          const _rk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session && state.session.role) : '';
+          const _isStore = state.session && state.session.mode === 'staff' && (_rk === 'storekeeper' || _rk === 'facility_storekeeper');
+          if (_isStore && !window.__nzInvTab && window.nzInvTab) window.nzInvTab('dash');
+        } catch (eDT) { /* تجاهل */ }
       }
       document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
         const active = btn.getAttribute('data-tab-btn') === tabName;
@@ -21034,7 +21042,15 @@ window.nzAbout = function () {
       const inFlight = all.filter(function (r) { return String(r.status || '') === 'pending'; });
       const ready = all.filter(function (r) { return r.status === 'approved' || r.status === 'direct_pending'; });
       const today = nowStr().slice(0, 10);
-      const doneToday = all.filter(function (r) { return r.status === 'dispensed' && String(r.dispensedAt || '').slice(0, 10) === today; });
+      /* التاريخ المحلي (أفريقيا/القاهرة) — السطر المخزّن UTC كان بيخلّي صرف إمبارح يتحسب النهاردة */
+      const nzLocalDay = function (v) {
+        try {
+          const d = new Date(String(v || '').replace(' ', 'T'));
+          if (!isNaN(d.getTime())) return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        } catch (e) { /* تجاهل */ }
+        return String(v || '').slice(0, 10);
+      };
+      const doneToday = all.filter(function (r) { return r.status === 'dispensed' && nzLocalDay(r.dispensedAt) === today; });
       const mins = function (at) {
         try {
           const t0 = new Date(String(at || '').replace(' ', 'T')).getTime();
