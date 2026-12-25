@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.526";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.527";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3909,7 +3909,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         let btns = '';
         if (r.status === 'pending' && canApp) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDecide&&window.srDecide(\'' + notifEsc(r.id) + '\',true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
           '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srReject&&window.srReject(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
-        if (r.status === 'approved' && canIss) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDispense&&window.srDispense(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
+        if (window.nzReadyToDispense && window.nzReadyToDispense(r) && canIss) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDispense&&window.srDispense(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
         btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();try{window.srOpen&&window.srOpen();window.srDetails&&window.srDetails(\'' + notifEsc(r.id) + '\')}catch(e){}" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-[11px] font-extrabold cursor-pointer">فتح الطلب</button>';
         if (!btns) btns = '<span class="text-[10px] text-slate-500">مفيش إجراء متاح ليك على الطلب ده — عرض بس.</span>';
         return '<div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-1">' + head('تفاصيل طلب المخزن ' + r.id) +
@@ -14265,13 +14265,19 @@ window.nzAbout = function () {
          فطلب معتمد من المشرف العام بس كان بيظهر «معتمد وجاهز للصرف» ومدير المنشأة لسه معتمدش. */
       window.nzReadyToDispense = function (r) {
         if (!r) return false;
-        if (!(r.status === 'approved' || r.status === 'direct_pending')) return false;
+        const st = String(r.status || '');
+        if (st !== 'approved' && st !== 'direct_pending') return false;
         if (r.direct) return true;
+        /* المسار الحالي: الاعتماد بيكتب stage=ready و qtyApproved و decidedBy.
+           صف بحالة approved من غير الحقول دي = سلسلة ناقصة (زي SR-QA-APPROVE1). */
+        const srOk = String(r.stage || '') === 'ready' && Number(r.qtyApproved || 0) > 0 && Boolean(r.decidedBy || r.decidedAt);
+        if (srOk) return true;
+        /* صفوف قديمة: اعتماد مدير المنشأة + المشرف العام لما يتخطى الحد */
         const mgrOk = Boolean(r.mgrBy || r.mgrAt);
+        if (!mgrOk) return false;
         let needBranch = false;
         try { needBranch = (typeof needsBranchApproval === 'function') ? needsBranchApproval(r) : Boolean(r.branchBy || r.branchAt); } catch (e) { needBranch = Boolean(r.branchBy || r.branchAt); }
-        const branchOk = !needBranch || Boolean(r.branchBy || r.branchAt);
-        return mgrOk && branchOk;
+        return !needBranch || Boolean(r.branchBy || r.branchAt);
       };
       function stStore() {
         const data = read();
@@ -22264,7 +22270,7 @@ window.nzAbout = function () {
     /* أمين المخزن يشوف الطلب بعد آخر اعتماد بس (جاهز للصرف) */
     if (t === 'incoming') {
       const readyOnly = canIssue() && !canApprove() && !isAdminPerm();
-      return scoped.filter((r) => readyOnly ? (r.status === 'approved' || r.status === 'direct_pending') : (r.status === 'pending' || r.status === 'approved' || r.status === 'direct_pending'));
+      return scoped.filter((r) => readyOnly ? window.nzReadyToDispense(r) : (r.status === 'pending' || window.nzReadyToDispense(r)));
     }
     if (t === 'awaiting_approval') {
       /* القايمة بتتفلتر على المرحلة بتاعة صاحبها بالحرف — مش أي «اعتماد ناقص» */
@@ -23408,7 +23414,7 @@ window.nzAbout = function () {
     if (!r) return;
     if (isOwnRequest(r)) return showBanner('مش مسموح تصرف طلب انت اللي عملته — محتاج أمين مخزن تاني.', 'error');
     if (r.status === 'dispensed') return showBanner('الطلب ده اتصرف قبل كده — مفيش خصم تاني.', 'error');
-    if (r.status !== 'approved' && r.status !== 'direct_pending') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
+    if (!window.nzReadyToDispense(r)) return showBanner('الطلب لسه مستني اعتماد — مفيش صرف قبل ما سلسلة الاعتماد تكتمل.', 'error');
     const it = itemOf(r.itemId);
     if (!it) return showBanner('الصنف مش موجود في المخزن دلوقتي.', 'error');
     const qty = Number(r.qtyApproved || r.qtyRequested || 0);
