@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.472";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.473";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -20410,6 +20410,13 @@ window.nzAbout = function () {
   try { document.body.classList.toggle('nz-plain-emp', !!(window.nzPlainEmployee && window.nzPlainEmployee())); } catch (e) {}
   function subAllowed(s) {
     if (typeof window.nzScreenOk === 'function' && !window.nzScreenOk(s.id)) return false;
+    /* لوحة المتابعة هي الشاشة الأساسية لمدير المنشأة ومدير IT — حتى لو البروفايل مالوش dashboard_view صريح */
+    if (s && s.id === 'dashboard') {
+      try {
+        const _rk = (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state && state.session) ? normalizeRoleKey(state.session.role) : '';
+        if (_rk === 'facility_manager' || _rk === 'it_manager') return true;
+      } catch (eDash) { /* تجاهل */ }
+    }
     if (window.nzPlainEmployee && window.nzPlainEmployee()) {
       try { document.body.classList.add('nz-plain-emp'); } catch (e) {}
       if (!NZ_PLAIN_OK[s.id]) return false;
