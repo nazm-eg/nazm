@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.415";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.416";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7881,7 +7881,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3 nz-sm-hide">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600 nz-sm-hide">${escapeEquipmentHtml(item.brand)}</td>
-                  ${_showFacBal ? `<td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>` : ''}
+                  ${_showFacBal ? `<td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="font-extrabold">0</span><span class="block text-[9px] font-bold text-slate-400">مفيش حركة للمنشأة</span>' : nzQtyText(fb); })()}</td>` : ''}
                   <td class="p-3 font-extrabold">${nzQtyText(_qty || 0)}${_unv ? '<span class="block text-[9px] font-bold text-slate-400">مفيش رصيد مسجل</span>' : ''}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
