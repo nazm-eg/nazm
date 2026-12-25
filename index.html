@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.403";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.404";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -24127,6 +24127,42 @@ window.nzRefreshFacilities = async function () {
      النهاردة: شخص واحد ماسك المعمل والأشعة، فالصلاحية واحدة.
      كل التحقق بيمر من هنا، فلو اتقرر فصل المعمل عن الأشعة بعدين، التغيير بيحصل في الدالة دي بس.
      نوع الجهاز (معمل/أشعة) متسجل صريح في صف الجهاز (category: lab / rad)، مش مستنتج من الاسم. */
+  /* إشعار تغيّر حالة جهاز (متعطل / خارج الخدمة): بيتوجه لدور «مسؤول المعمل والأشعة» الحقيقي
+     وبيتسجل في hd_records/notifications — قبل كده الحدث ده مكانش بيولّد إشعار أصلًا. */
+  window.nzNotifyDeviceStatus = function (device, fromStatus, toStatus) {
+    try {
+      if (!device || !toStatus || toStatus === fromStatus) return '';
+      if (toStatus !== 'down' && toStatus !== 'out') return '';
+      const stTxt = (typeof MD_ST !== 'undefined' && MD_ST[toStatus]) || toStatus;
+      const catTxt = (typeof MD_CAT !== 'undefined' && MD_CAT[device.category]) || '';
+      const now = new Date();
+      const n = {
+        id: 'NB-' + now.getTime() + '-' + Math.floor(Math.random() * 1000),
+        kind: 'device',
+        targetType: 'medical_device',
+        targetId: String(device.id || ''),
+        title: 'جهاز ' + (catTxt ? (catTxt + ' ') : '') + 'بقى ' + stTxt,
+        body: (device.name || 'جهاز') + ' — ' + (device.model || '') + (device.serialNumber ? (' — سيريال ' + device.serialNumber) : '') + ' — ' + (typeof getFacilityName === 'function' ? (getFacilityName(device.facilityId) || '') : ''),
+        text: 'جهاز ' + (catTxt ? (catTxt + ' ') : '') + 'بقى ' + stTxt + ': ' + (device.name || ''),
+        priority: 'important',
+        audience: { type: 'role', id: 'lab_radiology' },
+        senderId: (state.session && state.session.userId) || null,
+        senderName: (state.session && state.session.userName) || null,
+        createdAt: now.toISOString(),
+        time: now.toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        read: false,
+        facilityId: device.facilityId || null,
+        targetRole: 'lab_radiology'
+      };
+      try { state.notifications = Array.isArray(state.notifications) ? state.notifications : []; state.notifications.unshift(n); } catch (e0) { /* تجاهل */ }
+      try {
+        const dbs = window.SB && window.SB.db;
+        if (dbs) dbs.from('hd_records').insert([{ collection: 'notifications', id: n.id, data: n }]).then(function (r) { if (r && r.error) console.error('[nz] device notify', r.error); });
+      } catch (e1) { /* تجاهل */ }
+      try { if (typeof window.nzRefreshNotif === 'function') window.nzRefreshNotif(); } catch (e2) { /* تجاهل */ }
+      return n.id;
+    } catch (e) { return ''; }
+  };
   window.nzCanManageDevice = function (device) {
     try {
       if (isAdmin()) return true;
@@ -24331,11 +24367,15 @@ window.nzRefreshFacilities = async function () {
         const before = String(d[k] || ''); const after = String(rec[k] || '');
         if (before !== after) changes.push(label + ': ' + (fmt ? fmt(before) : (before || '—')) + ' ← ' + (fmt ? fmt(after) : (after || '—')));
       });
+      const prevStatus = String(d.status || '');
       Object.assign(d, rec, { updatedAt: at, updatedBy: who });
       d.history = Array.isArray(d.history) ? d.history : [];
       d.history.push({ at: at, by: who, action: 'تعديل بيانات الجهاز', detail: changes.join(' • ') || 'تحديث بيانات' });
       save(); window.nzMdFormClose(); window.nzMdRender();
-      return toast('تم تعديل بيانات الجهاز.');
+      /* الإشعار بيتولد بعد الحفظ الفعلي — عشان مايتبعتش لو الحفظ فشل */
+      let devNotifId = '';
+      try { if (typeof window.nzNotifyDeviceStatus === 'function') devNotifId = window.nzNotifyDeviceStatus(d, prevStatus, String(d.status || '')) || ''; } catch (eN) { /* تجاهل */ }
+      return toast('تم تعديل بيانات الجهاز.' + (devNotifId ? ' واتبعث إشعار لمسؤول المعمل والأشعة.' : ''));
     }
     rows.push(Object.assign({ id: uid('MDV'), createdAt: at, createdBy: who, updatedAt: at, updatedBy: who, history: [{ at: at, by: who, action: 'تسجيل جهاز جديد', detail: '' }] }, rec));
     save(); window.nzMdFormClose(); window.nzMdRender();
