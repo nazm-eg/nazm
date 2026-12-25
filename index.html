@@ -188,20 +188,39 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.457";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.458";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
   try {
     var shell = false, data = false, iv = null;
     function mark(n) { try { performance.mark(n); } catch (e) { /* تجاهل */ } }
+    function hideLoading() {
+      try { var b = document.getElementById('nz-loading-bar'); if (b) { b.style.display = 'none'; } } catch (e) { /* تجاهل */ }
+    }
+    /* شريط صغير بيقول إن البيانات بتتحمّل — مفيش شاشة فاضية من غير تفسير */
+    function showLoading() {
+      try {
+        if (document.getElementById('nz-loading-bar')) return;
+        var d = document.createElement('div');
+        d.id = 'nz-loading-bar';
+        d.setAttribute('role', 'status');
+        d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0f766e;color:#fff;font-family:Almarai,system-ui,sans-serif;font-weight:800;font-size:11px;text-align:center;padding:7px 10px;letter-spacing:.2px';
+        d.textContent = 'بيحمّل البيانات…';
+        document.body.appendChild(d);
+        setTimeout(function () { try { if (!data) { d.textContent = 'النت بطيء — لسه بنحمّل البيانات…'; } } catch (e) { /* تجاهل */ } }, 4000);
+        setTimeout(hideLoading, 12000);
+      } catch (e) { /* تجاهل */ }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showLoading);
+    else showLoading();
     iv = setInterval(function () {
       if (!shell) {
         var g = document.getElementById('nav-groups');
         if (g && g.children.length) { shell = true; mark('nz:shell'); }
       }
       if (!data) {
-        try { if (window.state && Array.isArray(window.state.tickets)) { data = true; mark('nz:data'); } } catch (e) { /* تجاهل */ }
+        try { if (window.state && Array.isArray(window.state.tickets)) { data = true; mark('nz:data'); hideLoading(); } } catch (e) { /* تجاهل */ }
       }
       if (shell && data) clearInterval(iv);
     }, 80);
