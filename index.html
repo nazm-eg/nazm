@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.458";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.459";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -212,8 +212,18 @@
         setTimeout(hideLoading, 12000);
       } catch (e) { /* تجاهل */ }
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showLoading);
-    else showLoading();
+    /* الشريط بيظهر بس لما يكون فيه جلسة موظف (شاشة داخلة) — مش على شاشة الدخول */
+    function waitForShell(tries) {
+      tries = tries || 0;
+      try {
+        var g = document.getElementById('nav-groups');
+        if (g && g.children.length) { showLoading(); return; }
+      } catch (e) { /* تجاهل */ }
+      if (tries > 40) return;
+      setTimeout(function () { waitForShell(tries + 1); }, 150);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { waitForShell(0); });
+    else waitForShell(0);
     iv = setInterval(function () {
       if (!shell) {
         var g = document.getElementById('nav-groups');
