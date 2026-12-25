@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.462";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.463";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -18800,14 +18800,15 @@ window.nzAbout = function () {
       const NZ_REPORT_ACCESS = {
         admin: NZ_REPORTS_ALL,
         general_supervisor: NZ_REPORTS_ALL,
-        branch_supervisor: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers'],
+        /* القاعدة: أي دور بيشوف شاشة لازم يطلّع تقريرها، بنطاقه (RLS هي اللي بتحدد فرقه) */
+        branch_supervisor: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers','stock','demand'],
         facility_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev'],
         it_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers'],
         storekeeper: ['stock','demand'],
         facility_storekeeper: ['stock','demand'],
         technician: [],
-        digital_transformation: ['sysacct','sysusers'],
-        digital_transformation_facility: ['sysacct']
+        digital_transformation: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev'],
+        digital_transformation_facility: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev']
       };
       const NZ_DASH_ACCESS = {
         admin: 'all',
@@ -22869,6 +22870,13 @@ window.nzAbout = function () {
     }
     function probe() {
       if (INFLIGHT) return;
+      /* لو فيه فحص اتصال شغال من كاش الدخول الأوفلاين، بنستخدم نتيجته بدل نداء تاني */
+      if (window.__nzHealthProbe && typeof window.__nzHealthProbe.then === 'function') {
+        INFLIGHT = true;
+        window.__nzHealthProbe.then(function (ok) { INFLIGHT = false; STATE = ok ? 'online' : 'offline'; if (ok) LAST_OK = Date.now(); paint(); schedule(); })
+          .catch(function () { INFLIGHT = false; });
+        return;
+      }
       INFLIGHT = true;
       var ctrl = null, to = null, done = false;
       function finish(ok) {

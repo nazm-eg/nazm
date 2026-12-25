@@ -49,7 +49,16 @@
 
   // هل السيرفر موجود فعلًا؟ (navigator.onLine بيكذب: بيقول متصل بمجرد ما الجهاز يبقى على شبكة)
   function serverReachable() {
+    /* فحص واحد مشترك: أي حد محتاج يعرف السيرفر موجود ولا لأ بياخد نفس النتيجة (مفيش نداءين متزامنين) */
+    if (window.__nzHealthProbe && typeof window.__nzHealthProbe.then === 'function') return window.__nzHealthProbe;
     if (navigator.onLine === false) return Promise.resolve(false);
+    if (!CFG.SUPABASE_URL) return Promise.resolve(false);
+    var _p = _serverReachableReal();
+    window.__nzHealthProbe = _p;
+    setTimeout(function () { try { if (window.__nzHealthProbe === _p) window.__nzHealthProbe = null; } catch (e) { } }, 20000);
+    return _p;
+  }
+  function _serverReachableReal() {
     if (!CFG.SUPABASE_URL) return Promise.resolve(false);
     var ctl = ('AbortController' in window) ? new AbortController() : null;
     var t = setTimeout(function () { if (ctl) ctl.abort(); }, 4500);
