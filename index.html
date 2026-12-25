@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.424";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.425";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -15496,8 +15496,11 @@ window.nzAbout = function () {
         });
         Object.keys(lastAfter).forEach(function (k) { bal[k] = lastAfter[k]; });
         window.__nzBalMap = bal;
-        /* رصيد كل منشأة من كل صنف = وارد - صرف على نفس المنشأة (من الحركات) */
+        /* رصيد المنشأة مصدره جدول facility_stock على السيرفر (nzLoadFacilityStock).
+           لو مفيش بيانات سيرفر خالص (أول تحميل/أوفلاين) بنحسب من الحركات كـ fallback. */
         try {
+          if (window.__nzFacBal && Object.keys(window.__nzFacBal).length) { /* السيرفر أدق — منلمسوش */ }
+          else {
           const facBal = {};
           mv.forEach(function (m) {
             if (!m) return;
@@ -15515,6 +15518,7 @@ window.nzAbout = function () {
             else if (t === 'out' || t === 'issue' || t === 'dispense' || t === 'consumption' || t === 'install' || t === 'transfer_out') facBal[k] -= q;
           });
           window.__nzFacBal = facBal;
+          }
         } catch (e3) { /* تجاهل */ }
         let fixed = 0;
         (state.inventory || []).forEach(function (it) {
