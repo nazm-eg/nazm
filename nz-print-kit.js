@@ -286,11 +286,28 @@
     var bBack = document.createElement('button');
     bBack.type = 'button'; bBack.textContent = 'رجوع';
     bBack.style.cssText = 'flex:0 0 auto;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;font-size:12px;cursor:pointer';
+    /* الإطار بيتعامل كصفحة A4 ثابتة (794px) مهما كان عرض الشاشة، ويتصغّر ليناسب العرض
+       مع إمكانية التكبير — عشان الموبايل يشوف الصفحة كاملة الأول وبعدين يقرا. */
+    var vw = 794;
+    var box = document.createElement('div');
+    box.style.cssText = 'flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;background:#e2e8f0;display:flex;justify-content:center;align-items:flex-start;padding:8px';
     var fr = document.createElement('iframe');
-    fr.style.cssText = 'flex:1 1 auto;width:100%;border:0;background:#e2e8f0';
+    fr.style.cssText = 'border:0;background:#fff;width:' + vw + 'px;height:1123px;flex:0 0 auto;transform-origin:top center;box-shadow:0 1px 10px rgba(15,23,42,.25)';
     fr.setAttribute('title', title || 'تقرير');
-    bar.appendChild(t); bar.appendChild(bPrint); bar.appendChild(bBack);
-    ov.appendChild(bar); ov.appendChild(fr);
+    var zoomed = false;
+    function fit() {
+      var s = zoomed ? 1 : Math.min(1, Math.max(0.2, (box.clientWidth - 16) / vw));
+      fr.style.transform = 'scale(' + s + ')';
+      fr.style.marginBottom = (-1123 * (1 - s)) + 'px';
+    }
+    var bZoom = document.createElement('button');
+    bZoom.type = 'button'; bZoom.textContent = 'تكبير';
+    bZoom.style.cssText = 'flex:0 0 auto;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;font-size:12px;cursor:pointer';
+    bZoom.onclick = function () { zoomed = !zoomed; bZoom.textContent = zoomed ? 'تصغير' : 'تكبير'; fit(); };
+    bar.appendChild(t); bar.appendChild(bPrint); bar.appendChild(bZoom); bar.appendChild(bBack);
+    ov.appendChild(bar); ov.appendChild(box); box.appendChild(fr);
+    window.addEventListener('resize', fit);
+    setTimeout(fit, 60);
     document.body.appendChild(ov);
     function close() { try { ov.remove(); } catch (e1) {} }
     bBack.onclick = close;
