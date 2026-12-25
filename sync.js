@@ -243,7 +243,8 @@
                   p_facility: d.facilityId || (state.session && state.session.facilityId) || '',
                   p_track: d.track || 'hw_fault',
                   p_summary: d.summary || '',
-                  p_department: d.departmentId || null
+                  p_department: d.departmentId || null,
+                  p_id: d.id || null
                 });
                 if (error) throw error;
                 if (res && res.id && String(res.id) !== String(r.id)) {
