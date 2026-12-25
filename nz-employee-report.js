@@ -266,6 +266,35 @@
     f.missionsCreated = mMine.filter(function (m) { return inP(m.createdAt || m.from); }).length;
     f.missionsDone = mMine.filter(function (m) { return ['done', 'completed', 'closed'].indexOf(String(m.status)) > -1 && inP(m.to || m.updatedAt || m.createdAt); }).length;
 
+    /* استجابات أبطأ من 24 ساعة (بند t6_response) */
+    var slow = 0;
+    mine.forEach(function (t) {
+      var base = dayOf(t.createdAt || t.created_at);
+      if (!base) return;
+      var hist = Array.isArray(t.history) ? t.history : [];
+      var first = hist.filter(function (h) { return h && h.at && String(h.by || h.byUserId || h.actorId || h.userId || '') === uid; })[0];
+      var respAt = first ? dayOf(first.at) : null;
+      var hours = respAt ? ((respAt.getTime() - base.getTime()) / 3600000) : ((Date.now() - base.getTime()) / 3600000);
+      if (hours > 24) slow++;
+    });
+    f.slowResponses = slow;
+
+    /* نسبة التواجد من سجل الحضور (بند b1_presence) */
+    try {
+      var att = Array.isArray(st.attendance) ? st.attendance.map(function (r) { return r.data || r; }) : [];
+      var days = {};
+      att.forEach(function (a) {
+        if (!a || String(a.userId || a.user_id || '') !== uid) return;
+        var d = String(a.date || a.day || a.at || a.createdAt || '').slice(0, 10);
+        if (!d) return;
+        days[d] = days[d] || { any: 0, ok: 0 };
+        days[d].any++;
+        if (/حضر|present|in\b|داخل/i.test(String(a.status || ''))) days[d].ok++;
+      });
+      var dk = Object.keys(days);
+      f.presencePct = dk.length ? Math.floor(dk.filter(function (k) { return days[k].ok > 0; }).length * 100 / dk.length) : null;
+    } catch (e) { f.presencePct = null; }
+
     /* المتأخرات: كل حاجة واقفة على الموظف أكتر من 24 ساعة */
     var nowMs = Date.now();
     var over = [];
@@ -340,7 +369,13 @@
     if (!Array.isArray(bands) || val === null || val === undefined) return null;
     for (var i = 0; i < bands.length; i++) {
       var b = bands[i], op = String(b.op || 'gte'), v = Number(b.value);
-      var ok = (op === 'gt') ? (val > v) : (op === 'gte') ? (val >= v) : (op === 'lt') ? (val < v) : (op === 'lte') ? (val <= v) : false;
+      var ok = false;
+      if (op === 'between') ok = (val >= Number(b.min) && val <= Number(b.max));
+      else if (op === 'eq') ok = (val === v);
+      else if (op === 'gt') ok = (val > v);
+      else if (op === 'gte') ok = (val >= v);
+      else if (op === 'lt') ok = (val < v);
+      else if (op === 'lte') ok = (val <= v);
       if (ok) return Number(b.points);
     }
     return null;
@@ -369,18 +404,50 @@
       var ev = String(role.evaluation || '');
       var head = el('div', 'px-3 py-2 border-b border-slate-100');
       head.appendChild(el('div', 'text-xs font-extrabold text-teal-950', role.label_ar + ' — ' + (role.form_title_ar || role.form || '')));
+      if (String(role.form) === 'H36') head.appendChild(el('span', 'inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300', 'مقترح — محتاج اعتماد منير'));
       head.appendChild(el('div', 'text-[10px] text-slate-500 mt-0.5', 'النموذج: ' + (role.form || '—') + ' · المجموع الرسمي ' + ((role.totals && role.totals.form_total) || 60) + ' · ' + (ev === 'manual_only' ? 'مؤشرات نشاط غير محتسبة (manual_only)' : 'بيتحسب جزئيًا من البرنامج')));
       wrap.appendChild(head);
       var items = role.items || [];
+      var facts = window.__nzEmpFacts || {};
+      var got = 0, avail = 0, computedN = 0;
+      var mapped = {
+        t1_tasks: function () {
+          if (!facts.ticketsAssigned) return null;
+          return { metric: 'percent', v: Math.floor((facts.ticketsClosed * 100) / facts.ticketsAssigned), note: facts.ticketsClosed + ' من ' + facts.ticketsAssigned + ' مهمة' };
+        },
+        t6_response: function () {
+          if (facts.slowResponses === null || facts.slowResponses === undefined) return null;
+          return { metric: 'count', v: Number(facts.slowResponses), note: facts.slowResponses + ' استجابة أبطأ من 24 ساعة' };
+        },
+        b1_presence: function () {
+          if (facts.presencePct === null || facts.presencePct === undefined) return null;
+          return { metric: 'percent', v: Number(facts.presencePct), note: 'من سجل الحضور' };
+        }
+      };
       items.forEach(function (it) {
+        var mv = mapped[it.key] ? mapped[it.key]() : null;
+        var pts = (mv && Array.isArray(it.bands)) ? evalBands(it.bands, mv.v) : null;
+        if (pts !== null) { got += pts; avail += Number(it.weight || 0); computedN++; }
+        it.__mv = mv; it.__pts = pts;
         var row = el('div', 'px-3 py-2 border-b border-slate-100 flex items-start justify-between gap-2');
         var left = el('div');
         left.appendChild(el('div', 'text-[11px] font-bold text-slate-800', (it.n ? it.n + '. ' : '') + (it.name_ar || it.key)));
         left.appendChild(el('div', 'text-[10px] text-slate-500 mt-0.5', 'الوزن ' + it.weight + ' · ' + (it.section === 'behavioral' ? 'سلوكي' : 'فني') + (it.target ? (' · الهدف ' + it.target) : '')));
         row.appendChild(left);
-        row.appendChild(el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200', 'ناقص بيانات'));
+        var badge;
+        if (it.__pts !== null) badge = el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200', 'محسوب ' + it.__pts + ' من ' + it.weight);
+        else if (it.__mv === null) badge = el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200', 'ناقص بيانات');
+        else badge = el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200', 'إدخال يدوي');
+        if (it.__mv && it.__mv.note) left.appendChild(el('div', 'text-[10px] text-teal-700 mt-0.5', it.__mv.note));
+        row.appendChild(badge);
         wrap.appendChild(row);
       });
+      var total = (role.totals && role.totals.form_total) || 60;
+      var helper = avail ? Math.floor((got * 100) / avail) : null;
+      var sum = el('div', 'px-3 py-2 bg-teal-50 border-t border-teal-200');
+      sum.appendChild(el('div', 'text-xs font-extrabold text-teal-950', 'محسوب ' + got + ' من ' + total + (helper !== null ? (' · نسبة مساعدة ' + helper + '% (من ' + avail + ' نقطة متاحة)') : '')));
+      sum.appendChild(el('div', 'text-[10px] font-bold text-teal-800 mt-0.5', computedN ? 'التقييم غير مكتمل — ' + (items.length - computedN) + ' بند لسه محتاج إدخال يدوي من الرئيس المباشر (بسبب إجباري واعتماد).' : 'مفيش بند محسوب لسه — البنود محتاجة إدخال يدوي.'));
+      wrap.appendChild(sum);
       wrap.appendChild(el('div', 'p-3 text-[10px] text-slate-500 leading-relaxed',
         'المجموع الرسمي = مجموع النقاط من ' + ((role.totals && role.totals.form_total) || 60) + '. البند اللي مالوش بيانات بيتشال من المقام (مش صفر)، والشرائح بتتقيّم بالترتيب وأول شريحة تنطبق تتحسب (gt مش gte عند 90% و80%). ربط البنود ببيانات البرنامج لسه محتاج اعتماد منير.'));
     });
@@ -412,6 +479,7 @@
       try { if (typeof window.nzLoadLastMoves === 'function') { window.nzLoadLastMoves(true); setTimeout(function () { try { render(); } catch (e) { /* تجاهل */ } }, 1800); } } catch (e) { /* تجاهل */ }
     }
     var facts = emp ? factsFor(emp, p.from, p.to) : {};
+    window.__nzEmpFacts = facts;
     var keys = (emp && ROLE_KEYS[roleKeyOfUser(emp)]) || DEFAULT_KEYS;
     var rows = metricRows(keys, facts);
     window.__nzEmpState = { emp: emp, p: p, facts: facts, rows: rows };
