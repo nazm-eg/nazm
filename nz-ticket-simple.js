@@ -886,6 +886,18 @@
   }
   function invOptions(selected, asset) {
     let list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+    /* لو مخزن المنشأة لسه ما اتحمّلش على جهاز الفني: نحمّله مرة ونجدد الكارت */
+    if (!list.length && !window.__nztInvTried) {
+      window.__nztInvTried = true;
+      try {
+        if (window.nzInvRepLoad) {
+          window.nzInvRepLoad(true).then(function () {
+            try { if (window.tqOpenTicket && window.__nztId) window.tqOpenTicket(window.__nztId); } catch (e1) { /* تجاهل */ }
+          });
+        }
+        if (window.nzLoadInventoryCatalog) window.nzLoadInventoryCatalog();
+      } catch (e2) { /* تجاهل */ }
+    }
     list = list.filter(function (i) { return i && (i.code || i.id); });
     // أحبار + مستهلكات + قطع غيار بس (لو التصنيف مسجل)
     const catOk = list.filter(function (i) { return !i.category || SR_CATS.indexOf(String(i.category)) > -1; });
@@ -908,7 +920,19 @@
       const dis = (!avail && isPart) ? ' disabled' : '';
       return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + dis + '>' + esc(label) + '</option>';
     });
-    if (!opts.length) return '<option value="">— مفيش أصناف في المخزن —</option>';
+    if (!opts.length) {
+      /* مفيش أصناف محمّلة أو مفيش رصيد في مخزن المنشأة: نقول السبب بوضوح
+         ونسيب للفني طريق يطلب من المخزن الرئيسي، بدل رسالة فاضية. */
+      const cat = (typeof window !== 'undefined' && Array.isArray(window.__srCatalog)) ? window.__srCatalog : [];
+      if (cat.length) {
+        const catOpts = cat.filter(function (i) { return i && (i.code || i.id); }).map(function (i) {
+          const code = String(i.code || i.id);
+          return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + '>' + esc((i.name || 'صنف') + ' (' + code + ') — مش في مخزن منشأتك') + '</option>';
+        });
+        if (catOpts.length) return '<option value="">اختار الصنف… (مفيش رصيد في مخزن منشأتك)</option>' + catOpts.join('');
+      }
+      return '<option value="">— مفيش رصيد في مخزن منشأتك — اطلب من المخزن الرئيسي —</option>';
+    }
     return '<option value="">اختار الصنف…</option>' + opts.join('');
   }
   /* مدة التوقف: من لحظة وقوف الجهاز لحد التوفر/الصرف/القفل */
@@ -961,12 +985,16 @@
         '<div class="nzt-row"><i>الرصيد</i><b>' + (function () {
           if (r.stockState === 'unavailable') return '<span style="color:#b45309">غير متاح — محتاج توفير</span>';
           try {
-            const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); });
-            if (!it) return '—';
-            const q = Number(it.qty) || 0;
-            if (q <= 0) return '<span style="color:#b45309">غير متاح — محتاج توفير</span>';
-            return 'متاح ' + q + (it.unit ? (' ' + it.unit) : '');
-          } catch (e) { return '—'; }
+            const code = String(r.itemId || r.itemCode || '');
+            const it = (state.inventory || []).find(function (x) { return String(x.code) === code || String(x.id) === code; });
+            let q = it ? Number(it.qty) : NaN;
+            const bal = (typeof window !== 'undefined' && window.__nzBalMap) ? window.__nzBalMap[code] : undefined;
+            if ((!Number.isFinite(q) || (it && it.unverified)) && bal !== undefined && bal !== null) q = Number(bal);
+            const unit = (it && it.unit) ? (' ' + it.unit) : '';
+            if (Number.isFinite(q) && q > 0) return 'متاح ' + q + unit;
+            if (Number.isFinite(q)) return '<span style="color:#b45309">مفيش رصيد في مخزن منشأتك — اطلب من المخزن الرئيسي</span>';
+            return '<span style="color:#64748b">الصنف مش في مخزن منشأتك — اطلب من المخزن الرئيسي</span>';
+          } catch (e) { return '<span style="color:#64748b">الرصيد غير مقروء دلوقتي</span>'; }
         })() + '</b></div>' +
         (function () {
           const dt = downtimeInfo(t, r);
@@ -976,6 +1004,7 @@
             (dt.end ? '<div class="nzt-row"><i>اتوفر/اتقفل</i><b class="nzt-nowrap">' + esc(shortStamp(dt.end)) + '</b></div>' : '');
         })() +
       '</div>' +
+      '<button type="button" onclick="try{window.srOpen&&window.srOpen(\'' + esc(t.id) + '\')}catch(e){}" class="nzt-sr-btn" style="background:#0f766e">اطلب من المخزن الرئيسي</button>' +
       (canEdit
         ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (rejected ? 'اطلب تاني من المخزن' : (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية')) + '</button>' +
           '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
