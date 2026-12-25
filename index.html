@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.376";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.377";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -21076,14 +21076,14 @@ window.nzAbout = function () {
       /* أيقونة خط رفيع (ستroke 1.5) بنفس ستايل التابات — كحلي/تركواز */
       const nzIco = function (kind, cls) {
         const c = 'nz-ico ' + (cls || '');
-        if (kind === 'flight') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-        if (kind === 'ready') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>';
-        if (kind === 'done') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l8.5 4 8.5-4"/><path d="M3.5 8.5v7l8.5 4 8.5-4v-7"/><path d="M12 12.5V19.5"/></svg>';
+        if (kind === 'flight') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+        if (kind === 'ready') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>';
+        if (kind === 'done') return '<svg class="' + c + '" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.5v6a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 7 6h6"/><path d="M16 3.5h4.5V8"/><path d="M20.5 3.5 12 12"/></svg>';
         return '';
       };
       const card = function (label, val, tone, kind) {
         return '<div class="rounded-2xl border p-2.5 text-center ' + tone + ' flex flex-col items-center justify-center gap-0.5 min-h-[68px]">' +
-          '<div class="flex items-center justify-center gap-1 text-[10px] font-bold whitespace-nowrap leading-none">' + nzIco(kind) + '<span>' + label + '</span></div>' +
+          '<div class="flex items-center justify-center gap-[7px] text-[10px] font-bold whitespace-nowrap leading-none">' + nzIco(kind) + '<span class="pr-[1px]">' + label + '</span></div>' +
           '<div class="text-xl font-black leading-6">' + val + '</div></div>';
       };
       const stageWho = function (r) {
