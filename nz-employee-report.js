@@ -356,11 +356,11 @@
     ov.style.overflowX = 'hidden';
     ov.style.boxSizing = 'border-box';
     ov.style.display = 'flex';
-    ov.style.justifyContent = 'center';
+    ov.style.justifyContent = 'stretch';
     ov.style.alignItems = 'stretch';
     ov.style.padding = '0';
     // خلفية معتمة مضمونة (الكلاس bg-slate-950/60 مش موجود في CSS المولّد)
-    ov.style.background = 'rgba(2,6,23,.72)';
+    ov.style.background = '#f1f5f9';
     // تحت الهيدر الثابت بالظبط + 12px — بنقيس ارتفاع الهيدر الفعلي وقت الفتح
     // (الـvar --nz-sticky-h بيفضل 112px لو الحساب ما اتنفذش، والهيدر الحقيقي أطول فالعنوان كان بيتغطى)
     var _hh = 0;
@@ -378,12 +378,13 @@
     var box = el('div', 'bg-slate-50');
     box.style.maxWidth = '100%';
     box.style.width = '100%';
-    box.style.flex = '1 1 auto';
+    box.style.minWidth = '0';
+    box.style.flex = '1 1 100%';
     box.style.height = '100%';
     box.style.overflowY = 'auto';
     box.style.padding = '10px 12px 84px';
     box.style.minWidth = '0';
-    box.style.margin = '0 auto';
+    box.style.margin = '0';
     box.style.boxSizing = 'border-box';
     box.style.overflowX = 'hidden';
     var bar = el('div', 'flex items-center justify-between gap-2 mb-3');
