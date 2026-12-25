@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.407";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.408";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -257,6 +257,11 @@ window.NZ_ROLE_BASE_PERMS = {
 };
 /* الأدوار اللي لازم تكون متعينة على منشأة واحدة */
 window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician','lab_radiology'];
+/* أمين المخزن الرئيسي وأمين مخزن المنشأة نفس الشغل — أي شرط على «أمين مخزن» لازم يشمل الاتنين */
+window.nzIsStoreRole = function (r) {
+  var k = String(r || ((typeof state !== 'undefined' && state && state.session) ? state.session.role : '') || '');
+  return k === 'storekeeper' || k === 'facility_storekeeper';
+};
 window.NZ_ROLE_LABEL = function (key, fallback) {
   var k = String(key == null ? '' : key).trim();
   return (window.NZ_ROLES && window.NZ_ROLES[k]) || fallback || k || '';
@@ -4737,7 +4742,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')) && _scrOk('meddev'),
         sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')) && _scrOk('sysusers'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _scrOk('apps'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))) && _scrOk('inventory'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (window.nzIsStoreRole() && hasPermission('inventory_manage'))) && _scrOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _scrOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _scrOk('admin')
       };
@@ -4785,7 +4790,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       // أمين المخزن يدير التشغيل اليومي: إضافة أصناف جديدة والوارد والصرف.
       // تعديل الصنف الموجود يتم بطلب اعتماد من مدير النظام فقط.
       const canOperateInventory = state.session.mode === 'staff' &&
-        state.session.role === 'storekeeper' && hasPermission('inventory_manage');
+        window.nzIsStoreRole() && hasPermission('inventory_manage');
       const invForm = document.getElementById('inventory-add-item-form');
       if (invForm) {
         invForm.classList.toggle('hidden', !canOperateInventory);
@@ -6267,7 +6272,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       const filtered = state.tickets.filter((t) => {
         if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
-        if (state.session.mode === 'staff' && state.session.role === 'storekeeper' && t.track !== 'new_device_req') return false;
+        if (state.session.mode === 'staff' && window.nzIsStoreRole() && t.track !== 'new_device_req') return false;
         if (state.session.mode === 'staff' && !hasPermission('admin_panel') && state.session.role !== 'storekeeper' && !(state.session.facilityIds || []).includes(t.facilityId)) return false;
         if (trackFilter !== 'all' && t.track !== trackFilter) return false;
         const isClosed = (typeof nzTicketIsClosed === 'function') ? nzTicketIsClosed(t) : (t.status === 'مغلق' || t.status.includes('استعادة'));
@@ -6471,7 +6476,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         hasPermission('admin_panel') &&
         ['pending', 'needs_review'].includes(status);
       const canIssue = state.session.mode === 'staff' &&
-        state.session.role === 'storekeeper' && hasPermission('inventory_manage') &&
+        window.nzIsStoreRole() && hasPermission('inventory_manage') &&
         ['approved', 'partially_fulfilled'].includes(status) && remaining > 0;
       const stockOptions = (state.inventory || []).map(function (item) {
         const code = escapeEquipmentHtml(item.code);
@@ -6537,7 +6542,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         window.SB.snap.tickets.set(ticketId, JSON.stringify(latest));
       }
       if (latest.track === 'new_device_req' && latest.itemId &&
-          (hasPermission('admin_panel') || state.session.role === 'storekeeper')) {
+          (hasPermission('admin_panel') || window.nzIsStoreRole())) {
         const stockResult = await db.from('hd_records').select('data')
           .eq('collection', 'inventory').eq('id', latest.itemId).maybeSingle();
         if (!stockResult.error && stockResult.data) {
@@ -7826,7 +7831,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           window.__nzFacBalThParent.insertBefore(window.__nzFacBalTh, window.__nzFacBalThNext || null);
         }
       } catch (eFB) { /* تجاهل */ }
-      const isStorekeeper = state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
+      const isStorekeeper = state.session.mode === 'staff' && window.nzIsStoreRole() && hasPermission('inventory_manage');
       const INV_PAGE = 100;
       const invShown = Math.min(state.inventory.length, window.__nzInvShown || INV_PAGE);
       const invRows = state.inventory.slice(0, invShown);
@@ -8060,7 +8065,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function isInventoryStorekeeper() {
       /* الدور نفسه هو الصلاحية: أمين المخزن بيتقبل بالدور حتى لو مصفوفة الصلاحيات فاضية
          (الحسابات الجديدة كانت بتتحفظ من غير صلاحيات فبتتقفل من شغلها). */
-      return state.session.mode === 'staff' && state.session.role === 'storekeeper';
+      return state.session.mode === 'staff' && window.nzIsStoreRole();
     }
     function isInventoryAdmin() {
       return state.session.mode === 'staff' && hasPermission('admin_panel');
@@ -9225,7 +9230,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
     function getEquipmentStockMatch(t) {
       const canViewStock = hasPermission('admin_panel') ||
-        (state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage'));
+        (state.session.mode === 'staff' && window.nzIsStoreRole() && hasPermission('inventory_manage'));
       if (!canViewStock) return {status:'restricted',label:'بيانات المخزون غير متاحة لهذا الدور',qty:null};
       const name=String(t.requestedItemName||t.itemName||t.itemId||'').trim().toLowerCase();
       const id=String(t.itemId||'').trim().toLowerCase();
@@ -15757,7 +15762,7 @@ window.nzAbout = function () {
       document.getElementById('sc-shell')?.classList.add('hidden');
       const panel = document.querySelector('[data-tab-panel="inventory"]');
       if (panel) panel.classList.remove('hidden');
-      if (window.nzInvTab) window.nzInvTab((state.session && state.session.mode === 'staff' && (state.session.role === 'storekeeper' || state.session.role === 'facility_storekeeper')) ? 'dash' : 'items');
+      if (window.nzInvTab) window.nzInvTab((state.session && state.session.mode === 'staff' && (window.nzIsStoreRole() || state.session.role === 'facility_storekeeper')) ? 'dash' : 'items');
       window.scrollTo(0, 0);
     };
     window.scItemBack = function () {
@@ -19672,7 +19677,7 @@ window.nzAbout = function () {
     meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')),
     sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')),
     apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
-    inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (state.session.role === 'storekeeper' && hasPermission('inventory_manage'))),
+    inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (window.nzIsStoreRole() && hasPermission('inventory_manage'))),
     reports: state.session.mode === 'staff' && hasPermission('reports_view'),
     meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')),
     sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')),
@@ -19703,7 +19708,7 @@ window.nzAbout = function () {
       var p = function (k) { return typeof hasPermission === 'function' && hasPermission(k); };
       var role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session.role) : state.session.role;
       if (p('admin_panel')) return null;
-      if (role === 'storekeeper') return ['inventory', 'st'];
+      if (role === 'storekeeper' || role === 'facility_storekeeper') return ['inventory', 'st'];
       if (role === 'technician') return ['dashboard', 'tq', 'tickets', 'dt', 'att', 'asg', 'assets', 'st', 'ntf'];
       if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
       if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
