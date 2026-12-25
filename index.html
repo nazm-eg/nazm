@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.416";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.417";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7940,7 +7940,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       let okLoad = false;
       try {
         const r = await window.SB.db.from('inventory_stock_movements')
-          .select('item_id,movement_type,quantity_delta,created_at').order('created_at', { ascending: false }).limit(1000);
+          .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,created_at').order('created_at', { ascending: false }).limit(1000);
         let r2 = { data: [] };
         try { r2 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000); } catch (e2) { r2 = { data: [] }; }
         if (!r.error && Array.isArray(r.data)) {
@@ -7976,8 +7976,33 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           /* نفس الحركات بندفعها لـstate.inventory_movements — حساب رصيد جدول الأصناف بيقرأ منها،
              وكانت بتتحمّل في مسار التقارير بس فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد». */
           try {
-            const rawMv = (r2.data || []).map(function (row) { return row.data || {}; }).filter(function (m) { return m && (m.id || m.itemId || m.itemCode); });
-            if (rawMv.length) state.inventory_movements = rawMv;
+            const localMv = (r2.data || []).map(function (row) { return row.data || {}; })
+              .filter(function (m) { return m && (m.id || m.itemId || m.itemCode); })
+              .map(function (m) { m.__src = 'local'; return m; });
+            /* جدول الحركات على السيرفر هو المصدر الرسمي للرصيد (بيتكتب مع تحديث الصنف في نفس المعاملة).
+               الحركات المحلية بتفضل للعرض، وبتُحسب بس للصنف اللي مالوش أي حركة على السيرفر. */
+            const facOf = {};
+            (state.inventory || []).forEach(function (it) {
+              if (!it) return;
+              if (it.id) facOf[String(it.id)] = String(it.facilityId || '');
+              if (it.code) facOf[String(it.code)] = String(it.facilityId || '');
+            });
+            const srvMv = (r.data || []).map(function (m) {
+              const code = codeOf(m.item_id);
+              return {
+                id: 'srv-' + String(m.id || ''), __src: 'srv', itemId: code, itemCode: code,
+                movementType: String(m.movement_type || ''),
+                quantity: Number(m.quantity_delta || 0),
+                quantityBefore: Number(m.quantity_before || 0),
+                quantityAfter: Number(m.quantity_after || 0),
+                facilityId: facOf[String(m.item_id)] || facOf[String(code)] || '',
+                referenceNumber: m.reference_number || '',
+                notes: m.notes || '',
+                performedAt: String(m.created_at || '')
+              };
+            }).filter(function (m) { return m.itemCode && m.itemCode !== 'undefined'; });
+            const merged = srvMv.concat(localMv);
+            if (merged.length) state.inventory_movements = merged;
             if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances();
           } catch (eB) { /* تجاهل */ }
           okLoad = true;
@@ -15352,7 +15377,20 @@ window.nzAbout = function () {
        — الوارد/الصرف بيتسجلوا في الحركات، فالمجموع هو الرصيد الحقيقي. */
     window.nzRecomputeBalances = function () {
       try {
-        const mv = Array.isArray(state.inventory_movements) ? state.inventory_movements : [];
+        const mvRaw = Array.isArray(state.inventory_movements) ? state.inventory_movements : [];
+        /* لو الصنف له حركة على السيرفر، الحركات المحلية بتتجاهل — عشان الرصيد مايتحسبش مرتين */
+        const srvCodes = {};
+        mvRaw.forEach(function (m) {
+          if (!m || m.__src !== 'srv') return;
+          const k = String(m.itemCode || m.itemId || '').trim().toUpperCase();
+          if (k) srvCodes[k] = 1;
+        });
+        const mv = mvRaw.filter(function (m) {
+          if (!m) return false;
+          if (m.__src === 'srv') return true;
+          const k = String(m.itemCode || m.itemId || m.item_id || '').trim().toUpperCase();
+          return !srvCodes[k];
+        });
         if (!mv.length) return 0;
         const bal = {};
         const idToCode = {};
