@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.365";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.366";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -21171,12 +21171,18 @@ window.nzAbout = function () {
       try {
         const capEl = document.getElementById('sr-caption');
         if (capEl && (tab === 'issued' || tab === 'mine_issued')) {
+          const per0 = window.__srPeriod || 'month';
           const mv = (state.inventory_movements || []).filter(function (m) {
-            return ['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) > -1;
+            if (['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) < 0) return false;
+            const d = String(m.performedAt || m.createdAt || m.at || '').slice(0, 10);
+            if (!d || per0 === 'all') return true;
+            const days0 = per0 === 'month' ? 30 : (per0 === '3m' ? 90 : 100000);
+            return d >= new Date(Date.now() - days0 * 86400000).toISOString().slice(0, 10);
           });
           const qtySum = mv.reduce(function (a, m) { return a + (Math.abs(Number(m.quantity || m.qty || 0)) || 0); }, 0);
           capEl.classList.remove('hidden');
-          capEl.innerHTML = '<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-[11px] font-bold text-teal-900">عدد عمليات الصرف: ' + mv.length + ' • إجمالي الكميات المصروفة: ' + qtySum + '</div>';
+          capEl.className = 'block text-[10px] font-bold text-teal-900 bg-teal-50 border border-teal-200 rounded-xl px-2.5 py-1.5';
+          capEl.innerHTML = 'عدد عمليات الصرف: <b>' + mv.length + '</b> • إجمالي الكميات المصروفة: <b>' + qtySum + '</b>';
         } else if (capEl) {
           capEl.classList.add('hidden');
           capEl.innerHTML = '';
@@ -21197,9 +21203,14 @@ window.nzAbout = function () {
           awaiting_approval: 'طلبات مستنية اعتماد. افتح الطلب واضغط اعتماد أو رفض.',
           all: 'كل الطلبات في نطاقك.'
         };
-        capEl.textContent = caps[tab] || '';
-        capEl.className = 'text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5';
-        capEl.classList.toggle('hidden', !caps[tab]);
+        /* «اللي صرفته» كابشنه بعدادات الصرف اللي اتحسبت فوق — مايتكتبش فوقها */
+        if (tab === 'issued' || tab === 'mine_issued') {
+          if (!capEl.textContent) capEl.classList.add('hidden');
+        } else {
+          capEl.textContent = caps[tab] || '';
+          capEl.className = 'text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5';
+          capEl.classList.toggle('hidden', !caps[tab]);
+        }
       }
       const emptyMsg = tab === 'awaiting_approval' ? 'مفيش طلبات مستنية اعتماد دلوقتي.'
         : tab === 'issued' ? 'مفيش طلبات اتصرفت في الفترة دي.'
