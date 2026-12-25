@@ -1187,7 +1187,7 @@
         '<button type="button" onclick="window.nztFinish(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">تأكيد الإغلاق</button>' +
       '</div>' +
       ((w && w.type && w.type !== 'done') ? '' : stillChoosingCard(w)) +
-      transferBlock(t) +
+      (function(){ try { return transferBlock(t); } catch (e) { try { console.error('[nzt] transferBlock failed:', e && e.message); } catch (x) { } return ''; } })() +
       supportBlock(t) +
       waitingChip(w) +
       '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار حاجة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
