@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.369";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.370";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -2080,7 +2080,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           </div>
 
           <div id="nz-inv-tabs" style="position:sticky;top:0;z-index:30;background:#fff" class="flex flex-wrap gap-1 border-b border-slate-200 pb-2">
-            <button type="button" data-inv="items" onclick="nzInvTab('items')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer bg-teal-900 text-white">الأصناف</button>
+            <button type="button" data-inv="dash" onclick="nzInvTab('dash')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer bg-teal-900 text-white">الداشبورد</button>
+            <button type="button" data-inv="items" onclick="nzInvTab('items')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الأصناف</button>
             <button type="button" data-inv="in" onclick="nzInvTab('in')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">الوارد</button>
             <button type="button" data-inv="req-in" onclick="nzInvReq('incoming')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">طلبات واردة</button>
             <button type="button" data-inv="req-out" onclick="nzInvReq('issued')" class="px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer text-slate-700 hover:bg-slate-100">اللي صرفته</button>
@@ -2201,6 +2202,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div id="nz-inv-reports" class="space-y-2"></div>
           </div>
+          <div id="nz-inv-pane-dash" class="hidden space-y-2"></div>
           <div id="nz-inv-items-wrap" class="overflow-x-auto">
             <table class="w-full text-right text-xs border-collapse">
               <thead>
@@ -14982,7 +14984,13 @@ window.nzAbout = function () {
         const reps = document.getElementById('nz-inv-pane-reports');
         const itemsAct = document.getElementById('nz-inv-items-actions');
         const stocktake = document.getElementById('inventory-stocktake-box');
-        [items, receipt, moves, reps, itemsAct, stocktake].forEach(function (el) { if (el) el.classList.add('hidden'); });
+        const dashPane = document.getElementById('nz-inv-pane-dash');
+        [items, receipt, moves, reps, itemsAct, stocktake, dashPane].forEach(function (el) { if (el) el.classList.add('hidden'); });
+        if (id === 'dash' && dashPane) {
+          dashPane.classList.remove('hidden');
+          try { dashPane.innerHTML = (typeof srStoreDash === 'function') ? srStoreDash() : ''; } catch (eD1) { dashPane.innerHTML = ''; }
+          if (!dashPane.innerHTML.trim()) dashPane.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">مفيش بيانات داشبورد ليك دلوقتي.</div>';
+        }
         if (id === 'items' && items) { items.classList.remove('hidden'); if (window.nzInvWatchEmpty) window.nzInvWatchEmpty(); }
         if (id === 'items' && itemsAct) itemsAct.classList.remove('hidden');
         if (id === 'in' && receipt) { receipt.classList.remove('hidden'); if (window.nzInvRenderReceipts) window.nzInvRenderReceipts(); }
@@ -15648,7 +15656,7 @@ window.nzAbout = function () {
       document.getElementById('sc-shell')?.classList.add('hidden');
       const panel = document.querySelector('[data-tab-panel="inventory"]');
       if (panel) panel.classList.remove('hidden');
-      if (window.nzInvTab) window.nzInvTab('items');
+      if (window.nzInvTab) window.nzInvTab((state.session && state.session.mode === 'staff' && (state.session.role === 'storekeeper' || state.session.role === 'facility_storekeeper')) ? 'dash' : 'items');
       window.scrollTo(0, 0);
     };
     window.scItemBack = function () {
@@ -21269,6 +21277,7 @@ window.nzAbout = function () {
       });
     }
   } catch (eD) { /* تجاهل */ }
+  try { window.srStoreDash = srStoreDash; } catch (e) { /* تجاهل */ }
   try { window.__srRenderCore = srRenderCore; } catch (e) { /* تجاهل */ }
 
   window.srSetTab = function (t) { tab = t; window.srRender(); };
