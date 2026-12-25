@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.441";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.442";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12270,7 +12270,7 @@ window.nzAbout = function () {
       }
       function errandName(e) {
         if (!e) return '';
-        return e.kind === 'external' ? ((e.placeName || 'مكان خارجي') + (e.address ? ' — ' + e.address : '')) : facName(e.facilityId);
+        return e.kind === 'external' ? ((e.placeName || 'مكان خارجي') + (e.address ? ' — ' + e.address : '')) : facName(e.toFacilityId || e.facilityId);
       }
       function errandScans(data, e) {
         return scansOf(data, e.userId).filter((s) => parseAt(s.at) >= parseAt(e.fromAt) && parseAt(s.at) <= parseAt(e.toAt));
@@ -12278,7 +12278,7 @@ window.nzAbout = function () {
       function errandMatch(data, e) {
         const list = errandScans(data, e);
         if (e.kind === 'external') return { scans: list.length, matched: 0, mismatched: 0, external: true };
-        const inside = list.filter((s) => deviceFacility(s.barcode) === e.facilityId);
+        const inside = list.filter((s) => deviceFacility(s.barcode) === (e.toFacilityId || e.facilityId));
         return { scans: list.length, matched: inside.length, mismatched: list.length - inside.length, external: false };
       }
 
@@ -12506,7 +12506,7 @@ window.nzAbout = function () {
             return;
           }
           if (m.mismatched > 0) {
-            const firstBad = errandScans(data, e).find((s) => deviceFacility(s.barcode) !== e.facilityId);
+            const firstBad = errandScans(data, e).find((s) => deviceFacility(s.barcode) !== (e.toFacilityId || e.facilityId));
             const a = firstBad ? assetOf(firstBad.barcode) : null;
             groups.badErrand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div>' +
               '<div class="text-[11px] font-extrabold text-rose-700">مأمورية إلى «' + errandName(e) + '» — مسح ' + m.mismatched + ' جهاز خارجها' + (a ? ' (آخرها ' + a.type + ' في ' + deviceWhere(a) + ')' : '') + '</div>' +
@@ -12920,7 +12920,7 @@ window.nzAbout = function () {
         const me = myPerson();
         const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, facilityId: me.facilityId || '', fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, assignedByUserId: (state.session || {}).userId || '', status: 'pending' };
         if (placeVal === 'EXT') { rec.kind = 'external'; rec.placeName = addr; rec.address = addr; }
-        else { rec.kind = 'facility'; rec.facilityId = placeVal; }
+        else { rec.kind = 'facility'; rec.toFacilityId = placeVal; }
         const _adminInitiated = (typeof hasPermission === 'function' && hasPermission('admin_panel'));
         if (_adminInitiated) { rec.status = 'admin_assigned'; rec.origin = 'admin'; rec.acks = {}; }
         data.errands.push(rec);
