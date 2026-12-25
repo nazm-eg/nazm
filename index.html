@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.519";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.520";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6255,7 +6255,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <div class="flex items-start gap-2">
                 <span class="mt-1.5 w-2 h-2 shrink-0 rounded-full bg-emerald-600"></span>
                 <div class="min-w-0 flex-1">
-                  <div class="font-extrabold break-words">#${t.id}</div>
+                  <div class="font-extrabold break-words">#${t.id || t.ticketId || '—'}</div>
                   <div class="mt-0.5 text-[11px] text-slate-700 break-words">(${t.appInfo?.appName || 'تطبيق'}) — تمت استعادة السيستم وإغلاق التذكرة</div>
                 </div>
               </div>
@@ -8439,9 +8439,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 return `
                   <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
                     <div>
-                      <span class="font-black text-teal-950">#${o.id}</span> —
-                      <span class="font-bold">${appNames}</span> (${getFacilityName(o.facilityId)}) •
-                      <span class="text-slate-600">السبب: ${o.reason}</span>
+                      <span class="font-black text-teal-950">#${o.id || o.outageId || o.code || o.ref || '—'}</span> —
+                      <span class="font-bold">${appNames || 'أنظمة غير محددة'}</span> (${getFacilityName(o.facilityId)}) •
+                      <span class="text-slate-600">السبب: ${o.reason || o.cause || 'غير مصنف'}</span>
                     </div>
                     <span class="px-2.5 py-0.5 rounded-full font-bold ${
                       isRestored ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
