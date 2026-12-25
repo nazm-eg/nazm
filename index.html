@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.469";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.470";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5043,6 +5043,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           const _apply = function () {
             try {
               if (typeof state === 'undefined' || !state || !state.session) return;
+              /* لو شاشة فرعية مفتوحة (حضور/مواقع/مخزن) هي اللي ظاهرة — مانلمسش اللوحات.
+                 قبل كده الـobserver كان بيرجّع لوحة التاب فوق الشاشة = تركيب. */
+              var _subs = ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','nzr-overlay','asset-details-modal','ticket-details-modal'];
+              for (var _k = 0; _k < _subs.length; _k++) {
+                var _e = document.getElementById(_subs[_k]);
+                if (_e && !_e.classList.contains('hidden') && getComputedStyle(_e).display !== 'none') return;
+              }
               const want = state.activeTab || 'dashboard';
               document.querySelectorAll('[data-tab-panel]').forEach(function (pnl) {
                 pnl.classList.toggle('hidden', pnl.getAttribute('data-tab-panel') !== want);
