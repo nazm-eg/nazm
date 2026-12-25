@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.449";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.450";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12973,9 +12973,23 @@ window.nzAbout = function () {
         data.errands.push(copy);
         write(data);
         pushErrand(copy);
+        nzNotifyMission(copy);
         attErrands(); attStatus(); attMyScore();
         if (typeof showBanner === 'function') showBanner('تم إعادة إرسال الطلب.');
       };
+
+      /* إشعار مدير المنشأة عند طلب مأمورية — دالة السيرفر هي اللي بتتحقق من صاحب الطلب وبتكتب الإشعار */
+      function nzNotifyMission(rec) {
+        try {
+          const dbc = window.SB && window.SB.db;
+          if (!dbc || !rec || !rec.id) return Promise.resolve();
+          return dbc.rpc('hd_notify_mission', { p_mission_id: String(rec.id) }).then(function (r) {
+            if (r && r.error) { try { console.warn('[nz] mission notify', r.error.message); } catch (e) { } }
+            return r;
+          }).catch(function () { /* الإشعار مش حرج */ });
+        } catch (e) { return Promise.resolve(); }
+      }
+      window.nzNotifyMission = nzNotifyMission;
 
       function nzUserNameById(id, fallback) {
         try {
@@ -13006,8 +13020,10 @@ window.nzAbout = function () {
         write(data);
         ['att-errand-place', 'att-errand-addr', 'att-errand-from', 'att-errand-to', 'att-errand-by'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
         document.getElementById('att-errand-addr')?.classList.add('hidden');
+        /* الإشعار لمدير المنشأة — الطلب مايتسابش يقف لحد ما حد يفتح الشاشة بالصدفة */
+        if (rec.status === 'pending') nzNotifyMission(rec);
         attErrands(); attStatus(); attMyScore();
-        if (typeof showBanner === 'function') showBanner('تم إرسال الطلب — مستني موافقة المدير.');
+        if (typeof showBanner === 'function') showBanner('تم إرسال الطلب — مستني موافقة المدير، واتبلّغ مدير المنشأة.');
       };
 
       const attOrigApply = window.applySessionPermissions;
