@@ -316,8 +316,9 @@
     var done = Number(f.ticketsClosed || 0);
     var total = Number(f.ticketsAssigned || 0);
     var line;
+    var word = function (n) { return (n === 1) ? 'مهمة واحدة' : (n === 2 ? 'مهمتين' : (n <= 10 ? 'مهام' : 'مهمة')); };
     if (!total) line = 'مفيش بيانات كافية في الفترة — مفيش مهام مسندة مسجلة.';
-    else line = 'أنجزت ' + done + ' من ' + total + ' مهمة مسندة (' + Math.round((done * 100) / total) + '%).';
+    else line = 'أنجزت ' + done + ' من ' + total + ' ' + word(total) + ' مسندة (' + Math.round((done * 100) / total) + '%).';
     var over = f.overdueCount ? ('متأخرات: ' + f.overdueCount + ' — تحتاج مراجعة.') : 'مفيش متأخرات.';
     return { line: line, overdueLine: over };
   }
