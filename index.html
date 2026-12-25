@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.398";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.399";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -5996,14 +5996,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           /* الأقواس بتظهر بس لو فيه أسماء أنظمة — «( )» الفاضية كانت بتلخبط */
           return facTxt + (appNames ? ' (' + appNames + ')' : '');
         })
-        .filter(Boolean)
-        .join(' | ');
+        .filter(Boolean);
+      /* نفس المنشأة ممكن تكون في أكتر من توقف مفتوح — بتتكتب مرة واحدة */
+      const detailTxt = Array.from(new Set(details)).join(' | ');
 
-      if (!details) {
+      if (!detailTxt) {
         outageBanner.classList.add('hidden');
         return;
       }
-      outageText.textContent = `تنبيه توقف أنظمة نشط: ${details}`;
+      outageText.textContent = `تنبيه توقف أنظمة نشط: ${detailTxt}`;
       outageBanner.classList.remove('hidden');
     }
     /* متاحة لبقية الشاشات (وحدة التوقفات) عشان تنضّف الشريط لحظة القفل */
