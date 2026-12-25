@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.527";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.528";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5605,6 +5605,24 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       return html;
     }
 
+    /* أجهزة المنشأة عبر دالة security definer: الموظف/الفني مش مسموح لهم يقرأوا hd_records/assets،
+       فالقايمة كانت تظهر فاضية والرسالة تقول «لا توجد أجهزة». الكاش بيمنع تكرار النداء. */
+    window.nzFetchFacilityAssets = function (facId) {
+      if (!facId) return Promise.resolve(null);
+      window.__nzFacAssets = window.__nzFacAssets || {};
+      window.__nzFacBusy = window.__nzFacBusy || {};
+      if (window.__nzFacAssets[facId]) return Promise.resolve(window.__nzFacAssets[facId]);
+      if (window.__nzFacBusy[facId]) return window.__nzFacBusy[facId];
+      const db = window.SB && window.SB.db;
+      if (!db || typeof db.rpc !== 'function') return Promise.resolve(null);
+      window.__nzFacBusy[facId] = db.rpc('hd_assets_for_facility', { p_facility: facId }).then(function (res) {
+        window.__nzFacBusy[facId] = null;
+        const rows = (!res || res.error || !Array.isArray(res.data)) ? null : res.data;
+        window.__nzFacAssets[facId] = rows;
+        return rows;
+      }).catch(function () { window.__nzFacBusy[facId] = null; window.__nzFacAssets[facId] = null; return null; });
+      return window.__nzFacBusy[facId];
+    };
     function populateDepartmentAssets() {
       const facId = document.getElementById('tkt-facility')?.value;
       const deptId = document.getElementById('tkt-department')?.value;
@@ -5613,9 +5631,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       /* مدير النظام بيشوف أجهزة كل المنشآت (ومعاها اسم المنشأة) — الفلتر على المنشأة المختارة كان بيمنعه
          إنه يفتح تذكرة على أي جهاز لو منشأته مفيهاش أجهزة. */
       const adminScope = (typeof hasPermission === 'function') && hasPermission('admin_panel');
-      const facAssets = adminScope
-        ? (state.assets || []).slice()
-        : (state.assets || []).filter((a) => a.facilityId === facId);
+      const directRows = (state.assets || []).filter((a) => a.facilityId === facId);
+      const cachedRows = (facId && window.__nzFacAssets) ? (window.__nzFacAssets[facId] || null) : null;
+      const facAssets = adminScope ? (state.assets || []).slice() : (directRows.length ? directRows : (cachedRows || []));
+      const facTried = !!(facId && window.__nzFacAssets && Object.prototype.hasOwnProperty.call(window.__nzFacAssets, facId));
+      const facLoadFailed = !adminScope && !!facId && !facAssets.length && facTried && window.__nzFacAssets[facId] === null;
+      if (!adminScope && facId && !facAssets.length && !facTried) {
+        try { window.nzFetchFacilityAssets(facId).then(function () { populateDepartmentAssets(); }); } catch (eFA) { /* تجاهل */ }
+      }
+      const facEmptyLabel = facLoadFailed ? 'مش قادر أحمّل الأجهزة — حاول تاني' : 'لا توجد أجهزة مسجلة في المنشأة';
       const withFacility = (html) => {
         if (!adminScope) return html;
         return String(html || '').replace(/<option value="([^"]+)"([^>]*)>([^<]*)<\/option>/g, function (m, val, attrs, label) {
@@ -5630,14 +5654,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       if (assetSelect) {
         assetSelect.innerHTML = (facId || adminScope)
-          ? withFacility(buildDeviceOptions(splitAssetsByDepartment(facAssets, deptId), adminScope ? 'مفيش أجهزة مسجلة خالص' : 'لا توجد أجهزة مسجلة في المنشأة', 'الجهاز مش في القائمة — أدخل الباركود أو امسحه', 'الجهاز', true))
+          ? withFacility(buildDeviceOptions(splitAssetsByDepartment(facAssets, deptId), adminScope ? 'مفيش أجهزة مسجلة خالص' : facEmptyLabel, 'الجهاز مش في القائمة — أدخل الباركود أو امسحه', 'الجهاز', true))
           : '<option value="">اختر المنشأة الأول</option>';
       }
 
       if (printerSelect) {
         const printers = facAssets.filter((a) => String(a.type || '').includes('طابعة'));
         printerSelect.innerHTML = (facId || adminScope)
-          ? withFacility(buildDeviceOptions(splitAssetsByDepartment(printers, deptId), adminScope ? 'مفيش طابعات مسجلة خالص' : 'لا توجد طابعة مسجلة في المنشأة', 'الطابعة مش في القائمة — اكتبها في وصف الطلب', 'الطابعة', false))
+          ? withFacility(buildDeviceOptions(splitAssetsByDepartment(printers, deptId), adminScope ? 'مفيش طابعات مسجلة خالص' : (facLoadFailed ? 'مش قادر أحمّل الطابعات — حاول تاني' : 'لا توجد طابعة مسجلة في المنشأة'), 'الطابعة مش في القائمة — اكتبها في وصف الطلب', 'الطابعة', false))
           : '<option value="">اختر المنشأة الأول</option>';
       }
       if (typeof populateSupplyItems === 'function') populateSupplyItems();
