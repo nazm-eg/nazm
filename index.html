@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.499";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.501";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5216,8 +5216,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
     // تذكرة مقفولة؟ (مغلق أو استعادة نظام أو فيها وقت استعادة) — مرجع واحد لكل الشاشات
     function nzTicketIsClosed(t) {
+      /* تعريف واحد لـ«مقفولة» بيستخدمه الفلتر والعدّاد والتقرير والرسم:
+         أي حالة فيها «مغلق/مقفول/ملغا/إلغاء/استعادة» (زي «تم الصرف — مغلق»)،
+         أو تذكرة ليها وقت حل/قفل/استعادة. قبل كده كل شاشة كان ليها تعريف مختلف
+         فالقايمة كانت تعرض ٨ والعدّاد يقول ٧. */
       const st = String((t && t.status) || '');
-      return st === 'مغلق' || st.indexOf('استعادة') > -1 || Boolean(t && t.restoredAt);
+      if (/مغلق|مقفول|ملغا|ملغي|إلغاء|استعادة/.test(st)) return true;
+      return Boolean(t && (t.resolvedAt || t.closedAt || t.restoredAt));
     }
     window.nzTicketIsClosed = nzTicketIsClosed;
 
@@ -10104,7 +10109,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       renderSingleSystemChart('chart-tickets-track', 'legend-tickets-track', 'doughnut', trackLabels, trackValues, palette);
 
       const closedCount = scopedTickets.filter(
-        (t) => t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم')
+        (t) => (typeof window.nzTicketIsClosed === 'function') ? window.nzTicketIsClosed(t) : (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'))
       ).length;
       const openCount = Math.max(0, scopedTickets.length - closedCount);
       renderSingleSystemChart(
@@ -18694,7 +18699,7 @@ window.nzAbout = function () {
           const st = String(t.status || '');
           return {
             id: t.id || '', track: t.track || '', facilityId: t.facilityId || '',
-            closed: /مغلق|مستعادة/.test(st) || Boolean(t.resolvedAt),
+            closed: (typeof window.nzTicketIsClosed === 'function') ? window.nzTicketIsClosed(t) : (/مغلق|مستعادة/.test(st) || Boolean(t.resolvedAt)),
             createdAt: t.createdAt || '', resolvedAt: t.resolvedAt || '', resolver: t.resolver || '',
             priority: t.priority || '', summary: t.summary || ''
           };
@@ -23644,7 +23649,8 @@ window.nzActivatePendingProfile = async function (user) {
 (function(){
   var cur = null;
   function roleKeySafe(){ try { return String((typeof state !== 'undefined' && state.session && state.session.role) || ''); } catch (e) { return ''; } }
-  function isClosed(t){ var st=String((t&&t.status)||''); return st==='closed' || /مغلق/.test(st) || !!(t&&t.resolvedAt); }
+  /* العدّاد بيستخدم نفس تعريف القايمة والتقرير — دالة واحدة */
+  function isClosed(t){ return (typeof window.nzTicketIsClosed === 'function') ? window.nzTicketIsClosed(t) : false; }
   function kpi(label, val, tone){
     var map = { red:'#b91c1c', amber:'#b45309', teal:'#0f766e', green:'#15803d', slate:'#334155' };
     return '<div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-center">' +
