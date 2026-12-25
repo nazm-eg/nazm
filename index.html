@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.495";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.496";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8269,8 +8269,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try {
         const r = await window.SB.db.from('inventory_stock_movements')
           .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,created_at').order('created_at', { ascending: false }).limit(1000);
-        let r2 = { data: [] };
-        try { r2 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000); } catch (e2) { r2 = { data: [] }; }
+        /* التوحيد 2026-12-26: inventory_stock_movements هو المصدر الوحيد للحركة — مفيش قراءة من hd_records/inventory_movements */
+        const r2 = { data: [] };
         if (!r.error && Array.isArray(r.data)) {
           const map = {};
           /* جدول الحركات بيربط بالـitem_id (UUID) والصفوف بتتعرض بالكود — لازم نحوّل */
@@ -15800,18 +15800,21 @@ window.nzAbout = function () {
       const nameOf = {};
       (state.staff || state.users || []).forEach(function (u) { if (u && u.id) nameOf[u.id] = u.name || u.fullName || ''; });
       let rows = [];
+      /* التوحيد 2026-12-26: أسطر الصرف بتتقرأ من inventory_stock_movements بس.
+         السجل المحلي بقى للاستعانة بأسماء مين صرف والصنف، مش مصدر أسطر. */
+      const legacyByKey = {};
       try {
         const r0 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(500);
         if (!r0.error && Array.isArray(r0.data)) r0.data.map(function (x) { return x.data; }).filter(Boolean).forEach(function (m) {
-          const t = String(m.movementType || m.type || '');
-          if (t !== 'issue' && t !== 'dispense') return;
-          rows.push({ mvId: m.id || '', byId: m.performedBy || '', at: m.performedAt || m.at || '', code: m.itemCode || m.itemId || '', name: m.itemName || '', qty: Number(m.quantity || m.qty || 0), by: m.performedByName || nameOf[m.performedBy] || '—', facility: m.facilityId || '', req: m.requestId || '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
+          if (m.id) legacyByKey[String(m.id)] = m;
+          if (m.idempotencyKey) legacyByKey[String(m.idempotencyKey)] = m;
         });
       } catch (e1) {}
       try {
-        const r = await window.SB.db.from('inventory_stock_movements').select('item_id,movement_type,quantity_delta,created_at,performed_by,notes').in('movement_type', ['issue', 'dispense']).order('created_at', { ascending: false }).limit(500);
+        const r = await window.SB.db.from('inventory_stock_movements').select('id,item_id,movement_type,quantity_delta,created_at,performed_by,notes,reference_number,idempotency_key').in('movement_type', ['issue']).order('created_at', { ascending: false }).limit(500);
         if (!r.error && Array.isArray(r.data)) r.data.forEach(function (m) {
-          rows.push({ at: m.created_at, code: m.item_id, name: '', qty: Number(m.quantity_delta || 0), by: nameOf[m.performed_by] || '—', facility: '', req: '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
+          const lg = legacyByKey[String(m.idempotency_key || '')] || legacyByKey[String(m.id)] || null;
+          rows.push({ mvId: m.idempotency_key || m.id || '', byId: m.performed_by || (lg && lg.performedBy) || '', at: m.created_at, code: m.item_id, name: (lg && lg.itemName) || '', qty: Math.abs(Number(m.quantity_delta || 0)), by: (lg && (lg.performedByName || nameOf[lg.performedBy])) || nameOf[m.performed_by] || '—', facility: (lg && lg.facilityId) || '', req: m.reference_number || (lg && lg.requestId) || '', ticket: (String(m.notes || '').match(/TKT-[A-Z0-9-]+/) || [''])[0] });
         });
       } catch (e) {}
       const ticketByMv = {};
@@ -15870,36 +15873,28 @@ window.nzAbout = function () {
       if (!box) return;
       let rows = [];
       try {
-        const seen = {};
-        /* المصدر اللي البرنامج بيكتب فيه فعلاً: hd_records / inventory_movements */
+        /* التوحيد 2026-12-26: كل سطر حركة = صف واحد في inventory_stock_movements.
+           السجل المحلي بيتقرأ للاستعانة بالأسماء والملاحظات بس (مفتاحه idempotency_key). */
+        const legacyByKey = {};
         try {
           const r2 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1500);
           if (!r2.error && Array.isArray(r2.data)) {
             r2.data.map(function (x) { return x.data; }).filter(Boolean).forEach(function (m) {
-              const id = String(m.id || '');
-              if (id) seen[id] = true;
-              rows.push({
-                id: m.id, itemCode: m.itemCode || m.item_code || m.itemId || '',
-                quantity: Math.abs(Number(m.quantity || m.qty || 0)) || 0,
-                type: m.movementType || m.type || '',
-                referenceNumber: m.referenceNumber || m.requestId || '',
-                notes: m.notes || '',
-                performedBy: m.performedByName || m.performedBy || '',
-                performedAt: m.performedAt || m.createdAt || m.at || '',
-                after: m.quantityAfter
-              });
+              if (m.id) legacyByKey[String(m.id)] = m;
+              if (m.idempotencyKey) legacyByKey[String(m.idempotencyKey)] = m;
             });
           }
         } catch (e1) { /* تجاهل */ }
-        /* الجدول القديم (لو فيه بيانات تاريخية) — بنضيف اللي مش موجود بالـid */
         try {
           const r = await window.SB.db.from('inventory_stock_movements')
-            .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at')
+            .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at,idempotency_key')
             .order('created_at', { ascending: false }).limit(500);
           if (!r.error && Array.isArray(r.data)) r.data.forEach(function (m) {
-            if (seen[String(m.id)]) return;
-            rows.push({ id: m.id, itemCode: m.item_id, quantity: Math.abs(Number(m.quantity_delta) || 0), type: m.movement_type,
-                     referenceNumber: m.reference_number, notes: m.notes, performedBy: m.performed_by,
+            const lg = legacyByKey[String(m.idempotency_key || '')] || legacyByKey[String(m.id)] || null;
+            rows.push({ id: m.idempotency_key || m.id, itemCode: m.item_id, quantity: Math.abs(Number(m.quantity_delta) || 0), type: m.movement_type,
+                     referenceNumber: m.reference_number || (lg && lg.requestId) || '', notes: m.notes || (lg && lg.notes) || '',
+                     performedBy: m.performed_by || (lg && lg.performedBy) || '',
+                     performedByName: (lg && (lg.performedByName || '')) || '',
                      performedAt: m.created_at, after: m.quantity_after });
           });
         } catch (e2) { /* تجاهل */ }
@@ -24214,7 +24209,15 @@ window.nzSupplyDecide = async function (ticketId, approve) {
 </script>
 <script>
 window.nzSupplyCanIssue = function () {
-  try { return typeof hasPermission === 'function' && (hasPermission('inventory_manage') || hasPermission('admin_panel')); } catch (e) { return false; }
+  /* لازم يطابق شرط السيرفر hd_is_warehouse_operator: أمين مخزن أو admin_panel، ومعاه inventory_manage.
+     أي زرار السيرفر بيرفضه مايظهرش في الواجهة. */
+  try {
+    const perm = function (p) { try { return typeof hasPermission === 'function' && hasPermission(p); } catch (e) { return false; } };
+    const s = state.session || {};
+    const role = (typeof normalizeRoleKey === 'function') ? (normalizeRoleKey(s.role) || normalizeRoleKey(s.roleLabel)) : String(s.role || '');
+    const wh = role === 'storekeeper' || role === 'facility_storekeeper' || perm('admin_panel');
+    return wh && perm('inventory_manage');
+  } catch (e) { return false; }
 };
 // طلبات الحبر/المستلزمات القديمة اتعملت من شاشة الطلب من غير كود صنف — بنحدد الصنف من اسم الجهاز
 window.nzResolveRequestItem = function (t) {
@@ -24300,24 +24303,27 @@ window.nzSupplyDispense = async function (ticketId) {
     const item = ir.data.data || {};
     const before = Number(item.qty) || 0;
     if (before < qty) return showBanner('المتاح في المخزن (' + before + ') أقل من الكمية المطلوبة (' + qty + ').', 'error');
-    const after = before - qty;
     const now = new Date().toISOString();
     const nowTxt = getCurrentFormattedDateTime();
     const s2 = state.session || {};
-    const up = await db.from('hd_records').upsert([{ collection: 'inventory', id: code, data: Object.assign({}, item, { qty: after }) }], { onConflict: 'collection,id' });
-    if (up.error) return showBanner('مش قادر أخصم من الرصيد: ' + up.error.message, 'error');
-    const mvId = 'OUT-' + Date.now();
-    const mv = {
-      id: mvId, idempotencyKey: mvId, itemCode: code, itemId: code,
-      itemName: item.name || code, quantity: qty, movementType: 'issue',
-      unitPrice: Number(item.price) || 0,
-      quantityBefore: before, quantityAfter: after,
-      performedAt: now, performedBy: s2.userId || '', performedByName: s2.name || '',
-      facilityId: t.facilityId || item.facilityId || null,
-      notes: 'صرف طلب مستلزمات ' + ticketId + ' · استلم: ' + (t.requesterName || '')
-    };
-    const mvRes = await db.from('hd_records').upsert([{ collection: 'inventory_movements', id: mvId, data: mv }], { onConflict: 'collection,id' });
-    if (mvRes.error) return showBanner('اتخصم الرصيد بس الحركة مش اتسجلت: ' + mvRes.error.message, 'error');
+    /* التوحيد 2026-12-26: الصرف معاملة واحدة على السيرفر — الصنف + الحركة في inventory_stock_movements مع بعض.
+       مفيش خصم رصيد في الواجهة ومفيش حركة في hd_records. */
+    const mvId = 'OUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    let _dspResp = null;
+    try {
+      const _dsp = await db.rpc('issue_inventory_stock', {
+        p_item_id: String(code),
+        p_quantity: qty,
+        p_facility_id: t.facilityId || item.facilityId || null,
+        p_notes: 'صرف طلب مستلزمات ' + ticketId + ' · استلم: ' + (t.requesterName || ''),
+        p_idempotency_key: mvId
+      });
+      if (_dsp.error) throw _dsp.error;
+      _dspResp = _dsp.data || {};
+    } catch (err) {
+      return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر', 'error');
+    }
+    const after = (_dspResp && _dspResp.quantity_after !== null && _dspResp.quantity_after !== undefined) ? Number(_dspResp.quantity_after) : (before - qty);
     const actorName = s2.name || s2.userName || s2.roleLabel || (s2.userId ? 'مستخدم ' + String(s2.userId).slice(0, 6) : '');
     const upd = Object.assign({}, t, {
       status: 'تم الصرف — مغلق',
