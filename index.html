@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.493";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.494";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -12832,7 +12832,8 @@ window.nzAbout = function () {
         try {
           /* التحديث بينادي attShowManager تاني — قبل كده كان بيعمل حلقة (تحديث ← رسم ← تحديث…)
              وكان بيرجّع يوري الشاشة بعد ما المستخدم يتنقّل. دلوقتي: مرة واحدة بس، وبس لو الشاشة ظاهرة. */
-          if (!window.__attMgrRefreshPending && !window.__attMgrRenderDepth) {
+          if (window.__attSkipRefreshOnce) { window.__attSkipRefreshOnce = 0; }
+          else if (!window.__attMgrRefreshPending && !window.__attMgrRenderDepth) {
             window.__attMgrRefreshPending = 1;
             attRefreshServer().then(function () {
               window.__attMgrRefreshPending = 0;
@@ -13232,7 +13233,9 @@ window.nzAbout = function () {
           e.facilityApprovedBy = who;
           e.facilityApprovedByUserId = (state.session || {}).userId || '';
           e.facilityApprovedAt = fmtAt(new Date());
-          write(data); pushErrand(e); window.attShowManager();
+          write(data); pushErrand(e);
+          window.__attSkipRefreshOnce = 1;
+          window.attShowManager();
           if (typeof showBanner === 'function') showBanner('تم اعتماد مدير المنشأة — الطلب راح لاعتماد الفرع.');
           return;
         }
@@ -13242,9 +13245,33 @@ window.nzAbout = function () {
         e.approvedAt = fmtAt(new Date());
         write(data);
         pushErrand(e);
+        try { nzNotifyErrandOwner(e, true, ''); } catch (eN) { /* تجاهل */ }
+        window.__attSkipRefreshOnce = 1;
         window.attShowManager();
         if (typeof showBanner === 'function') showBanner('تم اعتماد الفرع — المأمورية معتمدة.');
       };
+      /* إشعار صاحب المأمورية بالاعتماد أو الرفض — كان بيضيع من غير ما يعرف */
+      function nzNotifyErrandOwner(e, approved, reason) {
+        try {
+          const db = window.SB && window.SB.db;
+          if (!db || !e || !e.userId) return;
+          const nid = 'NTF-E-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
+          const iso = new Date().toISOString();
+          let whenTxt = '';
+          try { whenTxt = (typeof window.nzLocalTime === 'function') ? window.nzLocalTime(iso) : ''; } catch (eT) { whenTxt = ''; }
+          const title = approved
+            ? ('تم اعتماد مأموريتك' + (e.toFacilityId ? ' إلى ' + (typeof getFacilityName === 'function' ? getFacilityName(e.toFacilityId) : e.toFacilityId) : '') + '.')
+            : ('تم رفض مأموريتك' + (reason ? ' — السبب: ' + String(reason).slice(0, 120) : '.'));
+          db.from('hd_records').insert([{ collection: 'notifications', id: nid, data: {
+            id: nid, title: title, body: '', text: title, time: whenTxt || iso, createdAt: iso, read: false,
+            notificationType: 'mission_update', targetType: 'mission', targetId: String(e.id),
+            audience: 'user', userId: String(e.userId), facilityId: e.facilityId || '',
+            senderName: (state.session && state.session.userName) || 'نُظُم'
+          } }]).then(function (r) { if (r && r.error) { try { console.error('[nz] errand notif', r.error); } catch (e2) { } } });
+        } catch (e) { /* الإشعار مش حرج */ }
+      }
+      window.nzNotifyErrandOwner = nzNotifyErrandOwner;
+
       window.attErrandReject = function (id) {
         const reason = (document.getElementById('att-rej-' + id)?.value || '').trim();
         if (!reason) return showBanner('اكتب سبب الرفض عشان الموظف يعرف.', 'error');
@@ -13260,6 +13287,8 @@ window.nzAbout = function () {
         e.rejectedAt = fmtAt(new Date());
         write(data);
         pushErrand(e);
+        try { nzNotifyErrandOwner(e, false, reason); } catch (eN) { /* تجاهل */ }
+        window.__attSkipRefreshOnce = 1;
         window.attShowManager();
         if (typeof showBanner === 'function') showBanner('تم رفض المأمورية.');
       };
