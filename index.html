@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.464";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.466";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -4992,6 +4992,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       } catch (e) { /* تجاهل */ }
     };
     function switchTab(tabName) {
+      /* التنقّل من النافبار لازم يقفل أي شاشة فرعية مفتوحة (الحضور والمواقع، المخزن، المواقع...).
+         قبل كده att-shell كانت تفضل ظاهرة فوق التاب الجديد، فالتنقّل يبان كأنه مش شغال. */
+      try {
+        var _ovIds = ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','nzr-overlay','asset-details-modal','ticket-details-modal','qr-scanner-modal'];
+        var _anyOpen = _ovIds.some(function (id) { var el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+        if (_anyOpen && typeof window.nzCloseOverlays === 'function') window.nzCloseOverlays();
+      } catch (eOv) { /* تجاهل */ }
       if (tabName === 'admin') { setTimeout(function () { try { window.nzAdminApply && window.nzAdminApply(); } catch (e) {} }, 60); }
       if (tabName === 'meddev') { setTimeout(function () { try { window.nzMedDevRender && window.nzMedDevRender(); } catch (e) {} }, 60); }
       if (tabName === 'sysusers') { setTimeout(function () { try { window.nzSysUsersRender && window.nzSysUsersRender(); } catch (e) {} }, 60); }
@@ -5030,6 +5037,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           const _apply = function () {
             try {
               if (typeof state === 'undefined' || !state || !state.session) return;
+              /* لو شاشة فرعية مفتوحة (حضور/مواقع/مخزن) هي اللي ظاهرة — مانلمسش اللوحات،
+                 وإلا الـobserver كان بيرجّع لوحة التاب فوق الشاشة المفتوحة. */
+              var _ovs = ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','nzr-overlay','asset-details-modal'];
+              for (var _i = 0; _i < _ovs.length; _i++) {
+                var _o = document.getElementById(_ovs[_i]);
+                if (_o && !_o.classList.contains('hidden')) return;
+              }
               const want = state.activeTab || 'dashboard';
               document.querySelectorAll('[data-tab-panel]').forEach(function (pnl) {
                 pnl.classList.toggle('hidden', pnl.getAttribute('data-tab-panel') !== want);
@@ -5037,7 +5051,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             } catch (e0) { /* تجاهل */ }
           };
           window.__nzTabObserver = new MutationObserver(function () { clearTimeout(_t); _t = setTimeout(_apply, 80); });
-          window.__nzTabObserver.observe(document.body, { childList: true, subtree: true });
+          /* نطاق المراقبة = حاوية اللوحات بس، مش الصفحة كلها */
+          var _host = document.getElementById('main-app-shell') || document.body;
+          window.__nzTabObserver.observe(_host, { childList: true, subtree: true });
           window.nzReapplyActiveTab = _apply;
         }
       } catch (eObs) { /* تجاهل */ }
@@ -10747,10 +10763,10 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=4.7"></script>
+  <script src="sync.js?v=4.8"></script>
   <!-- ملفات مش لازمة لأول رسمة: بتتحمّل بعد ما الصفحة تتفرز (أسرع في الفتح البارد) -->
   <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=2.2"></script>
-<script defer src="nz-employee-report.js?v=2.8"></script><script defer src="offline-auth.js?v=1.1"></script>
+<script defer src="nz-employee-report.js?v=2.8"></script><script defer src="offline-auth.js?v=1.2"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
   (function () {
@@ -22870,6 +22886,24 @@ window.nzAbout = function () {
       return base + '/auth/v1/health?t=' + Date.now();
     }
     function probe() {
+      if (INFLIGHT) return;
+      /* نداء جلسة (getUser) شغال = نتيجته بتثبت إن السيرفر موجود، فمفيش داعي لنداء health تاني */
+      if (window.__nzAuthUserP && typeof window.__nzAuthUserP.then === 'function') {
+        INFLIGHT = true;
+        window.__nzAuthUserP.then(function (r) {
+          var u = r && r.data && r.data.user;
+          if (u) { window.__nzServerOkAt = Date.now(); INFLIGHT = false; STATE = 'online'; LAST_OK = Date.now(); paint(); schedule(); return; }
+          INFLIGHT = false; probeReal();
+        }).catch(function () { INFLIGHT = false; probeReal(); });
+        return;
+      }
+      /* نجاح جلسة قريب = السيرفر موجود فعلًا */
+      if (window.__nzServerOkAt && (Date.now() - window.__nzServerOkAt) < 20000) {
+        STATE = 'online'; LAST_OK = Date.now(); paint(); schedule(); return;
+      }
+      probeReal();
+    }
+    function probeReal() {
       if (INFLIGHT) return;
       /* لو فيه فحص اتصال شغال من كاش الدخول الأوفلاين، بنستخدم نتيجته بدل نداء تاني */
       if (window.__nzHealthProbe && typeof window.__nzHealthProbe.then === 'function') {
