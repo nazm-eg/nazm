@@ -508,6 +508,15 @@
     p.then(() => { setTimeout(() => { try { if (window.__nzAuthUserP === p) window.__nzAuthUserP = null; } catch (e) {} }, 15000); });
     return p;
   }
+  /* نبدأ نداء الجلسة بدري (وقت تحميل sync.js) لو فيه جلسة محفوظة،
+     عشان بادج الشبكة ياخد نتيجته بدل ما يعمل نداء health تاني = نداء auth واحد بدل اتنين. */
+  try {
+    const _hasSession = (function () {
+      try { return Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; }
+    })();
+    if (_hasSession) nzAuthUserShared();
+  } catch (eEarly) { /* تجاهل */ }
+
   async function enterStaff() {
     const { data: { user } } = await nzAuthUserShared();
     if (user) window.__nzServerOkAt = Date.now();
