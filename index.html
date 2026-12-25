@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.364";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.365";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20899,6 +20899,9 @@ window.nzAbout = function () {
         '</div>' +
         '<div class="text-[13px] font-bold text-slate-900 leading-5 break-words">' + esc(r.itemName || (it && it.name) || r.itemId) + ' × ' + qty + ' ' + esc(unit) + '</div>' +
         '<div class="text-[11px] text-slate-500 leading-5 break-words">' + (devLine ? devLine + ' • ' : '') + esc(facName(r.facilityId)) + '</div>' +
+        (r.status === 'rejected'
+          ? '<div class="text-[11px] font-extrabold text-rose-800 leading-5 break-words">مرفوض — ' + esc(r.rejectReason || 'مش مسجل') + (r.rejectNote ? (' — ' + esc(r.rejectNote)) : '') + '</div>'
+          : '') +
         (r.status === 'dispensed' && (r.dispensedAt || r.dispensedBy)
           ? '<div class="text-[11px] font-extrabold text-emerald-800 leading-5 break-words">اتصرف: <bdi dir="ltr">' + esc(r.dispensedAt || '—') + '</bdi> • صرفه: ' + esc(personName(r.dispensedBy) || '—') + '</div>'
           : '') +
@@ -21072,7 +21075,22 @@ window.nzAbout = function () {
       if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات محتاجة إجراء' }, { id: 'issued', label: 'سجل الصرف' }, { id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
       if (tabs.every((t) => t.id !== tab)) tab = tabs[0].id;
       tabsEl.innerHTML = tabs.map((t) => {
-        const n = visibleListBase(t.id).length;
+        let n = visibleListBase(t.id).length;
+        /* «اللي صرفته» = عدد عمليات الصرف مش عدد الطلبات */
+        if (t.id === 'issued' || t.id === 'mine_issued') {
+          try {
+            const per = window.__srPeriod || 'month';
+            const mv = (state.inventory_movements || []).filter(function (m) {
+              const ty = String(m.movementType || m.type || '');
+              if (['issue', 'out', 'dispense', 'consumption'].indexOf(ty) < 0) return false;
+              const d = String(m.performedAt || m.createdAt || m.at || '').slice(0, 10);
+              if (!d || per === 'all') return true;
+              const days = per === 'month' ? 30 : (per === '3m' ? 90 : 100000);
+              return d >= new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+            });
+            if (mv.length) n = mv.length;
+          } catch (e) { /* تجاهل */ }
+        }
         return '<button type="button" onclick="srSetTab(\'' + t.id + '\')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (tab === t.id ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100') + '">' + t.label + ' <span class="' + (tab === t.id ? 'text-teal-200' : 'text-slate-400') + '">(' + n + ')</span></button>';
       }).join('');
     }
@@ -21150,6 +21168,20 @@ window.nzAbout = function () {
     const listEl = document.getElementById('sr-list');
     if (listEl) {
       const rows = visibleList().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      try {
+        const capEl = document.getElementById('sr-caption');
+        if (capEl && (tab === 'issued' || tab === 'mine_issued')) {
+          const mv = (state.inventory_movements || []).filter(function (m) {
+            return ['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) > -1;
+          });
+          const qtySum = mv.reduce(function (a, m) { return a + (Math.abs(Number(m.quantity || m.qty || 0)) || 0); }, 0);
+          capEl.classList.remove('hidden');
+          capEl.innerHTML = '<div class="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-[11px] font-bold text-teal-900">عدد عمليات الصرف: ' + mv.length + ' • إجمالي الكميات المصروفة: ' + qtySum + '</div>';
+        } else if (capEl) {
+          capEl.classList.add('hidden');
+          capEl.innerHTML = '';
+        }
+      } catch (e8) { /* تجاهل */ }
       const sent = window.__srLastSent;
       const sentHtml = sent ? '<div class="rounded-2xl bg-emerald-50 border border-emerald-300 p-3">' +
         '<div class="text-sm font-extrabold text-emerald-900">تم إرسال طلبك رقم <bdi dir="ltr">' + esc(sent.id) + '</bdi></div>' +
