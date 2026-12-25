@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.471";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.472";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -329,8 +329,8 @@ window.NZ_ROLE_BASE_PERMS = {
   facility_storekeeper: ['inventory_manage'],
   technician: ['tickets_manage', 'support_team_manage'],
   branch_technician: ['tickets_manage', 'support_team_manage'],
-  facility_manager: ['tickets_manage', 'reports_view', 'requests_approve'],
-  it_manager: ['tickets_manage', 'reports_view', 'requests_approve'],
+  facility_manager: ['dashboard_view', 'tickets_manage', 'reports_view', 'requests_approve'],
+  it_manager: ['dashboard_view', 'tickets_manage', 'reports_view', 'requests_approve'],
   digital_transformation: ['tickets_manage', 'reports_view'],
   digital_transformation_facility: ['tickets_manage', 'reports_view'],
   branch_supervisor: ['tickets_manage', 'reports_view', 'branch_approve'],
@@ -4995,7 +4995,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
        بيتنادى من switchTab ومن كليكات النافبار (كليك مجموعة على نفس التاب مكانش بينادي switchTab أصلًا). */
     window.nzCloseSubShells = function () {
       try {
-        ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','nzr-overlay','asset-details-modal','ticket-details-modal','qr-scanner-modal'].forEach(function (id) {
+        ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','db-shell','attd-shell','nzr-overlay','asset-details-modal','ticket-details-modal','qr-scanner-modal'].forEach(function (id) {
           var el = document.getElementById(id);
           if (!el) return;
           el.classList.add('hidden');
@@ -5011,7 +5011,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (tabName === 'dashboard') { setTimeout(function () { try { window.nzMedDevDashCard && window.nzMedDevDashCard(); } catch (e) {} }, 200); }
       const _sOk = (t) => (typeof window.nzScreenOk !== 'function') ? true : window.nzScreenOk(t);
       const allowedMap = {
-        dashboard: state.session.mode === 'staff' && hasPermission('dashboard_view') && _sOk('dashboard'),
+        dashboard: state.session.mode === 'staff' && (hasPermission('dashboard_view') || ['facility_manager','it_manager'].includes(normalizeRoleKey(state.session.role))) && _sOk('dashboard'),
         tickets: _sOk('tickets'),
         assets: state.session.mode === 'staff' && (hasPermission('assets_manage') || state.session.role === 'facility_manager') && _sOk('assets'),
         meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')) && _sOk('meddev'),
@@ -5045,7 +5045,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               if (typeof state === 'undefined' || !state || !state.session) return;
               /* لو شاشة فرعية مفتوحة (حضور/مواقع/مخزن) هي اللي ظاهرة — مانلمسش اللوحات.
                  قبل كده الـobserver كان بيرجّع لوحة التاب فوق الشاشة = تركيب. */
-              var _subs = ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','nzr-overlay','asset-details-modal','ticket-details-modal'];
+              var _subs = ['att-shell','tech-shell','requester-shell','st-shell','sr-shell','co-shell','dt-shell','asg-shell','sc-shell','wo-shell','db-report','db-shell','attd-shell','nzr-overlay','asset-details-modal','ticket-details-modal','qr-scanner-modal'];
               for (var _k = 0; _k < _subs.length; _k++) {
                 var _e = document.getElementById(_subs[_k]);
                 if (_e && !_e.classList.contains('hidden') && getComputedStyle(_e).display !== 'none') return;
