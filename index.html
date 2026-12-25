@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.379";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.380";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -21092,8 +21092,11 @@ window.nzAbout = function () {
         return '';
       };
       const card = function (label, val, tone, kind) {
-        return '<div class="rounded-2xl border p-2.5 text-center ' + tone + ' flex flex-col items-center justify-center gap-0.5 min-h-[68px]">' +
-          '<div class="flex items-center justify-center gap-[7px] text-[10px] font-bold whitespace-nowrap leading-none">' + nzIco(kind) + '<span class="pr-[1px]">' + label + '</span></div>' +
+        return '<div class="rounded-2xl border p-2.5 text-center ' + tone + ' min-h-[68px]" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">' +
+          '<div style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:700;white-space:nowrap;line-height:1">' +
+            '<span style="display:inline-flex;align-items:center;flex:0 0 auto">' + nzIco(kind) + '</span>' +
+            '<span style="display:inline-block">' + label + '</span>' +
+          '</div>' +
           '<div class="text-xl font-black leading-6">' + val + '</div></div>';
       };
       const stageWho = function (r) {
@@ -21119,7 +21122,7 @@ window.nzAbout = function () {
         '<div class="grid grid-cols-3 gap-2">' +
           card('في الطريق', inFlight.length, 'bg-sky-50 border-sky-300 text-sky-800', 'flight') +
           card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-300 text-emerald-800', 'ready') +
-          card('صرفت النهاردة', doneToday.length, 'bg-slate-100 border-slate-300 text-slate-800', 'done') +
+          card('صرفت النهاردة', doneToday.length, 'bg-amber-50 border-amber-300 text-amber-800', 'done') +
         '</div>' +
         (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '') +
         (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل</div>' + lowStock + '</div>' : '') +
