@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.443";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.444";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12162,8 +12162,28 @@ window.nzAbout = function () {
         (local || []).forEach((r) => { if (r && r.id && !seen.has(r.id)) { seen.add(r.id); out.push(r); } });
         return out;
       }
+      /* مسحات قديمة محفوظة على الجهاز ومش على السيرفر: بنشيلها من العدّ (مسح مرفوض أو بقايا نسخة تجريبية) */
+      function attPruneLocal() {
+        try {
+          const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+          if (!d || !Array.isArray(d.scans) || !d.scans.length) return;
+          const srvIds = new Set(((Array.isArray(state.attendance) ? state.attendance : []).map(function (r) { return String((r.data || r).id); })));
+          const cutoff = Date.now() - 10 * 60000;
+          const keep = d.scans.filter(function (s) {
+            if (!s || !s.id || s.demo) return false;
+            if (srvIds.has(String(s.id))) return true;
+            const t = parseAt(s.at);
+            return Number.isFinite(t) && t >= cutoff;
+          });
+          if (keep.length !== d.scans.length) {
+            d.scans = keep;
+            try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* تجاهل */ }
+          }
+        } catch (e) { /* تجاهل */ }
+      }
       function read() {
         try {
+          attPruneLocal();
           const v = JSON.parse(localStorage.getItem(KEY) || 'null');
           if (v && v.scans) {
             v.errands = v.errands || []; v.facilities = v.facilities || Object.assign({}, SEED_FACS);
@@ -18387,27 +18407,75 @@ window.nzAbout = function () {
         if (ss.userId && !map[ss.userId]) map[ss.userId] = { name: ss.userName || ss.name || ss.userId, facilityId: ss.facilityId || '' };
         return map;
       }
+      /* بيانات تقارير الحضور والمأموريات: بتيجي من الداتابيز (nzReportPreload) + النسخة المحلية للطوارئ */
+      let NZ_REP_DATA = { attendance: null, missions: null };
+      window.__nzRepKey = '';
+      function nzRepFetch(collection) {
+        const d = (window.SB && window.SB.db) ? window.SB.db : null;
+        if (!d) return Promise.resolve([]);
+        return d.from('hd_records').select('id,data').eq('collection', collection).limit(3000)
+          .then(function (res) { return ((res && res.data) || []).map(function (r) { return r.data || r; }); })
+          .catch(function () { return []; });
+      }
+      function nzReportPreload(key) {
+        const need = (key === 'activity') ? ['attendance'] : ((key === 'missions') ? ['missions'] : []);
+        if (!need.length) return Promise.resolve();
+        return Promise.all(need.map(nzRepFetch)).then(function (out) {
+          need.forEach(function (c, i) { NZ_REP_DATA[c] = out[i] || []; });
+        });
+      }
+      window.nzRepRefresh = function () {
+        NZ_REP_DATA = { attendance: null, missions: null };
+        if (window.__nzRepKey && typeof window.dbOpenReport === 'function') window.dbOpenReport(window.__nzRepKey);
+      };
+      function repRows(collection, localList) {
+        const seen = {}; const out = [];
+        const srv = Array.isArray(NZ_REP_DATA[collection]) ? NZ_REP_DATA[collection] : [];
+        srv.forEach(function (r) { if (r && r.id && !seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        (Array.isArray(localList) ? localList : []).forEach(function (r) { if (r && r.id && !seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        return out;
+      }
+      function scopeOk(fac) {
+        try { return !fac || typeof window.__scopeAllowsFacility !== 'function' || window.__scopeAllowsFacility(fac); } catch (e) { return true; }
+      }
+      function attLocal() {
+        const v = (typeof jread === 'function' ? jread(K_ATT) : null) || {};
+        return {
+          scans: (Array.isArray(v.scans) ? v.scans : []).filter(function (x) { return x && x.id && !x.demo; }),
+          errands: (Array.isArray(v.errands) ? v.errands : []).filter(function (x) { return x && x.id; })
+        };
+      }
       function activityRows() {
-        // الحضور والمسحات لسه على الجهاز — بنقرا منه في وضع التجربة بس
-        if (!(typeof state !== 'undefined' && state.session && state.session.demo)) return [];
-        const v = jread(K_ATT);
-        const scans = (v && Array.isArray(v.scans)) ? v.scans : [];
-        const errands = (v && Array.isArray(v.errands)) ? v.errands : [];
+        const loc = attLocal();
+        const scans = repRows('attendance', loc.scans);
+        const errands = repRows('missions', loc.errands);
         const pm = peopleMap();
         const map = {};
-        scans.forEach((s) => {
+        scans.forEach(function (s) {
           const k = s.userId || '—';
-          const info = pm[k] || { name: k, facilityId: '' };
-          map[k] = map[k] || { userId: k, name: info.name, facilityId: info.facilityId, scans: 0, first: '', last: '', errands: 0, demo: 0 };
+          const info = pm[k] || { name: k, facilityId: s.facilityId || '' };
+          if (!scopeOk(info.facilityId)) return;
+          map[k] = map[k] || { userId: k, name: info.name, facilityId: info.facilityId, scans: 0, first: '', last: '', errands: 0, days: 0 };
           const r = map[k];
           r.scans += 1;
-          if (s.demo) r.demo += 1;
           const at = String(s.at || '');
           if (!r.first || at < r.first) r.first = at;
           if (!r.last || at > r.last) r.last = at;
         });
-        errands.forEach((x) => { const k = x.userId || '—'; if (map[k]) map[k].errands += 1; });
-        return Object.keys(map).map((k) => map[k]).sort((a, b) => b.scans - a.scans);
+        const dayset = {};
+        scans.forEach(function (s) {
+          const k = s.userId || '—';
+          if (!map[k]) return;
+          dayset[k] = dayset[k] || {};
+          dayset[k][String(s.at || '').slice(0, 10)] = 1;
+        });
+        Object.keys(map).forEach(function (k) { map[k].days = Object.keys(dayset[k] || {}).length; });
+        errands.forEach(function (x) {
+          const k = x.userId || '—';
+          if (!map[k] || !scopeOk(map[k].facilityId)) return;
+          map[k].errands += 1;
+        });
+        return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.scans - a.scans; });
       }
       // ===== اللوحة =====
       const SECTIONS = {
@@ -18535,13 +18603,13 @@ window.nzAbout = function () {
       }
 
       /* ===== مصفوفة وصول التقارير وكروت لوحة المتابعة حسب الدور ===== */
-      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','cost','demand','sysacct','meddev','sysusers'];
+      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','missions','cost','demand','sysacct','meddev','sysusers'];
       const NZ_REPORT_ACCESS = {
         admin: NZ_REPORTS_ALL,
         general_supervisor: NZ_REPORTS_ALL,
-        branch_supervisor: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
-        facility_manager: ['tickets','downtime','asg','eval','sysacct','meddev'],
-        it_manager: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
+        branch_supervisor: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers'],
+        facility_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev'],
+        it_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers'],
         storekeeper: ['stock','demand'],
         facility_storekeeper: ['stock','demand'],
         technician: [],
@@ -18646,6 +18714,7 @@ window.nzAbout = function () {
         { key: 'asg', name: 'تقرير التكليفات', desc: 'مؤكدة / جارية / متأخرة ونسبة إنجاز التدريبات.' },
         { key: 'eval', name: 'تقرير التقييم', desc: 'ترتيب الموظفين ومكوّنات التقييم (بلاغات + تكليفات).' },
         { key: 'activity', name: 'سجل نشاط الموظف', desc: 'عدد المسحات وأول وآخر مسح لكل موظف.' },
+        { key: 'missions', name: 'تقرير المأموريات', desc: 'كل مأمورية: الموظف، من منشأة، إلى، الفترة، الحالة، ومين اعتمدها.' },
         { key: 'cost', name: 'تقرير تكلفة الصرف لكل منشأة', desc: 'تكلفة قطع الغيار والمستلزمات المصروفة على البلاغات، لكل منشأة ولكل بلاغ.' },
         { key: 'demand', name: 'تقرير الاحتياج', desc: 'الأصناف والأجهزة اللي اتطلبت ومش متاحة — المتطلِّب والمنشأة والتاريخ والكمية.' },
         { key: 'sysacct', name: 'تقرير حسابات الأنظمة', desc: 'طلبات حسابات HP وEM وLDM وPACS ونظام رفع المطالبات المالية: لكل نظام ومنشأة ونوع عملية، وزمن التنفيذ، مع فلتر فترة.' },
@@ -18761,11 +18830,66 @@ window.nzAbout = function () {
         return { title: 'تقرير التقييم', sub: rows.length + ' موظف • ' + partialCount + ' تقييم غير مكتمل', screen, print };
       }
 
+      function repRefreshBtn() {
+        return '<button type="button" onclick="window.nzRepRefresh && window.nzRepRefresh()" class="mb-2 px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-[11px] font-extrabold cursor-pointer">تحديث البيانات</button>';
+      }
       function repActivity() {
         const rows = activityRows();
-        const screen = wrap('نشاط الموظفين', rows.length ? rows.map((r) => line(e(r.name), e(facName(r.facilityId)) + ' • أول مسح ' + (r.first || '—') + ' • آخر مسح ' + (r.last || '—') + (r.errands ? ' • مأموريات ' + r.errands : ''), r.scans + ' مسحة')).join('') : '<div class="text-[11px] text-slate-500">مفيش مسحات مسجلة.</div>');
-        const print = ptable(['الموظف', 'المنشأة', 'عدد المسحات', 'أول مسح', 'آخر مسح', 'مأموريات'], rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.first || '—', r.last || '—', r.errands])));
-        return { title: 'سجل نشاط الموظف', sub: rows.length ? (rows.length + ' موظف') : 'لا يوجد أي مسح مسجل بعد', screen, print };
+        const totalScans = rows.reduce(function (a, r) { return a + (Number(r.scans) || 0); }, 0);
+        const screen = repRefreshBtn() + wrap('نشاط الموظفين', rows.length ? rows.map((r) => line(e(r.name), e(facName(r.facilityId)) + ' • أول مسح ' + (r.first || '—') + ' • آخر مسح ' + (r.last || '—') + ' • ' + r.days + ' يوم فيه مسح' + (r.errands ? ' • مأموريات ' + r.errands : ''), r.scans + ' مسحة')).join('') : '<div class="text-[11px] text-slate-500">مفيش سجلات حضور في الفترة دي.</div>');
+        const print = ptable(['الموظف', 'المنشأة', 'عدد المسحات', 'أيام فيها مسح', 'أول مسح', 'آخر مسح', 'مأموريات'], rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.days, r.first || '—', r.last || '—', r.errands])));
+        return { title: 'سجل نشاط الموظف', sub: rows.length ? (rows.length + ' موظف • ' + totalScans + ' مسحة') : 'مفيش سجلات حضور', screen, print };
+      }
+
+      const MIS_STATUS = {
+        pending: { t: 'بانتظار مدير المنشأة', c: 'text-amber-800' },
+        pending_branch: { t: 'بانتظار اعتماد الفرع', c: 'text-sky-800' },
+        approved: { t: 'معتمدة', c: 'text-emerald-700' },
+        rejected: { t: 'مرفوضة', c: 'text-rose-700' },
+        admin_assigned: { t: 'مكلفة من الإدارة', c: 'text-indigo-800' }
+      };
+      function missionRows() {
+        const loc = attLocal();
+        const all = repRows('missions', loc.errands);
+        const pm = peopleMap();
+        return all.filter(function (x) {
+          const p = pm[x.userId] || {};
+          const fac = x.facilityId || p.facilityId || '';
+          if (!scopeOk(fac)) return false;
+          const toFac = x.toFacilityId || '';
+          if (toFac && !scopeOk(toFac) && !scopeOk(fac)) return false;
+          return true;
+        }).map(function (x) {
+          const p = pm[x.userId] || {};
+          const who = x.userName || p.name || x.userId || '—';
+          const dest = (x.kind === 'external')
+            ? ((x.placeName || 'مكان خارجي') + (x.address && x.address !== x.placeName ? ' — ' + x.address : ''))
+            : facName(x.toFacilityId || x.facilityId);
+          const approverId = x.approvedByUserId || x.facilityApprovedByUserId || x.assignedByUserId || '';
+          const approverName = x.approvedBy || x.facilityApprovedBy || x.assignedBy || '';
+          const approver = (typeof nzUserNameById === 'function') ? nzUserNameById(approverId, approverName) : (approverName || 'غير مربوط');
+          return {
+            id: x.id, who: who, from: facName(x.facilityId || p.facilityId), dest: dest,
+            fromAt: String(x.fromAt || ''), toAt: String(x.toAt || ''), status: x.status || 'pending',
+            approver: approver, reason: x.reason || ''
+          };
+        }).sort(function (a, b) { return String(b.fromAt).localeCompare(String(a.fromAt)); });
+      }
+      function repMissions() {
+        const rows = missionRows();
+        const by = { pending: 0, pending_branch: 0, approved: 0, rejected: 0, admin_assigned: 0 };
+        rows.forEach(function (r) { if (by[r.status] == null) by[r.status] = 0; by[r.status] += 1; });
+        const count = Object.keys(by).filter(function (k) { return by[k]; }).map(function (k) { return (MIS_STATUS[k] ? MIS_STATUS[k].t : k) + ' ' + by[k]; }).join(' • ');
+        const screen = repRefreshBtn() + (rows.length ? wrap('ملخص المأموريات', '<div class="text-[11px] font-extrabold text-slate-800 leading-relaxed">' + e(count) + '</div>') : '') +
+          wrap('المأموريات', rows.length ? rows.map(function (r) {
+            const st = MIS_STATUS[r.status] || { t: r.status, c: 'text-slate-700' };
+            return line(e(r.who) + ' — ' + e(r.dest), e(r.from) + ' • ' + (r.fromAt || '—') + ' ← ' + (r.toAt || '—') + ' • اعتماد: ' + e(r.approver) + (r.reason ? ' • سبب الرفض: ' + e(r.reason) : ''), '<span class="' + st.c + '">' + e(st.t) + '</span>');
+          }).join('') : '<div class="text-[11px] text-slate-500">مفيش سجلات مأموريات في الفترة دي.</div>');
+        const print = ptable(['الموظف', 'من منشأة', 'إلى', 'من', 'إلى', 'الحالة', 'اعتمد', 'سبب الرفض'], rows.map(function (r) {
+          const st = MIS_STATUS[r.status] || { t: r.status };
+          return trow([e(r.who), e(r.from), e(r.dest), r.fromAt || '—', r.toAt || '—', e(st.t), e(r.approver), e(r.reason || '—')]);
+        }));
+        return { title: 'تقرير المأموريات', sub: rows.length ? (rows.length + ' مأمورية • ' + count) : 'مفيش سجلات مأموريات', screen, print };
       }
 
 
@@ -19061,7 +19185,7 @@ window.nzAbout = function () {
         return { title: 'تقرير مستخدمي أنظمة الهيئة', sub: 'مستخدمون ' + users.length + ' (نشط ' + activeN + ' • موقوف ' + suspN + ') • طلبات ' + tk.length + ' (مفتوحة ' + openN + ' • منفذة ' + doneN + ' • مرفوضة ' + rejN + ') • متوسط التنفيذ ' + avgTxt, screen, print: printSys + printFac + printReq + printUsers };
       }
 
-      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, cost: repCost, demand: repDemand, sysacct: repSysacct, meddev: repMedDev, sysusers: repSysUsers };
+      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, missions: repMissions, cost: repCost, demand: repDemand, sysacct: repSysacct, meddev: repMedDev, sysusers: repSysUsers };
       function buildReport(key) { const f = REP_BUILDERS[key]; return f ? f() : { title: 'تقرير', sub: '', screen: '', print: '' }; }
 
       const REPORT_ICONS = {
@@ -19073,6 +19197,7 @@ window.nzAbout = function () {
         asg: '<path d="M9 4.6h6M8.2 7.4h7.6a1.4 1.4 0 0 1 1.4 1.4v9.2a1.4 1.4 0 0 1-1.4 1.4H8.2a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4Z"/><path d="m9.6 13.6 1.8 1.8 3.4-3.6"/>',
         eval: '<path d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.9l5.4-.8z"/>',
         activity: '<path d="M3.5 12h3.6l2.2-5.4 3.6 10.8 2.2-5.4h5.4"/>',
+        missions: '<path d="M12 4.6c-2.6 0-4.2 1.7-4.2 4.1 0 3.4 4.2 6.2 4.2 6.2s4.2-2.8 4.2-6.2c0-2.4-1.6-4.1-4.2-4.1Z"/><circle cx="12" cy="8.7" r="1.4"/><path d="M5.5 20h13"/>',
         cost: '<path d="M12 5.6v12.8"/><path d="M15.2 8.4c0-1.3-1.4-2.3-3.2-2.3s-3.2 1-3.2 2.3 1.4 2.1 3.2 2.3 3.2 1 3.2 2.3-1.4 2.3-3.2 2.3-3.2-1-3.2-2.3"/>',
         demand: '<path d="M3.5 4.5h2l2.3 10.6a1.8 1.8 0 0 0 1.8 1.4h7a1.8 1.8 0 0 0 1.8-1.4L20 8.2H6"/><circle cx="9.5" cy="19.4" r="1.2"/><circle cx="17" cy="19.4" r="1.2"/>',
         sysacct: '<path d="M12 3.6 4.6 6.9v4.7c0 4.3 3 8 7.4 8.8 4.4-.8 7.4-4.5 7.4-8.8V6.9Z"/><path d="M9.2 12.2l2 2 3.6-3.9"/>'
@@ -19120,6 +19245,7 @@ window.nzAbout = function () {
           asg: 'مؤكدة وجارية ومتأخرة ونسبة الإنجاز',
           eval: 'ترتيب الموظفين ومكوّنات التقييم',
           activity: 'عدد المسحات وأول وآخر مسح',
+          missions: 'مأموريات الموظفين وحالتها ومين اعتمدها',
           cost: 'تكلفة القطع والمستلزمات لكل منشأة',
           stock: 'الرصيد والاستهلاك وخطط الشراء',
           demand: 'الأصناف المطلوبة وغير المتاحة',
@@ -19141,7 +19267,8 @@ window.nzAbout = function () {
         const GROUPS = [
           { title: 'تقارير التشغيل', keys: ['tickets', 'downtime', 'sysacct'] },
           { title: 'تقارير الأجهزة والحسابات', keys: ['meddev', 'sysusers'] },
-          { title: 'تقارير الأداء', keys: ['asg', 'eval', 'activity', 'cost', 'emp'] },
+          { title: 'تقارير الحضور والمأموريات', keys: ['activity', 'missions'] },
+          { title: 'تقارير الأداء', keys: ['asg', 'eval', 'cost', 'emp'] },
           { title: 'تقارير المخزن والاحتياج', keys: ['stock', 'demand'] }
         ];
         const canEmp = nzCanSeeReport('eval');
@@ -19175,6 +19302,7 @@ window.nzAbout = function () {
         const k = key || 'tickets';
         if (!nzCanSeeReport(k)) { showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error'); return; }
         curRep = k;
+        window.__nzRepKey = k;
         /* «فتح» من مركز التقارير كان بينادي العرض جوه شاشة التقارير من غير ما يفتحها،
            فالكارت ماكانش بيفتح حاجة. بنفتح الشاشة الأول لو مقفولة. */
         try {
@@ -19182,6 +19310,11 @@ window.nzAbout = function () {
           const closed = !shell || shell.classList.contains('hidden');
           if (closed && typeof window.dbOpen === 'function') window.dbOpen();
         } catch (e0) { /* تجاهل */ }
+        /* تقارير الحضور والمأموريات بتقرا من الداتابيز — بنحمّل الأول وبعدين نعرض */
+        if (k === 'activity' || k === 'missions') {
+          nzReportPreload(k).then(function () { dbShow('report'); }).catch(function () { dbShow('report'); });
+          return;
+        }
         dbShow('report');
       };
       window.dbPrint = function () {
