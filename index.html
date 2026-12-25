@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.483";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.484";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1121,7 +1121,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <button type="button" onclick="rqShowHome()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
           <h2 class="text-lg font-extrabold text-teal-950">طلباتي</h2>
           <div id="rq-list-body" class="space-y-2"></div>
-          <p class="text-[11px] text-slate-400 leading-5">تظهر هنا بلاغاتك المسجلة برقم هاتفك، من أي جهاز، وحالتها كما وصلت آخر مرة.</p>
+          <p class="text-[11px] text-slate-400 leading-5">تظهر هنا بلاغاتك المسجلة بحسابك، من أي جهاز، وحالتها كما وصلت آخر مرة.</p>
         </div>
 
         <!-- 5) حالة الطلب -->
@@ -11368,8 +11368,8 @@ window.nzAbout = function () {
               }).join('')
             : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center space-y-3">' +
                 '<div class="flex justify-center text-slate-300"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h17v11h-17z"/><path d="M3.5 13h4.5l1.5 2.5h5L16 13h4.5"/></svg></div>' +
-                '<div class="text-sm font-extrabold text-slate-800">مفيش بلاغات على رقمك لحد الآن</div>' +
-                '<div class="text-xs text-slate-500 leading-5">أي بلاغ تفتحه برقم <span dir="ltr" class="font-bold text-slate-700">' + (nzNormPhone((state.session || {}).phone) || 'هاتفك') + '</span> هيظهر هنا، من أي جهاز.</div>' +
+                '<div class="text-sm font-extrabold text-slate-800">مفيش بلاغات باسمك لحد الآن</div>' +
+                '<div class="text-xs text-slate-500 leading-5">أي بلاغ تفتحه بحسابك هيظهر هنا، من أي جهاز.</div>' +
                 '<button type="button" onclick="rqShowHome()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">افتح بلاغ</button>' +
               '</div>';
         }
@@ -12321,9 +12321,14 @@ window.nzAbout = function () {
 
       function assetOf(barcode) {
         const list = (typeof state !== 'undefined' && Array.isArray(state.assets)) ? state.assets : [];
-        const real = list.find((a) => a.barcode === barcode);
+        /* المقارنة كانت حرفية: أي فرق في حالة الحروف أو مسافة كان بيخلّي الجهاز «مش في السجل»
+           رغم إنه مسجّل وظاهر بنفسه في نفس السطر. */
+        const key = String(barcode || '').trim().toUpperCase();
+        if (!key) return null;
+        const same = (a) => String((a && a.barcode) || '').trim().toUpperCase() === key;
+        const real = list.find(same);
         if (real) return real;
-        return DEMO_DEVICES.find((d) => d.barcode === barcode) || null;
+        return DEMO_DEVICES.find(same) || null;
       }
       function deviceWhere(a) {
         if (!a) return '';
