@@ -241,7 +241,7 @@
   /* اسم الهيئة والإدارة والفرع في سطر واحد: لو المساحة ضيقة نصغّر الخط لحد ما يدخل،
      بدل ما يتكسر على سطرين (طلب منير). */
   function fitScript() {
-    return '<script>(function(){function fit(){var els=document.querySelectorAll(".hd .l1,.hd .l2,.hd .l3");for(var i=0;i<els.length;i++){var el=els[i];el.style.whiteSpace="nowrap";var s=parseFloat(getComputedStyle(el).fontSize)||16;var g=0;while(el.scrollWidth>el.clientWidth+1&&s>7&&g<60){s-=0.5;el.style.fontSize=s+"px";g++;}}}function boot(){setTimeout(fit,40);setTimeout(fit,400);}if(document.readyState!=="loading")boot();else document.addEventListener("DOMContentLoaded",boot);window.addEventListener("resize",function(){setTimeout(fit,60);});})();<' + '/script>';
+    return '<script>(function(){function fit(){var els=document.querySelectorAll(".hd .l1,.hd .l2,.hd .l3");for(var i=0;i<els.length;i++){var el=els[i];el.style.whiteSpace="nowrap";var s=parseFloat(getComputedStyle(el).fontSize)||16;var g=0;while(el.scrollWidth>el.clientWidth+1&&s>7&&g<60){s-=0.5;el.style.fontSize=s+"px";g++;}}}function align(){var tt=document.querySelector(".hd .tt"),l2=document.querySelector(".hd .l2"),l=document.querySelector(".hd .l");if(!tt||!l2||!l)return;l.style.paddingTop="0px";var d=l2.getBoundingClientRect().top-tt.getBoundingClientRect().top;if(Math.abs(d)>0.5){l.style.paddingTop=d+"px";}}function boot(){setTimeout(function(){fit();align();},40);setTimeout(function(){fit();align();},400);setTimeout(align,1200);}if(document.readyState!=="loading")boot();else document.addEventListener("DOMContentLoaded",boot);window.addEventListener("resize",function(){setTimeout(function(){fit();align();},60);});})();<' + '/script>';
   }
 
   function ensureFonts() {
