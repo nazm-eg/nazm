@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.494";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.495";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -12903,7 +12903,10 @@ window.nzAbout = function () {
               '<button type="button" onclick="window.attErrandApprove && window.attErrandApprove(\'' + e.id + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">موافقة</button>' +
               '<button type="button" onclick="window.attErrandReject && window.attErrandReject(\'' + e.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div>'
             : '<div class="mt-1 text-[11px] text-amber-800">' + (e.status === 'pending_branch' ? 'بانتظار اعتماد المشرف العام بالفرع' : 'الاعتماد عند مدير منشأة الموظف — ' + facName(empFacility)) + '</div>';
-          groups.pending.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + '</div>' +
+          const _stageChip = (e.status === 'pending_branch')
+            ? '<span class="inline-block px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">المرحلة: المشرف العام بالفرع</span>'
+            : '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">المرحلة: مدير المنشأة</span>';
+          groups.pending.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + ' ' + _stageChip + '</div>' +
             '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' + actions });
         });
 
