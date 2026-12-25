@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.414";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.415";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -18273,7 +18273,7 @@ window.nzAbout = function () {
         admin: NZ_REPORTS_ALL,
         general_supervisor: NZ_REPORTS_ALL,
         branch_supervisor: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
-        facility_manager: ['tickets','downtime','asg','eval','sysacct'],
+        facility_manager: ['tickets','downtime','asg','eval','sysacct','meddev'],
         it_manager: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
         storekeeper: ['stock','demand'],
         facility_storekeeper: ['stock','demand'],
@@ -18907,7 +18907,15 @@ window.nzAbout = function () {
       window.dbOpenReport = function (key) {
         const k = key || 'tickets';
         if (!nzCanSeeReport(k)) { showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error'); return; }
-        curRep = k; dbShow('report');
+        curRep = k;
+        /* «فتح» من مركز التقارير كان بينادي العرض جوه شاشة التقارير من غير ما يفتحها،
+           فالكارت ماكانش بيفتح حاجة. بنفتح الشاشة الأول لو مقفولة. */
+        try {
+          const shell = document.getElementById('db-shell');
+          const closed = !shell || shell.classList.contains('hidden');
+          if (closed && typeof window.dbOpen === 'function') window.dbOpen();
+        } catch (e0) { /* تجاهل */ }
+        dbShow('report');
       };
       window.dbPrint = function () {
         const rep = buildReport(curRep);
