@@ -639,18 +639,7 @@
       return;
     }
     if (kind === 'company') {
-      const list = (typeof state !== 'undefined' && Array.isArray(state.companies)) ? state.companies : [];
-      const names = list.map((c) => (c.name || c.id)).filter(Boolean);
-      const pick = window.prompt('اسم الشركة اللي هتترفع لها القطعة:' + (names.length ? ('\n(المتاح: ' + names.slice(0, 8).join(' / ') + ')') : ''), names[0] || '');
-      if (pick == null) return;
-      const inv = window.prompt('رقم الفاتورة / أمر الشراء (اختياري):', '') || '';
-      t.workOrder = { companyName: String(pick).trim(), invoiceNo: String(inv).trim(), at: nowStr(), by: myName(), status: 'pending' };
-      t.waitingOn = { type: 'company', at: nowStr(), companyName: t.workOrder.companyName, invoiceNo: t.workOrder.invoiceNo, detail: 'اترفعت للشركة ' + shortStamp(nowStr()) };
-      pushHistory(t, 'محتاج قطعة غيار — اترفع للشركة: ' + t.workOrder.companyName + (t.workOrder.invoiceNo ? (' (فاتورة ' + t.workOrder.invoiceNo + ')') : ''));
-      persist('رفع للشركة للتذكرة #' + t.id);
-      saveTicket(t, 'التذكرة اترفعت للشركة.');
-      render(t.id);
-      return;
+      return window.nztPartModal(t.id);
     }
     if (kind === 'done') {
       const box = el('nzt-done-box');
@@ -658,6 +647,81 @@
       return;
     }
   };
+
+  
+ /* ===== قطعة غيار: نموذج بدل prompt — قطعة + كمية + شركة، بيسجل طلب مخزن ويغيّر مرحلة التذكرة ===== */
+ window.nztPartModal = function (ticketId) {
+ const t = ticketOf(ticketId);
+ if (!t) return;
+ const old = document.getElementById('nzt-part-modal');
+ if (old) old.remove();
+ const comps = (typeof state !== 'undefined' && Array.isArray(state.companies)) ? state.companies.map(function (c) { return String((c && (c.name || c.id)) || ''); }).filter(Boolean) : [];
+ const items = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+ const parts = items.filter(function (x) { return x && (/part/i.test(String(x.kind || '')) || /قطعة/.test(String(x.category || '')) || /قطعة/.test(String(x.name || ''))); });
+ const wrap = document.createElement('div');
+ wrap.id = 'nzt-part-modal';
+ wrap.style.cssText = 'position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+ wrap.innerHTML = '<div style="width:100%;max-width:32rem;background:#fff;border-radius:18px;padding:18px;font-family:Cairo,system-ui;box-shadow:0 25px 50px -12px rgba(0,0,0,.3)">'
+   + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:800;color:#134e4a;font-size:15px">محتاج قطعة غيار</div>'
+   + '<button type="button" onclick="document.getElementById(&quot;nzt-part-modal&quot;).remove()" style="border:0;background:#f1f5f9;border-radius:10px;width:32px;height:32px;cursor:pointer">✕</button></div>'
+   + '<div style="font-size:11px;color:#64748b;margin-bottom:10px">التذكرة #' + String(t.id) + '</div>'
+   + '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">القطعة</label>'
+   + '<select id="nzt-part-item" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">'
+   + '<option value="">— اختار من المخزن —</option>'
+   + parts.map(function (p) { return '<option value="' + String(p.code) + '">' + String(p.name || p.code) + (p.qty != null ? (' — متاح ' + p.qty) : '') + '</option>'; }).join('')
+   + '</select>'
+   + '<input id="nzt-part-free" placeholder="أو اكتب اسم القطعة" style="width:100%;margin-top:8px;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" />'
+   + '<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1"><label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">الكمية</label>'
+   + '<input id="nzt-part-qty" type="number" min="1" value="1" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" /></div>'
+   + '<div style="flex:2"><label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">الشركة</label>'
+   + '<select id="nzt-part-company" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">'
+   + '<option value="">— اختار الشركة —</option>' + comps.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('')
+   + '</select></div></div>'
+   + '<input id="nzt-part-invoice" placeholder="رقم الفاتورة / أمر الشراء (اختياري)" style="width:100%;margin-top:8px;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" />'
+   + '<div id="nzt-part-err" style="display:none;color:#b91c1c;font-size:11px;font-weight:800;margin-top:8px"></div>'
+   + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" onclick="window.nztPartSave(&quot;' + String(t.id) + '&quot;)" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:10px;font-weight:800;font-size:13px;cursor:pointer">تسجيل القطعة</button>'
+   + '<button type="button" onclick="document.getElementById(&quot;nzt-part-modal&quot;).remove()" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer">إلغاء</button></div>'
+   + '</div>';
+ document.body.appendChild(wrap);
+ };
+ window.nztPartSave = function (ticketId) {
+ const t = ticketOf(ticketId);
+ if (!t) return;
+ const errEl = document.getElementById('nzt-part-err');
+ function fail(m) { if (errEl) { errEl.textContent = m; errEl.style.display = 'block'; } }
+ const sel = document.getElementById('nzt-part-item');
+ const freeEl = document.getElementById('nzt-part-free');
+ const qtyEl = document.getElementById('nzt-part-qty');
+ const compEl = document.getElementById('nzt-part-company');
+ const invEl = document.getElementById('nzt-part-invoice');
+ const code = String((sel && sel.value) || '').trim();
+ const freeName = String((freeEl && freeEl.value) || '').trim();
+ const qty = parseInt((qtyEl && qtyEl.value) || '0', 10) || 0;
+ const company = String((compEl && compEl.value) || '').trim();
+ const invoiceNo = String((invEl && invEl.value) || '').trim();
+ if (!code && freeName.length < 2) return fail('اختار قطعة من المخزن أو اكتب اسمها.');
+ if (qty < 1) return fail('الكمية لازم 1 أو أكتر.');
+ if (!company) return fail('اختار الشركة اللي هتترفع لها القطعة.');
+ const item = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.filter(function (x) { return String(x && x.code) === code; })[0] : null;
+ const itemName = item ? String(item.name || code) : freeName;
+ const rowId = 'SR-' + Date.now().toString(36).toUpperCase();
+ const row = { id: rowId, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '',
+   itemId: code || ('PART-' + Date.now().toString(36).toUpperCase()), itemCode: code || '', itemName: itemName,
+   qty: qty, qtyRequested: qty, status: 'waiting_stock', stockState: 'unavailable', needsSupply: true,
+   note: 'قطعة غيار — شركة: ' + company + (invoiceNo ? (' — فاتورة ' + invoiceNo) : ''),
+   at: nowStr(), createdAt: nowStr(), requestedByName: myName(), requestedByUserId: myId(), source: 'ticket-part',
+   createdBy: myId(), createdByName: myName(), deviceBarcode: (deviceOf(t).barcode || ''), deviceModel: (deviceOf(t).model || deviceOf(t).brand || ''), deviceType: (deviceOf(t).type || ''), deviceLabel: deviceLabel(t) };
+ try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(row); } catch (e) { /* تجاهل */ }
+ cloudSave('store_requests', row.id, row, null);
+ t.storeRequestId = rowId;
+ t.workOrder = { companyName: company, invoiceNo: invoiceNo, itemName: itemName, qty: qty, at: nowStr(), by: myName(), status: 'pending' };
+ t.waitingOn = { type: 'company', at: nowStr(), companyName: company, invoiceNo: invoiceNo, detail: 'قطعة غيار — ' + itemName + ' × ' + qty + ' — ' + shortStamp(nowStr()) };
+ pushHistory(t, 'محتاج قطعة غيار: ' + itemName + ' × ' + qty + ' — الشركة: ' + company + (invoiceNo ? (' (فاتورة ' + invoiceNo + ')') : '') + ' — طلب مخزن ' + rowId);
+ persist('قطعة غيار للتذكرة #' + t.id);
+ saveTicket(t, 'اتسجلت قطعة الغيار واترفعت للشركة ' + company + ' — طلب مخزن ' + rowId);
+ const m = document.getElementById('nzt-part-modal'); if (m) m.remove();
+ render(t.id);
+ };
 
   window.nztClose = function (ticketId) {
     const t = ticketOf(ticketId);
