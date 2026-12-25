@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.455";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.456";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8030,6 +8030,28 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         loadStocktakes();
       }
     }
+
+    /* فتح تاب المخزن = تحميل بيانات المخزن (الحركات + محاضر الجرد + لوحات التشغيل) */
+    (function () {
+      if (window.__nzInvTabHook) return;
+      window.__nzInvTabHook = 1;
+      const _origInvSwitch = window.switchTab;
+      if (typeof _origInvSwitch !== 'function') return;
+      window.switchTab = function (t) {
+        const r = _origInvSwitch.apply(this, arguments);
+        try {
+          if (String(t) === 'inventory') {
+            setTimeout(function () {
+              try { if (nzLastMovesWanted()) window.nzLoadLastMoves(true); } catch (e1) { /* تجاهل */ }
+              try { populateInventoryWorkflowItemOptions(); } catch (e2) { /* تجاهل */ }
+              try { loadInventoryWorkflowPanels(); } catch (e3) { /* تجاهل */ }
+              try { loadStocktakes(); } catch (e4) { /* تجاهل */ }
+            }, 350);
+          }
+        } catch (e) { /* تجاهل */ }
+        return r;
+      };
+    })();
 
     // آخر وارد وآخر صرف لكل صنف — من جدول الحركات الحقيقي
     window.__nzLastMoves = window.__nzLastMoves || {};
