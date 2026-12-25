@@ -35,6 +35,9 @@
       'body>div,body>table,body>h1,body>h2{width:100%!important;max-width:100%!important}' +
       'table{width:100%!important;max-width:100%!important}' +
       '.hd,.grid,.card,.sig,.meta,.nzfoot{width:100%!important;max-width:100%!important}' +
+      /* على الشاشة بس: هامش علوي يمنع قص الترويسة في المعاينة، وعرض صفحة A4 ثابت ومتوسّط.
+         في الطباعة الهوامش بتيجي من @page فمفيش تكرار. */
+      '@media screen{html{background:#e2e8f0}body{padding:14mm 14mm 12mm!important;width:' + (window.__nzLandscape?'297mm':'210mm') + ';max-width:' + (window.__nzLandscape?'297mm':'210mm') + ';margin:0 auto!important;background:#fff;box-shadow:0 1px 8px rgba(15,23,42,.18)}}' +
       "body{font-family:'Almarai','NotoAr','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:10pt;line-height:1.45}" +
       "h1,h2,h3{font-family:'Almarai',sans-serif}" +
       '.hd{display:flex;align-items:stretch;justify-content:space-between;gap:4mm;border-bottom:2.5pt solid #0f766e;padding-bottom:3.5mm;margin-bottom:4mm}' +
@@ -212,6 +215,7 @@
     var bodyHtml = refine(o.body || '');
     if (o.landscape === undefined) o.landscape = (__maxCols > 8);
     var pageMM = o.landscape ? 184 : 271;   /* 210-26 / 297-26 */
+    window.__nzLandscape = !!o.landscape;
     var pageCss = o.landscape ? '@page{size:A4 landscape;margin:14mm 0 12mm}' : '';
     var extra = String(o.css || '').replace(/@page\s*\{[^}]*\}/g, '');
     var sig = '';
@@ -225,7 +229,10 @@
         return '<div>' + esc(s.label) + sub + '</div>';
       }).join('') + '</div>';
     }
-    return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><title>' + esc(o.title || 'تقرير') + '</title><style>' + css() + pageCss + extra + '</style></head><body>' +
+    /* العرض ثابت على مقاس A4 مهما كان مقاس شاشة اللي فتح التقرير:
+       من غير الـviewport ده الموبايل بيعرض الصفحة بعرض ٩٨٠ وهمي فيطلع المحتوى مضغوط والترويسة مقصوصة */
+    var vpW = o.landscape ? 1123 : 794;
+    return '<!doctype html><html dir="rtl" lang="ar-EG"><head><meta charset="utf-8"><meta name="viewport" content="width=' + vpW + '"><title>' + esc(o.title || 'تقرير') + '</title><style>' + css() + pageCss + extra + '</style></head><body>' +
       header(o) + stripHTML(o) + bodyHtml + sig + (o.meta ? '<div class="meta">' + esc(o.meta) + '</div>' : '') + footScript(pageMM) + '</body></html>';
   }
 
@@ -259,7 +266,51 @@
     }, 100);
   }
 
+  /* معاينة داخل البرنامج: التقرير يفتح في أوفرلاي جوه الشاشة (مش تاب about:blank)،
+     وفيه «طباعة» و«رجوع». الطباعة بتطلع من الإطار على A4، ولو الإطار فشل بنرجع للتاب القديم. */
+  function preview(html, title) {
+    var old = document.getElementById('nz-prev-overlay');
+    if (old) { try { old.remove(); } catch (e0) {} }
+    var ov = document.createElement('div');
+    ov.id = 'nz-prev-overlay';
+    ov.setAttribute('dir', 'rtl');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#0f172a;display:flex;flex-direction:column';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0f766e;color:#fff;font-family:inherit';
+    var t = document.createElement('div');
+    t.textContent = title || 'معاينة التقرير';
+    t.style.cssText = 'flex:1 1 auto;font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    var bPrint = document.createElement('button');
+    bPrint.type = 'button'; bPrint.textContent = 'طباعة';
+    bPrint.style.cssText = 'flex:0 0 auto;padding:8px 14px;border-radius:10px;border:0;background:#fff;color:#0f766e;font-weight:800;font-size:12px;cursor:pointer';
+    var bBack = document.createElement('button');
+    bBack.type = 'button'; bBack.textContent = 'رجوع';
+    bBack.style.cssText = 'flex:0 0 auto;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;font-size:12px;cursor:pointer';
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'flex:1 1 auto;width:100%;border:0;background:#e2e8f0';
+    fr.setAttribute('title', title || 'تقرير');
+    bar.appendChild(t); bar.appendChild(bPrint); bar.appendChild(bBack);
+    ov.appendChild(bar); ov.appendChild(fr);
+    document.body.appendChild(ov);
+    function close() { try { ov.remove(); } catch (e1) {} }
+    bBack.onclick = close;
+    bPrint.onclick = function () {
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e2) { try { window.open('', '_blank'); } catch (e3) {} }
+    };
+    try {
+      fr.srcdoc = html;
+    } catch (e4) {
+      var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
+    }
+    return ov;
+  }
+
   function open(o) {
+    /* لو الصفحة فيها DOM (البرنامج نفسه) نعرض معاينة جوه البرنامج.
+       لو اتفتح من سياق غريب، بنرجع للتاب زي الأول. */
+    if (typeof document !== 'undefined' && document.body && !window.__nzNoPreview) {
+      try { preview(build(o), o && o.title); return; } catch (eP) { /* تجاهل وكمّل بالتاب */ }
+    }
     /* النافذة تتفتح فورًا داخل ضغطة المستخدم — لو اتفتحت بعد await المتصفح بيفتحها فاضية (about:blank) */
     var w = null;
     try { w = window.open('', '_blank'); } catch (e) { w = null; }
