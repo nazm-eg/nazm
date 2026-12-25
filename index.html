@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.377";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.378";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20736,7 +20736,17 @@ window.nzAbout = function () {
       const readyOnly = canIssue() && !canApprove() && !isAdminPerm();
       return scoped.filter((r) => readyOnly ? (r.status === 'approved' || r.status === 'direct_pending') : (r.status === 'pending' || r.status === 'approved' || r.status === 'direct_pending'));
     }
-    if (t === 'awaiting_approval') return scoped.filter((r) => r.status === 'pending');
+    if (t === 'awaiting_approval') {
+      /* القايمة بتتفلتر على المرحلة بتاعة صاحبها بالحرف — مش أي «اعتماد ناقص» */
+      const onlyIT = isFacilityIT() && !isAdminPerm() && !isSupervisor();
+      return scoped.filter((r) => {
+        if (r.status !== 'pending') return false;
+        if (isAdminPerm()) return true;
+        const stg = stageOf(r);
+        if (onlyIT) return stg === 'awaiting_facility_it';
+        return stg === 'awaiting_general';
+      });
+    }
     if (t === 'issued') return scoped.filter((r) => r.status === 'dispensed' && inPeriod(r));
     if (t === 'mine_issued') return mineOnly.filter((r) => r.status === 'dispensed' && inPeriod(r));
     if (t === 'all') return (isAdminPerm() || canApprove()) ? scoped : mineOnly;
