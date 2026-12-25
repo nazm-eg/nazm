@@ -1228,6 +1228,8 @@
         '<button type="button" onclick="window.nztAccept(\'' + esc(t.id) + '\')" class="w-full rounded-2xl bg-teal-800 text-white text-[15px] font-black py-3.5 cursor-pointer shadow">استلام التذكرة</button>' +
         '<div class="mt-2 text-center text-[10px] font-bold text-slate-500">أول ما تستلمها بتتحول لـ«تم الاستلام» وتخرج من التذاكر النشطة.</div>' +
         waitingChip(w) +
+        /* التحويل متاح من أول لحظة — مش مستني حد يستلم */
+        (function(){ try { return transferBlock(t); } catch (e) { try { console.error('[nzt] transferBlock failed:', e && e.message); } catch (x) { } return ''; } })() +
         cancelDeleteBlock(t);
       syncModal();
       return;
