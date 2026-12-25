@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.477";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.478";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5629,6 +5629,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if (hint) hint.textContent = 'الجهاز الجديد مش لازم يكون في المخزن — اكتب اسمه ونوعه.';
         return;
       }
+      /* بيانات المخزن بتتحمّل عند فتح شاشة المخزن بس (تحميل مؤجّل) — فقايمة الأصناف
+         في نموذج الطلب كانت تطلع فاضية لو المستخدم مفتحش المخزن في الجلسة دي. */
+      if (!(state.inventory || []).length && !window.__nzSupplyLoading) {
+        window.__nzSupplyLoading = 1;
+        sel.innerHTML = '<option value="">بيحمّل الأصناف…</option>';
+        const _done = function () { window.__nzSupplyLoading = 0; try { populateSupplyItems(); } catch (e) { /* تجاهل */ } };
+        try {
+          if (typeof window.nzInvRepLoad === 'function') { window.nzInvRepLoad(true).then(_done, _done); }
+          else if (typeof window.nzLoadInventoryCatalog === 'function') { window.nzLoadInventoryCatalog(); setTimeout(_done, 1500); }
+          else { _done(); }
+        } catch (e0) { window.__nzSupplyLoading = 0; }
+        return;
+      }
       const bc = document.getElementById('tkt-dept-printer')?.value || '';
       const asset = (bc && bc !== '__manual__') ? (state.assets || []).find((a) => a.barcode === bc) : null;
       let list = supplyInventory();
@@ -5642,7 +5655,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const prev = sel.value;
       sel.innerHTML = list.length
         ? list.map((i) => '<option value="' + i.code + '"' + (i.code === prev ? ' selected' : '') + '>' + i.name + '</option>').join('')
-        : '<option value="">مفيش أصناف متاحة للجهاز ده</option>';
+        : '<option value="">مفيش أصناف مسجّلة في المخزن — كلّم أمين المخزن</option>';
       const hint = document.getElementById('tkt-supply-hint');
       if (hint) {
         const model = asset ? String(asset.model || asset.brand || '').trim() : '';
