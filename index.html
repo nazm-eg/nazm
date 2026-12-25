@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.460";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.461";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -213,20 +213,21 @@
       } catch (e) { /* تجاهل */ }
     }
     /* الشريط بيظهر بس لما يكون فيه جلسة موظف (شاشة داخلة) — مش على شاشة الدخول */
-    function hasStaffSession() {
+    function inStaffApp() {
       try {
-        for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i) || '';
-          if (/^sb-.*-auth-token$/.test(k) || /^sb-.*-auth-token\./.test(k)) return true;
-        }
-      } catch (e) { /* تجاهل */ }
-      return false;
+        /* شاشة موظف المنشأة (بدون كلمة مرور) مش محتاجة شريط تحميل */
+        var req = document.getElementById('requester-shell');
+        if (req && req.offsetParent !== null) return false;
+        var s = (window.state && window.state.session) || null;
+        if (s && s.mode === 'guest') return false;
+        return true;
+      } catch (e) { return true; }
     }
     function waitForShell(tries) {
       tries = tries || 0;
       try {
         var g = document.getElementById('nav-groups');
-        if (g && g.children.length && hasStaffSession()) { showLoading(); return; }
+        if (g && g.children.length && inStaffApp()) { showLoading(); return; }
       } catch (e) { /* تجاهل */ }
       if (tries > 40) return;
       setTimeout(function () { waitForShell(tries + 1); }, 150);
