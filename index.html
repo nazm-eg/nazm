@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.486";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.487";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -12328,7 +12328,28 @@ window.nzAbout = function () {
         const same = (a) => String((a && a.barcode) || '').trim().toUpperCase() === key;
         const real = list.find(same);
         if (real) return real;
-        return DEMO_DEVICES.find(same) || null;
+        const demo = DEMO_DEVICES.find(same);
+        if (demo) return demo;
+        /* الموظف العادي مش قادر يقرا مجموعة الأصول (RLS) فالقايمة فاضية عنده —
+           بنستخدم اللي اتأكد من السيرفر وقت المسح، ولو مش موجود بنسأل السيرفر مرة واحدة. */
+        const cache = window.__nzAssetCache = window.__nzAssetCache || {};
+        if (cache[key]) return cache[key];
+        const pend = window.__nzAssetPending = window.__nzAssetPending || {};
+        if (!pend[key]) {
+          pend[key] = 1;
+          try {
+            const db = window.SB && window.SB.db;
+            if (db && String(barcode || '').trim()) {
+              db.rpc('hd_asset_lookup', { p_barcode: String(barcode || '').trim().toUpperCase() }).then(function (r) {
+                if (r && !r.error && r.data) {
+                  cache[key] = r.data;
+                  try { if (typeof attScans === 'function') attScans(); } catch (e2) { /* تجاهل */ }
+                }
+              }).catch(function () { /* تجاهل */ });
+            }
+          } catch (e) { /* تجاهل */ }
+        }
+        return null;
       }
       function deviceWhere(a) {
         if (!a) return '';
@@ -12696,7 +12717,9 @@ window.nzAbout = function () {
 
       function scanLine(s) {
         const a = assetOf(s.barcode);
-        const name = a ? (a.type + ' — ' + deviceWhere(a)) : ('باركود مش في السجل: ' + s.barcode);
+        const _k = String(s.barcode || '').trim().toUpperCase();
+        const _pending = !a && window.__nzAssetPending && window.__nzAssetPending[_k];
+        const name = a ? ((a.type || 'جهاز') + ' — ' + deviceWhere(a)) : (_pending ? ('جاري التحقق من الجهاز: ' + s.barcode) : ('باركود مش في السجل: ' + s.barcode));
         return '<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><div class="text-[11px] font-bold text-slate-800">' + name + '</div>' +
           '<div class="text-[11px] text-slate-500 mt-0.5"><span dir="ltr" class="font-mono">' + s.barcode + '</span> • ' + String(s.at).slice(11) + ' • ' + shortVerdict(s) + '</div></div>';
       }
@@ -21556,9 +21579,16 @@ window.nzAbout = function () {
   const isStorekeeperRole = () => ['storekeeper', 'facility_storekeeper'].indexOf(roleKeyOf()) > -1;
   const canApprove = () => !!(S().mode === 'staff' && (isAdminPerm() || isSupervisor()));
   const canIssue = () => !!(S().mode === 'staff' && (isAdminPerm() || isStorekeeperRole()));
-  const isOwnRequest = (r) => !!r && String(r.createdBy) === meId() && !isAdminPerm();
+  const isOwnRequest = (r) => !!r && isMineRequest(r) && !isAdminPerm();
   const isAdmin = () => { try { return typeof hasPermission === 'function' && hasPermission('admin_panel'); } catch (e) { return false; } };
   const meId = () => String(S().userId || '');
+  /* «طلباتي» = طلبي أنا بأي حقل هوية متسجل — مش بـcreatedBy لوحده */
+  const isMineRequest = (r) => {
+    if (!r) return false;
+    const me = meId();
+    if (!me) return false;
+    return [r.createdBy, r.createdByUserId, r.requestedByUserId, r.requesterUserId].some((v) => v && String(v) === me);
+  };
   const meName = () => String(S().userName || 'مستخدم');
   // مفيش UUID يظهر للمستخدم: بنحوّله لاسم من سجل المستخدمين، ولو مش معروف بنعرض شرطة
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21633,7 +21663,7 @@ window.nzAbout = function () {
     if (t === 'incoming' || t === 'awaiting_approval' || t === 'issued' || t === 'mine_issued') {
       const scoped = reqs().filter(canSeeRequest);
       if (canIssue() || isAdminPerm() || canApprove()) return scoped;
-      return scoped.filter((r) => String(r.createdBy) === meId());
+      return scoped.filter((r) => isMineRequest(r));
     }
     return visibleListBase(t);
   }
@@ -21645,7 +21675,7 @@ window.nzAbout = function () {
   function visibleListBase(which) {
     const t = which || tab;
     const scoped = reqs().filter(canSeeRequest);
-    const mineOnly = scoped.filter((r) => String(r.createdBy) === meId());
+    const mineOnly = scoped.filter((r) => isMineRequest(r));
     const period = (window.__srPeriod || 'month');
     const inPeriod = (r) => {
       const d = String(r.dispensedAt || r.createdAt || '').slice(0, 10);
