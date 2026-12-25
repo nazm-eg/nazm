@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.433";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.434";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -6900,12 +6900,26 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const writeoffHtml = renderWriteoffPanel(t);
       const assignHtml = canManageTicketAssignment(t) ? `
           <div class="space-y-2">
-            <div class="text-xs text-slate-600">سيظهر فقط الفنيون المرتبطون بالمنشأة نفسها ولديهم صلاحية تنفيذ البلاغات.</div>
-            <select id="ticket-assignee-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-              <option value="">جاري تحميل قائمة الفنيين...</option>
-            </select>
-            <div class="text-[11px] font-bold text-indigo-800">اختار الفني وبعدها اضغط «حفظ التكليف».</div>
-            <button type="button" onclick="saveTicketAssignment('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">حفظ التكليف</button>
+            <div class="text-xs text-slate-600">حوّل التذكرة بين الدعم الفني والمعمل والأشعة، أو كلّف شخصًا بعينه من نفس المنشأة.</div>
+            <div>
+              <label for="ticket-transfer-team" class="block text-[11px] font-extrabold text-slate-700 mb-1">الفريق</label>
+              <select id="ticket-transfer-team" onchange="nzLoadTransferRoster('${t.id}')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="support">الدعم الفني</option>
+                <option value="lab">المعمل</option>
+                <option value="radiology">الأشعة</option>
+              </select>
+            </div>
+            <div>
+              <label for="ticket-assignee-select" class="block text-[11px] font-extrabold text-slate-700 mb-1">المكلّف (اختياري)</label>
+              <select id="ticket-assignee-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">جاري تحميل القائمة...</option>
+              </select>
+            </div>
+            <div>
+              <label for="ticket-transfer-reason" class="block text-[11px] font-extrabold text-slate-700 mb-1">سبب التحويل (إلزامي)</label>
+              <textarea id="ticket-transfer-reason" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="اكتب سبب التحويل — بيتسجل في سجل التذكرة"></textarea>
+            </div>
+            <button type="button" onclick="nzTransferTicket('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">حوّل / كلّف</button>
           </div>` : '';
       const equipHtml = t.track === 'new_device_req' ? renderEquipmentRequestWorkflowPanel(t) : '';
       const sec = (title, inner, opts) => {
@@ -7045,6 +7059,51 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       select.value = ticket.assigneeUserId || '';
       select.disabled = eligible.length === 0;
     }
+
+    window.nzLoadTransferRoster = function (ticketId) {
+      const sel = document.getElementById('ticket-assignee-select');
+      const teamEl = document.getElementById('ticket-transfer-team');
+      const t = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
+      if (!sel || !t) return;
+      const team = teamEl ? teamEl.value : 'support';
+      const users = Array.isArray(state.users) ? state.users : [];
+      const fac = String(t.facilityId || '');
+      const match = users.filter((u) => {
+        const facs = Array.isArray(u.facilityIds) ? u.facilityIds.map(String) : [];
+        if (fac && facs.length && !facs.includes(fac)) return false;
+        const role = String(u.role || '');
+        const label = String(u.roleLabel || '');
+        if (team === 'support') return role === 'technician';
+        if (role !== 'lab_radiology') return false;
+        const isRad = /أشعة/.test(label);
+        return team === 'radiology' ? isRad : !isRad;
+      });
+      sel.innerHTML = '<option value="">كل الفريق (من غير شخص بعينه)</option>' + match.map((u) =>
+        '<option value="' + u.id + '">' + String(u.name || u.username || '') + '</option>').join('');
+      if (!match.length) sel.innerHTML = '<option value="">مفيش أعضاء مسجلين في الفريق ده على المنشأة</option>';
+    };
+
+    window.nzTransferTicket = async function (ticketId) {
+      const teamEl = document.getElementById('ticket-transfer-team');
+      const sel = document.getElementById('ticket-assignee-select');
+      const reasonEl = document.getElementById('ticket-transfer-reason');
+      const team = teamEl ? teamEl.value : '';
+      const userId = sel ? (sel.value || null) : null;
+      const reason = reasonEl ? String(reasonEl.value || '').trim() : '';
+      if (!team) return showBanner('اختار الفريق اللي التذكرة تتحول له.', 'error');
+      if (reason.length < 3) return showBanner('سبب التحويل إلزامي (٣ حروف على الأقل).', 'error');
+      const db = window.SB && window.SB.db;
+      if (!db) return showBanner('خدمة المزامنة السحابية غير متاحة حاليًا.', 'error');
+      try {
+        const r = await db.rpc('hd_transfer_ticket', { p_ticket_id: ticketId, p_team: team, p_user_id: userId, p_reason: reason });
+        if (r.error) throw r.error;
+        if (typeof window.refreshCloudData === 'function') await window.refreshCloudData();
+        try { openTicketDetailsModal(ticketId); } catch (e) { }
+        showBanner('تم تحويل التذكرة إلى ' + (team === 'support' ? 'الدعم الفني' : team === 'lab' ? 'المعمل' : 'الأشعة') + ' — اتسجل في سجل التذكرة.');
+      } catch (e) {
+        showBanner('تعذر التحويل: ' + (e.message || e), 'error');
+      }
+    };
 
     async function saveTicketAssignment(ticketId) {
       const select = document.getElementById('ticket-assignee-select');
