@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.523";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.524";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5987,8 +5987,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       state.tickets.unshift(ticket);
       /* طلب المخزن بيتسجل من نفس البلاغ: الصنف غير المتاح بيدخل تقرير الاحتياج بحالة «بانتظار التوافر» */
       try {
-        if (['toner_req', 'consumable_req', 'new_device_req'].includes(track) && (supplyItemCode || supplyItemName)) {
-          reqs().push({
+        if (['toner_req', 'consumable_req', 'new_device_req'].includes(track) && (supplyItemCode || supplyItemName) && typeof window.nzCreateStoreRequestFromTicket === 'function') {
+          const _srRow = {
             id: 'SR-' + Date.now().toString(36).toUpperCase(),
             ticketId: newId,
             facilityId: facilityId,
@@ -6008,6 +6008,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             createdAt: nowStr,
             createdBy: (state.session && state.session.userId) || '',
             createdByName: name
+          };
+          window.nzCreateStoreRequestFromTicket(_srRow).then(function (ok) {
+            if (supplyUnavailable) {
+              showBanner(ok
+                ? ('غير متاح، تم تسجيل الطلب ' + _srRow.id + ' لحين التوافر — ودخل تقرير الاحتياج.')
+                : 'الطلب اتسجل في البلاغ، بس ما وصلش للسيرفر — كلّم الدعم الفني.', ok ? 'success' : 'error');
+            }
           });
         }
       } catch (eSR) { /* تجاهل */ }
@@ -23008,6 +23015,22 @@ window.nzAbout = function () {
     window.srRender();
   };
 
+  /* إنشاء طلب مخزن من أي مسار تاني (زي بلاغ مستلزمات) — بنفس مسار شاشة المخزن:
+     بنضيف الصف، بنزامن، وبعدين بنتأكد إنه وصل السيرفر قبل ما نقول «اتسجل». */
+  window.nzCreateStoreRequestFromTicket = async function (row) {
+    try {
+      if (!row || !row.id) return false;
+      reqs().push(row);
+      activity('طلب صنف من المخزن: ' + (row.itemName || row.itemId) + ' × ' + (row.qty || 0));
+      syncNow();
+      for (let i = 0; i < 20; i++) {
+        await new Promise(function (r) { setTimeout(r, 200); });
+        const sn = window.SB && window.SB.snap && window.SB.snap.store_requests;
+        if (sn && sn.has(String(row.id))) return true;
+      }
+    } catch (e) { /* تجاهل */ }
+    return false;
+  };
   // كارت الطلب يفتح شاشة تفاصيل — كل اللي اتطلب في مكان واحد
   window.srDetails = function (id) {
     const r = reqs().find((x) => String(x.id) === String(id));
