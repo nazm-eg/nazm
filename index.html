@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.422";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.423";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -22161,16 +22161,28 @@ window.nzAbout = function () {
       requestId: r.id,
       notes: 'صرف طلب مخزن' + (r.ticketId ? ' · تذكرة ' + r.ticketId : '')
     };
-    if (typeof window.nzSaveInventoryItem !== 'function' || typeof window.nzSaveMovement !== 'function') {
-      return showBanner('مسار الحفظ على السيرفر مش جاهز — الرصيد ماتغيرش.', 'error');
-    }
-    // الحركة الأول: لو اتقطعت العملية، مايبقاش فيه رصيد ناقص من غير أثر
-    const mvOk = await window.nzSaveMovement(mv);
-    if (!mvOk) return showBanner('حركة الصرف ماتسجلتش على السيرفر — الرصيد ماتغيرش.', 'error');
+    /* الصرف بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة */
+    let _srResp = null;
     try {
-      await window.nzSaveInventoryItem(updatedItem);
-    } catch (err) { return showBanner('حركة الصرف اتسجلت لكن الرصيد ماتحدثش: ' + err.message, 'error'); }
-    it.qty = stock - qty;
+      const _sr = await window.SB.db.rpc('issue_inventory_stock', {
+        p_item_id: String(r.itemId),
+        p_quantity: qty,
+        p_facility_id: r.facilityId || null,
+        p_notes: mv.notes,
+        p_idempotency_key: mvId
+      });
+      if (_sr.error) throw _sr.error;
+      _srResp = _sr.data || {};
+    } catch (err) {
+      return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر — الرصيد ماتغيرش.', 'error');
+    }
+    const _afterQ = (_srResp.quantity_after === null || _srResp.quantity_after === undefined) ? (stock - qty) : Number(_srResp.quantity_after);
+    const _facQ = (_srResp.facility_qty === null || _srResp.facility_qty === undefined) ? null : Number(_srResp.facility_qty);
+    if (_facQ !== null && _srResp.facility_id) {
+      window.__nzFacBal = window.__nzFacBal || {};
+      window.__nzFacBal[String(_srResp.facility_id) + '|' + String(r.itemId)] = _facQ;
+    }
+    it.qty = _afterQ;
     r.status = 'dispensed';
     r.stage = 'dispensed';
     r.qtyDispensed = qty;
@@ -22179,7 +22191,7 @@ window.nzAbout = function () {
     r.dispenseMovementId = mvId;
     activity('صرف من المخزن: ' + r.itemName + ' × ' + qty);
     syncNow();
-    showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + (stock - qty) + '.');
+    showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
     try { if (window.nzLoadLastMoves) await window.nzLoadLastMoves(true); } catch (e) { /* تجاهل */ }
     try { if (window.nzInvRenderIssued) window.nzInvRenderIssued(); } catch (e) { /* تجاهل */ }
     window.srRender();
