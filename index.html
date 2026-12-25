@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.482";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.483";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -13796,13 +13796,26 @@ window.nzAbout = function () {
         if (!r) return;
         if (r.status !== 'branch_pending') return showBanner('الطلب مش بانتظار اعتماد المشرف العام.', 'error');
         if (!window.stCanBranchApprove(r)) return showBanner('الاعتماد للمشرف العام بالفرع، ومنشآت فرعه بس.', 'error');
-        r.status = 'approved';
-        r.branchBy = actorName();
-        r.branchAt = fmtAt(new Date());
-        const it = itemOf(data, r.itemCode);
-        if (it && typeof window.stMove === 'function') window.stMove(it, 'branch_approve', 0, r.facilityId || '', r.id, '');
-        write(data);
-        stBranch(); stMine();
+        /* الاعتماد بيتم على السيرفر (خصم الرصيد + تسجيل الحركة في نفس العملية) — مش كتابة محلية */
+        const _db = window.SB && window.SB.db;
+        const _applyLocal = function () {
+          r.status = 'approved';
+          r.branchBy = actorName();
+          r.branchAt = fmtAt(new Date());
+          write(data);
+          try { if (typeof window.nzInvRepLoad === 'function') window.nzInvRepLoad(true); } catch (eR) { /* تجاهل */ }
+          stBranch(); stMine();
+        };
+        if (_db && typeof _db.rpc === 'function') {
+          _db.rpc('hd_approve_store_request', { p_id: id, p_decision: 'approve', p_note: null }).then(function (res) {
+            if (res && res.error) { showBanner('السيرفر رفض الاعتماد: ' + res.error.message, 'error'); return; }
+            _applyLocal();
+            const d = (res && res.data) || {};
+            showBanner('تم اعتماد المشرف العام — الرصيد ' + (d.qtyBefore != null ? d.qtyBefore + ' → ' + d.qtyAfter : 'اتخصم') + ' واتسجلت الحركة.');
+          }).catch(function (e2) { showBanner('تعذر الاعتماد: ' + ((e2 && e2.message) || e2), 'error'); });
+          return;
+        }
+        _applyLocal();
         if (typeof showBanner === 'function') showBanner('تم اعتماد المشرف العام — الطلب رايح للمخزن للصرف.');
       };
       window.stBranchReject = function (id) {
@@ -13813,14 +13826,24 @@ window.nzAbout = function () {
         if (!r) return;
         if (r.status !== 'branch_pending') return showBanner('الطلب مش بانتظار اعتماد المشرف العام.', 'error');
         if (!window.stCanBranchApprove(r)) return showBanner('الرفض للمشرف العام بالفرع، ومنشآت فرعه بس.', 'error');
-        r.status = 'branch_rejected';
-        r.branchBy = (state.session || {}).userName || '';
-        r.branchAt = fmtAt(new Date());
-        r.branchReason = reason;
-        const it = itemOf(data, r.itemCode);
-        if (it && typeof window.stMove === 'function') window.stMove(it, 'reject', 0, r.facilityId || '', r.id, 'رفض المشرف العام: ' + reason);
-        write(data);
-        stBranch(); stMine();
+        const _db2 = window.SB && window.SB.db;
+        const _applyReject = function () {
+          r.status = 'branch_rejected';
+          r.branchBy = (state.session || {}).userName || '';
+          r.branchAt = fmtAt(new Date());
+          r.branchReason = reason;
+          write(data);
+          stBranch(); stMine();
+        };
+        if (_db2 && typeof _db2.rpc === 'function') {
+          _db2.rpc('hd_approve_store_request', { p_id: id, p_decision: 'reject', p_note: reason }).then(function (res) {
+            if (res && res.error) { showBanner('السيرفر رفض العملية: ' + res.error.message, 'error'); return; }
+            _applyReject();
+            showBanner('تم رفض الطلب.');
+          }).catch(function (e3) { showBanner('تعذر الرفض: ' + ((e3 && e3.message) || e3), 'error'); });
+          return;
+        }
+        _applyReject();
         if (typeof showBanner === 'function') showBanner('تم رفض الطلب.');
       };
 
