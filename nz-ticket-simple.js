@@ -1187,10 +1187,92 @@
         '<button type="button" onclick="window.nztFinish(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">تأكيد الإغلاق</button>' +
       '</div>' +
       ((w && w.type && w.type !== 'done') ? '' : stillChoosingCard(w)) +
+      transferBlock(t) +
       supportBlock(t) +
       waitingChip(w) +
       '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار حاجة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
     syncModal();
+  }
+
+  /* ===== تحويل / تكليف بين الدعم الفني والمعمل والأشعة ===== */
+  function nzCanTransfer(t) {
+    try {
+      if (!t || isClosed(t)) return false;
+      const perm = (typeof window.hasPermission === 'function')
+        ? (window.hasPermission('assignments_manage') || window.hasPermission('support_team_manage'))
+        : false;
+      return !!perm;
+    } catch (e) { return false; }
+  }
+  function nztTeamUsers(t, team) {
+    const st = nzS() || {};
+    const users = Array.isArray(st.users) ? st.users : [];
+    const fac = String(t.facilityId || '');
+    return users.filter(function (u) {
+      const facs = Array.isArray(u.facilityIds) ? u.facilityIds.map(String) : [];
+      if (fac && facs.length && facs.indexOf(fac) < 0) return false;
+      const role = String(u.role || '');
+      const label = String(u.roleLabel || '');
+      if (team === 'support') return role === 'technician';
+      if (role !== 'lab_radiology') return false;
+      const isRad = /أشعة/.test(label);
+      return team === 'radiology' ? isRad : !isRad;
+    });
+  }
+  window.nztTeamChange = function (ticketId) {
+    const sel = document.getElementById('nzt-team-person');
+    const teamEl = document.getElementById('nzt-team-select');
+    if (!sel || !teamEl) return;
+    const t = ticketOf(ticketId);
+    const team = teamEl.value;
+    const list = nztTeamUsers(t, team);
+    sel.innerHTML = '<option value="">كل الفريق (من غير شخص بعينه)</option>' + list.map(function (u) {
+      return '<option value="' + esc(u.id) + '">' + esc(u.name || u.username || '') + '</option>';
+    }).join('');
+    if (!list.length) sel.innerHTML = '<option value="">مفيش أعضاء مسجلين في الفريق ده على المنشأة</option>';
+  };
+  window.nztTransfer = function (ticketId) {
+    const teamEl = document.getElementById('nzt-team-select');
+    const sel = document.getElementById('nzt-team-person');
+    const reasonEl = document.getElementById('nzt-team-reason');
+    const errEl = document.getElementById('nzt-team-err');
+    const t = ticketOf(ticketId);
+    if (!t || !teamEl) return;
+    const team = teamEl.value;
+    const person = sel ? (sel.value || null) : null;
+    const reason = reasonEl ? String(reasonEl.value || '').trim() : '';
+    const fail = function (m) { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+    if (errEl) errEl.classList.add('hidden');
+    if (reason.length < 3) return fail('اكتب سبب التحويل (٣ حروف على الأقل).');
+    const db = window.SB && window.SB.db;
+    if (!db) return fail('خدمة المزامنة غير متاحة.');
+    db.rpc('hd_transfer_ticket', { p_ticket_id: t.id, p_team: team, p_user_id: person, p_reason: reason }).then(function (r) {
+      if (r.error) return fail('تعذر التحويل: ' + r.error.message);
+      try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { }
+      if (typeof window.refreshCloudData === 'function') { try { window.refreshCloudData(); } catch (e) { } }
+      try { recordProgramActivity('تحويل التذكرة #' + t.id + ' إلى ' + (team === 'support' ? 'الدعم الفني' : team === 'lab' ? 'المعمل' : 'الأشعة')); } catch (e) { }
+      setTimeout(function () { try { render(t.id); } catch (e) { } }, 600);
+    }).catch(function (e) { fail('تعذر التحويل: ' + ((e && e.message) || e)); });
+  };
+  function transferBlock(t) {
+    if (!nzCanTransfer(t)) return '';
+    const team = String(t.assigneeTeam || 'support');
+    const teams = [['support', 'الدعم الفني'], ['lab', 'المعمل'], ['radiology', 'الأشعة']];
+    const opts = teams.map(function (p) {
+      return '<option value="' + p[0] + '"' + (p[0] === team ? ' selected' : '') + '>' + p[1] + '</option>';
+    }).join('');
+    const people = nztTeamUsers(t, team).map(function (u) {
+      return '<option value="' + esc(u.id) + '"' + (String(u.id) === String(t.assigneeUserId || '') ? ' selected' : '') + '>' + esc(u.name || u.username || '') + '</option>';
+    }).join('');
+    return '<div class="mt-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3">' +
+      '<div class="text-[11.5px] font-black text-indigo-950 mb-1.5">حوّل / كلّف</div>' +
+      '<select id="nzt-team-select" onchange="window.nztTeamChange(\'' + esc(t.id) + '\')" class="w-full rounded-xl border border-indigo-300 px-3 py-2 text-sm bg-white">' + opts + '</select>' +
+      '<select id="nzt-team-person" class="w-full mt-1.5 rounded-xl border border-indigo-300 px-3 py-2 text-sm bg-white">' +
+        '<option value="">كل الفريق (من غير شخص بعينه)</option>' + people + '</select>' +
+      '<textarea id="nzt-team-reason" rows="2" maxlength="300" placeholder="سبب التحويل (إجباري)" class="w-full mt-1.5 rounded-xl border border-indigo-300 px-3 py-2 text-sm"></textarea>' +
+      '<div id="nzt-team-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
+      '<button type="button" onclick="window.nztTransfer(\'' + esc(t.id) + '\')" class="w-full mt-1.5 rounded-xl bg-indigo-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">حوّل / كلّف</button>' +
+      '</div>';
   }
 
   /* ===== طلب دعم من جوه التذكرة (الاتجاهين) ===== */
