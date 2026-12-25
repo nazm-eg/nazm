@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.396";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.397";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -2218,7 +2218,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <th class="p-3 nz-sm-hide">الفئة</th>
                   <th class="p-3">اسم الصنف</th>
                   <th class="p-3 text-[11px] nz-sm-hide">الماركة</th>
-                  <th class="p-3 nz-facbal">رصيد المنشأة</th>
+                  <th class="p-3 nz-facbal" id="nz-facbal-th">رصيد المنشأة</th>
                   <th class="p-3">الرصيد الحالي</th>
                   <th class="p-3">آخر وارد</th>
                   <th class="p-3">آخر صرف</th>
@@ -7743,19 +7743,32 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         } catch (e) { /* تجاهل */ }
       }, 6000);
     };
+    /* «رصيد المنشأة» عمود ليه معنى لأمين مخزن المنشأة وبس — أمين المخزن الرئيسي مالهوش منشأة، فالعمود يتشال من الجدول */
+    window.nzFacBalVisible = function () {
+      try {
+        const _s = (typeof state !== 'undefined' && state && state.session) ? state.session : {};
+        const rk = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(_s.role) : String(_s.role || '')) || '';
+        if (rk === 'storekeeper') return false;
+        const fac = (_s.facilityIds && _s.facilityIds.length) ? _s.facilityIds : (_s.facilityId ? [_s.facilityId] : []);
+        return fac.length > 0;
+      } catch (e) { return true; }
+    };
     function renderInventory() {
       const tbody = document.getElementById('inventory-table-body');
       if (!tbody) return;
       /* الرصيد من الحركات لازم يتحسب قبل الرسم — كان بيتحسب في مسار التقارير بس،
          فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد» على الجدول. */
       try { if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances(); } catch (eRB) { /* تجاهل */ }
-      /* «رصيد المنشأة» مالوش معنى لأمين المخزن الرئيسي (مالوش منشأة) — العمود يختفي بدل ما يبقى شرطات */
+      /* «رصيد المنشأة» مالوش معنى لأمين المخزن الرئيسي (مالوش منشأة) — العمود بيتشال من بناء الجدول نفسه، مش بـCSS */
+      const _showFacBal = (typeof window.nzFacBalVisible === 'function') ? window.nzFacBalVisible() : true;
       try {
-        const _tbl = tbody.closest('table');
-        const _s = state.session || {};
-        const _fac = (_s.facilityIds && _s.facilityIds.length) ? _s.facilityIds : (_s.facilityId ? [_s.facilityId] : []);
-        const _adminish = (typeof isAdminPerm === 'function' && isAdminPerm()) || (typeof nzSeesAllFacs === 'function' && nzSeesAllFacs());
-        if (_tbl) _tbl.classList.toggle('nz-no-facbal', !_fac.length || (_adminish && !_fac.length));
+        const _th = document.getElementById('nz-facbal-th');
+        if (_th) { window.__nzFacBalTh = _th; window.__nzFacBalThNext = _th.nextElementSibling || null; window.__nzFacBalThParent = _th.parentNode; }
+        if (!_showFacBal) {
+          if (window.__nzFacBalTh && window.__nzFacBalTh.parentNode) window.__nzFacBalTh.parentNode.removeChild(window.__nzFacBalTh);
+        } else if (window.__nzFacBalTh && window.__nzFacBalThParent && !window.__nzFacBalTh.parentNode) {
+          window.__nzFacBalThParent.insertBefore(window.__nzFacBalTh, window.__nzFacBalThNext || null);
+        }
       } catch (eFB) { /* تجاهل */ }
       const isStorekeeper = state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
       const INV_PAGE = 100;
@@ -7776,7 +7789,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3 nz-sm-hide">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600 nz-sm-hide">${escapeEquipmentHtml(item.brand)}</td>
-                  <td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>
+                  ${_showFacBal ? `<td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>` : ''}
                   <td class="p-3 font-extrabold">${nzQtyText(_qty || 0)}${_unv ? '<span class="block text-[9px] font-bold text-slate-400">مفيش رصيد مسجل</span>' : ''}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
@@ -21202,8 +21215,10 @@ window.nzAbout = function () {
           card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-300 text-emerald-800', 'ready') +
           card('صرفت النهاردة', doneToday.length, 'bg-amber-50 border-amber-300 text-amber-800', 'done') +
         '</div>' +
-        (window.__nzDashSel ? nzDashListHtml(window.__nzDashSel) : '') +
-        (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '') +
+        /* بلوك واحد بس: لو فيه كارت مختار نعرض القايمة المفلترة، وإلا نعرض قايمة «في الطريق» الافتراضية */
+        (window.__nzDashSel
+          ? nzDashListHtml(window.__nzDashSel)
+          : (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '')) +
         (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل</div>' + lowStock + '</div>' : '') +
         '</div>';
     } catch (e) { return ''; }
