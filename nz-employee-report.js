@@ -308,40 +308,18 @@
     });
   }
 
-  /* أوزان النسبة — config مش أرقام مدفونة (هتتبدل بـH34/H36 لما يوصلوا) */
-  var NZ_SCORE = {
-    closedWeight: 50,        /* نسبة المقفول من المسند */
-    responseWeight: 25,      /* الالتزام بزمن أول استجابة */
-    overdueWeight: 25,       /* الالتزام بالمواعيد (مفيش متأخرات) */
-    responseTargetHours: 24  /* الهدف: أول استجابة خلال 24 ساعة */
-  };
+  /* التقييم الرسمي بالدرجات لسه — هيتحسب بنموذج H34/H36 لما يتطبقوا.
+     الشاشة دلوقتي بتعرض مؤشر نشاط وصفي بس، ومفيش أي خصم أوتوماتيك. */
+  var NZ_SCORE = { model: null };
 
-  function scoreOf(f) {
-    var parts = [];
-    var closedRatio = f.ticketsAssigned ? (f.ticketsClosed / f.ticketsAssigned) : null;
-    var respRatio = (f.avgFirstResponse === null || f.avgFirstResponse === undefined) ? null
-      : Math.max(0, Math.min(1, 1 - (f.avgFirstResponse / NZ_SCORE.responseTargetHours)));
-    var overRatio = f.overdueCount ? Math.max(0, 1 - (f.overdueCount * 0.25)) : 1;
-    var known = [], total = 0, got = 0;
-    if (closedRatio !== null) { known.push(NZ_SCORE.closedWeight); total += NZ_SCORE.closedWeight; got += closedRatio * NZ_SCORE.closedWeight; }
-    if (respRatio !== null) { known.push(NZ_SCORE.responseWeight); total += NZ_SCORE.responseWeight; got += respRatio * NZ_SCORE.responseWeight; }
-    known.push(NZ_SCORE.overdueWeight); total += NZ_SCORE.overdueWeight; got += overRatio * NZ_SCORE.overdueWeight;
-    if (!total) return null;
-    return Math.round((got / total) * 100);
-  }
-  function verdictOf(pct) {
-    if (pct === null) return { label: 'مفيش أرقام كفاية في الفترة', tone: 'text-slate-200' };
-    if (pct >= 85) return { label: 'مستواك ممتاز', tone: 'text-emerald-200' };
-    if (pct >= 70) return { label: 'مستواك فوق المتوسط', tone: 'text-teal-200' };
-    if (pct >= 50) return { label: 'مستواك مقبول', tone: 'text-amber-200' };
-    return { label: 'محتاج متابعة مع مديرك', tone: 'text-amber-200' };
-  }
   function headlineOf(emp, p, f) {
-    var pct = scoreOf(f);
-    var v = verdictOf(pct);
-    var tail = f.overdueCount ? ('وعندك ' + f.overdueCount + ' حاجة متأخرة محتاجة تتقفل') : 'ومفيش عليك حاجة متأخرة';
-    var main = (pct === null) ? 'مفيش أرقام كفاية في الفترة دي' : ('إنجازك في الفترة ' + pct + '%');
-    return { pct: pct, verdict: v, line: main + ' — ' + v.label + '، ' + tail + '.' };
+    var done = Number(f.ticketsClosed || 0);
+    var total = Number(f.ticketsAssigned || 0);
+    var line;
+    if (!total) line = 'مفيش بيانات كافية في الفترة — مفيش مهام مسندة مسجلة.';
+    else line = 'أنجزت ' + done + ' من ' + total + ' مهمة مسندة (' + Math.round((done * 100) / total) + '%).';
+    var over = f.overdueCount ? ('متأخرات: ' + f.overdueCount + ' — تحتاج مراجعة.') : 'مفيش متأخرات.';
+    return { line: line, overdueLine: over };
   }
 
   function roleKeyOfUser(u) {
@@ -390,7 +368,8 @@
     var hl = headlineOf(emp, p, facts);
     var hero = el('div', 'mt-2 rounded-2xl bg-teal-900 text-white p-3');
     hero.appendChild(el('div', 'text-[13px] font-extrabold leading-6', hl.line));
-    hero.appendChild(el('div', 'text-[10px] text-teal-200 mt-1', 'النسبة = ' + NZ_SCORE.closedWeight + '% نسبة المقفول من المسند + ' + NZ_SCORE.responseWeight + '% الالتزام بأول استجابة خلال ' + NZ_SCORE.responseTargetHours + ' ساعة + ' + NZ_SCORE.overdueWeight + '% الالتزام بالمواعيد (خصم ربع لكل حاجة متأخرة). الأوزان قابلة للتعديل.'));
+    hero.appendChild(el('div', 'text-[11px] font-bold text-teal-100 mt-1', hl.overdueLine));
+    hero.appendChild(el('div', 'text-[10px] text-teal-200 mt-1', 'مؤشر نشاط وصفي (المقفول من المسند + المتأخرات) — مش تقييم رسمي، ومفيش خصم أوتوماتيك. التقييم بالدرجات بيتحسب بنموذج H34/H36.'));
     body.appendChild(hero);
 
     /* جدول الأرقام */
