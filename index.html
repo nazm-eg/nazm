@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.461";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.462";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -215,11 +215,13 @@
     /* الشريط بيظهر بس لما يكون فيه جلسة موظف (شاشة داخلة) — مش على شاشة الدخول */
     function inStaffApp() {
       try {
-        /* شاشة موظف المنشأة (بدون كلمة مرور) مش محتاجة شريط تحميل */
+        /* شاشات الزائر (فتح بلاغ بدون كلمة مرور) مش محتاجة شريط تحميل */
+        var g = document.getElementById('guest-name');
+        if (g && g.offsetParent !== null) return false;
         var req = document.getElementById('requester-shell');
         if (req && req.offsetParent !== null) return false;
-        var s = (window.state && window.state.session) || null;
-        if (s && s.mode === 'guest') return false;
+        var lg = document.getElementById('auth-tab-staff');
+        if (lg && lg.offsetParent !== null) return false;
         return true;
       } catch (e) { return true; }
     }
