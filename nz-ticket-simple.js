@@ -67,7 +67,7 @@
   }
   function isClosed(t) {
     const st = String((t || {}).status || '');
-    return st.indexOf('مغلق') > -1 || st.indexOf('تمت استعادة') > -1 || st.indexOf('مرفوض') > -1 || st === 'مقفول';
+    return st.indexOf('مغلق') > -1 || st.indexOf('تمت استعادة') > -1 || st.indexOf('مرفوض') > -1 || st.indexOf('ملغاة') > -1 || st === 'مقفول';
   }
   const NZT_TRACKS = {
     hw_fault: 'عطل جهاز / صيانة', machine_issue: 'عطل جهاز / صيانة',
@@ -1097,6 +1097,68 @@
       '</div></div>';
   }
 
+  /* ===== إلغاء التذكرة (سبب إجباري) وحذفها (مدير النظام بس) ===== */
+  function nzIsAdmin() { try { return !!(window.hasPermission && window.hasPermission('admin_panel')); } catch (e) { return false; } }
+  function canCancelTicket(t) {
+    try { if (nzIsAdmin()) return true; return !!canAct(t); } catch (e) { return nzIsAdmin(); }
+  }
+  function cancelDeleteBlock(t) {
+    const canCancel = canCancelTicket(t);
+    const isAdmin = nzIsAdmin();
+    if (!canCancel && !isAdmin) return '';
+    let h = '<div class="mt-3 rounded-2xl border border-rose-200 bg-rose-50/60 p-3">';
+    if (canCancel) {
+      h += '<button type="button" onclick="window.nztToggleCancel()" class="w-full rounded-xl border border-rose-300 bg-white text-rose-800 text-xs font-extrabold py-2.5 cursor-pointer">إلغاء التذكرة</button>' +
+        '<div id="nzt-cancel-box" class="hidden mt-2">' +
+        '<div class="text-[11px] font-extrabold text-rose-900 mb-1">سبب الإلغاء (إجباري)</div>' +
+        '<textarea id="nzt-cancel-reason" rows="2" maxlength="300" placeholder="مثال: بلاغ مكرر لنفس الجهاز" class="w-full rounded-xl border border-rose-300 px-3 py-2 text-sm"></textarea>' +
+        '<div id="nzt-cancel-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
+        '<button type="button" onclick="window.nztCancel(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-rose-700 text-white text-xs font-extrabold py-2.5 cursor-pointer">تأكيد الإلغاء</button></div>';
+    }
+    if (isAdmin) {
+      h += '<button type="button" onclick="window.nztDelete(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl border border-slate-400 bg-white text-slate-800 text-xs font-extrabold py-2.5 cursor-pointer">حذف التذكرة نهائيًا (مدير النظام)</button>';
+    }
+    return h + '</div>';
+  }
+  window.nztToggleCancel = function () {
+    const b = document.getElementById('nzt-cancel-box');
+    if (b) b.classList.toggle('hidden');
+  };
+  window.nztCancel = function (id) {
+    const t = ticketOf(id);
+    if (!t) return;
+    const box = document.getElementById('nzt-cancel-reason');
+    const reason = ((box && box.value) || '').trim();
+    const err = document.getElementById('nzt-cancel-err');
+    if (!reason) {
+      if (err) { err.textContent = 'سبب الإلغاء إجباري — اكتبه الأول.'; err.classList.remove('hidden'); }
+      if (box) box.focus();
+      return;
+    }
+    if (!canCancelTicket(t)) { banner('الإلغاء مش من صلاحيتك.', 'error'); return; }
+    t.cancelReason = reason;
+    t.cancelledAt = nowStr();
+    t.cancelledBy = myName();
+    try { t.cancelledByUserId = (state.session && state.session.userId) || ''; } catch (e) { /* تجاهل */ }
+    t.status = 'ملغاة — ' + reason;
+    try { pushHistory(t, 'إلغاء التذكرة: ' + reason); } catch (e) { /* تجاهل */ }
+    saveTicket(t, 'اتلغت التذكرة #' + t.id + ' — السبب: ' + reason);
+    render(id);
+  };
+  window.nztDelete = function (id) {
+    if (!nzIsAdmin()) { banner('الحذف لمدير النظام بس.', 'error'); return; }
+    if (!window.confirm('حذف التذكرة #' + id + ' نهائيًا؟ مش هينفع الرجوع.')) return;
+    let db = null;
+    try { db = window.SB && window.SB.db; } catch (e) { db = null; }
+    if (!db) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
+    db.from('hd_records').delete().eq('collection', 'tickets').eq('id', String(id)).then(function (r) {
+      if (r && r.error) { banner('السيرفر رفض الحذف: ' + r.error.message, 'error'); return; }
+      try { state.tickets = (state.tickets || []).filter(function (x) { return String(x.id) !== String(id); }); } catch (e) { /* تجاهل */ }
+      banner('اتشالت التذكرة #' + id);
+      try { if (window.tqShowQueue) window.tqShowQueue(); } catch (e) { /* تجاهل */ }
+    }).catch(function (e) { banner('مش قادر أحذف: ' + ((e && e.message) || e), 'error'); });
+  };
+
   function render(ticketId) {
     const t = ticketOf(ticketId);
     const body = el('tq-ticket-body');
@@ -1147,7 +1209,8 @@
       h += '<div class="mt-3">' + waitingChip(w) + '</div>';
       body.innerHTML = h;
       actions.innerHTML = '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-teal-700 text-teal-800 text-sm font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة الخط الزمني</button>' +
-        '<button type="button" onclick="tqShowQueue && tqShowQueue()" class="w-full mt-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>';
+        '<button type="button" onclick="tqShowQueue && tqShowQueue()" class="w-full mt-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>' +
+        cancelDeleteBlock(t);
       return;
     }
 
@@ -1190,7 +1253,8 @@
       (function(){ try { return transferBlock(t); } catch (e) { try { console.error('[nzt] transferBlock failed:', e && e.message); } catch (x) { } return ''; } })() +
       supportBlock(t) +
       waitingChip(w) +
-      '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار حاجة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>';
+      '<div class="mt-2 text-center text-[9.5px] font-bold text-slate-400">اختار حاجة واحدة بس — الشاشة بعدها هتقولك إنت مستني إيه ومين.</div>' +
+      cancelDeleteBlock(t);
     syncModal();
   }
 
