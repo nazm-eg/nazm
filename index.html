@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.447";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.448";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12538,12 +12538,15 @@ window.nzAbout = function () {
         const myFacilityId = _sess0.facilityId || (Array.isArray(_sess0.facilityIds) ? _sess0.facilityIds[0] : '') || (_meP0 && _meP0.facilityId ? _meP0.facilityId : '') || null;
 
         const scopedPeople = attRoster().filter((p) => !p.facilityId || (typeof window.__scopeAllowsFacility === 'function' ? window.__scopeAllowsFacility(p.facilityId) : true));
+        /* كل موظف بيتصنّف مرة واحدة بس: مينفعش يظهر في كارتين */
+        const classified = {};
         // مأموريات معتمدة سارية: مطابقة أو غير مطابقة حسب المسحات
         scopedPeople.forEach((p) => {
           const e = activeErrand(data, p.userId, Date.now());
           if (!e) return;
           const m = errandMatch(data, e);
           const range = String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11);
+          classified[p.userId] = true;
           if (m.external) {
             /* مأمورية خارجية: مفيش جهاز في الوجهة يتقاس. أي مسح داخل منشأة الموظف في فترة المأمورية = غير مطابقة */
             const inside = errandScans(data, e).filter((s) => (s.facilityId || deviceFacility(s.barcode)) === p.facilityId);
@@ -12604,8 +12607,10 @@ window.nzAbout = function () {
             groups.missing.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-500">' + facName(p.facilityId) + ' • لم يتم المرور اليوم</div>' });
             return;
           }
+          if (classified[p.userId]) return;
           if (pres.errand) {
             /* لو المأمورية سارية ومااتحسبتش فوق لأي سبب — متسيبش الموظف يختفي من كل الكروت */
+            classified[p.userId] = true;
             groups.unmeasured.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-700">مأمورية سارية إلى «' + errandName(pres.errand) + '» — <span class="font-bold">مش قابلة للقياس بالمسح</span></div><div class="text-[11px] text-slate-400">' + String(pres.errand.fromAt).slice(11) + ' — ' + String(pres.errand.toAt).slice(11) + (pres.last ? ' • آخر مسح ' + String(pres.last.at).slice(11) + ' على ' + pres.last.barcode : '') + '</div>' });
             return;
           }
