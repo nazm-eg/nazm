@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.402";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.403";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -24123,7 +24123,20 @@ window.nzRefreshFacilities = async function () {
     main.appendChild(sec);
     return sec;
   }
-  window.nzCanMedDev = () => isAdmin() || perm('lab_radiology_manage') || perm('assets_manage');
+  /* ===== صلاحية إدارة أجهزة المعمل والأشعة =====
+     النهاردة: شخص واحد ماسك المعمل والأشعة، فالصلاحية واحدة.
+     كل التحقق بيمر من هنا، فلو اتقرر فصل المعمل عن الأشعة بعدين، التغيير بيحصل في الدالة دي بس.
+     نوع الجهاز (معمل/أشعة) متسجل صريح في صف الجهاز (category: lab / rad)، مش مستنتج من الاسم. */
+  window.nzCanManageDevice = function (device) {
+    try {
+      if (isAdmin()) return true;
+      if (perm('lab_radiology_manage')) return true;   /* مسؤول المعمل والأشعة — الاتنين */
+      if (perm('assets_manage')) return true;          /* مسؤول الأصول (زي الأول) */
+      return false;
+      /* لو حصل فصل مستقبلًا: return device && device.category === 'lab' ? perm('lab_manage') : perm('rad_manage'); */
+    } catch (e) { return false; }
+  };
+  window.nzCanMedDev = function () { return window.nzCanManageDevice(); };
   window.nzCanSysUsers = () => isAdmin() || perm('sysacct_execute') || perm('sysacct_request') || perm('users_manage');
 
   /* ================= أجهزة المعمل والأشعة ================= */
@@ -24243,7 +24256,7 @@ window.nzRefreshFacilities = async function () {
     chart('md-chart-sys', { type: 'doughnut', data: { labels: labels(bySys), datasets: [{ data: vals(bySys), backgroundColor: PAL }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' } } } } } });
     chart('md-chart-st', { type: 'bar', data: { labels: labels(bySt).map((k) => MD_ST[k] || k), datasets: [{ label: 'أجهزة', data: vals(bySt), backgroundColor: ['#059669', '#dc2626', '#64748b'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
 
-    const canEdit = isAdmin() || perm('lab_radiology_manage') || perm('assets_manage');
+    const canEdit = window.nzCanManageDevice();
     const head = '<thead class="bg-slate-50 text-slate-600 text-[10px]"><tr><th class="p-2 text-right">الجهاز</th><th class="p-2">التخصص</th><th class="p-2">المنشأة / القسم</th><th class="p-2">المصنع / الموديل</th><th class="p-2">السيريال</th><th class="p-2">النظام</th><th class="p-2">الوصلة</th><th class="p-2">الحالة</th><th class="p-2">الضمان</th><th class="p-2">إجراءات</th></tr></thead>';
     const body = rows.length ? rows.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).map((d) => {
       const miss = mdMissing(d);
@@ -24291,7 +24304,7 @@ window.nzRefreshFacilities = async function () {
     try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { }
   };
   window.nzMdSave = function (id) {
-    if (!(isAdmin() || perm('lab_radiology_manage') || perm('assets_manage'))) return toast('تسجيل الأجهزة الطبية متاح لمسؤول المعمل والأشعة أو مدير النظام.', 'error');
+    if (!(window.nzCanManageDevice())) return toast('تسجيل الأجهزة الطبية متاح لمسؤول المعمل والأشعة أو مدير النظام.', 'error');
     const g = (k) => ((document.getElementById(k) || {}).value || '').trim();
     const rec = {
       name: g('md-name'), category: g('md-cat'), facilityId: g('md-fac'), departmentId: g('md-dep'),
@@ -24301,6 +24314,7 @@ window.nzRefreshFacilities = async function () {
     };
     if (!rec.name) return toast('اكتب اسم الجهاز.', 'error');
     if (!rec.facilityId) return toast('اختار المنشأة.', 'error');
+    if (rec.category !== 'lab' && rec.category !== 'rad') return toast('اختار نوع الجهاز: معمل أو أشعة.', 'error');
     const rows = mdRows();
     /* السيريال فريد على مستوى المنشأة: نفس السيريال مايتسجلش مرتين لنفس المنشأة */
     const _sn = String(rec.serialNumber || '').trim().toLowerCase();
