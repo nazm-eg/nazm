@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.516";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.517";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11113,6 +11113,24 @@ window.nzAbout = function () {
 
       const rqEl = (id) => document.getElementById(id);
       const rqVal = (id) => (rqEl(id)?.value || '').trim();
+      /* كتالوج المخزن لخانات الاختيار: أصناف السيرفر (بدون أرصدة) أو المخزن المحلي */
+      const rqCatalog = function () {
+        try { if (Array.isArray(window.__nzReqItems) && window.__nzReqItems.length) return window.__nzReqItems; } catch (e0) { /* تجاهل */ }
+        try { if (typeof state !== 'undefined' && Array.isArray(state.inventory) && state.inventory.length) return state.inventory; } catch (e1) { /* تجاهل */ }
+        try { if (typeof window.stItems === 'function') return window.stItems() || []; } catch (e2) { /* تجاهل */ }
+        return [];
+      };
+      const rqItemOptionsHtml = function () {
+        const list = rqCatalog().filter(function (it) { return it && it.code; });
+        if (!list.length) return '<option value="">مفيش أصناف في كتالوج المخزن</option>';
+        return '<option value="">اختر الصنف</option>' + list.map(function (it) {
+          return '<option value="' + String(it.code).replace(/"/g, '&quot;') + '">' + (it.name || it.code) + ' — ' + it.code + '</option>';
+        }).join('');
+      };
+      window.rqItemLabel = function (v) {
+        const it = rqCatalog().filter(function (x) { return String(x.code) === String(v); })[0];
+        return it ? ((it.name || it.code) + ' — ' + it.code) : String(v || '');
+      };
       const rqQty = (id) => { const n = parseInt(rqVal(id), 10); return Number.isInteger(n) && n > 0 ? n : 1; };
 
       function rqStoreRead() {
@@ -11431,7 +11449,8 @@ window.nzAbout = function () {
           return dept +
             '<div class="grid grid-cols-3 gap-2">' +
               '<div class="col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">الصنف المطلوب</label>' +
-              '<input id="rq-item" type="text" maxlength="160" placeholder="مثال: ورق A4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+              '<select id="rq-item" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + rqItemOptionsHtml() + '</select>' +
+              '<div class="text-[10px] text-slate-500 mt-1">الصنف بيتختار من كتالوج المخزن — لو مش موجود، كلّم أمين المخزن يضيفه.</div></div>' +
               '<div><label class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>' +
               '<input id="rq-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
             '</div>';
@@ -11578,9 +11597,10 @@ window.nzAbout = function () {
           }
         }
         if (track === 'consumable_req') {
-          itemName = rqVal('rq-item');
+          const pickedItem = rqVal('rq-item');
           qty = rqQty('rq-qty');
-          if (!itemName) { showBanner('اكتب اسم الصنف المطلوب.', 'error'); return; }
+          if (!pickedItem) { showBanner('اختر الصنف المطلوب من قايمة أصناف المخزن.', 'error'); return; }
+          itemName = window.rqItemLabel(pickedItem);
         }
         if (track === 'new_device_req') {
           itemName = rqVal('rq-item');
