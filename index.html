@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.409";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.411";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -4014,6 +4014,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           || (Array.isArray(n.alsoRoles) && n.alsoRoles.some((r) => (normalizeRoleKey(r) || r) === myRole))
           || (n.audience && n.audience.type === 'role' && ((normalizeRoleKey(n.audience.id) || n.audience.id) === myRole));
         if (roleHit) {
+          /* لو الإشعار محدد بدور محتاج صلاحية معينة (مثلًا المعمل والأشعة) — الصلاحية لازم تكون موجودة */
+          const permReq = n.permRoles && n.permRoles[myRole];
+          if (permReq && !(typeof hasPermission === 'function' && hasPermission(permReq))) return false;
           if (!n.facilityId || (state.session.facilityIds || []).includes(n.facilityId)) return true;
         }
         return false;
@@ -10462,7 +10465,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=4.0"></script>
+  <script src="sync.js?v=4.1"></script>
   <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=2.7"></script><script src="offline-auth.js"></script>
   <script>
@@ -24162,6 +24165,9 @@ window.nzRefreshFacilities = async function () {
            مش دور واحد بس — عشان لو اتضاف حد تاني بعدين يوصله. */
         targetRoles: ['lab_radiology', 'technician', 'facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
         alsoRoles: ['facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
+        /* الأدوار دي بيوصلها الإشعار بس لو معاها صلاحية المعمل والأشعة فعلاً
+           (مسؤول المعمل والأشعة في التحول الرقمي = دور digital_transformation + الصلاحية) */
+        permRoles: { lab_radiology: 'lab_radiology_manage', digital_transformation: 'lab_radiology_manage', digital_transformation_facility: 'lab_radiology_manage' },
         senderId: (state.session && state.session.userId) || null,
         senderName: (state.session && state.session.userName) || null,
         createdAt: now.toISOString(),

@@ -90,7 +90,10 @@
     return false;
   }
   const gateSession = () => ({ mode: 'gate', userId: null, userName: '', phone: '', role: 'guest', roleLabel: '', facilityId: '', facilityIds: [], permissions: [] });
-  const canReadInventory = () => hasPermission('admin_panel') || (state.session?.role === 'storekeeper' && hasPermission('inventory_manage'));
+  /* أمين المخزن الرئيسي وأمين مخزن المنشأة الاتنين بيقروا المخزن —
+     قبل كده الشرط كان على storekeeper بالحرف، فأمين مخزن المنشأة كان بياخد شاشة أصناف فاضية. */
+  const nzIsStoreRoleLocal = (r) => ['storekeeper', 'facility_storekeeper'].indexOf(String(r || '')) > -1;
+  const canReadInventory = () => hasPermission('admin_panel') || (nzIsStoreRoleLocal(state.session && state.session.role) && hasPermission('inventory_manage'));
 
   /* ---------- مؤشر المزامنة ---------- */
   function setSync(st, detail) {
