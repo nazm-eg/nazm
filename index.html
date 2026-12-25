@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.487";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.488";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -21585,9 +21585,18 @@ window.nzAbout = function () {
   /* «طلباتي» = طلبي أنا بأي حقل هوية متسجل — مش بـcreatedBy لوحده */
   const isMineRequest = (r) => {
     if (!r) return false;
+    /* هويتي بأي شكل متسجل: UUID الحساب، أو اسم المستخدم/الاسم/الإيميل/الهاتف —
+       لأن بعض المسارات القديمة سجلت createdBy باسم المستخدم مش بالـUUID. */
+    const mine = [];
+    try {
+      const s = S() || {};
+      [s.userId, s.id, s.userName, s.name, s.email, s.phone, s.userCode].forEach((v) => { if (v) mine.push(String(v).trim()); });
+    } catch (e) { /* تجاهل */ }
     const me = meId();
-    if (!me) return false;
-    return [r.createdBy, r.createdByUserId, r.requestedByUserId, r.requesterUserId].some((v) => v && String(v) === me);
+    if (me) mine.push(me);
+    if (!mine.length) return false;
+    return [r.createdBy, r.createdByUserId, r.requestedByUserId, r.requesterUserId, r.requestedByName, r.createdByName]
+      .some((v) => v && mine.indexOf(String(v).trim()) >= 0);
   };
   const meName = () => String(S().userName || 'مستخدم');
   // مفيش UUID يظهر للمستخدم: بنحوّله لاسم من سجل المستخدمين، ولو مش معروف بنعرض شرطة
