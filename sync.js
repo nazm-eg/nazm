@@ -183,6 +183,7 @@
     populateSelectOptions();
     generateAutoInventoryCode();
     refreshViews();
+    try { performance.mark('nz:data'); } catch (e) { /* تجاهل */ }
   }
 
   // Refresh server-owned changes (e.g. secure RPC assignment) without pushing local JSON snapshots.

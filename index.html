@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.454";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.455";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8013,10 +8013,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         moreTr.querySelector('button').onclick = function () { window.__nzInvShown = (window.__nzInvShown || 100) + 100; renderInventory(); };
         tbody.appendChild(moreTr);
       }
-      if (nzLastMovesWanted()) window.nzLoadLastMoves(true);
-      populateInventoryWorkflowItemOptions();
-      loadInventoryWorkflowPanels();
-      loadStocktakes();
+      /* شاشة المخزن بس هي اللي بتحمّل بيانات المخزن — مش أي رسم للصفحة */
+      const _invOpen = (function () {
+        try {
+          if (typeof state !== 'undefined' && state && state.activeTab === 'inventory') return true;
+          const p = document.querySelector('[data-tab-panel="inventory"]');
+          if (p && !p.classList.contains('hidden') && p.offsetParent !== null) return true;
+          const s2 = document.getElementById('inventory-panel');
+          return !!(s2 && s2.offsetParent !== null);
+        } catch (e) { return false; }
+      })();
+      if (_invOpen) {
+        if (nzLastMovesWanted()) window.nzLoadLastMoves(true);
+        populateInventoryWorkflowItemOptions();
+        loadInventoryWorkflowPanels();
+        loadStocktakes();
+      }
     }
 
     // آخر وارد وآخر صرف لكل صنف — من جدول الحركات الحقيقي
@@ -10672,7 +10684,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=4.6"></script>
+  <script src="sync.js?v=4.7"></script>
   <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
 <script src="nz-employee-report.js?v=2.7"></script><script src="offline-auth.js"></script>
   <script>
