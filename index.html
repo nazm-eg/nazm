@@ -21056,6 +21056,77 @@ window.nzAbout = function () {
   }
 
   /* داشبورد أمين المخزن: ٣ أرقام + الطلبات اللي في الطريق (وواقف عند مين) + المخزون اللي محتاج تدخل */
+  /* قايمة مفلترة لكل كارت: بتفتح تحت الكروت بنفس الأيقونات والمرحلة ومدة الانتظار */
+  function nzDashListHtml(kind) {
+    try {
+      const all = reqs();
+      const readySet = ['approved', 'direct_pending', 'dispensed', 'rejected', 'issued', 'delivered'];
+      const mins = function (at) {
+        try {
+          const t0 = new Date(String(at || '').replace(' ', 'T')).getTime();
+          if (!t0 || isNaN(t0)) return '';
+          const m = Math.max(0, Math.round((Date.now() - t0) / 60000));
+          const h = Math.floor(m / 60), d = Math.floor(h / 24);
+          if (d >= 1) return d + ' يوم';
+          return (h ? h + ' س ' : '') + (m % 60) + ' د';
+        } catch (e) { return ''; }
+      };
+      const stageWho = function (r) {
+        const m = { awaiting_tech: 'الدعم الفني', awaiting_facility_it: 'مدير التحول الرقمي بالمنشأة', awaiting_general: 'المشرف العام', ready: 'جاهز للصرف', dispensed: 'اتصرف', rejected: 'مرفوض' };
+        try { return m[stageOf(r)] || 'بانتظار الاعتماد'; } catch (e) { return 'بانتظار الاعتماد'; }
+      };
+      const ico = function (k) {
+        if (k === 'flight') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+        if (k === 'ready') return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>';
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.5v6a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 7 6h6"/><path d="M16 3.5h4.5V8"/><path d="M20.5 3.5 12 12"/></svg>';
+      };
+      let rows = [], title = '', tone = '';
+      if (kind === 'flight') {
+        title = 'في الطريق';
+        tone = 'text-sky-800 bg-sky-50 border-sky-200';
+        rows = all.filter(function (r) { return readySet.indexOf(String(r.status || '')) === -1; });
+      } else if (kind === 'ready') {
+        title = 'جاهز للصرف';
+        tone = 'text-emerald-800 bg-emerald-50 border-emerald-200';
+        rows = all.filter(function (r) { return ['approved', 'direct_pending'].indexOf(String(r.status || '')) > -1; });
+      } else {
+        title = 'صرفت النهاردة';
+        tone = 'text-amber-800 bg-amber-50 border-amber-200';
+        const today = (function () { const d = new Date(); const p2 = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); })();
+        const localDay = function (v) {
+          try {
+            const d = new Date(String(v || '').replace(' ', 'T'));
+            if (!isNaN(d.getTime())) return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+          } catch (e) { /* تجاهل */ }
+          return String(v || '').slice(0, 10);
+        };
+        rows = all.filter(function (r) { return String(r.status) === 'dispensed' && localDay(r.dispensedAt) === today; });
+      }
+      rows = rows.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+      const head = '<div class="flex items-center justify-between gap-2 px-1 pb-1">' +
+        '<div class="text-[11px] font-extrabold text-teal-950">' + title + ' (' + rows.length + ')</div>' +
+        '<button type="button" onclick="window.nzDashPick&&window.nzDashPick(\'' + kind + '\')" class="text-[10px] font-bold text-slate-500 cursor-pointer">إغلاق</button></div>';
+      const body = rows.length ? rows.map(function (r) {
+        const qty = Number(r.qtyApproved || r.qtyRequested || r.qtyDispensed || 0);
+        const when = kind === 'done' ? (r.dispensedAt || '') : (r.createdAt || r.at || '');
+        return '<button type="button" onclick="window.srDetails&&window.srDetails(\'' + esc(r.id) + '\')" class="w-full text-right rounded-xl border border-slate-200 bg-white px-3 py-2 flex items-start gap-2 cursor-pointer">' +
+          '<span class="shrink-0 mt-0.5 ' + tone + ' rounded-full p-1">' + ico(kind) + '</span>' +
+          '<span class="min-w-0 flex-1">' +
+            '<span class="block text-[12px] font-extrabold text-teal-950 truncate">' + esc(r.itemName || r.itemId) + ' × ' + qty + '</span>' +
+            '<span class="block text-[10px] text-slate-500">' + esc(facName(r.facilityId) || '') + ' · ' + esc(stageWho(r)) + (mins(when) ? (' · ' + mins(when)) : '') + '</span>' +
+          '</span></button>';
+      }).join('') : '<div class="rounded-xl bg-white border border-slate-200 p-3 text-center text-[11px] text-slate-500">مفيش سطور في الحالة دي.</div>';
+      return '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5">' + head + body + '</div>';
+    } catch (e) { return ''; }
+  }
+  window.nzDashPick = function (kind) {
+    try {
+      window.__nzDashSel = (window.__nzDashSel === kind) ? '' : kind;
+      if (typeof window.nzInvTab === 'function') window.nzInvTab('dash');
+      else if (typeof window.srRender === 'function') window.srRender();
+    } catch (e) { /* تجاهل */ }
+  };
+
   function srStoreDash() {
     if (!canIssue()) return '';
     try {
@@ -21092,12 +21163,13 @@ window.nzAbout = function () {
         return '';
       };
       const card = function (label, val, tone, kind) {
-        return '<div class="rounded-2xl border p-2.5 text-center ' + tone + ' min-h-[68px]" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">' +
+        const on = (window.__nzDashSel === kind);
+        return '<button type="button" onclick="window.nzDashPick&&window.nzDashPick(\'' + kind + '\')" class="rounded-2xl border p-2.5 text-center ' + tone + (on ? ' ring-2 ring-teal-700' : '') + ' min-h-[68px] w-full cursor-pointer" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">' +
           '<div style="display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:700;white-space:nowrap;line-height:1">' +
             '<span style="display:inline-flex;align-items:center;flex:0 0 auto">' + nzIco(kind) + '</span>' +
             '<span style="display:inline-block">' + label + '</span>' +
           '</div>' +
-          '<div class="text-xl font-black leading-6">' + val + '</div></div>';
+          '<div class="text-xl font-black leading-6">' + val + '</div></button>';
       };
       const stageWho = function (r) {
         const st = stageOf(r);
@@ -21124,6 +21196,7 @@ window.nzAbout = function () {
           card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-300 text-emerald-800', 'ready') +
           card('صرفت النهاردة', doneToday.length, 'bg-amber-50 border-amber-300 text-amber-800', 'done') +
         '</div>' +
+        (window.__nzDashSel ? nzDashListHtml(window.__nzDashSel) : '') +
         (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '') +
         (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل</div>' + lowStock + '</div>' : '') +
         '</div>';
