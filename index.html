@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.473";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.474";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -206,9 +206,10 @@
         d.id = 'nz-loading-bar';
         d.setAttribute('role', 'status');
         d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0f766e;color:#fff;font-family:Almarai,system-ui,sans-serif;font-weight:800;font-size:11px;text-align:center;padding:7px 10px;letter-spacing:.2px';
-        d.textContent = 'بيحمّل البيانات…';
+        d.textContent = 'جاري التحميل…';
         document.body.appendChild(d);
-        setTimeout(function () { try { if (!data) { d.textContent = 'النت بطيء — لسه بنحمّل البيانات…'; } } catch (e) { /* تجاهل */ } }, 4000);
+        /* مفيش كلام عن «النت» — وبعد ٩ ثواني بس بنقول إن التحميل واخد وقت */
+        setTimeout(function () { try { if (!data) { d.textContent = 'التحميل واخد وقت — بنحاول تاني…'; } } catch (e) { /* تجاهل */ } }, 9000);
         setTimeout(hideLoading, 12000);
       } catch (e) { /* تجاهل */ }
     }
