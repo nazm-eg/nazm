@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.520";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.521";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11589,6 +11589,8 @@ window.nzAbout = function () {
         /* الموظف المسجّل مش بيملأ فورم البوابة: طلباته بتتعمل من شاشة المخزن.
            قبل كده كان بياخد «هذه الشاشة لموظفي المنشآت فقط» وميفهمش يعمل إيه. */
         if (s.mode !== 'guest') {
+          /* بنقفل شاشة الطلبات القديمة ونفتح شاشة المخزن اللي فيها الفورم الشغال */
+          try { const sh = document.getElementById('requester-shell'); if (sh) sh.classList.add('hidden'); } catch (e1) { /* تجاهل */ }
           showBanner('طلبات الموظف بتتعمل من شاشة المخزن — «طلب صنف من المخزن». فتحتها لك.', 'error');
           try { if (typeof window.stOpen === 'function') window.stOpen(); } catch (e0) { /* تجاهل */ }
           return;
