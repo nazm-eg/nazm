@@ -1255,6 +1255,7 @@
     }).catch(function (e) { fail('تعذر التحويل: ' + ((e && e.message) || e)); });
   };
   function transferBlock(t) {
+    try { window.__nzDbg = { hp: typeof window.hasPermission, a: !!(window.hasPermission && window.hasPermission('assignments_manage')), s: !!(window.hasPermission && window.hasPermission('support_team_manage')), closed: isClosed(t), id: t && t.id, status: t && t.status }; } catch (e) { window.__nzDbg = 'ERR ' + (e && e.message); }
     if (!nzCanTransfer(t)) return '';
     const team = String(t.assigneeTeam || 'support');
     const teams = [['support', 'الدعم الفني'], ['lab', 'المعمل'], ['radiology', 'الأشعة']];
