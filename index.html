@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.355";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.356";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20564,13 +20564,41 @@ window.nzAbout = function () {
     const f = myFacilities();
     return !f.length || f.indexOf(fid) > -1;
   }
+  /* أمين المخزن (والمشرف/التحول الرقمي) بيشوفوا طلبات كل المنشآت — زي ما كان في شاشة المخزن القديمة.
+     والمقارنة بقت منظمة (trim + lowercase) وبتشمل منشأة الطلب أو منشأة البلاغ أو منشأة الجهاز. */
+  const NZ_ALL_FACS_ROLES = ['admin', 'storekeeper', 'work_order_manager', 'digital_transformation', 'branch_supervisor'];
+  const nzNormFac = (v) => String(v == null ? '' : v).trim().toLowerCase();
+  function nzSeesAllFacs() {
+    try {
+      const rk = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(S().role) : String(S().role || ''));
+      return NZ_ALL_FACS_ROLES.indexOf(rk) > -1 || isAdmin();
+    } catch (e) { return isAdmin(); }
+  }
+  function canSeeRequest(r) {
+    if (!r) return false;
+    if (nzSeesAllFacs()) return true;
+    const mine = myFacilities().map(nzNormFac).filter(Boolean);
+    if (!mine.length) return true;
+    const cands = [];
+    if (r.facilityId) cands.push(r.facilityId);
+    if (r.target && r.target.facilityId) cands.push(r.target.facilityId);
+    try {
+      const tk = (state.tickets || []).find((t) => String(t.id) === String(r.ticketId));
+      if (tk && tk.facilityId) cands.push(tk.facilityId);
+      if (r.target && r.target.barcode) {
+        const dv = (state.assets || []).find((x) => String(x.barcode) === String(r.target.barcode));
+        if (dv && dv.facilityId) cands.push(dv.facilityId);
+      }
+    } catch (e) { /* تجاهل */ }
+    return cands.some((c) => mine.indexOf(nzNormFac(c)) > -1);
+  }
   /* نطاق مرحلة الطلب: تبويب «محتاجة إجراء» بيستثني المرفوض والمتصرف،
      فلما المستخدم يختار مرحلة معينة (زي «مرفوض») لازم النطاق يبقى أوسع
      وإلا العدّاد يفضل صفر والطلب مايظهرش خالص. */
   function stageBase(which) {
     const t = which || tab;
     if (t === 'incoming' || t === 'awaiting_approval' || t === 'issued' || t === 'mine_issued') {
-      const scoped = reqs().filter((r) => canSeeFacility(r.facilityId));
+      const scoped = reqs().filter(canSeeRequest);
       if (canIssue() || isAdminPerm() || canApprove()) return scoped;
       return scoped.filter((r) => String(r.createdBy) === meId());
     }
@@ -20583,7 +20611,7 @@ window.nzAbout = function () {
   }
   function visibleListBase(which) {
     const t = which || tab;
-    const scoped = reqs().filter((r) => canSeeFacility(r.facilityId));
+    const scoped = reqs().filter(canSeeRequest);
     const mineOnly = scoped.filter((r) => String(r.createdBy) === meId());
     const period = (window.__srPeriod || 'month');
     const inPeriod = (r) => {
@@ -20614,6 +20642,34 @@ window.nzAbout = function () {
   function activity(txt) { try { if (typeof recordProgramActivity === 'function') recordProgramActivity(txt); } catch (e) { /* تجاهل */ } }
   const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير نظم المنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
   const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: window.NZ_ROLE_LABEL('it_manager'), awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
+  /* المنشأة لها مدير نظم معلومات معيّن؟ (مستخدم بالدور أو حقل على المنشأة) */
+  function nzHasFacilityIT(facilityId) {
+    try {
+      const fid = nzNormFac(facilityId);
+      if (!fid) return false;
+      const users = Array.isArray(state.users) ? state.users : [];
+      const hit = users.some(function (u) {
+        const k = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(u.role) : String(u.role || ''));
+        const lbl = String(u.roleLabel || '');
+        const isIT = k === 'it_manager' || k === 'digital_transformation_facility' || lbl.indexOf('نظم المعلومات') >= 0;
+        const facs = (Array.isArray(u.facilityIds) && u.facilityIds.length ? u.facilityIds : (u.facilityId ? [u.facilityId] : [])).map(nzNormFac);
+        return isIT && facs.indexOf(fid) > -1;
+      });
+      if (hit) return true;
+      const f = (state.facilities || []).find(function (x) { return nzNormFac(x.id) === fid; }) || {};
+      return !!(f.itManagerId || f.itManager || f.approverId || f.managerId);
+    } catch (e) { return false; }
+  }
+  /* مرحلة الطلب عند الإنشاء: مدير نظم المنشأة الأول لو موجود، وبعدها نوع المنشأة (عربي/إنجليزي) */
+  function nzFacilityStage(facilityId) {
+    try {
+      if (nzHasFacilityIT(facilityId)) return 'awaiting_facility_it';
+      const f = (state.facilities || []).find(function (x) { return nzNormFac(x.id) === nzNormFac(facilityId); }) || {};
+      const t = [f.type, f.kind, f.name].filter(Boolean).join(' ');
+      if (/مستشف|hospital|hosp\b/i.test(t)) return 'awaiting_facility_it';
+      return 'awaiting_general';
+    } catch (e) { return 'awaiting_facility_it'; }
+  }
   function stageOf(r) {
     if (r && r.status === 'dispensed') return 'dispensed';
     if (r && r.status === 'rejected') return 'rejected';
@@ -20921,7 +20977,12 @@ window.nzAbout = function () {
     const it = itemOf(itemId) || ((window.__srCatalog || []).find((x) => String(x.code) === String(itemId)) || null);
     if (!it) return showBanner('الصنف مش موجود في المخزن.', 'error');
     const s = S();
-    const facilityId = (Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds[0] : s.facilityId) || '';
+    let facilityId = (Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds[0] : s.facilityId) || '';
+    /* منشأة الطلب = منشأة البلاغ المرتبط لو موجودة (مش منشأة الحساب) — ده اللي كان بيخلي أمين مخزن المنشأة مايشوفش الطلب */
+    try {
+      const tk = ticketId ? (state.tickets || []).find((t) => String(t.id) === String(ticketId)) : null;
+      if (tk && tk.facilityId) facilityId = String(tk.facilityId);
+    } catch (e) { /* تجاهل */ }
     if (!facilityId) return showBanner('لازم يكون حسابك مربوط بمنشأة قبل إرسال الطلب — كلّم مدير النظام يربط حسابك.', 'error');
     const row = {
       id: 'SR-' + Date.now().toString(36).toUpperCase(),
@@ -20934,13 +20995,7 @@ window.nzAbout = function () {
       qtyRequested: qty,
       qtyApproved: 0,
       status: 'pending',
-      stage: (function () {
-        try {
-          const f = (state.facilities || []).find(function (x) { return String(x.id) === String(facilityId); }) || {};
-          const t = String(f.type || f.kind || '');
-          return (t.indexOf('مستشف') >= 0) ? 'awaiting_facility_it' : 'awaiting_general';
-        } catch (e) { return 'awaiting_general'; }
-      })(),
+      stage: nzFacilityStage(facilityId),
       decidedBy: '',
       decidedAt: '',
       note: note,
@@ -21124,12 +21179,7 @@ window.nzAbout = function () {
     const st = stageOf(r);
     if (st !== 'awaiting_tech') return showBanner('الطلب ده مش في مرحلة رأي الفني.', 'error');
     if (!(isOwnRequest(r) || canManage() || isAdminPerm())) return showBanner('الإرسال للاعتماد متاح للفني اللي عمل الطلب أو مدير النظام.', 'error');
-    let next = 'awaiting_general';
-    try {
-      const f = (state.facilities || []).find(function (x) { return String(x.id) === String(r.facilityId); }) || {};
-      const t = String(f.type || f.kind || '');
-      next = (t.indexOf('مستشف') >= 0) ? 'awaiting_facility_it' : 'awaiting_general';
-    } catch (e) { next = 'awaiting_general'; }
+    const next = nzFacilityStage(r.facilityId);
     r.stage = next;
     r.sentForApprovalAt = nowStr();
     r.sentForApprovalBy = meName();
