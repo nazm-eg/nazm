@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.423";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.424";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7995,7 +7995,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               return {
                 id: 'srv-' + String(m.id || ''), __src: 'srv', itemId: code, itemCode: code,
                 movementType: String(m.movement_type || ''),
-                quantity: Number(m.quantity_delta || 0),
+                quantity: Math.abs(Number(m.quantity_delta || 0)),
                 quantityBefore: Number(m.quantity_before || 0),
                 quantityAfter: Number(m.quantity_after || 0),
                 facilityId: facOf[String(m.item_id)] || facOf[String(code)] || '',
@@ -15486,7 +15486,7 @@ window.nzAbout = function () {
           if (!code) code = String(rawKey);
           if (!code) return;
           const t = String(m.movementType || m.type || '');
-          const q = Number(m.quantity || m.qty || 0) || 0;
+          const q = Math.abs(Number(m.quantity || m.qty || 0) || 0);
           bal[code] = bal[code] || 0;
           if (t === 'in' || t === 'receipt' || t === 'return') bal[code] += q;
           else if (t === 'out' || t === 'issue' || t === 'dispense' || t === 'consumption') bal[code] -= q;
@@ -15508,7 +15508,7 @@ window.nzAbout = function () {
             const fid = String(m.facilityId || m.facility_id || '');
             if (!code || !fid) return;
             const t = String(m.movementType || m.type || '');
-            const q = Number(m.quantity || m.qty || 0) || 0;
+            const q = Math.abs(Number(m.quantity || m.qty || 0) || 0);
             const k = fid + '|' + code;
             facBal[k] = facBal[k] || 0;
             if (t === 'in' || t === 'receipt' || t === 'return' || t === 'transfer_in') facBal[k] += q;
