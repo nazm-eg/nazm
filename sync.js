@@ -955,7 +955,11 @@
   const PW_MAX_DAYS = 90;
   window.nzPasswordGate = async function () {
     try {
-      if (!(state.session && state.session.mode === 'staff')) return true;
+      if (state.session && state.session.demo) return true;
+      let _gs = null;
+      try { _gs = await db.auth.getSession(); } catch (eGs) { _gs = null; }
+      const _u = _gs && _gs.data && _gs.data.session && _gs.data.session.user;
+      if (!_u) return true;
       const { data, error } = await db.rpc('nz_password_status');
       if (error || !data) return true;
       if (!data.must_change && !data.expired) return true;
@@ -992,7 +996,7 @@
         await loadData();
         applySessionPermissions();
       }
-      if (state.session && state.session.mode === 'staff') { try { await window.nzPasswordGate(); } catch (eG) { } }
+      try { await window.nzPasswordGate(); } catch (eG) { }
       setSync('synced');
     } catch (e) {
       console.error(e);
