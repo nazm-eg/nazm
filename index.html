@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.417";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.418";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -8311,6 +8311,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         delete window.__inventoryReceiptKeys[scope];
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         await refreshInventoryItemFromCloud(code);
+        /* لازم نعيد تحميل حركات السيرفر بعد الاستلام — من غيرها «رصيد المنشأة» يفضل 0 لحد ما الصفحة تتعمل ريلود */
+        try { if (typeof window.nzLoadLastMoves === 'function') await window.nzLoadLastMoves(true); } catch (eL) { /* تجاهل */ }
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         const afterItem=(state.inventory||[]).find(x=>String(x.code||x.id)===String(code))||{};
         const afterQty=Number(afterItem.qty!=null?afterItem.qty:beforeQty+qty);
