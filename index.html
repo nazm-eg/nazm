@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.532";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.533";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3138,124 +3138,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         { id: 'DEPT-07', name: 'نظم المعلومات والتحول الرقمي' }
       ],
       apps: (window.NZ_SYSTEMS || []).map(function (x) { return { id: x.id, name: x.name, status: 'يعمل بكفاءة' }; }),
-      assets: [
-        { barcode: 'AST-SUZ-1001', type: 'جهاز حاسب مكتبي', brand: 'Dell OptiPlex 7090', facilityId: 'FAC-02', departmentId: 'DEPT-01', status: 'يعمل' },
-        { barcode: 'AST-SUZ-1002', type: 'طابعة ليزر', brand: 'HP LaserJet Pro M404', facilityId: 'FAC-02', departmentId: 'DEPT-01', status: 'يعمل' },
-        { barcode: 'AST-SUZ-1003', type: 'جهاز حاسب مكتبي', brand: 'HP ProDesk 600', facilityId: 'FAC-02', departmentId: 'DEPT-03', status: 'يعمل' },
-        { barcode: 'AST-SUZ-1004', type: 'طابعة باركود', brand: 'Zebra ZD420', facilityId: 'FAC-02', departmentId: 'DEPT-04', status: 'يعمل' },
-        { barcode: 'AST-SUZ-1005', type: 'جهاز حاسب مكتبي', brand: 'Lenovo ThinkCentre', facilityId: 'FAC-01', departmentId: 'DEPT-07', status: 'يعمل' },
-        { barcode: 'AST-SUZ-1006', type: 'طابعة ليزر', brand: 'HP LaserJet P1102', facilityId: 'FAC-07', departmentId: 'DEPT-01', status: 'يعمل' }
-      ],
-      inventory: [
-        { code: 'INK-HP-001', category: 'أحبار', name: 'حبر طابعة HP 58A', brand: 'HP', qty: 24, minQty: 5 },
-        { code: 'INK-HP-002', category: 'أحبار', name: 'حبر طابعة HP 85A', brand: 'HP', qty: 18, minQty: 5 },
-        { code: 'DEV-DL-003', category: 'أجهزة', name: 'جهاز حاسب مكتبي Core i7', brand: 'Dell', qty: 6, minQty: 2 },
-        { code: 'NET-TP-004', category: 'شبكات', name: 'سويتش شبكة 24 بورت', brand: 'TP-Link', qty: 4, minQty: 2 }
-      ],
-      users: [
-        {
-          id: 'U-01',
-          name: 'م. محمد عبد الرحمن',
-          username: 'admin',
-          password: '1234',
-          role: 'admin',
-          roleLabel: 'مدير النظام العام',
-          facilityIds: ['FAC-01', 'FAC-02', 'FAC-03', 'FAC-07'],
-          permissions: PERMISSION_DEFS.map((p) => p.key)
-        },
-        {
-          id: 'U-02',
-          name: 'م. أحمد كمال (دعم فني)',
-          username: 'tech.ahmed',
-          password: '1234',
-          role: 'technician',
-          roleLabel: 'مهندس دعم فني',
-          facilityIds: ['FAC-02', 'FAC-07', 'FAC-08'],
-          permissions: ['dashboard_view', 'tickets_manage', 'assets_manage', 'apps_manage']
-        },
-        {
-          id: 'U-03',
-          name: 'أ. محمود حسن (أمين المخزن)',
-          username: 'store.mahmoud',
-          password: '1234',
-          role: 'storekeeper',
-          roleLabel: 'أمين المخزن الرئيسي',
-          facilityIds: ['FAC-01'],
-          permissions: ['dashboard_view', 'inventory_manage', 'reports_view']
-        },
-        {
-          id: 'U-04',
-          name: 'د. هبة مصطفى (مدير مجمع السويس)',
-          username: 'mgr.suez',
-          password: '1234',
-          role: 'facility_manager',
-          roleLabel: 'مدير منشأة',
-          facilityIds: ['FAC-02'],
-          permissions: ['dashboard_view', 'requests_approve', 'reports_view']
-        }
-      ],
-      tickets: [
-        {
-          id: 'TKT-2026-101',
-          track: 'app_issue',
-          requesterName: 'د. سلمى إبراهيم',
-          requesterPhone: '01012345678',
-          facilityId: 'FAC-02',
-          departmentId: 'DEPT-01',
-          assetBarcode: '',
-          itemId: '',
-          qty: 0,
-          appInfo: {
-            appId: 'APP-HIS',
-            appName: 'نظام الملف الطبي الموحد (HIS)',
-            appReason: 'انقطاع ربط الشبكة / المصرية للاتصالات',
-            appImpact: 'المنشأة بالكامل',
-            startTime: '2026-11-28T10:30',
-            endTime: '',
-            durationMinutes: 0
-          },
-          outageId: 'OUT-101',
-          priority: 'حرج / طوارئ',
-          status: 'تذكرة مفتوحة - توقف نظام/تطبيق',
-          assignee: 'م. أحمد كمال (دعم فني)',
-          assigneeUserId: '',
-          resolver: '',
-          resolverUserId: '',
-          createdAt: '2026-11-28 10:30',
-          resolvedAt: '',
-          solution: '',
-          summary: 'توقف الربط الشبكي على منظومة HIS بعيادات مجمع السويس الطبي',
-          history: [
-            { at: '2026-11-28 10:30', actor: 'د. سلمى إبراهيم', action: 'فتح تذكرة توقف نظام (HIS)' }
-          ]
-        },
-        {
-          id: 'TKT-2026-102',
-          track: 'hw_fault',
-          requesterName: 'أ. كريم عادل',
-          requesterPhone: '01122334455',
-          facilityId: 'FAC-02',
-          departmentId: 'DEPT-01',
-          assetBarcode: 'AST-SUZ-1002',
-          itemId: '',
-          qty: 0,
-          appInfo: null,
-          outageId: '',
-          priority: 'عاجل',
-          status: 'قيد التنفيذ',
-          assignee: 'م. أحمد كمال (دعم فني)',
-          assigneeUserId: '',
-          resolver: '',
-          resolverUserId: '',
-          createdAt: '2026-11-28 11:15',
-          resolvedAt: '',
-          solution: '',
-          summary: 'انحشار ورق متكرر في طابعة الاستقبال HP LaserJet',
-          history: [
-            { at: '2026-11-28 11:15', actor: 'أ. كريم عادل', action: 'إنشاء بلاغ صيانة جهاز' }
-          ]
-        }
-      ],
+      assets: [],
+      inventory: [],
+      users: [],
+      tickets: [],
       outages: [
         {
           id: 'OUT-101',
@@ -3280,28 +3166,39 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         detail: 'متزامن مع السحابة',
         lastSyncedAt: '2026-11-28 18:36'
       },
-      notifications: [
-        {
-          id: 'N-1',
-          userId: 'U-01',
-          targetRole: 'all',
-          facilityId: 'FAC-02',
-          text: 'تنبيه: تذكرة توقف نظام HIS مفتوحة حاليًا في مجمع السويس الطبي (#TKT-2026-101)',
-          time: 'منذ 15 دقيقة',
-          read: false
-        },
-        {
-          id: 'N-2',
-          userId: 'U-02',
-          targetRole: 'technician',
-          facilityId: 'FAC-02',
-          text: 'بلاغ صيانة جديد #TKT-2026-102 لطابعة الاستقبال في مجمع السويس الطبي',
-          time: 'منذ 10 دقائق',
-          read: false
-        }
-      ]
+      notifications: []
     };
     window.nzState = state;
+
+    /* .533 — تنضيف بقايا البيانات المزروعة من على أجهزة المستخدمين.
+       مبنلمسش توكن الجلسة ولا nz_offline_auth_v1: التنضيف للصفوف المزروعة بس. */
+    try {
+      localStorage.removeItem('nz_demo_state_v1');
+      const UUIDish = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+      const _st = JSON.parse(localStorage.getItem('st_local_v1') || 'null');
+      if (_st) {
+        _st.items = []; _st.approvers = {};
+        if (Array.isArray(_st.requests)) _st.requests = _st.requests.filter(function (r) {
+          return r && !r.demo && UUIDish.test(String(r.userId || '')) && !/^(R-\d+|D-\d+)$/.test(String(r.id || ''));
+        });
+        localStorage.setItem('st_local_v1', JSON.stringify(_st));
+      }
+      const _att = JSON.parse(localStorage.getItem('att_local_v1') || 'null');
+      if (_att) {
+        ['scans', 'errands'].forEach(function (k) {
+          if (Array.isArray(_att[k])) _att[k] = _att[k].filter(function (r) { return r && !r.demo && UUIDish.test(String(r.userId || '')); });
+        });
+        localStorage.setItem('att_local_v1', JSON.stringify(_att));
+      }
+      const _sc = JSON.parse(localStorage.getItem('sc_local_v1') || 'null');
+      if (_sc) {
+        const _seedMove = /^(IN|OUT|INS)-\d+$/;
+        ['ins', 'outs', 'installs'].forEach(function (k) {
+          if (Array.isArray(_sc[k])) _sc[k] = _sc[k].filter(function (r) { return r && !_seedMove.test(String(r.id || '')); });
+        });
+        localStorage.setItem('sc_local_v1', JSON.stringify(_sc));
+      }
+    } catch (e) { /* تجاهل */ }
 
     // ===== وضع التجربة (بيانات محلية) =====
     // نسخة من بيانات البداية، بتستخدم لو المستخدم دخل بـ«وضع تجربة» بدل الداتا بيز.
@@ -12457,32 +12354,12 @@ window.nzAbout = function () {
       const WEIGHTS = { base: 100, errandMismatch: 20, outsideFacility: 15, noScan: 10, longStay: 8, errandApproved: 3, errandApprovedCap: 9 };
 
       // نقطة مرجعية لكل منشأة + نصف قطر (متر). قابلة للتعديل من شاشة «مواقع المنشآت».
-      const SEED_FACS = {
-        'FAC-01': { lat: 29.9668, lon: 32.5498, radius: 300 },
-        'FAC-02': { lat: 29.9735, lon: 32.5405, radius: 300 },
-        'FAC-03': { lat: 29.9590, lon: 32.5620, radius: 300 }
-      };
+      const SEED_FACS = {};
 
       // أجهزة تجريبية للمعاينة (لو الباركود مش في سجل الأجهزة الحقيقي)
-      const DEMO_DEVICES = [
-        { barcode: 'AST-SUZ-D001', type: 'طابعة ليزر', brand: 'HP LaserJet', facilityId: 'FAC-01', departmentId: 'DEPT-01', room: 'مكتب الاستقبال', demo: true },
-        { barcode: 'AST-SUZ-D002', type: 'حاسب مكتبي', brand: 'Dell OptiPlex', facilityId: 'FAC-02', departmentId: 'DEPT-02', room: 'مكتب الدعم الفني', demo: true },
-        { barcode: 'AST-SUZ-D003', type: 'حاسب مكتبي', brand: 'Lenovo ThinkCentre', facilityId: 'FAC-03', departmentId: 'DEPT-03', room: 'مكتب الأشعة', demo: true },
-        { barcode: 'AST-SUZ-D004', type: 'طابعة باركود', brand: 'Zebra ZD420', facilityId: 'FAC-01', departmentId: 'DEPT-04', room: 'المخزن الفرعي', demo: true },
-        { barcode: 'AST-SUZ-D005', type: 'شاشة عرض', brand: 'Samsung', facilityId: 'FAC-02', departmentId: 'DEPT-02', room: 'غرفة السيرفرات', demo: true }
-      ];
+      const DEMO_DEVICES = [];
 
-      const DEMO = {
-        people: [
-          { userId: 'U-11', name: 'أ. سلمى إبراهيم', facilityId: 'FAC-01', departmentId: 'DEPT-01' },
-          { userId: 'U-12', name: 'أ. كريم عادل', facilityId: 'FAC-02', departmentId: 'DEPT-02' },
-          { userId: 'U-13', name: 'أ. منى حسن', facilityId: 'FAC-03', departmentId: 'DEPT-03' },
-          { userId: 'U-14', name: 'أ. طارق سمير', facilityId: 'FAC-01', departmentId: 'DEPT-01' },
-          { userId: 'U-15', name: 'د. هبة مصطفى', facilityId: 'FAC-02', departmentId: 'DEPT-02' },
-          { userId: 'U-16', name: 'أ. يوسف رشدي', facilityId: 'FAC-01', departmentId: 'DEPT-04' },
-          { userId: 'U-17', name: 'أ. عمرو فتحي', facilityId: 'FAC-02', departmentId: 'DEPT-02' }
-        ]
-      };
+      const DEMO = { people: [] };
       window.__attPeople = () => { const m = {}; (window.nzPeopleList ? window.nzPeopleList() : DEMO.people || []).forEach((p) => { m[p.userId] = p; }); return m; };
 
       /* ===== مصدر واحد لقائمة الموظفين =====
@@ -12675,28 +12552,7 @@ window.nzAbout = function () {
             return v;
           }
         } catch (e) { /* تجاهل */ }
-        const seeded = {
-          demo: true,
-          scans: [
-            { id: 'S-1', userId: 'U-11', barcode: 'AST-SUZ-D001', at: minsAgo(320), pos: { lat: 29.96675, lon: 32.54965, acc: 15 } },
-            { id: 'S-2', userId: 'U-11', barcode: 'AST-SUZ-D001', at: minsAgo(40), pos: { lat: 29.96692, lon: 32.54972, acc: 12 } },
-            { id: 'S-3', userId: 'U-12', barcode: 'AST-SUZ-D002', at: minsAgo(25), pos: { lat: 29.97356, lon: 32.54044, acc: 20 } },
-            { id: 'S-4', userId: 'U-13', barcode: 'AST-SUZ-D003', at: minsAgo(130), pos: { lat: 29.97368, lon: 32.54038, acc: 18 } },
-            { id: 'S-5', userId: 'U-13', barcode: 'AST-SUZ-D003', at: minsAgo(60), pos: { lat: 29.97361, lon: 32.54041, acc: 16 } },
-            { id: 'S-6', userId: 'U-15', barcode: 'AST-SUZ-D004', at: minsAgo(50), pos: { lat: 29.96702, lon: 32.54950, acc: 22 } },
-            { id: 'S-8', userId: 'U-17', barcode: 'AST-SUZ-D005', at: minsAgo(150), pos: { lat: 29.97344, lon: 32.54033, acc: 19 } },
-            { id: 'S-7', userId: 'U-16', barcode: 'AST-SUZ-D003', at: minsAgo(90), pos: { lat: 29.95904, lon: 32.56203, acc: 14 } }
-          ],
-          facilities: Object.assign({}, SEED_FACS),
-          errands: [
-            { id: 'E-1', userId: 'U-13', kind: 'facility', facilityId: 'FAC-01', fromAt: minsAgo(120), toAt: minsAgo(-60), assignedBy: 'م. أحمد كمال', status: 'approved', approvedBy: 'م. محمود حسن' },
-            { id: 'E-2', userId: 'U-16', kind: 'facility', facilityId: 'FAC-03', fromAt: minsAgo(100), toAt: minsAgo(-90), assignedBy: 'م. أحمد كمال', status: 'approved', approvedBy: 'م. محمود حسن' },
-            { id: 'E-3', userId: 'U-12', kind: 'facility', facilityId: 'FAC-01', fromAt: minsAgo(-30), toAt: minsAgo(-180), assignedBy: 'م. أحمد كمال', status: 'pending' }
-          ]
-        };
-        const _isDemo = !!(state.session && state.session.demo);
-        if (_isDemo) { write(seeded); return seeded; }
-        /* على حساب حقيقي ممنوع أي بيانات تجربة: الشاشة تفضل فاضية لحد ما يبقى فيه سكان حقيقي */
+        /* مفيش أي بيانات مزروعة: الشاشة تفضل فاضية لحد ما يبقى فيه سكان حقيقي من السيرفر */
         const _empty = { scans: [], errands: [], facilities: Object.assign({}, SEED_FACS) };
         write(_empty);
         return _empty;
@@ -13573,23 +13429,10 @@ window.nzAbout = function () {
       const KEY = 'st_local_v1';
 
       // ===== الأصناف اللي بتتصرف من المخزن =====
-      const CATALOG = [
-        { code: 'INK-HP26A', kind: 'ink', name: 'حبر طابعة HP 26A أسود', unit: 'عبوة', stock: 14, price: 950 },
-        { code: 'INK-CN725', kind: 'ink', name: 'حبر طابعة Canon 725', unit: 'عبوة', stock: 8, price: 620 },
-        { code: 'INK-ZD420', kind: 'ink', name: 'حبر طابعة باركود Zebra ZD420', unit: 'لفة', stock: 5, price: 480 },
-        { code: 'SUP-A4', kind: 'supply', name: 'ورق طباعة A4', unit: 'رزمة', stock: 40, price: 145 },
-        { code: 'SUP-LAN3', kind: 'supply', name: 'كابل شبكة 3 متر', unit: 'قطعة', stock: 25, price: 60 },
-        { code: 'SUP-PWR', kind: 'supply', name: 'كابل طاقة', unit: 'قطعة', stock: 18, price: 45 },
-        { code: 'SUP-CLEAN', kind: 'supply', name: 'منظف شاشات وأجهزة', unit: 'عبوة', stock: 11, price: 85 },
-        { code: 'PRT-SSD', kind: 'part', name: 'هارد SSD 240 جيجا', unit: 'قطعة', stock: 6, price: 1800 },
-        { code: 'PRT-RAM8', kind: 'part', name: 'رام 8 جيجا DDR4', unit: 'قطعة', stock: 9, price: 1400 },
-        { code: 'PRT-MOUSE', kind: 'part', name: 'ماوس USB', unit: 'قطعة', stock: 16, price: 220 },
-        { code: 'PRT-KB', kind: 'part', name: 'كيبورد عربي/إنجليزي', unit: 'قطعة', stock: 12, price: 350 },
-        { code: 'PRT-TRAY', kind: 'part', name: 'درج ورق طابعة HP', unit: 'قطعة', stock: 3, price: 1200 }
-      ];
+      const CATALOG = [];
       const KIND_LABEL = { ink: 'حبر', supply: 'مستلزمات', part: 'قطعة غيار' };
       // مين مدير نظم المعلومات بالمنشأة — قايمة معاينة، البرنامج بيقرا مستخدمي «لوحة التحكم والصلاحيات» الأول
-      const DEMO_APPROVERS = { 'FAC-01': 'م. سامي عبد الله', 'FAC-02': 'م. سامي عبد الله' };
+      const DEMO_APPROVERS = {};
 
       const STATUS_LABEL = {
         tech_pending: 'بانتظار رأي الدعم الفني',
@@ -13612,7 +13455,7 @@ window.nzAbout = function () {
 
       function people() {
         if (Array.isArray(window.attDemoPeople) && window.attDemoPeople.length) return window.attDemoPeople;
-        return [{ userId: 'U-12', name: 'أ. كريم عادل', facilityId: 'FAC-02' }];
+        return [];
       }
       // ممنوع UUID خام يظهر للمستخدم: بنحاول نلاقي الاسم، ولو مش معروف بنقول «مستخدم غير معروف»
       const UUID_RE_ST = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13631,26 +13474,19 @@ window.nzAbout = function () {
         try {
           const v = JSON.parse(localStorage.getItem(KEY) || 'null');
           if (v && Array.isArray(v.requests)) {
-            v.items = v.items && v.items.length ? v.items : CATALOG.map((c) => Object.assign({}, c));
-            if (!v.approvers) v.approvers = Object.assign({}, DEMO_APPROVERS);
+            /* تنظيف بقايا النسخة المزروعة على الأجهزة: أصناف وطلبات تجريبية كانت بتتكتب هنا */
+            v.items = [];
+            v.approvers = {};
+            v.requests = v.requests.filter((r) => r && !r.demo
+              && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(r.userId || ''))
+              && !/^(R-\d+|D-\d+)$/.test(String(r.id || '')));
+            write(v);
             return v;
           }
         } catch (e) { /* تجاهل */ }
-        const seeded = {
-          items: CATALOG.map((c) => Object.assign({}, c)),
-          approvers: Object.assign({}, DEMO_APPROVERS),
-          requests: [
-            { id: 'R-1', userId: 'U-13', facilityId: 'FAC-03', kind: 'ink', itemCode: 'INK-HP26A', qty: 1, at: minsAgo(150), note: 'الطابعة بتطلع ورق باهت', status: 'tech_pending', target: { type: 'device', barcode: 'AST-SUZ-D003' } },
-            { id: 'R-2', userId: 'U-15', facilityId: 'FAC-02', kind: 'supply', itemCode: 'SUP-A4', qty: 12, at: minsAgo(200), note: '', status: 'tech_rejected', techBy: 'أ. كريم عادل', techAt: minsAgo(180), techReason: 'الكمية أكبر من الحد الشهري للمنشأة — اطلب 5 رزم', target: { type: 'facility', facilityId: 'FAC-02' } },
-            { id: 'R-3', userId: 'U-12', facilityId: 'FAC-02', kind: 'part', itemCode: 'PRT-RAM8', qty: 1, at: minsAgo(95), note: 'الجهاز بيهنج مع برامج المحاسبة', status: 'manager_pending', techBy: 'أ. كريم عادل', techAt: minsAgo(80), target: { type: 'device', barcode: 'AST-SUZ-D002' } },
-            { id: 'R-4', userId: 'U-16', facilityId: 'FAC-01', kind: 'supply', itemCode: 'SUP-LAN3', qty: 2, at: minsAgo(140), note: '', status: 'approved', techBy: 'أ. كريم عادل', techAt: minsAgo(120), mgrBy: 'م. سامي عبد الله', mgrAt: minsAgo(60), target: { type: 'facility', facilityId: 'FAC-01' } },
-            { id: 'R-5', userId: 'U-11', facilityId: 'FAC-01', kind: 'part', itemCode: 'PRT-MOUSE', qty: 1, at: minsAgo(260), note: '', status: 'dispensed', techBy: 'أ. كريم عادل', techAt: minsAgo(240), mgrBy: 'م. سامي عبد الله', mgrAt: minsAgo(200), dispBy: 'م. محمود حسن', dispAt: minsAgo(150), dispQty: 1, target: { type: 'device', barcode: 'AST-SUZ-D001' } },
-            { id: 'R-6', userId: 'U-13', facilityId: 'FAC-03', kind: 'ink', itemCode: 'INK-ZD420', qty: 1, at: minsAgo(70), note: 'طابعة الباركود واقفة', status: 'approver_missing', techBy: 'أ. كريم عادل', techAt: minsAgo(50), target: { type: 'device', barcode: 'AST-SUZ-D003' } },
-            { id: 'D-1', direct: true, by: 'م. سامي عبد الله', userId: '', facilityId: 'FAC-01', kind: 'supply', itemCode: 'SUP-CLEAN', qty: 2, at: minsAgo(40), receiver: 'أ. منى سعيد — قسم الأشعة', reason: 'تجهيز غرفة الأشعة الجديدة', note: '', status: 'direct_pending', target: { type: 'facility', facilityId: 'FAC-01' } }
-          ]
-        };
-        write(seeded);
-        return seeded;
+        const empty = { items: [], approvers: {}, requests: [] };
+        write(empty);
+        return empty;
       }
 
       // الأصناف بقت في الداتابيز (state.inventory) — الكتالوج المحلي fallback بس
@@ -14770,13 +14606,7 @@ window.nzAbout = function () {
       };
 
       // ===== الأجهزة =====
-      const SC_DEMO = [
-        { barcode: 'AST-SUZ-D001', type: 'طابعة ليزر', brand: 'HP LaserJet', facilityId: 'FAC-01', departmentId: 'DEPT-01', room: 'مكتب الاستقبال' },
-        { barcode: 'AST-SUZ-D002', type: 'حاسب مكتبي', brand: 'Dell OptiPlex', facilityId: 'FAC-02', departmentId: 'DEPT-02', room: 'مكتب الدعم الفني' },
-        { barcode: 'AST-SUZ-D003', type: 'حاسب مكتبي', brand: 'Lenovo ThinkCentre', facilityId: 'FAC-03', departmentId: 'DEPT-03', room: 'مكتب الأشعة' },
-        { barcode: 'AST-SUZ-D004', type: 'طابعة باركود', brand: 'Zebra ZD420', facilityId: 'FAC-01', departmentId: 'DEPT-04', room: 'المخزن الفرعي' },
-        { barcode: 'AST-SUZ-D005', type: 'شاشة عرض', brand: 'Samsung', facilityId: 'FAC-02', departmentId: 'DEPT-02', room: 'غرفة السيرفرات' }
-      ];
+      const SC_DEMO = [];
       function devices() {
         const real = ((typeof state !== 'undefined' && Array.isArray(state.assets)) ? state.assets : [])
           .filter((a) => a && a.barcode)
@@ -14792,9 +14622,7 @@ window.nzAbout = function () {
               room: a.room || ''
             };
           });
-        const out = real.slice();
-        SC_DEMO.forEach((d) => { if (!out.some((x) => x.barcode === d.barcode)) out.push(d); });
-        return out;
+        return real.slice();
       }
       const deviceOf = (bc) => devices().find((d) => d.barcode === String(bc || '').toUpperCase()) || null;
       const devLabel = (d) => d.barcode + ' — ' + d.type + (d.brand ? ' ' + d.brand : '') + (d.room ? ' — ' + d.room : '');
@@ -14846,6 +14674,11 @@ window.nzAbout = function () {
         try {
           const v = JSON.parse(localStorage.getItem(KEY) || 'null');
           if (v && Array.isArray(v.ins) && Array.isArray(v.installs)) {
+            /* بقايا الحركات المزروعة (IN-x / OUT-x / INS-x) تتشال من على الجهاز */
+            const _seedMove = /^(IN|OUT|INS)-\d+$/;
+            ['ins', 'outs', 'installs'].forEach(function (k) {
+              if (Array.isArray(v[k])) v[k] = v[k].filter(function (r) { return r && !_seedMove.test(String(r.id || '')); });
+            });
             if (!v.plan) v.plan = Object.assign({}, DEFAULT_PLAN);
             if (!v.compat) v.compat = Object.assign({}, DEFAULT_COMPAT);
             if (!v.counter) v.counter = Object.assign({}, DEFAULT_COUNTER);
@@ -14854,47 +14687,15 @@ window.nzAbout = function () {
             return v;
           }
         } catch (e) { /* تجاهل */ }
-        const seeded = {
+        const empty = {
           plan: Object.assign({}, DEFAULT_PLAN),
           compat: Object.assign({}, DEFAULT_COMPAT),
           counter: Object.assign({}, DEFAULT_COUNTER),
           nature: Object.assign({}, DEFAULT_NATURE),
-          ins: [
-            { id: 'IN-1', at: ago(88), code: 'SUP-A4', qty: 40, supplier: 'الشركة المصرية للتوريدات', price: 190 },
-            { id: 'IN-2', at: ago(85), code: 'INK-HP26A', qty: 10, supplier: 'الشركة المصرية للتوريدات', price: 1450 },
-            { id: 'IN-3', at: ago(80), code: 'INK-CN725', qty: 6, supplier: 'النيل للطباعة', price: 980 },
-            { id: 'IN-4', at: ago(70), code: 'INK-ZD420', qty: 4, supplier: 'وكيل Zebra', price: 1200 },
-            { id: 'IN-5', at: ago(60), code: 'PRT-RAM8', qty: 6, supplier: 'تكنو ستور', price: 2200 },
-            { id: 'IN-6', at: ago(58), code: 'PRT-MOUSE', qty: 10, supplier: 'تكنو ستور', price: 320 },
-            { id: 'IN-7', at: ago(50), code: 'PRT-TRAY', qty: 2, supplier: 'تكنو ستور', price: 1650 }
-          ],
-          outs: [
-            { id: 'OUT-1', at: ago(83), code: 'INK-HP26A', qty: 2, to: 'facility', facilityId: 'FAC-01', receiver: 'مخزن منشأة الهيئة بالسويس', by: 'م. محمود حسن' },
-            { id: 'OUT-2', at: ago(66), code: 'INK-ZD420', qty: 2, to: 'tech', receiver: 'أ. كريم عادل', by: 'م. محمود حسن' },
-            { id: 'OUT-3', at: ago(41), code: 'PRT-RAM8', qty: 2, to: 'facility', facilityId: 'FAC-02', receiver: 'مكتب الدعم الفني', by: 'م. محمود حسن' },
-            { id: 'OUT-4', at: ago(19), code: 'SUP-A4', qty: 8, to: 'facility', facilityId: 'FAC-03', receiver: 'مخزن منشأة الأشعة', by: 'م. محمود حسن' },
-            { id: 'OUT-5', at: ago(46), code: 'PRT-TRAY', qty: 2, to: 'tech', receiver: 'أ. كريم عادل', by: 'م. محمود حسن' },
-            { id: 'OUT-6', at: ago(28), code: 'PRT-MOUSE', qty: 2, to: 'facility', facilityId: 'FAC-02', receiver: 'مكتب الدعم الفني', by: 'م. محمود حسن' },
-            { id: 'OUT-7', at: ago(20), code: 'SUP-PWR', qty: 1, to: 'tech', receiver: 'أ. كريم عادل', by: 'م. محمود حسن' }
-          ],
-          installs: [
-            { id: 'INS-1', at: ago(82), code: 'INK-HP26A', qty: 1, barcode: 'AST-SUZ-D001', by: 'أ. كريم عادل', counter: 12000 },
-            { id: 'INS-3', at: ago(64), code: 'INK-ZD420', qty: 1, barcode: 'AST-SUZ-D004', by: 'أ. كريم عادل', counter: 8400 },
-            { id: 'INS-4', at: ago(58), code: 'PRT-RAM8', qty: 1, barcode: 'AST-SUZ-D002', by: 'أ. كريم عادل', ticket: 'TKT-118' },
-            { id: 'INS-5', at: ago(52), code: 'INK-HP26A', qty: 1, barcode: 'AST-SUZ-D001', by: 'أ. كريم عادل', counter: 13860 },
-            { id: 'INS-6', at: ago(48), code: 'PRT-TRAY', qty: 1, barcode: 'AST-SUZ-D001', by: 'أ. كريم عادل' },
-            { id: 'INS-7', at: ago(40), code: 'PRT-RAM8', qty: 1, barcode: 'AST-SUZ-D003', by: 'أ. كريم عادل' },
-            { id: 'INS-8', at: ago(30), code: 'PRT-MOUSE', qty: 1, barcode: 'AST-SUZ-D002', by: 'أ. كريم عادل' },
-            { id: 'INS-9', at: ago(25), code: 'SUP-PWR', qty: 1, barcode: 'AST-SUZ-D005', by: 'أ. كريم عادل' },
-            { id: 'INS-10', at: ago(21), code: 'INK-HP26A', qty: 1, barcode: 'AST-SUZ-D001', by: 'أ. كريم عادل', counter: 15740 },
-            { id: 'INS-11', at: ago(18), code: 'INK-ZD420', qty: 1, barcode: 'AST-SUZ-D004', by: 'أ. كريم عادل', counter: 12950 },
-            { id: 'INS-12', at: ago(12), code: 'PRT-MOUSE', qty: 1, barcode: 'AST-SUZ-D003', by: 'أ. كريم عادل' },
-            { id: 'INS-13', at: ago(6), code: 'PRT-TRAY', qty: 1, barcode: 'AST-SUZ-D001', by: 'أ. كريم عادل' },
-            { id: 'INS-14', at: ago(3), code: 'PRT-TRAY', qty: 1, barcode: 'AST-SUZ-D001', by: 'أ. كريم عادل' }
-          ]
+          ins: [], outs: [], installs: []
         };
-        write(seeded);
-        return seeded;
+        write(empty);
+        return empty;
       }
       /* مدة التوريد ومخزون الأمان: السيرفر الأول (على الصنف نفسه) وبعده المحلي.
          القيمة اللي محدش ظبطها بتتحسب تقديرية وبتتعلّم كده في الشاشة. */
@@ -18925,9 +18726,13 @@ window.nzAbout = function () {
       }
 
       function itemsList() {
+        /* الأصناف من الداتابيز بس — الكتالوج المحلي المزروع اتشال في .533 */
+        const inv = ((typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : []);
+        if (inv.length) {
+          return inv.map((i) => ({ code: i.code, name: i.name || i.code, unit: i.unit || '', stock: Number(i.qty) || 0, kind: i.kind || '', category: i.category || '', minQty: i.minQty }));
+        }
         if (typeof window.stItems === 'function') { try { const a = window.stItems(); if (a && a.length) return a; } catch (err) { /* تجاهل */ } }
-        const v = jread('st_local_v1');
-        return (v && Array.isArray(v.items)) ? v.items : [];
+        return [];
       }
       function deviceModel(barcode) {
         const bc = String(barcode || '').toUpperCase();
