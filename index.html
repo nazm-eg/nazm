@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.474";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.475";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -208,8 +208,9 @@
         d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0f766e;color:#fff;font-family:Almarai,system-ui,sans-serif;font-weight:800;font-size:11px;text-align:center;padding:7px 10px;letter-spacing:.2px';
         d.textContent = 'جاري التحميل…';
         document.body.appendChild(d);
-        /* مفيش كلام عن «النت» — وبعد ٩ ثواني بس بنقول إن التحميل واخد وقت */
-        setTimeout(function () { try { if (!data) { d.textContent = 'التحميل واخد وقت — بنحاول تاني…'; } } catch (e) { /* تجاهل */ } }, 9000);
+        /* الرسالة صادقة: «جاري التحميل…» في الأول، وبعد ٧ ثواني تحميل فعلي
+           نقول «النت بطيء» — ولو البيانات وصلت قبل كده الرسالة بتختفي ومش بتتغير. */
+        setTimeout(function () { try { if (!data) { d.textContent = 'النت بطيء — جاري تحميل البيانات'; } } catch (e) { /* تجاهل */ } }, 7000);
         setTimeout(hideLoading, 12000);
       } catch (e) { /* تجاهل */ }
     }
