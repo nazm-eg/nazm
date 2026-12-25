@@ -444,6 +444,7 @@
     ov.setAttribute('dir', 'rtl');
     ov.id = 'nzr-overlay';
     var box = el('div', 'bg-slate-50');
+    box.id = 'nzr-screen';
     box.style.maxWidth = '100%';
     box.style.width = '100%';
     box.style.minWidth = '0';
@@ -563,6 +564,12 @@
     exp.appendChild(csvBtn); exp.appendChild(pdfBtn);
     box.appendChild(exp);
 
+    /* الأوفرلاي فيه عناصر تانية من شل البرنامج (nz-shell-nav) واخدة نص العرض —
+       نخفيها كلها ونسيب شاشة التقرير لوحدها بعرض كامل */
+    Array.prototype.slice.call(ov.children).forEach(function (ch) { if (ch !== box) ch.style.display = 'none'; });
+    box.style.width = '100%';
+    box.style.flex = '1 1 auto';
+    box.style.maxWidth = '100%';
     ov.appendChild(box);
     document.body.appendChild(ov);
     render();
