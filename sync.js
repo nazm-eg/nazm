@@ -559,8 +559,22 @@
     event.preventDefault();
     const u = val('staff-login-user'), p = $('staff-login-pass')?.value || '';
     if (!u || !p) return showBanner('أدخل اسم المستخدم وكلمة المرور.', 'error');
-    const { error } = await db.auth.signInWithPassword({ email: emailOf(u), password: p });
-    if (error) return showBanner('اسم المستخدم أو كلمة المرور غير صحيحة.', 'error');
+    const _em = emailOf(u);
+    /* قفل الحساب: ٥ محاولات غلط = ١٥ دقيقة */
+    const _lockMsg = (m) => 'الحساب مقفول مؤقتًا — حاول بعد ' + (Number(m) || 15) + ' دقيقة.';
+    try {
+      const chk = await db.rpc('nz_login_check', { p_email: _em });
+      if (!chk.error && chk.data && chk.data.locked) return showBanner(_lockMsg(chk.data.minutes), 'error');
+    } catch (e) { /* تجاهل */ }
+    const { error } = await db.auth.signInWithPassword({ email: _em, password: p });
+    if (error) {
+      try {
+        const rec = await db.rpc('nz_login_record', { p_email: _em, p_success: false });
+        if (!rec.error && rec.data && rec.data.locked) return showBanner(_lockMsg(rec.data.minutes), 'error');
+      } catch (e) { /* تجاهل */ }
+      return showBanner('اسم المستخدم أو كلمة المرور غير صحيحة.', 'error');
+    }
+    try { await db.rpc('nz_login_record', { p_email: _em, p_success: true }); } catch (e) { /* تجاهل */ }
     try {
       if (await enterStaff()) showBanner('تم تسجيل الدخول بنجاح — ' + state.session.roleLabel + ' — ' + nzSessionPlaceText());
       else { state.session = gateSession(); await db.auth.signOut(); }
