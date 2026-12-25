@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.484";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.485";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -14414,7 +14414,7 @@ window.nzAbout = function () {
           const it = itemOf(data, r.itemCode);
           const who = r.direct ? (r.receiver || r.by || '') : personOf(r.userId).name;
           const when = r.dispAt || r.mgrAt || r.at;
-          return '<tr><td>' + (i + 1) + '</td><td>' + r.id + '</td><td>' + it.name + '</td><td>' + (r.dispQty || r.qty) + ' ' + it.unit + '</td><td>' + who + '</td><td>' + String(when || '').slice(0, 16) + '</td><td style="width:22%">&nbsp;</td></tr>';
+          return '<tr><td>' + (i + 1) + '</td><td>' + r.id + '</td><td>' + it.name + '</td><td>' + (r.dispQty || r.qty) + ' ' + it.unit + '</td><td>' + who + '</td><td>' + (window.nzLocalTime ? window.nzLocalTime(when) : String(when || '').slice(0, 16)) + '</td><td style="width:22%">&nbsp;</td></tr>';
         }).join('');
         const table = '<table><thead><tr><th>م</th><th>رقم الطلب</th><th>الصنف</th><th>الكمية</th><th>المستلم</th><th>تاريخ الاعتماد / الصرف</th><th>توقيع مدير المنشأة</th></tr></thead><tbody>' +
           (rows || '<tr><td colspan="7">مفيش طلبات معتمدة في المنشأة دي.</td></tr>') + '</tbody></table>';
@@ -16160,7 +16160,7 @@ window.nzAbout = function () {
       const reqRows = reqs.slice().sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); }).slice(0, 50).map(function (r) {
         const st = String(r.status) === 'pending' ? 'بانتظار اعتماد' : (String(r.status) === 'approved' ? 'جاهز للصرف' : (String(r.status) === 'dispensed' ? 'متصرف' : (r.status || '-')));
         return '<tr>' + td('<bdi dir="ltr">' + (r.id || '') + '</bdi>') + td(r.itemName || r.itemId || '-') +
-          td(Number(r.qtyRequested || 0).toLocaleString('en-US')) + td(st) + td(facNameOf(r.facilityId)) + td('<bdi dir="ltr">' + String(r.createdAt || '').slice(0, 16) + '</bdi>') + '</tr>';
+          td(Number(r.qtyRequested || 0).toLocaleString('en-US')) + td(st) + td(facNameOf(r.facilityId)) + td('<bdi dir="ltr">' + (window.nzLocalTime ? window.nzLocalTime(r.createdAt) : String(r.createdAt || '').slice(0, 16)) + '</bdi>') + '</tr>';
       }).join('');
 
       const section = function (title, note, html) {
@@ -20436,8 +20436,8 @@ window.nzAbout = function () {
       { id: 'apps', label: 'الأنظمة وتوقف التطبيقات', perm: 'apps', run: () => switchTab('apps') }
     ] },
     { id: 'store', label: 'المخزن', color: '#047857', subs: [
-      { id: 'inventory', label: 'المخزن الرئيسي', perm: 'inventory', pill: false, run: () => switchTab('inventory') },
-      { id: 'st', label: 'طلبات المخزن', fn: 'srOpen', allow: () => true, pill: false, run: () => window.srOpen && window.srOpen() },
+      { id: 'inventory', label: 'المخزن الرئيسي', perm: 'inventory', run: () => switchTab('inventory') },
+      { id: 'st', label: 'طلبات المخزن', fn: 'srOpen', allow: () => true, run: () => window.srOpen && window.srOpen() },
       { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', allow: () => !(window.nzPlainEmployee && window.nzPlainEmployee()), run: () => window.scOpen && window.scOpen() }
     ] },
     { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
