@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.419";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.420";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -14859,13 +14859,27 @@ window.nzAbout = function () {
           requestId: null,
           notes: (reason || '') + (dev ? (' · جهاز ' + dev.barcode) : '') + (receiver ? (' · استلم: ' + receiver) : '')
         };
-        if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
+        /* الصرف بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة، وبيرجّع الأرصدة الجديدة */
+        let _resp = null;
         try {
-          await window.nzSaveInventoryItem(updated);
-          if (typeof window.nzSaveMovement === 'function') await window.nzSaveMovement(mv);
-        } catch (err) { return showBanner(err.message, 'error'); }
+          const _rpc = await window.SB.db.rpc('issue_inventory_stock', {
+            p_item_id: (invItem.id || code),
+            p_quantity: qty,
+            p_facility_id: facilityId || null,
+            p_notes: (mv && mv.notes) ? mv.notes : null,
+            p_idempotency_key: mvId
+          });
+          if (_rpc.error) throw _rpc.error;
+          _resp = _rpc.data || {};
+        } catch (err) { return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر', 'error'); }
+        const _afterQty = (_resp && _resp.quantity_after !== undefined && _resp.quantity_after !== null) ? Number(_resp.quantity_after) : (before - qty);
+        const _facQty = (_resp && _resp.facility_qty !== undefined && _resp.facility_qty !== null) ? Number(_resp.facility_qty) : null;
+        if (_facQty !== null && _resp && _resp.facility_id) {
+          window.__nzFacBal = window.__nzFacBal || {};
+          window.__nzFacBal[String(_resp.facility_id) + '|' + String(code)] = _facQty;
+        }
         const oIdx = (state.inventory || []).findIndex((i) => i.code === code);
-        if (oIdx >= 0) state.inventory[oIdx] = updated;
+        if (oIdx >= 0) { state.inventory[oIdx].qty = _afterQty; state.inventory[oIdx].unverified = false; }
         st.qty = '1'; st.receiver = ''; st.barcode = '';
         const q = document.getElementById('sc-out-qty'); if (q) q.value = '1';
         const rc = document.getElementById('sc-out-receiver'); if (rc) rc.value = '';
