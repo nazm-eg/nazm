@@ -38,8 +38,9 @@
       /* على الشاشة بس: هامش علوي يمنع قص الترويسة في المعاينة، وعرض صفحة A4 ثابت ومتوسّط.
          في الطباعة الهوامش بتيجي من @page فمفيش تكرار. */
       '@media screen{html{background:#e2e8f0}body{padding:14mm 14mm 12mm!important;width:' + (window.__nzLandscape?'297mm':'210mm') + ';max-width:' + (window.__nzLandscape?'297mm':'210mm') + ';margin:0 auto!important;background:#fff;box-shadow:0 1px 8px rgba(15,23,42,.18)}}' +
-      "body{font-family:'Almarai','NotoAr','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:10pt;line-height:1.45}" +
-      "h1,h2,h3{font-family:'Almarai',sans-serif}" +
+      /* خطوط التقرير: Cairo للترويسة والبيانات، Almarai للجداول — مقفولة بقرار منير (18 ديسمبر). */
+      "body{font-family:'Cairo','Almarai','NotoAr','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;color:#0f172a;direction:rtl;position:relative;font-size:10pt;line-height:1.45}" +
+      "h1,h2,h3{font-family:'Cairo',sans-serif}" +
       '.hd{display:flex;align-items:stretch;justify-content:space-between;gap:4mm;border-bottom:2.5pt solid #0f766e;padding-bottom:3.5mm;margin-bottom:4mm}' +
       '.hd .r{display:flex;align-items:center;gap:4mm;width:66%}' +
       '.hd .l{width:34%;text-align:left;display:flex;flex-direction:column;justify-content:center}' +
