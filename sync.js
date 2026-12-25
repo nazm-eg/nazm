@@ -446,11 +446,20 @@
     'مسؤول الدعم الفني': 'technician',
     'مسئول الدعم الفني': 'technician',
     'مهندس الدعم الفني': 'technician',
-    'مهندس دعم فني': 'technician'
+    'مهندس دعم فني': 'technician',
+    'مسؤول الدعم الفني بالفرع': 'branch_technician',
+    'مسئول الدعم الفني بالفرع': 'branch_technician',
+    'مسؤول المعمل والأشعة': 'lab_radiology',
+    'مسئول المعمل والأشعة': 'lab_radiology',
+    'مسؤول المعمل': 'lab_radiology',
+    'مسؤول الأشعة': 'lab_radiology',
+    'مشرف عام': 'general_supervisor'
   };
   const normalizeArabicRole = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
   const ROLE_ALIASES_NORM = Object.fromEntries(Object.entries(ROLE_ALIASES).map(([k, v]) => [normalizeArabicRole(k), v]));
-  const CANONICAL_ROLES = ['admin','it_manager','facility_manager','technician','storekeeper','facility_storekeeper','branch_supervisor','digital_transformation','digital_transformation_facility','employee'];
+  /* كل مفاتيح الأدوار المعتمدة — لازم تطابق window.NZ_ROLES بالحرف.
+     أي دور ناقص هنا كان بيتحوّل بصمت لدور تاني (ده اللي حصل مع دور المعمل والأشعة). */
+  const CANONICAL_ROLES = ['admin','it_manager','facility_manager','technician','branch_technician','storekeeper','facility_storekeeper','branch_supervisor','digital_transformation','digital_transformation_facility','general_supervisor','lab_radiology','employee'];
   function normalizeRoleKey(raw) {
     const r = String(raw || '').trim();
     if (!r) return '';
@@ -470,9 +479,17 @@
     const d = prof.data || {}, perms = d.permissions || [], inf = inferRoleFromPermissions(perms);
     const rawRole = String(d.role || '').trim();
     // الدور المحفوظ قد يكون المفتاح (technician) أو الاسم الوظيفي (مسؤول الدعم الفني بالمنشأة) وكلاهما لنفس الدور
-    const effectiveRole = normalizeRoleKey(rawRole) || inf.role;
+    const knownRole = normalizeRoleKey(rawRole);
+    /* مفيش تحويل صامت: دور محفوظ غير معروف = الدخول بيترفض برسالة واضحة،
+       بدل ما الحساب يدخل بصلاحيات دور تاني من غير ما حد يعرف. */
+    if (rawRole && !knownRole) {
+      showBanner('دور حسابك «' + rawRole + '» غير معروف للنظام — الدخول اتمنع لحد ما إدارة النظام تصحّح الدور. (مفيش تحويل تلقائي لدور تاني)', 'error');
+      try { await db.auth.signOut(); } catch (e0) { /* تجاهل */ }
+      return false;
+    }
+    const effectiveRole = knownRole || inf.role;
     // الاسم المعروض بيتحسب دايمًا من مصدر الأسماء الواحد — مش من نص محفوظ في البروفايل
-    const effectiveRoleLabel = window.NZ_ROLE_LABEL(effectiveRole, (normalizeRoleKey(rawRole) ? '' : (d.roleLabel || rawRole)) || inf.roleLabel);
+    const effectiveRoleLabel = window.NZ_ROLE_LABEL(effectiveRole, (knownRole ? '' : (d.roleLabel || rawRole)) || inf.roleLabel);
     state.session = {
       mode: 'staff', userId: prof.id, userName: d.name || prof.username, phone: d.phone || '',
       role: effectiveRole, roleLabel: effectiveRoleLabel,
