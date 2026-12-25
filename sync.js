@@ -497,6 +497,22 @@
     };
     state.activeTab = hasPermission('dashboard_view') ? 'dashboard' : 'tickets';
     await loadData();
+    /* نطاق الفرع: الأدوار الفرعية (مشرف الفرع / التحول الرقمي بالفرع / الدعم الفني بالفرع)
+       مالهاش منشأة واحدة، ونطاقها = كل منشآت فرعها. قبل كده الجلسة كانت بتطلع «بدون منشأة»
+       فأي شاشة بتفلتر بالمنشأة كانت تطلع فاضية لهم. */
+    try {
+      const BRANCH_ROLES = ['branch_supervisor', 'digital_transformation', 'branch_technician'];
+      if (!(state.session.facilityIds || []).length && BRANCH_ROLES.indexOf(state.session.role) > -1) {
+        let brs = (state.session.branchIds || []).slice();
+        if (!brs.length && Array.isArray(state.branches) && state.branches.length) brs = [state.branches[0].id];
+        const facs = (state.facilities || []).filter((f) => brs.indexOf(f.branchId || 'BR-01') > -1).map((f) => f.id);
+        if (facs.length) {
+          state.session.branchIds = brs;
+          state.session.facilityIds = facs;
+          state.session.facilityId = facs[0];
+        }
+      }
+    } catch (eBr) { /* تجاهل */ }
     /* قايمة الزملاء (الروستر/الحضور) — بتتقرا من الداتا وبتحترم عزل المنشأة في RLS.
        قبل كده كانت بتفضل فاضية لغير مدير النظام، فشاشة الروستر كانت فاضية أو بتقع على بيانات وهمية. */
     if (!(state.users || []).length) {
