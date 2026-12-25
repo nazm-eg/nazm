@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.480";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.481";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11011,22 +11011,28 @@ window.nzAbout = function () {
       function rqMine() {
         const s = state.session || {};
         const myPhone = nzNormPhone(s.phone);
+        const myId = String(s.userId || '');
+        /* الهوية أهم من رقم الهاتف: التذكرة بتحفظ requesterUserId/createdByUserId،
+           والهاتف في الفورم ممكن يفضل فاضي أو يتكتب غلط فيضيع البلاغ من صاحبه. */
+        const mineById = (t) => !!myId && (String(t.requesterUserId || '') === myId || String(t.createdByUserId || '') === myId);
         const live = new Map((state.tickets || []).map((t) => [t.id, t]));
         const seen = new Set();
         const out = [];
-        if (myPhone) {
-          (state.tickets || []).forEach((t) => {
-            if (nzNormPhone(t.requesterPhone) !== myPhone) return;
-            if (seen.has(t.id)) return;
-            seen.add(t.id);
-            out.push(t);
-          });
-        }
+        (state.tickets || []).forEach((t) => {
+          const byPhone = myPhone && nzNormPhone(t.requesterPhone) === myPhone;
+          if (!byPhone && !mineById(t)) return;
+          if (seen.has(t.id)) return;
+          seen.add(t.id);
+          out.push(t);
+        });
         rqStoreRead().forEach((x) => {
           if (seen.has(x.id)) return;
           const px = nzNormPhone(x.requesterPhone);
-          if (px && myPhone && px !== myPhone) return;
-          if (!px && x.facilityId !== s.facilityId) return;
+          const localMine = mineById(x);
+          if (!localMine) {
+            if (px && myPhone && px !== myPhone) return;
+            if (!px && x.facilityId !== s.facilityId) return;
+          }
           seen.add(x.id);
           const l = live.get(x.id);
           out.push(l ? Object.assign({}, x, { status: l.status, assignee: l.assignee, resolver: l.resolver, resolvedAt: l.resolvedAt }) : x);
