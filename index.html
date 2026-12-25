@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.373";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.374";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -502,6 +502,7 @@ html,body{max-width:100% !important;overflow-x:hidden !important}
 #nz-bar-title{min-width:0 !important;flex:0 1 auto !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
 #main-app-shell,#sc-shell,#co-shell,#dt-shell,#att-shell,#sr-shell,#st-shell,#tech-shell,#requester-shell,[data-tab-panel]{max-width:100% !important;min-width:0 !important}
 /* شرائط التابات: سحب أفقي بدل ما تبوّظ الصفحة */
+table.nz-no-facbal .nz-facbal{display:none!important}
 @media (max-width:640px){.nz-sm-hide{display:none!important}#nz-inv-items-wrap td,#nz-inv-items-wrap th{padding:6px 4px!important;font-size:10px!important}}
 #sr-tabs,#st-tabs{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-width:100% !important;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 #sr-tabs>button,#st-tabs>button{flex:0 0 auto !important;white-space:nowrap !important}
@@ -2211,7 +2212,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <th class="p-3 nz-sm-hide">الفئة</th>
                   <th class="p-3">اسم الصنف</th>
                   <th class="p-3 text-[11px] nz-sm-hide">الماركة</th>
-                  <th class="p-3">رصيد المنشأة</th>
+                  <th class="p-3 nz-facbal">رصيد المنشأة</th>
                   <th class="p-3">الرصيد الحالي</th>
                   <th class="p-3">آخر وارد</th>
                   <th class="p-3">آخر صرف</th>
@@ -7742,6 +7743,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       /* الرصيد من الحركات لازم يتحسب قبل الرسم — كان بيتحسب في مسار التقارير بس،
          فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد» على الجدول. */
       try { if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances(); } catch (eRB) { /* تجاهل */ }
+      /* «رصيد المنشأة» مالوش معنى لأمين المخزن الرئيسي (مالوش منشأة) — العمود يختفي بدل ما يبقى شرطات */
+      try {
+        const _tbl = tbody.closest('table');
+        const _s = state.session || {};
+        const _fac = (_s.facilityIds && _s.facilityIds.length) ? _s.facilityIds : (_s.facilityId ? [_s.facilityId] : []);
+        const _adminish = (typeof isAdminPerm === 'function' && isAdminPerm()) || (typeof nzSeesAllFacs === 'function' && nzSeesAllFacs());
+        if (_tbl) _tbl.classList.toggle('nz-no-facbal', !_fac.length || (_adminish && !_fac.length));
+      } catch (eFB) { /* تجاهل */ }
       const isStorekeeper = state.session.mode === 'staff' && state.session.role === 'storekeeper' && hasPermission('inventory_manage');
       const INV_PAGE = 100;
       const invShown = Math.min(state.inventory.length, window.__nzInvShown || INV_PAGE);
@@ -7759,7 +7768,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3 nz-sm-hide">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600 nz-sm-hide">${escapeEquipmentHtml(item.brand)}</td>
-                  <td class="p-3 text-[11px] font-bold">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>
+                  <td class="p-3 text-[11px] font-bold nz-facbal">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>
                   <td class="p-3 font-extrabold">${_unv ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>' : nzQtyText(_qty||0)}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
