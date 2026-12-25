@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.362";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.363";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -3718,6 +3718,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if (r.status === 'pending' && canApp) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDecide&&window.srDecide(\'' + notifEsc(r.id) + '\',true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
           '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srReject&&window.srReject(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         if (r.status === 'approved' && canIss) btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.srDispense&&window.srDispense(\'' + notifEsc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
+        btns += '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();try{window.srOpen&&window.srOpen();window.srDetails&&window.srDetails(\'' + notifEsc(r.id) + '\')}catch(e){}" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-[11px] font-extrabold cursor-pointer">فتح الطلب</button>';
         if (!btns) btns = '<span class="text-[10px] text-slate-500">مفيش إجراء متاح ليك على الطلب ده — عرض بس.</span>';
         return '<div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-1">' + head('تفاصيل طلب المخزن ' + r.id) +
           row('الصنف', (it && it.name) || r.itemName || r.itemId) +
@@ -21404,13 +21405,43 @@ window.nzAbout = function () {
     try {
       const roleByStage = { awaiting_tech: 'technician', awaiting_facility_it: 'it_manager', awaiting_general: 'branch_supervisor', ready: 'storekeeper', dispensed: null, rejected: null };
       const roleId = roleByStage[stage];
+      /* إشعار لصاحب الطلب لما يتصرف أو يترفض (مع السبب) */
+      if (r && (stage === 'dispensed' || stage === 'rejected') && r.createdBy) {
+        try {
+          const n2 = {
+            id: 'NB-' + Date.now() + '-R' + Math.floor(Math.random() * 1000),
+            kind: 'request',
+            title: stage === 'dispensed' ? 'طلبك اتصرف' : 'طلبك اترفض',
+            body: (r.itemName || r.itemId || 'صنف') + ' — كمية ' + (r.qtyDispensed || r.qtyApproved || r.qtyRequested || '-') +
+              (stage === 'rejected' ? (' — السبب: ' + (r.rejectReason || 'مش مسجل')) : ''),
+            text: '',
+            priority: 'important',
+            audience: { type: 'user', id: String(r.createdBy) },
+            targetType: 'request',
+            targetId: String(r.id),
+            senderId: state.session ? state.session.userId : null,
+            senderName: state.session ? state.session.userName : null,
+            createdAt: new Date().toISOString(),
+            time: new Date().toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+            read: false,
+            facilityId: r.facilityId || null
+          };
+          n2.text = n2.title + ' — ' + n2.body;
+          state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+          state.notifications.unshift(n2);
+          try { persistNotif(n2); } catch (e3) { /* تجاهل */ }
+        } catch (e4) { /* تجاهل */ }
+      }
       if (!roleId || !r) return;
       const now = new Date();
       const title = 'طلب مخزن: ' + (STAGE_LBL[stage] || stage);
       const body = (r.itemName || r.itemId || 'صنف') + ' — كمية ' + (r.qtyApproved || r.qtyRequested || '-') + ' — ' + (function () { try { return facNameOf ? '' : ''; } catch (e) { return ''; } })() + (r.facilityName || r.facilityId || '');
       const n = {
         id: 'NB-' + now.getTime() + '-' + Math.floor(Math.random() * 1000),
-        kind: 'broadcast',
+        kind: 'request',
+        targetType: 'request',
+        targetId: String(r.id),
+        requestId: String(r.id),
         title: title,
         body: body,
         text: title + ' — ' + body,
