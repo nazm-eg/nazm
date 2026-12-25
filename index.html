@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.431";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.432";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -10362,6 +10362,25 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       document.getElementById('user-action-modal').classList.remove('hidden');
     }
 
+    window.nzForcePasswordChange = async function (userId, name) {
+      if (!userId) return showBanner('مستخدم غير معروف.', 'error');
+      let canManage = false;
+      try { canManage = (typeof hasPermission === 'function' && (hasPermission('users_manage') || hasPermission('admin_panel'))); } catch (e) { canManage = false; }
+      if (!canManage) return showBanner('ده متاح لصاحب صلاحية إدارة المستخدمين.', 'error');
+      const who = name || 'المستخدم';
+      if (typeof confirm === 'function' && !confirm('تطلب من «' + who + '» يغيّر كلمة المرور عند أول دخول؟')) return;
+      const db = window.SB && window.SB.db;
+      if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+      try {
+        const r = await db.rpc('nz_password_force', { p_user_id: userId, p_must: true });
+        if (r.error) throw r.error;
+        showBanner('تم — ' + who + ' هيطلب منه يغيّر كلمة المرور عند أول دخول.', 'success');
+        try { recordProgramActivity('طلب تغيير كلمة المرور (' + who + ')'); } catch (e2) { }
+      } catch (e) {
+        showBanner('تعذر الطلب: ' + (e.message || e), 'error');
+      }
+    };
+
     function executeDeleteUser(userId) {
       if (userId === 'U-01') return;
       const target = state.users.find((x) => x.id === userId);
@@ -10408,6 +10427,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
                   <button type="button" onclick="event.stopPropagation();var m=this.nextElementSibling;var open=m.style.display==='block';document.querySelectorAll('.nz-user-menu').forEach(function(x){x.style.display='none'});m.style.display=open?'none':'block';" class="px-2 py-1 rounded-lg border border-slate-300 text-slate-600 font-black text-[12px] cursor-pointer" aria-label="خيارات">⋮</button>
                   <div class="nz-user-menu" style="display:none;position:absolute;z-index:30;inset-inline-start:0;top:100%;margin-top:4px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 24px -12px rgba(15,23,42,.35);min-width:150px;padding:4px">
                     <button type="button" onclick="openChangePasswordModal('${u.id}')" class="block w-full text-right px-2.5 py-1.5 rounded-md text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">كلمة المرور</button>
+                    ${(function(){try{return (typeof hasPermission==='function' && (hasPermission('users_manage')||hasPermission('admin_panel')));}catch(e){return false;}})() ? `<button type="button" onclick="nzForcePasswordChange('${u.id}', this.getAttribute('data-n'))" data-n="${(u.name||'').replace(/"/g,'')}" class="block w-full text-right px-2.5 py-1.5 rounded-md text-[11px] font-bold text-indigo-800 hover:bg-indigo-50 cursor-pointer">اطلب تغيير كلمة المرور</button>` : ''}
                     ${u.username !== 'admin' ? `<button type="button" onclick="confirmDeleteUser('${u.id}')" class="block w-full text-right px-2.5 py-1.5 rounded-md text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">حذف المستخدم</button>` : ''}
                   </div>
                 </div>
