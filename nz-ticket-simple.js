@@ -982,6 +982,15 @@
         (rejected
           ? '<div class="nzt-row"><i>سبب الرفض</i><b style="color:#b91c1c;text-align:left">' + esc(r.rejectReason || 'مش مسجل') + (r.rejectNote ? (' — ' + esc(r.rejectNote)) : '') + (r.decidedBy ? (' · ' + esc(r.decidedBy)) : '') + '</b></div>'
           : '') +
+        '<div class="nzt-row"><i>رصيد المنشأة</i><b>' + (function () {
+          try {
+            const code = String(r.itemId || r.itemCode || '');
+            const fid = String(r.facilityId || (t && t.facilityId) || '');
+            const v = (window.__nzFacBal || {})[fid + '|' + code];
+            if (v === undefined || v === null) return '<span style="color:#64748b">مفيش حركة على المنشأة دي</span>';
+            return (Number(v) > 0 ? 'متاح ' : '<span style="color:#b45309">خلص — ') + Number(v) + (Number(v) > 0 ? '' : '</span>');
+          } catch (e) { return '—'; }
+        })() + '</b></div>' +
         '<div class="nzt-row"><i>الرصيد</i><b>' + (function () {
           if (r.stockState === 'unavailable') return '<span style="color:#b45309">غير متاح — محتاج توفير</span>';
           try {

@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.361";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.362";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7743,6 +7743,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <td class="p-3">${escapeEquipmentHtml(item.category)}</td>
                   <td class="p-3 font-bold">${escapeEquipmentHtml(item.name)}</td>
                   <td class="p-3 text-[11px] text-slate-600">${escapeEquipmentHtml(item.brand)}</td>
+                  <td class="p-3 text-[11px] font-bold">${(() => { const fb = (window.__nzFacBal || {})[String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '') + '|' + String(item.code || item.id)]; return (fb === undefined || fb === null) ? '<span class="text-slate-400">—</span>' : nzQtyText(fb); })()}</td>
                   <td class="p-3 font-extrabold">${_unv ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold" title="الرصيد غير مقروء من المصدر — محتاج مراجعة">غير مؤكد</span>' : nzQtyText(_qty||0)}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.in ? (Math.abs(l.in.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.in.at + '</bdi>') : '—'; })()}</td>
                   <td class="p-3 text-[11px] whitespace-nowrap">${(() => { const l = (window.__nzLastMoves || {})[String(item.code || item.id)] || {}; return l.out ? (Math.abs(l.out.qty).toLocaleString('en-US') + ' — <bdi dir="ltr">' + l.out.at + '</bdi>') : '—'; })()}</td>
@@ -7755,10 +7756,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               `;
             })
             .join('')
-        : '<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد أصناف في المخزن.</td></tr>';
+        : '<tr><td colspan="9" class="p-4 text-center text-slate-500">لا توجد أصناف في المخزن.</td></tr>';
       if (state.inventory.length > invShown) {
         const moreTr = document.createElement('tr');
-        moreTr.innerHTML = '<td colspan="8" class="p-2"><button type="button" class="w-full rounded-xl border border-teal-700 text-teal-800 text-[12px] font-extrabold py-2 cursor-pointer">عرض المزيد (' + (state.inventory.length - invShown) + ')</button></td>';
+        moreTr.innerHTML = '<td colspan="9" class="p-2"><button type="button" class="w-full rounded-xl border border-teal-700 text-teal-800 text-[12px] font-extrabold py-2 cursor-pointer">عرض المزيد (' + (state.inventory.length - invShown) + ')</button></td>';
         moreTr.querySelector('button').onclick = function () { window.__nzInvShown = (window.__nzInvShown || 100) + 100; renderInventory(); };
         tbody.appendChild(moreTr);
       }
@@ -15066,14 +15067,40 @@ window.nzAbout = function () {
       if (!box) return;
       let rows = [];
       try {
-        const r = await window.SB.db.from('inventory_stock_movements')
-          .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at')
-          .order('created_at', { ascending: false }).limit(500);
-        if (!r.error && Array.isArray(r.data)) rows = r.data.map(function (m) {
-          return { id: m.id, itemCode: m.item_id, quantity: m.quantity_delta, type: m.movement_type,
-                   referenceNumber: m.reference_number, notes: m.notes, performedBy: m.performed_by,
-                   performedAt: m.created_at, after: m.quantity_after };
-        });
+        const seen = {};
+        /* المصدر اللي البرنامج بيكتب فيه فعلاً: hd_records / inventory_movements */
+        try {
+          const r2 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1500);
+          if (!r2.error && Array.isArray(r2.data)) {
+            r2.data.map(function (x) { return x.data; }).filter(Boolean).forEach(function (m) {
+              const id = String(m.id || '');
+              if (id) seen[id] = true;
+              rows.push({
+                id: m.id, itemCode: m.itemCode || m.item_code || m.itemId || '',
+                quantity: Math.abs(Number(m.quantity || m.qty || 0)) || 0,
+                type: m.movementType || m.type || '',
+                referenceNumber: m.referenceNumber || m.requestId || '',
+                notes: m.notes || '',
+                performedBy: m.performedByName || m.performedBy || '',
+                performedAt: m.performedAt || m.createdAt || m.at || '',
+                after: m.quantityAfter
+              });
+            });
+          }
+        } catch (e1) { /* تجاهل */ }
+        /* الجدول القديم (لو فيه بيانات تاريخية) — بنضيف اللي مش موجود بالـid */
+        try {
+          const r = await window.SB.db.from('inventory_stock_movements')
+            .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at')
+            .order('created_at', { ascending: false }).limit(500);
+          if (!r.error && Array.isArray(r.data)) r.data.forEach(function (m) {
+            if (seen[String(m.id)]) return;
+            rows.push({ id: m.id, itemCode: m.item_id, quantity: Math.abs(Number(m.quantity_delta) || 0), type: m.movement_type,
+                     referenceNumber: m.reference_number, notes: m.notes, performedBy: m.performed_by,
+                     performedAt: m.created_at, after: m.quantity_after });
+          });
+        } catch (e2) { /* تجاهل */ }
+        rows.sort(function (a, b) { return String(b.performedAt || '').localeCompare(String(a.performedAt || '')); });
       } catch (e) {}
       if (!(state.inventory || []).length && window.nzInvRepLoad) { try { await window.nzInvRepLoad(true); } catch (e0) {} }
       const nameOf = {};
@@ -15190,6 +15217,24 @@ window.nzAbout = function () {
           else if (t === 'out' || t === 'issue' || t === 'dispense' || t === 'consumption') bal[code] -= q;
         });
         window.__nzBalMap = bal;
+        /* رصيد كل منشأة من كل صنف = وارد - صرف على نفس المنشأة (من الحركات) */
+        try {
+          const facBal = {};
+          mv.forEach(function (m) {
+            if (!m) return;
+            const rawKey = m.itemCode || m.item_code || m.itemId || m.item_id || '';
+            const code = idToCode[String(rawKey)] || String(rawKey);
+            const fid = String(m.facilityId || m.facility_id || '');
+            if (!code || !fid) return;
+            const t = String(m.movementType || m.type || '');
+            const q = Number(m.quantity || m.qty || 0) || 0;
+            const k = fid + '|' + code;
+            facBal[k] = facBal[k] || 0;
+            if (t === 'in' || t === 'receipt' || t === 'return' || t === 'transfer_in') facBal[k] += q;
+            else if (t === 'out' || t === 'issue' || t === 'dispense' || t === 'consumption' || t === 'install' || t === 'transfer_out') facBal[k] -= q;
+          });
+          window.__nzFacBal = facBal;
+        } catch (e3) { /* تجاهل */ }
         let fixed = 0;
         (state.inventory || []).forEach(function (it) {
           if (!it) return;
@@ -20765,6 +20810,7 @@ window.nzAbout = function () {
         '<div class="w-16"></div>' +
       '</div>' +
       '<div class="p-3 max-w-[900px] mx-auto space-y-3">' +
+        '<div id="sr-dash" class="space-y-2"></div>' +
         '<div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-1 flex items-center gap-1" id="sr-tabs"></div>' +
         '<div id="sr-period" class="hidden items-center gap-2"></div>' +
         '<div id="sr-stage-class" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>' +
@@ -20934,8 +20980,66 @@ window.nzAbout = function () {
       '</div>';
   }
 
+  /* داشبورد أمين المخزن: ٣ أرقام + الطلبات اللي في الطريق (وواقف عند مين) + المخزون اللي محتاج تدخل */
+  function srStoreDash() {
+    if (!canIssue()) return '';
+    try {
+      const all = reqs();
+      const inFlight = all.filter(function (r) { return String(r.status || '') === 'pending'; });
+      const ready = all.filter(function (r) { return r.status === 'approved' || r.status === 'direct_pending'; });
+      const today = nowStr().slice(0, 10);
+      const doneToday = all.filter(function (r) { return r.status === 'dispensed' && String(r.dispensedAt || '').slice(0, 10) === today; });
+      const mins = function (at) {
+        try {
+          const t0 = new Date(String(at || '').replace(' ', 'T')).getTime();
+          if (!t0 || isNaN(t0)) return '';
+          const m = Math.max(0, Math.round((Date.now() - t0) / 60000));
+          const h = Math.floor(m / 60);
+          return (h ? h + ' س ' : '') + (m % 60) + ' د';
+        } catch (e) { return ''; }
+      };
+      const card = function (label, val, tone) {
+        return '<div class="rounded-2xl border p-3 text-center ' + tone + '">' +
+          '<div class="text-[11px] font-bold">' + label + '</div>' +
+          '<div class="text-2xl font-black">' + val + '</div></div>';
+      };
+      const stageWho = function (r) {
+        const st = stageOf(r);
+        const m = { awaiting_tech: 'الدعم الفني', awaiting_facility_it: 'مدير التحول الرقمي بالمنشأة', awaiting_general: 'المشرف العام', ready: 'جاهز ليك', awaiting_approval: 'بانتظار الاعتماد' };
+        return m[st] || 'بانتظار الاعتماد';
+      };
+      const rowsFlight = inFlight.slice(0, 6).map(function (r) {
+        return '<button type="button" onclick="srDetails(\'' + esc(r.id) + '\')" class="w-full text-right rounded-xl border border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">' +
+          '<span class="min-w-0"><span class="block text-[12px] font-extrabold text-teal-950 truncate">' + esc(r.itemName || r.itemId) + ' × ' + (Number(r.qtyRequested) || 0) + '</span>' +
+          '<span class="block text-[10px] text-slate-500">واقف عند: ' + esc(stageWho(r)) + (mins(r.createdAt) ? (' · ' + mins(r.createdAt)) : '') + '</span></span>' +
+          '<span class="shrink-0 text-[10px] font-bold text-teal-800">تفاصيل</span></button>';
+      }).join('');
+      const lowStock = (state.inventory || []).filter(function (i) {
+        const q = Number(i.qty);
+        return i.unverified || (Number.isFinite(q) && q <= Number(i.minQty ?? 3));
+      }).slice(0, 6).map(function (i) {
+        return '<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900 flex items-center justify-between gap-2">' +
+          '<span class="truncate">' + esc(i.name || i.code) + '</span>' +
+          '<span class="shrink-0">' + (i.unverified ? 'رصيد غير مؤكد' : ('باقي ' + (Number(i.qty) || 0))) + '</span></div>';
+      }).join('');
+      return '<div class="space-y-2 mb-2">' +
+        '<div class="grid grid-cols-3 gap-2">' +
+          card('في الطريق', inFlight.length, 'bg-sky-50 border-sky-200 text-sky-900') +
+          card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-200 text-emerald-900') +
+          card('صرفت النهاردة', doneToday.length, 'bg-teal-50 border-teal-200 text-teal-900') +
+        '</div>' +
+        (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '') +
+        (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل</div>' + lowStock + '</div>' : '') +
+        '</div>';
+    } catch (e) { return ''; }
+  }
+
   function srRenderCore() {
     try { if (typeof window.nzMigrateDirectPending === 'function') window.nzMigrateDirectPending(); } catch (e0) { /* تجاهل */ }
+    try {
+      const dashEl = document.getElementById('sr-dash');
+      if (dashEl) dashEl.innerHTML = srStoreDash();
+    } catch (e1) { /* تجاهل */ }
     /* متاحة من برّه الـIIFE عشان الغلاف الآمن اللي تحت يقدر ينادي عليها */
     const tabsEl = document.getElementById('sr-tabs');
     if (tabsEl) {
