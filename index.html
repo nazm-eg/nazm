@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.489";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.490";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3785,6 +3785,17 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
 
     // عنوان الإشعار اللي بيتعرض للمستخدم: اسم المنشأة كبير، ورقم التذكرة سطر صغير تحته
+    /* أي تاريخ خام (ISO) في نص إشعار بيتحول لتوقيت القاهرة المقروء قبل العرض */
+    function nzCleanWhen(v) {
+      const s = String(v == null ? '' : v);
+      if (!s) return '';
+      try {
+        return s.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z?/g, function (iso) {
+          try { return (typeof window.nzLocalTime === 'function') ? window.nzLocalTime(iso) : iso; } catch (e) { return iso; }
+        });
+      } catch (e) { return s; }
+    }
+    window.nzCleanWhen = nzCleanWhen;
     function notifDisplay(n) {
       const facName = (fid) => {
         try {
@@ -3794,6 +3805,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         } catch (e) { return ''; }
       };
       const tg = notifTargetOf(n);
+      /* إشعار تحول بلاغ: العنوان لازم يقول اللي حصل، مش اسم المنشأة */
+      if (n && (n.notificationType === 'ticket_update') && (n.title || n.text)) {
+        return { title: String(n.title || n.text), sub: String(n.body || ''), target: tg };
+      }
       let t = null;
       if (tg && tg.type === 'ticket') t = (state.tickets || []).find((x) => String(x.id) === String(tg.id)) || null;
       if (tg && tg.type === 'workorder') {
@@ -3846,7 +3861,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           row('المنشأة', (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : t.facilityId) || '') +
           row('القسم', t.department || '') +
           row('فتحها', t.createdByName || t.requesterName || '') +
-          row('الوقت', t.createdAt || '') +
+          row('الوقت', (window.nzLocalTime ? window.nzLocalTime(t.createdAt) : (t.createdAt || ''))) +
           row('الحالة', t.status || '') +
           row('المسار', t.track || '') +
           row('اتفتحت بمعرفة', t.openedBy || t.assignedTo || '') +
@@ -3983,7 +3998,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const prio = n.priority || 'normal';
       const tone = prio === 'urgent' ? 'bg-rose-100 text-rose-800 border-rose-200' : prio === 'important' ? 'bg-amber-100 text-amber-900 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200';
       let when = n.time || '';
-      if (n.createdAt) { try { when = new Date(n.createdAt).toLocaleString('ar-EG'); } catch (e) { /* تجاهل */ } }
+      if (n.createdAt) { try { when = (typeof window.nzLocalTime === 'function') ? window.nzLocalTime(n.createdAt) : new Date(n.createdAt).toLocaleString('ar-EG'); } catch (e) { /* تجاهل */ } }
       const sender = n.senderName || '';
       const aud = notifAudienceText(n.audience);
       const disp = notifDisplay(n);
@@ -4162,10 +4177,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 const d = notifDisplay(n);
                 return `
                 <button type="button" onclick="window.notifOpen && window.notifOpen('${n.id}')" class="block w-full text-right p-3 text-xs cursor-pointer hover:brightness-[0.97] ${notifRead(n) ? 'bg-white text-slate-600' : (n.priority === 'urgent' ? 'bg-rose-50 text-rose-900 font-semibold' : n.priority === 'important' ? 'bg-amber-50 text-amber-900 font-semibold' : 'bg-teal-50/70 text-slate-900 font-semibold')}">
-                  <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${d.title}</div>
-                  ${d.sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${d.sub}</div>` : ''}
+                  <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${window.nzCleanWhen(d.title)}</div>
+                  ${d.sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${window.nzCleanWhen(d.sub)}</div>` : ''}
                   <div class="flex items-center justify-between gap-2 mt-1">
-                    <span class="text-[10px] text-slate-400">${n.time || ''}</span>
+                    <span class="text-[10px] text-slate-400">${window.nzCleanWhen(n.time)}</span>
                     <span class="text-[10px] font-bold text-teal-800">${d.target ? 'فتح ›' : 'اقرأ ›'}</span>
                   </div>
                 </button>
@@ -4185,9 +4200,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 return `
                 <div class="p-3 rounded-xl border ${notifRead(n) ? 'border-slate-200 bg-slate-50 text-slate-600' : (n.priority === 'urgent' ? 'border-rose-300 bg-rose-50 text-rose-950' : n.priority === 'important' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-teal-200 bg-teal-50/60 text-slate-900')} text-xs flex items-start justify-between gap-2">
                   <div class="cursor-pointer" onclick="window.notifOpen && window.notifOpen('${n.id}')">
-                    <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${d.title}</div>
-                    ${d.sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${d.sub}</div>` : ''}
-                    <div class="text-[11px] text-slate-400 mt-0.5">${n.time || ''}${d.target ? ' • <span class="font-bold text-teal-800">افتح ›</span>' : ' • <span class="font-bold text-teal-800">اقرأ الرسالة ›</span>'}</div>
+                    <div class="font-bold">${n.priority === 'urgent' ? '🔴 ' : n.priority === 'important' ? '🟠 ' : ''}${window.nzCleanWhen(d.title)}</div>
+                    ${d.sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${window.nzCleanWhen(d.sub)}</div>` : ''}
+                    <div class="text-[11px] text-slate-400 mt-0.5">${window.nzCleanWhen(n.time)}${d.target ? ' • <span class="font-bold text-teal-800">افتح ›</span>' : ' • <span class="font-bold text-teal-800">اقرأ الرسالة ›</span>'}</div>
                   </div>
                   ${
                     !notifRead(n)

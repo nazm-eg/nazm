@@ -86,11 +86,13 @@
       const iso = new Date().toISOString();
       let who = '';
       try { who = (state.session && (state.session.userName || state.session.name)) || ''; } catch (e) { who = ''; }
+      let whenTxt = '';
+      try { whenTxt = (typeof window.nzLocalTime === 'function') ? window.nzLocalTime(iso) : ''; } catch (eT) { whenTxt = ''; }
       db.from('hd_records').insert([{ collection: 'notifications', id: nid, data: {
-        id: nid, text: text, time: iso, createdAt: iso, read: false,
+        id: nid, title: text, body: '', text: text, time: whenTxt || iso, createdAt: iso, read: false,
         notificationType: 'ticket_update', targetType: 'ticket', targetId: String(t.id),
         audience: 'user', userId: uid, facilityId: t.facilityId || '', senderName: who || 'نُظُم'
-      } }]).then(function () { /* تجاهل */ });
+      } }]).then(function (r) { if (r && r.error) { try { console.error('[nz] notif insert failed', r.error); } catch (e) {} } });
     } catch (e) { /* الإشعار مش حرج */ }
   }
   window.nzNotifyRequester = nzNotifyRequester;
