@@ -78,7 +78,7 @@
       if (!uid) return;
       const st = String(t.status || '');
       let text = '';
-      if (st.indexOf('قيد التنفيذ') > -1) text = 'تم استلام بلاغك #' + t.id + ' — جاري التنفيذ.';
+      if (st.indexOf('قيد التنفيذ') > -1 || st.indexOf('تم الاستلام') > -1) text = 'تم استلام بلاغك #' + t.id + ' — جاري التنفيذ.';
       else if (st.indexOf('مغلق') > -1 || st.indexOf('مستعادة') > -1) text = 'تم إغلاق بلاغك #' + t.id + ' بعد المعالجة.';
       else if (st.indexOf('مرفوض') > -1) text = 'تم رفض بلاغك #' + t.id + (t.rejectReason ? ' — السبب: ' + t.rejectReason : '.');
       if (!text) return;
