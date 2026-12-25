@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.412";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.413";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -4938,6 +4938,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       /* أمين المخزن بيفتح المخزن على تاب «الداشبورد» أول مرة — وبعدها بيفضل على اختياره */
       if (tabName === 'inventory') {
         try {
+          /* شاشة المخزن هي اللي تكسب: قفل شاشة طلبات المخزن لو كانت مفتوحة فوقها،
+             وأظهر لوحة المخزن تاني بعد أي إعادة رسم — قبل كده كانت بتفضل مخفية والمستخدم يشوف تاب فاضي. */
+          const _sr = document.getElementById('sr-shell'); if (_sr) _sr.classList.add('hidden');
+          const _main = document.getElementById('main-app-shell'); if (_main) _main.classList.remove('hidden');
+          document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
+            panel.classList.toggle('hidden', panel.getAttribute('data-tab-panel') !== 'inventory');
+          });
           const _rk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session && state.session.role) : '';
           const _isStore = state.session && state.session.mode === 'staff' && (_rk === 'storekeeper' || _rk === 'facility_storekeeper');
           if (_isStore && !window.__nzInvTab && window.nzInvTab) window.nzInvTab('dash');
