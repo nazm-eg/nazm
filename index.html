@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.440";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.441";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12736,7 +12736,13 @@ window.nzAbout = function () {
         const data = read();
         const me = myPerson();
         const asset = assetOf(barcode);
-        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: (asset && asset.facilityId) || me.facilityId || null };
+        /* مسح جهاز مش في السجل = مرفوض: مفيش أي تغيير على الشاشة ولا صف على السيرفر */
+        if (!asset) {
+          scanNote('<span class="text-rose-700 font-bold">الباركود «' + barcode + '» مش في سجل الأجهزة</span> — المسح اترفض، ومفيش حضور اتسجل.');
+          if (typeof showBanner === 'function') showBanner('الجهاز مش في السجل — المسح اترفض.', 'error');
+          return null;
+        }
+        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: asset.facilityId || me.facilityId || null };
         data.scans.push(scan);
         write(data);
         attScans(); attStatus(); attMyScore();
@@ -12755,10 +12761,7 @@ window.nzAbout = function () {
           slot.innerHTML = 'موقعك وقت تسجيل الباركود: <b>' + v.text + '</b>' + (pos && pos.acc ? ' • دقة ±' + pos.acc + ' متر' : '') + (err ? ' (' + err + ')' : '') + (pos && pos.demo ? ' • موقع تجريبي' : '');
         };
 
-        if (!asset) {
-          scanNote('<span class="text-rose-700 font-bold">الباركود «' + barcode + '» مش في سجل الأجهزة</span> — اتسجل في الحركة بس من غير مكان.<div id="att-scan-pos" class="mt-1 text-slate-500">بيقرأ موقعك…</div>');
-          if (typeof showBanner === 'function') showBanner('الجهاز مش في السجل.', 'error');
-        } else {
+        {
           scanNote('<b>' + asset.type + (asset.brand ? ' — ' + asset.brand : '') + '</b><br>' + deviceWhere(asset) + '<br>الساعة ' + fmtAt(new Date()).slice(11) + (isDemo ? ' • <span class="text-amber-800 font-bold">مسح تجريبي</span>' : '') + '<div id="att-scan-pos" class="mt-1 text-slate-500">بيقرأ موقعك…</div>');
           if (typeof showBanner === 'function') showBanner('تم تسجيل وجودك عند الجهاز.');
         }
