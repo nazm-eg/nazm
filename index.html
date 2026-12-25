@@ -188,7 +188,49 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.453";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.454";</script>
+<script>
+/* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
+(function () {
+  try {
+    var shell = false, data = false, iv = null;
+    function mark(n) { try { performance.mark(n); } catch (e) { /* تجاهل */ } }
+    iv = setInterval(function () {
+      if (!shell) {
+        var g = document.getElementById('nav-groups');
+        if (g && g.children.length) { shell = true; mark('nz:shell'); }
+      }
+      if (!data) {
+        try { if (window.state && Array.isArray(window.state.tickets)) { data = true; mark('nz:data'); } } catch (e) { /* تجاهل */ }
+      }
+      if (shell && data) clearInterval(iv);
+    }, 80);
+    window.__nzPerf = function () {
+      var out = { build: window.NAZM_BUILD_HTML, marks: {} };
+      try { performance.getEntriesByType('mark').forEach(function (m) { out.marks[m.name] = Math.round(m.startTime); }); } catch (e) { /* تجاهل */ }
+      try {
+        var p = performance.getEntriesByType('paint');
+        p.forEach(function (x) { out.marks[x.name] = Math.round(x.startTime); });
+      } catch (e) { /* تجاهل */ }
+      try {
+        var nav = performance.getEntriesByType('navigation')[0] || {};
+        out.ttfb = Math.round(nav.responseStart || 0);
+        out.domContentLoaded = Math.round(nav.domContentLoadedEventEnd || 0);
+        out.load = Math.round(nav.loadEventEnd || 0);
+        var res = performance.getEntriesByType('resource');
+        var api = res.filter(function (r) { return /supabase\.co\/rest/.test(r.name); });
+        out.apiCalls = api.length;
+        if (api.length) {
+          out.firstApi = Math.round(Math.min.apply(null, api.map(function (r) { return r.startTime; })));
+          out.lastApiEnd = Math.round(Math.max.apply(null, api.map(function (r) { return r.responseEnd; })));
+        }
+        out.resources = res.length;
+      } catch (e) { /* تجاهل */ }
+      return out;
+    };
+  } catch (e) { /* تجاهل */ }
+})();
+</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -284,9 +326,10 @@ window.NZ_ROLE_LABEL = function (key, fallback) {
   <!-- <script src="https://cdn.tailwindcss.com"></script> -->
   <!-- <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script> -->
   <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script> -->
-  <script src="vendor-html5-qrcode.js"></script>
-  <script src="vendor-jsbarcode.js"></script>
-  <script src="vendor-chart.js"></script>
+  <!-- الملفات دي مش لازمة للشاشة الأولى (580 كيلو) — بتتحمّل بعد ما الصفحة تتجهز -->
+  <script defer src="vendor-html5-qrcode.js"></script>
+  <script defer src="vendor-jsbarcode.js"></script>
+  <script defer src="vendor-chart.js"></script>
   <!-- خط Cairo محلي: مفيش اعتماد على الإنترنت -->
   <link rel="stylesheet" href="vendor-cairo.css" />
   <style>
