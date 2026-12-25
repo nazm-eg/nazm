@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.401";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.402";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -207,10 +207,11 @@ window.NZ_ROLES = {
   storekeeper: 'أمين المخزن',
   facility_storekeeper: 'أمين مخزن المنشأة',
   general_supervisor: 'مشرف عام (كل التقارير — عرض فقط)',
+  lab_radiology: 'مسؤول المعمل والأشعة',
   employee: 'موظف'
 };
 /* ترتيب ظهور الأدوار في القوايم */
-window.NZ_ROLE_ORDER = ['admin','branch_supervisor','facility_manager','it_manager','digital_transformation','digital_transformation_facility','branch_technician','technician','storekeeper','facility_storekeeper'];
+window.NZ_ROLE_ORDER = ['admin','branch_supervisor','facility_manager','it_manager','digital_transformation','digital_transformation_facility','branch_technician','technician','lab_radiology','storekeeper','facility_storekeeper'];
 /* ===== أنظمة الهيئة: مصدر واحد لكل الشاشات (حسابات المستخدمين، الأجهزة، البلاغات، التقارير) =====
    القائمة المعتمدة: HP / EM / LDM / PACS / نظام رفع المطالبات المالية. */
 window.NZ_SYSTEMS = [
@@ -251,10 +252,11 @@ window.NZ_ROLE_BASE_PERMS = {
   digital_transformation_facility: ['tickets_manage', 'reports_view'],
   branch_supervisor: ['tickets_manage', 'reports_view', 'branch_approve'],
   general_supervisor: ['reports_view'],
+  lab_radiology: ['tickets_manage', 'lab_radiology_manage', 'assets_manage', 'reports_view'],
   employee: []
 };
 /* الأدوار اللي لازم تكون متعينة على منشأة واحدة */
-window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician'];
+window.NZ_FACILITY_ROLES = ['facility_manager','facility_storekeeper','digital_transformation_facility','it_manager','technician','lab_radiology'];
 window.NZ_ROLE_LABEL = function (key, fallback) {
   var k = String(key == null ? '' : key).trim();
   return (window.NZ_ROLES && window.NZ_ROLES[k]) || fallback || k || '';
@@ -2880,6 +2882,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       'مسؤول اوامر الشغل': 'technician',
       'مشرف عام بالفرع': 'branch_supervisor',
       'المشرف العام': 'branch_supervisor',
+      'مسؤول المعمل والأشعة': 'lab_radiology',
+      'مسؤول المعمل': 'lab_radiology',
+      'مسؤول الأشعة': 'lab_radiology',
       'مسؤول التحول الرقمي': 'digital_transformation',
       'مسؤول التحول الرقمي بالفرع': 'digital_transformation',
       'مسؤول تحول رقمي بالفرع': 'digital_transformation',
@@ -18103,6 +18108,7 @@ window.nzAbout = function () {
         digital_transformation: ['tickets', 'downtime', 'asg', 'eval', 'stock'],
         storekeeper: ['stock', 'tickets', 'asg'],
         technician: ['tickets', 'asg', 'eval', 'activity'],
+        lab_radiology: ['tickets', 'downtime', 'asg', 'activity'],
         observer: ['tickets', 'asg', 'eval', 'activity']
       };
       function sectionsFor() {
