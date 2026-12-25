@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.418";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.419";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7869,9 +7869,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       tbody.innerHTML = state.inventory.length
         ? invRows
             .map((item) => {
+              /* الرصيد الحالي من خانة الصنف على السيرفر (بتتكتب في نفس معاملة الحركة) — جمع الحركات fallback بس */
+              const _qtyServer = (item.qty === null || item.qty === undefined || item.qty === '') ? null : Number(item.qty);
               const _bal = (window.__nzBalMap || {})[String(item.code || item.id)];
-              const _hasBal = (_bal !== undefined && _bal !== null);
-              const _qty = _hasBal ? Number(_bal) : (Number(item.qty) || 0);
+              const _hasServer = (_qtyServer !== null && Number.isFinite(_qtyServer));
+              const _hasBal = _hasServer || (_bal !== undefined && _bal !== null);
+              const _qty = _hasServer ? _qtyServer : (Number(_bal) || 0);
               /* «غير مؤكد» معناها داتا مش مفهومة — صنف ملوش حركة خالص يظهر 0 مع «مفيش رصيد مسجل» */
               const _unv = item.unverified && !_hasBal;
               const lowStock = !_unv && _qty <= Number(item.minQty ?? 3);
@@ -8003,6 +8006,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             }).filter(function (m) { return m.itemCode && m.itemCode !== 'undefined'; });
             const merged = srvMv.concat(localMv);
             if (merged.length) state.inventory_movements = merged;
+            try { if (typeof window.nzLoadFacilityStock === 'function') window.nzLoadFacilityStock(); } catch (eFS) { /* تجاهل */ }
             if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances();
           } catch (eB) { /* تجاهل */ }
           okLoad = true;
@@ -8308,6 +8312,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           p_idempotency_key:key
         });
         if(error) throw error;
+        /* رد الدالة جاي من نفس معاملة الحفظ: بنحدّث بيه الرصيد فورًا */
+        try {
+          const _facId = (data && data.facility_id) || '';
+          const _facQty = (data && data.facility_qty);
+          if (_facId && _facQty !== null && _facQty !== undefined) {
+            window.__nzFacBal = window.__nzFacBal || {};
+            window.__nzFacBal[String(_facId) + '|' + String(code)] = Number(_facQty);
+          }
+          if (data && data.quantity_after !== undefined && data.quantity_after !== null) {
+            const _it = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(code); });
+            if (_it) { _it.qty = Number(data.quantity_after); _it.unverified = false; }
+          }
+        } catch (eF) { /* تجاهل */ }
         delete window.__inventoryReceiptKeys[scope];
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         await refreshInventoryItemFromCloud(code);
@@ -15377,6 +15394,22 @@ window.nzAbout = function () {
 
     /* الرصيد اللي مش مقروء من المصدر (unverified) بنحسبه من حركات المخزن بدل ما يفضل «غير مؤكد»
        — الوارد/الصرف بيتسجلوا في الحركات، فالمجموع هو الرصيد الحقيقي. */
+    /* رصيد المنشأة من جدول facility_stock على السيرفر — مصدر واحد، مش جمع حركات */
+    window.nzLoadFacilityStock = async function () {
+      try {
+        const fac = String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '');
+        if (!fac || !window.SB || !window.SB.db) return 0;
+        const r = await window.SB.db.from('facility_stock').select('item_id,qty').eq('facility_id', fac).limit(2000);
+        if (r.error || !Array.isArray(r.data)) return 0;
+        window.__nzFacBal = window.__nzFacBal || {};
+        r.data.forEach(function (row) {
+          if (!row || !row.item_id) return;
+          window.__nzFacBal[fac + '|' + String(row.item_id)] = Number(row.qty || 0);
+        });
+        return r.data.length;
+      } catch (e) { return 0; }
+    };
+
     window.nzRecomputeBalances = function () {
       try {
         const mvRaw = Array.isArray(state.inventory_movements) ? state.inventory_movements : [];
