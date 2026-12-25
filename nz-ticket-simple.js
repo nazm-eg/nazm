@@ -1227,7 +1227,8 @@
       actions.innerHTML =
         '<button type="button" onclick="window.nztAccept(\'' + esc(t.id) + '\')" class="w-full rounded-2xl bg-teal-800 text-white text-[15px] font-black py-3.5 cursor-pointer shadow">استلام التذكرة</button>' +
         '<div class="mt-2 text-center text-[10px] font-bold text-slate-500">أول ما تستلمها بتتحول لـ«تم الاستلام» وتخرج من التذاكر النشطة.</div>' +
-        waitingChip(w);
+        waitingChip(w) +
+        cancelDeleteBlock(t);
       syncModal();
       return;
     }
