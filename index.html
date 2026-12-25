@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.420";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.421";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -13436,7 +13436,7 @@ window.nzAbout = function () {
       }
 
       // ===== أمين المخزن: الصرف =====
-      window.stDispense = function (id) {
+      window.stDispense = async function (id) {
         const data = read();
         const r = data.requests.find((x) => x.id === id);
         if (!r) return;
@@ -13447,7 +13447,13 @@ window.nzAbout = function () {
         const it = (data.items || []).find((i) => i.code === r.itemCode);
         const qty = Math.max(1, parseInt(document.getElementById('st-disp-' + id)?.value || String(r.qty), 10) || r.qty);
         const fac = r.facilityId || '';
-        const facBal = (it && it.balances && Number(it.balances[fac])) || 0;
+        /* رصيد المنشأة من facility_stock (السيرفر) — والمخزن الرئيسي من خانة الصنف */
+        const _facKey = String(fac) + '|' + String(r.itemCode);
+        const facBal = (window.__nzFacBal && window.__nzFacBal[_facKey] !== undefined && window.__nzFacBal[_facKey] !== null)
+          ? Number(window.__nzFacBal[_facKey])
+          : ((it && it.balances && Number(it.balances[fac])) || 0);
+        const _srvItem = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(r.itemCode); });
+        const _srvQty = (_srvItem && _srvItem.qty !== undefined && _srvItem.qty !== null) ? Number(_srvItem.qty) : (it ? Number(it.stock || 0) : 0);
         const facStore = typeof window.stCanDispenseFac === 'function' && window.stCanDispenseFac(fac);
         const hasFacStore = typeof window.stHasFacStore === 'function' && window.stHasFacStore(fac);
         if (!facStore && !(canDispense() && !hasFacStore)) {
@@ -13456,14 +13462,29 @@ window.nzAbout = function () {
             : 'الصرف من رصيد المنشأة متاح لأمين مخزن المنشأة بس، وبعد اعتماد مدير نظم المعلومات بالمنشأة.', 'error');
         }
         const fromFacility = facBal >= qty;
-        // مفيش سحب أوتوماتيك من الرئيسي: اللي بيصرف من رصيد المنشأة بيتوقف لو الرصيد مش كافي
         if (facStore && !fromFacility && rk() !== 'admin') {
           const seeBal = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
           return showBanner('رصيد المنشأة مش كافي — المطلوب ' + qty + ' ' + ((it && it.unit) || '') + (seeBal ? ' والمتاح ' + facBal : '') + '. مطلوب تحويل من المخزن الرئيسي.', 'error');
         }
-        const avail = fromFacility ? facBal : Number(it ? it.stock : 0);
-        if (it && qty > avail) {
-          return showBanner('رصيد المنشأة ' + facBal + ' ' + (it.unit || '') + ' والرئيسي ' + it.stock + ' — أقل من الكمية المطلوبة.', 'error');
+        const avail = fromFacility ? facBal : _srvQty;
+        if (qty > avail) {
+          return showBanner('رصيد المنشأة ' + facBal + ' ' + ((it && it.unit) || '') + ' والرئيسي ' + _srvQty + ' — أقل من الكمية المطلوبة.', 'error');
+        }
+        /* الخصم بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة */
+        const _dspKey = 'DSP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        let _dspResp = null;
+        try {
+          const _dsp = await window.SB.db.rpc('issue_inventory_stock', {
+            p_item_id: String(r.itemCode),
+            p_quantity: qty,
+            p_facility_id: fac || null,
+            p_notes: 'صرف على الطلب ' + r.id + (r.ticketId ? (' · بلاغ #' + r.ticketId) : ''),
+            p_idempotency_key: _dspKey
+          });
+          if (_dsp.error) throw _dsp.error;
+          _dspResp = _dsp.data || {};
+        } catch (err) {
+          return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر', 'error');
         }
         r.status = 'dispensed';
         r.dispBy = actorName();
@@ -13471,17 +13492,17 @@ window.nzAbout = function () {
         r.dispQty = qty;
         r.unitPrice = (typeof window.nzItemPrice === 'function') ? window.nzItemPrice(it) : tpPrice(it);
         r.dispFrom = fromFacility ? ('facility:' + fac) : 'main';
-        if (it) {
-          if (fromFacility) {
-            it.balances = it.balances || {};
-            it.balances[fac] = Math.max(0, Number(it.balances[fac] || 0) - qty);
-          } else {
-            it.stock = Math.max(0, Number(it.stock || 0) - qty);
+        /* الأرصدة من رد الدالة نفسه — نفس معاملة الحفظ */
+        try {
+          const _afterQ = Number(_dspResp.quantity_after);
+          const _facQ = (_dspResp.facility_qty === null || _dspResp.facility_qty === undefined) ? null : Number(_dspResp.facility_qty);
+          const _inv2 = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(r.itemCode); });
+          if (_inv2 && Number.isFinite(_afterQ)) { _inv2.qty = _afterQ; _inv2.unverified = false; }
+          if (_facQ !== null && _dspResp.facility_id) {
+            window.__nzFacBal = window.__nzFacBal || {};
+            window.__nzFacBal[String(_dspResp.facility_id) + '|' + String(r.itemCode)] = _facQ;
           }
-          if (typeof window.stMove === 'function') {
-            window.stMove(it, r.ticketId ? 'ticket' : 'issue', qty, fac, r.ticketId ? ('#' + r.ticketId) : r.id, fromFacility ? 'من رصيد المنشأة' : 'من المخزن الرئيسي');
-          }
-        }
+        } catch (eB) { /* تجاهل */ }
         write(data);
         if (r.ticketId) tpLog(r.ticketId, r.dispBy, 'صرف من المخزن على البلاغ: ' + it.name + ' × ' + qty + ' — التكلفة ' + tpMoney(qty * tpPrice(it)));
         if (typeof window.scOnDispense === 'function') window.scOnDispense(r, qty);
