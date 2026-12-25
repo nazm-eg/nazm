@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.370";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.371";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -7843,6 +7843,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             if (t === 'issue' && (!map[k].out || String(map[k].out.at) < at2)) map[k].out = { qty: Number(m.quantity_delta || 0), at: at2.slice(0, 10) };
           });
           window.__nzLastMoves = map;
+          /* نفس الحركات بندفعها لـstate.inventory_movements — حساب رصيد جدول الأصناف بيقرأ منها،
+             وكانت بتتحمّل في مسار التقارير بس فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد». */
+          try {
+            const rawMv = (r2.data || []).map(function (row) { return row.data || {}; }).filter(function (m) { return m && (m.id || m.itemId || m.itemCode); });
+            if (rawMv.length) state.inventory_movements = rawMv;
+            if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances();
+          } catch (eB) { /* تجاهل */ }
           okLoad = true;
         }
         if (!okLoad) throw (r && r.error) || new Error('no data');
