@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.515";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.516";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -4729,11 +4729,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         assetFac.innerHTML = `<option value="ALL">جميع المنشآت</option>${facOptionsHtml}`;
       }
 
-      const deptOptionsHtml = state.departments
-        .map((d) => `<option value="${d.id}">${d.name}</option>`)
-        .join('');
-      const tktDept = document.getElementById('tkt-department');
-      if (tktDept) tktDept.innerHTML = deptOptionsHtml;
+      /* قايمة أقسام التذكرة = أقسام المنشأة المختارة + المشتركة اللي تخص نوعها (scope) */
+      const tktDeptRender = function () {
+        const tktDeptEl = document.getElementById('tkt-department');
+        if (!tktDeptEl) return;
+        const facSel = document.getElementById('tkt-facility');
+        const fid = facSel ? facSel.value : '';
+        const list = (typeof window.nzDeptsForFacility === 'function') ? window.nzDeptsForFacility(fid) : (state.departments || []);
+        const cur = tktDeptEl.value;
+        tktDeptEl.innerHTML = list.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+        if (cur && list.some((d) => d.id === cur)) tktDeptEl.value = cur;
+      };
+      window.__nzTktDeptRender = tktDeptRender;
+      tktDeptRender();
 
       const appSelect = document.getElementById('tkt-app-name');
       if (appSelect) {
@@ -5198,6 +5206,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
 
     function populateTicketDepartments() {
+      try { if (typeof window.__nzTktDeptRender === 'function') window.__nzTktDeptRender(); } catch (e0) { /* تجاهل */ }
       populateDepartmentAssets();
       renderFacilityAppOutageBoxes();
     }
@@ -7668,9 +7677,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function onAssetFilterFacilityChanged() {
       const deptSelect = document.getElementById('asset-filter-department');
       if (!deptSelect) return;
+      const facNow = (document.getElementById('asset-filter-facility')?.value || '');
+      const list = (typeof window.nzDeptsForFacility === 'function') ? window.nzDeptsForFacility(facNow === 'ALL' ? '' : facNow) : (state.departments || []);
       deptSelect.innerHTML =
         `<option value="ALL">المنشأة بالكامل (كل الأجهزة)</option>` +
-        state.departments.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+        list.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
       renderAssets();
     }
 
@@ -25228,15 +25239,31 @@ window.nzRefreshFacilities = async function () {
   function db() { return (window.SB && window.SB.db) ? window.SB.db : null; }
   function banner(m, t) { try { if (typeof window.showBanner === 'function') window.showBanner(m, t || 'ok'); } catch (e) { } }
 
-  /* أقسام المنشأة: أي قسم مالوش منشأة (القديم) بيفضل ظاهر في كل المنشآت */
+  /* نوع المنشأة: «فرع/إدارة» = وحدة إدارية مش منشأة تقديم خدمة */
+  function nzFacTypeOf(facilityId) {
+    try {
+      var list = (typeof state !== 'undefined' && Array.isArray(state.facilities)) ? state.facilities : [];
+      var fid = String(facilityId || '');
+      var f = list.filter(function (x) { return String(x.id) === fid; })[0];
+      return String((f && f.type) || '').trim();
+    } catch (e) { return ''; }
+  }
+  window.nzFacTypeOf = nzFacTypeOf;
+  /* أقسام المنشأة: أي قسم مالوش منشأة (القديم) بيفضل ظاهر في كل المنشآت.
+     و`scope` بيحدد: service = منشآت تقديم الخدمة بس · admin = الوحدات الإدارية بس · both = الكل.
+     القاعدة في البيانات، مش في الواجهة. */
   window.nzDeptsForFacility = function (facilityId) {
     var all = [];
     try { all = (typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []; } catch (e) { all = []; }
     var fid = String(facilityId || '');
+    var isAdminUnit = /فرع|إدارة/.test(nzFacTypeOf(fid));
     return all.filter(function (d) {
       if (!d) return false;
       var df = String(d.facilityId || '');
-      return !df || !fid || df === fid;
+      if (df && fid && df !== fid) return false;
+      var sc = String(d.scope || 'both');
+      if (sc === 'both') return true;
+      return isAdminUnit ? (sc === 'admin') : (sc === 'service');
     });
   };
 
