@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.368";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.369";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20718,7 +20718,7 @@ window.nzAbout = function () {
   }
   function syncNow() { try { if (typeof window.markCloudSyncPendingAndSync === 'function') window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ } }
   function activity(txt) { try { if (typeof recordProgramActivity === 'function') recordProgramActivity(txt); } catch (e) { /* تجاهل */ } }
-  const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير نظم المنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
+  const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير إدارة التحول الرقمي بالمنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
   const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: window.NZ_ROLE_LABEL('it_manager'), awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
   /* المنشأة لها مدير نظم معلومات معيّن؟ (مستخدم بالدور أو حقل على المنشأة) */
   function nzHasFacilityIT(facilityId) {
@@ -21117,7 +21117,7 @@ window.nzAbout = function () {
       const defs = [
         ['', 'الكل'],
         ['awaiting_tech', 'مستني رأي فني'],
-        ['awaiting_facility_it', 'رايح لمدير نظم المنشأة'],
+        ['awaiting_facility_it', 'رايح لمدير إدارة التحول الرقمي'],
         ['awaiting_general', 'مستني المشرف العام'],
         ['ready', 'رايح المخزن'],
         ['dispensed', 'متصرف'],
@@ -21471,21 +21471,32 @@ window.nzAbout = function () {
 
   /* مين يقدر يقرر على الطلب في مرحلته الحالية — لازم يطابق الدور المكتوب على المرحلة:
      مدير التحول الرقمي بالمنشأة بيعتمد في مرحلته هو، والمشرف العام/مدير النظام في أي مرحلة. */
+  function nzSameFacilityOf(r) {
+    try {
+      const mine = myFacilities().map(nzNormFac).filter(Boolean);
+      if (!mine.length) return true;
+      return mine.indexOf(nzNormFac(r && r.facilityId)) > -1;
+    } catch (e) { return true; }
+  }
   function nzCanDecide(r) {
     if (!r) return false;
-    try { if (canApprove()) return true; } catch (e) { /* تجاهل */ }
     let stg = '';
     try { stg = stageOf(r); } catch (e) { stg = ''; }
+    /* مدير النظام بس هو اللي بيقدر يتخطى المرحلة؛ المشرف العام ميعتمدش مرحلة مش بتاعته */
+    try { if (isAdminPerm()) return true; } catch (e) { /* تجاهل */ }
+    const rk = roleKeyOf();
     if (stg === 'awaiting_facility_it') {
       let isIT = false;
       try { isIT = isFacilityIT(); } catch (e) { isIT = false; }
       if (!isIT) return false;
-      try {
-        const mine = myFacilities().map(nzNormFac).filter(Boolean);
-        if (!mine.length) return true;
-        return mine.indexOf(nzNormFac(r.facilityId)) > -1;
-      } catch (e) { return true; }
+      return nzSameFacilityOf(r);
     }
+    if (stg === 'awaiting_general') {
+      const sup = rk === 'branch_supervisor' || rk === 'general_supervisor';
+      if (!sup) return false;
+      return true;
+    }
+    if (stg === 'awaiting_tech') return false;
     return false;
   }
   try { window.nzCanDecide = nzCanDecide; } catch (e) { /* تجاهل */ }
@@ -21665,10 +21676,16 @@ window.nzAbout = function () {
       window.srRender();
       return;
     }
-    if (!canApprove() && !(isFacilityIT() && atFacilityStage)) return showBanner('الاعتماد بصلاحية المشرف العام أو مدير النظام، أو مدير نظم المنشأة في مرحلته.', 'error');
+    /* المرحلة ليها مسؤول واحد بس: مدير إدارة التحول الرقمي بالمنشأة في مرحلته، والمشرف العام في مرحلته */
+    let stageApproverOk = false;
+    try { stageApproverOk = (typeof nzCanDecide === 'function') ? nzCanDecide(r) : canApprove(); } catch (e) { stageApproverOk = canApprove(); }
+    if (!stageApproverOk) {
+      const who = atFacilityStage ? 'مدير إدارة التحول الرقمي بالمنشأة' : 'المشرف العام';
+      return showBanner('المرحلة دي مسؤولها ' + who + ' — مالكش إجراء على الطلب في المرحلة الحالية.', 'error');
+    }
     if (isOwnRequest(r) && approve) return showBanner('مش مسموح تعتمد طلب انت اللي عملته.', 'error');
     if (r.status !== 'pending' && approve) return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
-    if (!canApprove() && atFacilityStage) {
+    if (atFacilityStage && !isAdminPerm()) {
       r.stage = 'awaiting_general';
       r.facilityApprovedBy = meName();
       r.facilityApprovedAt = nowStr();
