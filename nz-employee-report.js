@@ -10,16 +10,16 @@
   /* مصفوفة دور ← مؤشرات: كل رقم بيتقرأ من نفس الجداول اللي الشاشات بتقرأ منها.
      مفيش درجات ولا أوزان هنا — أرقام وصفية بس لحد ما نموذج التقييم يوصل. */
   var ROLE_KEYS = {
-    it_manager: ['reqApprovals', 'reqWaiting', 'outagesClosed', 'outagesOpen', 'ticketsAssigned', 'ticketsClosed'],
-    digital_transformation_facility: ['outagesLogged', 'outagesClosed', 'outagesOpen', 'missionsCreated', 'missionsDone', 'ticketsClosed', 'reqApprovals'],
-    digital_transformation: ['outagesLogged', 'outagesClosed', 'ticketsAssigned', 'ticketsClosed', 'workOrdersReceived', 'workOrdersClosed', 'reqCreated'],
-    branch_technician: ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'avgFirstResponse', 'avgResolve', 'workOrdersReceived', 'workOrdersClosed', 'missionsCreated', 'missionsDone', 'reqCreated'],
-    technician: ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'avgFirstResponse', 'avgResolve', 'workOrdersReceived', 'workOrdersClosed', 'missionsCreated', 'missionsDone', 'reqCreated'],
-    storekeeper: ['issueOps', 'issueQty', 'reqDispensed', 'reqDispenseHours', 'reqReadyNow', 'receiptOps', 'receiptQty'],
-    facility_storekeeper: ['issueOps', 'issueQty', 'reqDispensed', 'reqDispenseHours', 'reqReadyNow', 'receiptOps', 'receiptQty'],
-    branch_supervisor: ['reqFinalApprovals', 'reqWaitingFinal', 'outagesClosed', 'ticketsClosed', 'facilitiesActive'],
-    general_supervisor: ['reqFinalApprovals', 'reqWaitingFinal', 'outagesClosed', 'ticketsClosed', 'facilitiesActive'],
-    admin: ['ticketsAll', 'ticketsClosedAll', 'outagesAll', 'outagesClosedAll', 'reqAll', 'reqDispensedAll', 'issueOpsAll', 'facilitiesActive']
+    it_manager: ['reqApprovals', 'reqWaiting', 'outagesClosed', 'outagesOpen', 'ticketsAssigned', 'ticketsClosed', 'overdueCount', 'overdueOldest'],
+    digital_transformation_facility: ['outagesLogged', 'outagesClosed', 'outagesOpen', 'missionsCreated', 'missionsDone', 'ticketsClosed', 'reqApprovals', 'overdueCount', 'overdueOldest'],
+    digital_transformation: ['outagesLogged', 'outagesClosed', 'ticketsAssigned', 'ticketsClosed', 'workOrdersReceived', 'workOrdersClosed', 'reqCreated', 'overdueCount', 'overdueOldest'],
+    branch_technician: ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'avgFirstResponse', 'avgResolve', 'workOrdersReceived', 'workOrdersClosed', 'missionsCreated', 'missionsDone', 'reqCreated', 'overdueCount', 'overdueOldest'],
+    technician: ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'avgFirstResponse', 'avgResolve', 'workOrdersReceived', 'workOrdersClosed', 'missionsCreated', 'missionsDone', 'reqCreated', 'overdueCount', 'overdueOldest'],
+    storekeeper: ['issueOps', 'issueQty', 'reqDispensed', 'reqDispenseHours', 'reqReadyNow', 'receiptOps', 'receiptQty', 'overdueCount', 'overdueOldest'],
+    facility_storekeeper: ['issueOps', 'issueQty', 'reqDispensed', 'reqDispenseHours', 'reqReadyNow', 'receiptOps', 'receiptQty', 'overdueCount', 'overdueOldest'],
+    branch_supervisor: ['reqFinalApprovals', 'reqWaitingFinal', 'outagesClosed', 'ticketsClosed', 'facilitiesActive', 'overdueCount', 'overdueOldest'],
+    general_supervisor: ['reqFinalApprovals', 'reqWaitingFinal', 'outagesClosed', 'ticketsClosed', 'facilitiesActive', 'overdueCount', 'overdueOldest'],
+    admin: ['ticketsAll', 'ticketsClosedAll', 'outagesAll', 'outagesClosedAll', 'reqAll', 'reqDispensedAll', 'issueOpsAll', 'facilitiesActive', 'overdueCount', 'overdueOldest']
   };
   var DEFAULT_KEYS = ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'outagesLogged', 'outagesClosed', 'reqCreated', 'reqDispensed', 'issueOps'];
   var METRICS = {
@@ -54,7 +54,9 @@
     workOrdersClosed: { label: 'أوامر شغل أغلقها', unit: '' },
     missionsCreated: { label: 'مأموريات عملها', unit: '' },
     missionsDone: { label: 'مأموريات خلّصها', unit: '' },
-    facilitiesActive: { label: 'منشآت فيها نشاط في الفترة', unit: '' }
+    facilitiesActive: { label: 'منشآت فيها نشاط في الفترة', unit: '' },
+    overdueCount: { label: 'شغل متأخر عنه (أكتر من 24 ساعة)', unit: '' },
+    overdueOldest: { label: 'أقدم حاجة متأخرة', unit: 'ساعة' }
   };
 
   function el(tag, cls, txt) {
@@ -267,6 +269,29 @@
     var mMine = ms.filter(function (m) { return String(m.userId || m.createdBy || '') === uid; });
     f.missionsCreated = mMine.filter(function (m) { return inP(m.createdAt || m.from); }).length;
     f.missionsDone = mMine.filter(function (m) { return ['done', 'completed', 'closed'].indexOf(String(m.status)) > -1 && inP(m.to || m.updatedAt || m.createdAt); }).length;
+
+    /* المتأخرات: كل حاجة واقفة على الموظف أكتر من 24 ساعة */
+    var nowMs = Date.now();
+    var over = [];
+    var H = 3600000;
+    mine.forEach(function (t) {
+      if (t.resolvedAt || t.closedAt) return;
+      var d = dayOf(t.createdAt || t.created_at);
+      if (d && (nowMs - d.getTime()) > 24 * H) over.push({ kind: 'ticket', id: t.id, hours: Math.round((nowMs - d.getTime()) / H), label: 'تذكرة مسندة له' });
+    });
+    reqs.forEach(function (r) {
+      if (String(r.status) !== 'pending') return;
+      var d = dayOf(r.createdAt || r.at);
+      if (d && (nowMs - d.getTime()) > 24 * H) over.push({ kind: 'request', id: r.id, hours: Math.round((nowMs - d.getTime()) / H), label: 'طلب مستني اعتماد' });
+    });
+    wMine.forEach(function (w) {
+      if (String(w.status) === 'closed') return;
+      var d = dayOf(w.createdAt || w.assignedAt);
+      if (d && (nowMs - d.getTime()) > 24 * H) over.push({ kind: 'workorder', id: w.id, hours: Math.round((nowMs - d.getTime()) / H), label: 'أمر شغل معاه' });
+    });
+    f.overdueCount = over.length;
+    f.overdueOldest = over.length ? Math.max.apply(null, over.map(function (o) { return o.hours; })) : null;
+    f.__overdue = over;
 
     try {
       var facs = {};
@@ -509,6 +534,85 @@
     b.onclick = open;
     document.body.appendChild(b);
   }
+
+  /* ===== فحص التأخيرات: تحذير للموظف عند 24 ساعة، وللمشرف عند 48 ساعة ===== */
+  function pushNotif(n) {
+    try {
+      state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+      var dup = state.notifications.some(function (x) { return String(x.id) === String(n.id); });
+      if (dup) return false;
+      state.notifications.unshift(n);
+      try { if (typeof persistNotif === 'function') persistNotif(n); } catch (e) { /* تجاهل */ }
+      return true;
+    } catch (e) { return false; }
+  }
+  function seen(key) {
+    try {
+      var raw = localStorage.getItem('nz_delay_seen_v1');
+      var o = raw ? JSON.parse(raw) : {};
+      if (o[key]) return true;
+      o[key] = Date.now();
+      /* ننضف أي مفتاح أقدم من 3 أيام */
+      Object.keys(o).forEach(function (k) { if (Date.now() - o[k] > 3 * 86400000) delete o[k]; });
+      localStorage.setItem('nz_delay_seen_v1', JSON.stringify(o));
+      return false;
+    } catch (e) { return false; }
+  }
+  window.nzDelayScan = function () {
+    try {
+      if (!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff')) return 0;
+      var users = Array.isArray(state.users) ? state.users : [];
+      var today = new Date().toISOString().slice(0, 10);
+      var made = 0;
+      users.forEach(function (u) {
+        var f = factsFor(u, new Date(Date.now() - 400 * 86400000), new Date());
+        (f.__overdue || []).forEach(function (o) {
+          var uid = String(u.id || u.userId);
+          if (o.hours >= 24) {
+            var k1 = 'w|' + o.kind + '|' + o.id + '|' + uid + '|' + today;
+            if (!seen(k1)) {
+              if (pushNotif({
+                id: 'NB-DLY-' + o.kind + '-' + o.id + '-' + today,
+                kind: 'delay',
+                targetType: o.kind, targetId: String(o.id),
+                title: 'عندك شغل متأخر',
+                body: o.label + ' واقفة من ' + o.hours + ' ساعة — ممكن تتحسب عليك في التقييم.',
+                text: 'عندك شغل متأخر — ' + o.label + ' واقفة من ' + o.hours + ' ساعة',
+                priority: 'important',
+                audience: { type: 'user', id: uid },
+                createdAt: new Date().toISOString(),
+                read: false,
+                facilityId: u.facilityId || null
+              })) made++;
+            }
+          }
+          if (o.hours >= 48) {
+            var k2 = 'm|' + o.kind + '|' + o.id + '|' + today;
+            if (!seen(k2)) {
+              if (pushNotif({
+                id: 'NB-DLYM-' + o.kind + '-' + o.id + '-' + today,
+                kind: 'delay',
+                targetType: o.kind, targetId: String(o.id),
+                title: 'تأخير عند أحد الموظفين',
+                body: (u.name || u.userName || '') + ' — ' + o.label + ' واقفة من ' + o.hours + ' ساعة.',
+                text: 'تأخير — ' + (u.name || '') + ' ' + o.label,
+                priority: 'important',
+                audience: { type: 'role', id: 'branch_supervisor' },
+                createdAt: new Date().toISOString(),
+                read: false,
+                facilityId: u.facilityId || null
+              })) made++;
+            }
+          }
+        });
+      });
+      return made;
+    } catch (e) { return 0; }
+  };
+  try {
+    setTimeout(function () { try { window.nzDelayScan(); } catch (e) { /* تجاهل */ } }, 25000);
+    setInterval(function () { try { window.nzDelayScan(); } catch (e) { /* تجاهل */ } }, 30 * 60000);
+  } catch (e) { /* تجاهل */ }
 
   window.nzEmployeeReportOpen = open;
 
