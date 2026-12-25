@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.479";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.480";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5633,7 +5633,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       }
       /* بيانات المخزن بتتحمّل عند فتح شاشة المخزن بس (تحميل مؤجّل) — فقايمة الأصناف
          في نموذج الطلب كانت تطلع فاضية لو المستخدم مفتحش المخزن في الجلسة دي. */
-      if (!(state.inventory || []).length && !window.__nzSupplyLoading) {
+      if (!(state.inventory || []).length && !(window.__nzReqItems || []).length && !window.__nzSupplyLoading) {
         window.__nzSupplyLoading = 1;
         sel.innerHTML = '<option value="">بيحمّل الأصناف…</option>';
         const _done = function () { window.__nzSupplyLoading = 0; try { populateSupplyItems(); } catch (e) { /* تجاهل */ } };
