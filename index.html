@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.518";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.519";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11586,7 +11586,13 @@ window.nzAbout = function () {
       window.rqSubmit = function (event) {
         event.preventDefault();
         const s = state.session || {};
-        if (s.mode !== 'guest') { showBanner('هذه الشاشة لموظفي المنشآت فقط.', 'error'); return; }
+        /* الموظف المسجّل مش بيملأ فورم البوابة: طلباته بتتعمل من شاشة المخزن.
+           قبل كده كان بياخد «هذه الشاشة لموظفي المنشآت فقط» وميفهمش يعمل إيه. */
+        if (s.mode !== 'guest') {
+          showBanner('طلبات الموظف بتتعمل من شاشة المخزن — «طلب صنف من المخزن». فتحتها لك.', 'error');
+          try { if (typeof window.stOpen === 'function') window.stOpen(); } catch (e0) { /* تجاهل */ }
+          return;
+        }
         const track = rqTrack;
         if (!track) { window.rqShowHome(); return; }
         const summary = rqVal('rq-summary');
