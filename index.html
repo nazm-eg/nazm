@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.408";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.409";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -5735,6 +5735,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           ticket.assignedParty = 'lab_radiology+technician';
           state.notifications.unshift({
             id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
+            targetRoles: ['lab_radiology', 'technician'],
             notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
             text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
             time: 'الآن', createdAt: nowStr, read: false
@@ -11151,6 +11152,7 @@ window.nzAbout = function () {
             ticket.assignedParty = 'lab_radiology+technician';
             state.notifications.unshift({
               id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
+            targetRoles: ['lab_radiology', 'technician'],
               notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
               text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
               time: 'الآن', createdAt: nowStr, read: false
@@ -24158,7 +24160,7 @@ window.nzRefreshFacilities = async function () {
         audience: { type: 'role', id: 'lab_radiology' },
         /* المستلمون: كل من عنده صلاحية المعمل والأشعة في نفس المنشأة + الأدوار الإدارية الأعلى.
            مش دور واحد بس — عشان لو اتضاف حد تاني بعدين يوصله. */
-        targetRoles: ['lab_radiology', 'facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
+        targetRoles: ['lab_radiology', 'technician', 'facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
         alsoRoles: ['facility_manager', 'it_manager', 'digital_transformation', 'digital_transformation_facility', 'admin'],
         senderId: (state.session && state.session.userId) || null,
         senderName: (state.session && state.session.userName) || null,
