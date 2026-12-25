@@ -233,9 +233,32 @@
           });
           if (guest) {
             const ins = up.filter((r) => !old.has(r.id) && GUEST_INSERT.includes(k));
-            for (const part of chunks(ins, 100)) {
-              const { error } = await db.from('hd_records').insert(part.map(({ collection, id, data }) => ({ collection, id, data })));
-              if (error) throw error;
+            if (k === 'tickets') {
+              /* الزائر مبقاش بيكتب على الجدول مباشرة — دالة السيرفر بتتحقق من الحقول والمعدل */
+              for (const r of ins) {
+                const d = r.data || {};
+                const { data: res, error } = await db.rpc('nz_public_report', {
+                  p_name: d.requesterName || (state.session && state.session.userName) || '',
+                  p_phone: d.requesterPhone || (state.session && state.session.phone) || '',
+                  p_facility: d.facilityId || (state.session && state.session.facilityId) || '',
+                  p_track: d.track || 'hw_fault',
+                  p_summary: d.summary || '',
+                  p_department: d.departmentId || null
+                });
+                if (error) throw error;
+                if (res && res.id && String(res.id) !== String(r.id)) {
+                  try {
+                    const local = (state[k] || []).find((x) => String(x.id) === String(r.id));
+                    if (local) local.id = res.id;
+                  } catch (eL) { /* تجاهل */ }
+                }
+                old.set(r.id, r.s);
+              }
+            } else {
+              for (const part of chunks(ins, 100)) {
+                const { error } = await db.from('hd_records').insert(part.map(({ collection, id, data }) => ({ collection, id, data })));
+                if (error) throw error;
+              }
             }
             up.forEach((r) => old.set(r.id, r.s)); // تعديلات الزائر غير المسموحة تُهمل
             continue;
