@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.529";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.531";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -23117,7 +23117,7 @@ window.nzAbout = function () {
         } else if (r.status === 'approved' || r.status === 'direct_pending') {
           if (!window.nzReadyToDispense(r)) {
             tone = 'bg-amber-50 border-amber-300 text-amber-900';
-            msg = 'الطلب مسجّل بحالة معتمد لكن <b>سلسلة الاعتماد ناقصة</b> — لسه مستني اعتماد <b>' + ((r.mgrBy || r.mgrAt) ? 'المشرف العام' : 'مدير نظم المعلومات بالمنشأة') + '</b>. مش متاح للصرف.';
+            msg = 'الطلب مسجّل بحالة معتمد لكن <b>سلسلة الاعتماد ناقصة</b> — لسه مستني اعتماد <b>' + window.nzPendingStepLabel(r) + '</b>. مش متاح للصرف.';
           } else {
             tone = 'bg-emerald-50 border-emerald-300 text-emerald-900';
             msg = 'معتمد وجاهز للصرف.' + (canIssue() ? ' اضغط «صرف» تحت.' : ' الصرف مسؤولية أمين المخزن.');
@@ -25436,38 +25436,160 @@ window.nzRefreshFacilities = async function () {
     });
   };
 
-  window.nzAddDept = function (facilityId, where) {
-    var d = db();
-    if (!d) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
+  /* ===== إدارة الأقسام: شاشة بدل prompt — إضافة · تعديل الاسم في مكانه · تعطيل/شيل ===== */
+  function nzDeptCanManage(facilityId) {
+    try {
+      if (typeof hasPerm === 'function' && hasPerm('admin_panel')) return true;
+      var s = (typeof state !== 'undefined' && state.session) ? state.session : {};
+      var rk = String((typeof normalizeRoleKey === 'function' ? normalizeRoleKey(s.role) : s.role) || '');
+      if (rk === 'admin') return true;
+      /* مسؤول الدعم الفني: في منشآته بس */
+      if (rk !== 'it_manager' && rk !== 'technician' && rk !== 'digital_transformation_facility') return false;
+      var facs = Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds : (s.facilityId ? [s.facilityId] : []);
+      return !!facilityId && facs.indexOf(String(facilityId)) > -1;
+    } catch (e) { return false; }
+  }
+  /* الخطوة المنتظرة فعليًا — مصدر واحد للزرار والرسالة والمسار.
+     قبل كده الرسالة كانت بتقول «مدير المنشأة» والمسار بيقول «المشرف العام» لنفس الطلب. */
+  window.nzPendingStep = function (r) {
+    if (!r) return '';
+    if (r.status === 'dispensed') return 'done';
+    if (r.status === 'rejected') return 'rejected';
+    if (r.direct) return 'ready';
+    var mgrOk = Boolean(r.mgrBy || r.mgrAt || r.decidedBy || r.decidedAt);
+    if (!mgrOk) return 'manager';
+    var needBranch = false;
+    try { needBranch = (typeof needsBranchApproval === 'function') ? needsBranchApproval(r) : Boolean(r.branchBy || r.branchAt); } catch (e) { needBranch = Boolean(r.branchBy || r.branchAt); }
+    if (needBranch && !(r.branchBy || r.branchAt)) return 'branch';
+    return 'ready';
+  };
+  window.nzPendingStepLabel = function (r) {
+    var s = window.nzPendingStep(r);
+    return s === 'manager' ? 'مدير نظم المعلومات بالمنشأة'
+      : s === 'branch' ? 'المشرف العام'
+      : s === 'ready' ? 'جاهز للصرف'
+      : s === 'done' ? 'متصرف'
+      : s === 'rejected' ? 'مرفوض' : 'بانتظار الاعتماد';
+  };
+  window.nzDeptCanManage = nzDeptCanManage;
+  function nzDeptAuditPush(row, action) {
+    try {
+      var s = (typeof state !== 'undefined' && state.session) ? state.session : {};
+      row.audit = Array.isArray(row.audit) ? row.audit : [];
+      row.audit.push({ at: new Date().toISOString().slice(0, 19).replace('T', ' '), by: (s.userName || s.name || s.email || ''), action: String(action || '') });
+      if (row.audit.length > 40) row.audit = row.audit.slice(-40);
+    } catch (e) { /* تجاهل */ }
+  }
+  window.nzDeptModal = function (facilityId, editId) {
     var fid = String(facilityId || '');
     if (!fid) { banner('اختر المنشأة الأول.', 'error'); return; }
-    var name = (prompt('اسم القسم الجديد في المنشأة دي:') || '').trim();
-    if (!name) return;
-    var list = [];
-    try { list = (typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []; } catch (e) { list = []; }
-    var maxN = 0;
-    list.forEach(function (x) {
-      var m = String(x.id || '').match(/^DEPT-(\d+)$/);
-      if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
-    });
-    var nid = 'DEPT-' + String(maxN + 1).padStart(2, '0');
-    var row = { id: nid, name: name, facilityId: fid, createdAt: new Date().toISOString() };
-    d.from('hd_records').insert([{ collection: 'departments', id: nid, data: row }]).then(function (res) {
-      if (res && res.error) { banner('مش قادر أضيف القسم: ' + res.error.message, 'error'); return; }
-      banner('اتضاف قسم «' + name + '» للمنشأة.');
-      var done = function () {
-        try {
-          if (where === 'rq') {
-            var sel = document.getElementById('rq-dept');
-            if (typeof window.rqRenderDeptDevices === 'function' && sel) { sel.value = nid; window.rqRenderDeptDevices(); }
-          } else if (typeof populateAssetFormOptions === 'function') { populateAssetFormOptions(); }
-        } catch (e) { }
-      };
-      if (typeof window.refreshCloudData === 'function') {
-        Promise.resolve(window.refreshCloudData()).then(done).catch(done);
-      } else { done(); }
-    }).catch(function (e) { banner('مش قادر أضيف القسم: ' + (e && e.message ? e.message : ''), 'error'); });
+    if (!nzDeptCanManage(fid)) { banner('إضافة الأقسام مسؤولية مسؤول الدعم الفني في المنشأة أو مدير النظام.', 'error'); return; }
+    var cur = null;
+    if (editId) cur = ((typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []).filter(function (d) { return String(d.id) === String(editId); })[0] || null;
+    var old = document.getElementById('nz-dept-modal');
+    if (old) old.remove();
+    var facName = '';
+    try { facName = (typeof getFacilityName === 'function') ? getFacilityName(fid) : fid; } catch (e) { facName = fid; }
+    var wrap = document.createElement('div');
+    wrap.id = 'nz-dept-modal';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+    wrap.innerHTML =
+      '<div style="width:100%;max-width:30rem;background:#fff;border-radius:18px;padding:18px;box-shadow:0 25px 50px -12px rgba(0,0,0,.3);font-family:Cairo,system-ui">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+          '<div style="font-weight:800;color:#134e4a;font-size:15px">' + (cur ? 'تعديل اسم القسم' : 'إضافة قسم') + '</div>' +
+          '<button type="button" onclick="document.getElementById(\'nz-dept-modal\').remove()" style="border:0;background:#f1f5f9;border-radius:10px;width:32px;height:32px;cursor:pointer">✕</button>' +
+        '</div>' +
+        '<div style="font-size:11px;color:#64748b;margin-bottom:12px">المنشأة: <b style="color:#0f172a">' + facName + '</b></div>' +
+        '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">اسم القسم</label>' +
+        '<input id="nz-dept-name" maxlength="80" value="' + (cur ? String(cur.name || '').replace(/"/g, '&quot;') : '') + '" placeholder="مثال: الصيدلية والمخازن الطبية" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" />' +
+        '<div id="nz-dept-err" style="display:none;color:#b91c1c;font-size:11px;font-weight:800;margin-top:6px"></div>' +
+        '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin:12px 0 4px">نوع القسم</label>' +
+        '<select id="nz-dept-scope" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">' +
+          '<option value="service"' + ((cur && cur.scope === 'service') ? ' selected' : '') + '>سريري — منشآت تقديم الخدمة</option>' +
+          '<option value="admin"' + ((cur && cur.scope === 'admin') ? ' selected' : '') + '>إداري — الوحدات الإدارية</option>' +
+          '<option value="both"' + ((cur && cur.scope === 'both') ? ' selected' : '') + '>الكل</option>' +
+        '</select>' +
+        '<div style="display:flex;gap:8px;margin-top:16px">' +
+          '<button type="button" onclick="window.nzDeptSave(\'' + fid + '\',\'' + (cur ? String(cur.id) : '') + '\')" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:10px;font-weight:800;font-size:13px;cursor:pointer">' + (cur ? 'حفظ الاسم' : 'إضافة القسم') + '</button>' +
+          '<button type="button" onclick="document.getElementById(\'nz-dept-modal\').remove()" style="flex:0 0 auto;background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer">إلغاء</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    setTimeout(function () { var el = document.getElementById('nz-dept-name'); if (el) el.focus(); }, 60);
   };
+  window.nzDeptSave = function (facilityId, editId) {
+    var fid = String(facilityId || '');
+    var nameEl = document.getElementById('nz-dept-name');
+    var scopeEl = document.getElementById('nz-dept-scope');
+    var errEl = document.getElementById('nz-dept-err');
+    var name = String((nameEl && nameEl.value) || '').trim();
+    var scope = String((scopeEl && scopeEl.value) || 'service');
+    function fail(msg) { if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; } else { banner(msg, 'error'); } }
+    if (name.length < 2) return fail('اكتب اسم القسم (حرفين على الأقل).');
+    if (!nzDeptCanManage(fid)) return fail('مالكش صلاحية تعديل أقسام المنشأة دي.');
+    var d = db();
+    if (!d) return fail('مفيش اتصال بقاعدة البيانات.');
+    var list = ((typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []);
+    var dup = list.filter(function (x) {
+      if (!x) return false;
+      if (editId && String(x.id) === String(editId)) return false;
+      return String(x.facilityId || '') === fid && String(x.name || '').trim() === name;
+    })[0];
+    if (dup) return fail('فيه قسم بنفس الاسم في المنشأة دي بالفعل.');
+    /* الحفظ على السيرفر بدالة محمية — الكتابة المباشرة على hd_records مرفوضة بـRLS لغير الأدمن */
+    if (typeof d.rpc !== 'function') return fail('الحفظ مش متاح دلوقتي — جرّب تاني.');
+    var action = editId ? ('تعديل القسم' + (name ? (': ' + name) : '')) : 'إضافة قسم';
+    d.rpc('hd_save_department', { p_id: (editId || null), p_facility: fid, p_name: name, p_scope: scope, p_action: action }).then(function (res) {
+      if (res && res.error) return fail('مش قادر أحفظ: ' + res.error.message);
+      var out = (res && res.data) || {};
+      if (!out.ok) {
+        var msg = out.error === 'duplicate' ? 'فيه قسم بنفس الاسم في المنشأة دي بالفعل.'
+          : out.error === 'forbidden' ? 'مالكش صلاحية تعديل أقسام المنشأة دي.'
+          : out.error === 'name_too_short' ? 'اكتب اسم القسم (حرفين على الأقل).'
+          : ('مش قادر أحفظ: ' + (out.error || 'خطأ غير معروف'));
+        return fail(msg);
+      }
+      /* قراءة بعد الكتابة: الصف موجود على السيرفر بالاسم الجديد؟ */
+      d.from('hd_records').select('data').eq('collection', 'departments').eq('id', String(out.id)).then(function (rd) {
+        var got = (rd && !rd.error && Array.isArray(rd.data) && rd.data[0]) ? rd.data[0].data : null;
+        if (!got || String(got.name || '') !== name) return fail('الحفظ ما وصلش للسيرفر — جرّب تاني.');
+        var m = document.getElementById('nz-dept-modal'); if (m) m.remove();
+        banner(editId ? ('اتحفظ اسم القسم: ' + name) : ('اتضاف قسم «' + name + '» للمنشأة.'));
+        if (typeof window.refreshCloudData === 'function') Promise.resolve(window.refreshCloudData()).catch(function () {});
+      });
+    }).catch(function (e) { fail('مش قادر أحفظ: ' + ((e && e.message) || '')); });
+  };
+  window.nzDeptRemove = function (id) {
+    var list = ((typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []);
+    var row = list.filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!row) return banner('القسم مش موجود.', 'error');
+    var fid = String(row.facilityId || '');
+    if (!fid) return banner('الأقسام العامة (قالب) مينفعش تتشال من هنا.', 'error');
+    if (!nzDeptCanManage(fid)) return banner('مالكش صلاحية تعديل أقسام المنشأة دي.', 'error');
+    var used = 0;
+    try { used += (state.tickets || []).filter(function (t) { return String(t && t.departmentId) === String(id); }).length; } catch (e) {}
+    try { used += (state.assets || []).filter(function (a) { return String(a && a.departmentId) === String(id); }).length; } catch (e) {}
+    try { used += (state.users || []).filter(function (u) { return String(u && u.departmentId) === String(id); }).length; } catch (e) {}
+    var d = db();
+    if (!d) return banner('مفيش اتصال بقاعدة البيانات.', 'error');
+    if (used > 0) {
+      var upd = Object.assign({}, row, { active: false });
+      nzDeptAuditPush(upd, 'تعطيل قسم عليه ' + used + ' سجل');
+      d.from('hd_records').update({ data: upd }).eq('collection', 'departments').eq('id', String(id)).then(function (res) {
+        if (res && res.error) return banner('مش قادر أعطّل القسم: ' + res.error.message, 'error');
+        banner('القسم عليه ' + used + ' سجل — اتعطّل (مش اتشال) عشان السجلات القديمة تفضل باسمها.');
+        if (typeof window.refreshCloudData === 'function') Promise.resolve(window.refreshCloudData()).catch(function () {});
+      });
+      return;
+    }
+    d.from('hd_records').delete().eq('collection', 'departments').eq('id', String(id)).then(function (res) {
+      if (res && res.error) return banner('مش قادر أشيل القسم: ' + res.error.message, 'error');
+      banner('اتشال القسم «' + String(row.name || '') + '» — مفيش عليه أي سجل.');
+      if (typeof window.refreshCloudData === 'function') Promise.resolve(window.refreshCloudData()).catch(function () {});
+    });
+  };
+  /* الاسم القديم يفضل شغال — بيفتح الشاشة بدل prompt */
+  window.nzAddDept = function (facilityId, where) { window.__nzDeptWhere = where || ''; return window.nzDeptModal(facilityId, ''); };
 })();
 
 </script>
@@ -26304,25 +26426,43 @@ window.nzRefreshFacilities = async function () {
 /* رسائل التحقق بالعربي: المتصفح بيطلع "Please fill out this field." في فورم عربي بالكامل.
    بنستبدلها باسم الحقل نفسه: «رقم الهاتف مطلوب». */
 (function () {
+  /* اسم الحقل اللي المستخدم شايفه — ممنوع يظهر id تقني زي tkt-requester-phone */
+  var NZ_FIELD_AR = {
+    'tkt-requester-name': 'اسم مقدم الطلب', 'tkt-requester-phone': 'رقم مقدم الطلب',
+    'tkt-summary': 'وصف البلاغ', 'tkt-facility': 'المنشأة', 'tkt-department': 'القسم',
+    'tkt-supply-qty': 'الكمية المطلوبة', 'tkt-supply-item': 'الصنف',
+    'tkt-user-name': 'اسم المستخدم المطلوب', 'tkt-user-role': 'الوظيفة', 'tkt-user-nid': 'الرقم القومي',
+    'tkt-user-email': 'البريد الإلكتروني', 'tkt-user-phone': 'رقم الهاتف',
+    'tkt-sys-system': 'النظام', 'tkt-sys-emp': 'اسم الموظف', 'tkt-sys-nid': 'الرقم القومي',
+    'tkt-sys-job': 'الوظيفة', 'tkt-sys-phone': 'رقم الهاتف', 'staff-login-user': 'اسم المستخدم',
+    'staff-login-pass': 'كلمة المرور'
+  };
   function fieldName(el) {
     try {
-      var box = el.closest ? el.closest('label') : null;
-      var lbl = box ? box.querySelector('.fld-lbl, .fld-lbl span, span') : null;
-      var t = lbl ? String(lbl.textContent || '').trim() : '';
-      if (t) return t;
       var ph = String(el.getAttribute('placeholder') || '').trim();
       if (ph) return ph;
+      var box = el.closest ? el.closest('label') : null;
+      if (box) {
+        var t0 = String(box.textContent || '').trim().replace(/\s+/g, ' ');
+        if (t0 && t0.length <= 40) return t0;
+      }
+      var prev = el.closest ? el.closest('div') : null;
+      if (prev) {
+        var lb = prev.querySelector('label, .fld-lbl, .block.text-xs, .block.text-\\[11px\\]');
+        var t1 = lb ? String(lb.textContent || '').trim().replace(/\s+/g, ' ') : '';
+        if (t1 && t1.length <= 40) return t1;
+      }
       var al = String(el.getAttribute('aria-label') || '').trim();
       if (al) return al;
-      var lb = String(el.getAttribute('name') || el.id || '').trim();
-      return lb;
-    } catch (e) { return ''; }
+      if (el.id && NZ_FIELD_AR[el.id]) return NZ_FIELD_AR[el.id];
+      return 'هذا الحقل';
+    } catch (e) { return 'هذا الحقل'; }
   }
   document.addEventListener('invalid', function (ev) {
     var el = ev.target;
     if (!el || !el.setCustomValidity) return;
     var name = fieldName(el) || 'الحقل';
-    var msg = name + ' مطلوب';
+    var msg = name + ' مطلوب.';
     var v = el.validity || {};
     if (!v.valueMissing) {
       if (el.type === 'email') msg = 'اكتب بريد إلكتروني صحيح في ' + name;
