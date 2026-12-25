@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.378";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.379";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -21117,9 +21117,9 @@ window.nzAbout = function () {
       }).join('');
       return '<div class="space-y-2 mb-2">' +
         '<div class="grid grid-cols-3 gap-2">' +
-          card('في الطريق', inFlight.length, 'bg-sky-50 border-sky-200 text-sky-900', 'flight') +
-          card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-200 text-emerald-900', 'ready') +
-          card('صرفت النهاردة', doneToday.length, 'bg-teal-50 border-teal-200 text-teal-900', 'done') +
+          card('في الطريق', inFlight.length, 'bg-sky-50 border-sky-300 text-sky-800', 'flight') +
+          card('جاهز للصرف', ready.length, 'bg-emerald-50 border-emerald-300 text-emerald-800', 'ready') +
+          card('صرفت النهاردة', doneToday.length, 'bg-slate-100 border-slate-300 text-slate-800', 'done') +
         '</div>' +
         (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '') +
         (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل</div>' + lowStock + '</div>' : '') +
