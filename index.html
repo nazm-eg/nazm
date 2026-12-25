@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.442";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.443";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12270,7 +12270,7 @@ window.nzAbout = function () {
       }
       function errandName(e) {
         if (!e) return '';
-        return e.kind === 'external' ? ((e.placeName || 'مكان خارجي') + (e.address ? ' — ' + e.address : '')) : facName(e.toFacilityId || e.facilityId);
+        return e.kind === 'external' ? ((e.placeName || 'مكان خارجي') + (e.address && e.address !== e.placeName ? ' — ' + e.address : '')) : facName(e.toFacilityId || e.facilityId);
       }
       function errandScans(data, e) {
         return scansOf(data, e.userId).filter((s) => parseAt(s.at) >= parseAt(e.fromAt) && parseAt(s.at) <= parseAt(e.toAt));
@@ -12730,12 +12730,19 @@ window.nzAbout = function () {
       // ===== المسح =====
       function scanNote(html) { const el = document.getElementById('att-scan-note'); if (el) el.innerHTML = html; }
 
-      function attRecordScan(raw, isDemo, demoPos) {
+      async function attRecordScan(raw, isDemo, demoPos) {
         const barcode = String(raw || '').trim().toUpperCase();
         if (!barcode) return null;
         const data = read();
         const me = myPerson();
-        const asset = assetOf(barcode);
+        let asset = assetOf(barcode);
+        /* الأصل ممكن يكون مش محمّل على الجهاز بسبب صلاحيات القراءة — نسأل السيرفر قبل الرفض */
+        if (!asset && window.SB && window.SB.db) {
+          try {
+            const r = await window.SB.db.rpc('hd_asset_lookup', { p_barcode: barcode });
+            if (!r.error && r.data) asset = r.data;
+          } catch (e) { /* تجاهل */ }
+        }
         /* مسح جهاز مش في السجل = مرفوض: مفيش أي تغيير على الشاشة ولا صف على السيرفر */
         if (!asset) {
           scanNote('<span class="text-rose-700 font-bold">الباركود «' + barcode + '» مش في سجل الأجهزة</span> — المسح اترفض، ومفيش حضور اتسجل.');
