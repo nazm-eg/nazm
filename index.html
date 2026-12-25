@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.446";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.447";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -12393,7 +12393,7 @@ window.nzAbout = function () {
           row('مكانك المعتمد', facName(me.facilityId)) +
           row('آخر مسح', String(pres.last.at).slice(11) + ' — ' + durText(minsSince(pres.last.at)) + ' فاتوا') +
           row('الجهاز', (pres.lastAsset ? pres.lastAsset.type : pres.last.barcode)) +
-          row('مكان الجهاز المسجّل', pres.lastAsset ? deviceWhere(pres.lastAsset) : '—') +
+          row('مكان الجهاز المسجّل', pres.lastAsset ? deviceWhere(pres.lastAsset) : (pres.last.assetWhere || (pres.last.assetSnapshot ? (facName(pres.last.assetSnapshot.facilityId) + (pres.last.assetSnapshot.room ? ' • ' + pres.last.assetSnapshot.room : '')) : '—'))) +
           row('موقعك وقت تسجيل الباركود', pres.lastVerdict.text, verdictTone(pres.lastVerdict.state)) +
           row('من أول مسح', String(pres.first.at).slice(11) + ' • ' + durText(minsSince(pres.first.at))) +
           row('مسحات النهاردة', String(pres.scans)) +
@@ -12503,13 +12503,36 @@ window.nzAbout = function () {
         '</div>';
       }
 
+      function attRefreshServer() {
+        try {
+          const d = (window.SB && window.SB.db) ? window.SB.db : null;
+          if (!d) return Promise.resolve();
+          const since = fmtAt(new Date(Date.now() - 48 * 3600 * 1000)).slice(0, 10);
+          return Promise.all([
+            d.from('hd_records').select('id,data').eq('collection', 'attendance').gte('data->>at', since).limit(2000),
+            d.from('hd_records').select('id,data').eq('collection', 'missions').limit(2000)
+          ]).then(function (out) {
+            const a = (out[0] && out[0].data) || [];
+            const m = (out[1] && out[1].data) || [];
+            if (a.length) state.attendance = a;
+            if (m.length) state.missions = m;
+          }).catch(function () { /* تجاهل */ });
+        } catch (e) { return Promise.resolve(); }
+      }
       window.attShowManager = function () {
+        /* أول ما الشاشة تفتح بنجيب آخر المسحات والمأموريات من السيرفر، وبعدين نرسم */
+        try {
+          if (!window.__attMgrRefreshPending) {
+            window.__attMgrRefreshPending = 1;
+            attRefreshServer().then(function () { window.__attMgrRefreshPending = 0; try { window.attShowManager(); } catch (e) { /* تجاهل */ } });
+          }
+        } catch (e) { /* تجاهل */ }
         try {
           const _btn = document.getElementById('att-fac-btn');
           if (_btn) _btn.classList.toggle('hidden', !(window.nzCanManageFacilitySettings && window.nzCanManageFacilitySettings()));
         } catch (e) { /* تجاهل */ }
         const data = read();
-        const groups = { badErrand: [], pending: [], errand: [], here: [], stayed: [], outside: [], stale: [], missing: [] };
+        const groups = { badErrand: [], unmeasured: [], pending: [], errand: [], here: [], stayed: [], outside: [], stale: [], missing: [] };
         const _sess0 = state.session || {};
         const _meP0 = (typeof myPerson === 'function') ? myPerson() : null;
         const myFacilityId = _sess0.facilityId || (Array.isArray(_sess0.facilityIds) ? _sess0.facilityIds[0] : '') || (_meP0 && _meP0.facilityId ? _meP0.facilityId : '') || null;
@@ -12522,7 +12545,16 @@ window.nzAbout = function () {
           const m = errandMatch(data, e);
           const range = String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11);
           if (m.external) {
-            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية خارجية: ' + errandName(e) + '</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + ' • مفيش جهاز يتقاس</div>' });
+            /* مأمورية خارجية: مفيش جهاز في الوجهة يتقاس. أي مسح داخل منشأة الموظف في فترة المأمورية = غير مطابقة */
+            const inside = errandScans(data, e).filter((s) => (s.facilityId || deviceFacility(s.barcode)) === p.facilityId);
+            if (inside.length) {
+              const bad = inside[inside.length - 1];
+              groups.badErrand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div>' +
+                '<div class="text-[11px] font-extrabold text-rose-700">مأمورية خارجية إلى «' + errandName(e) + '» — سجّل مسح داخل منشأته ' + inside.length + ' مرة</div>' +
+                '<div class="text-[11px] text-slate-500">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + ' • مسح الساعة ' + String(bad.at).slice(11) + ' على جهاز ' + bad.barcode + '</div>' });
+              return;
+            }
+            groups.unmeasured.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-700">مأمورية خارجية: ' + errandName(e) + ' — <span class="font-bold">مش قابلة للقياس بالمسح</span></div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + (m.scans ? ' • ' + m.scans + ' مسح بره منشأته' : ' • مفيش مسح في الفترة') + '</div>' });
             return;
           }
           if (m.mismatched > 0) {
@@ -12572,7 +12604,11 @@ window.nzAbout = function () {
             groups.missing.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-500">' + facName(p.facilityId) + ' • لم يتم المرور اليوم</div>' });
             return;
           }
-          if (pres.errand) return; // اتحسب فوق في مجموعة المأمورية
+          if (pres.errand) {
+            /* لو المأمورية سارية ومااتحسبتش فوق لأي سبب — متسيبش الموظف يختفي من كل الكروت */
+            groups.unmeasured.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-700">مأمورية سارية إلى «' + errandName(pres.errand) + '» — <span class="font-bold">مش قابلة للقياس بالمسح</span></div><div class="text-[11px] text-slate-400">' + String(pres.errand.fromAt).slice(11) + ' — ' + String(pres.errand.toAt).slice(11) + (pres.last ? ' • آخر مسح ' + String(pres.last.at).slice(11) + ' على ' + pres.last.barcode : '') + '</div>' });
+            return;
+          }
           const a = pres.lastAsset;
           const where = a ? deviceWhere(a) : pres.last.barcode;
           const meta = '<div class="text-[11px] text-slate-400">مسح ' + String(pres.last.at).slice(11) + ' • ' + pres.scans + ' مسح النهاردة</div>';
@@ -12616,6 +12652,7 @@ window.nzAbout = function () {
           box.innerHTML = groupHtml('مأمورية غير مطابقة', 'bg-rose-600 text-white', groups.badErrand, 'مأمورية معتمدة، والمسح حصل في جهاز خارج منشأة المأمورية.') +
             groupHtml('مأموريات بانتظار الموافقة', 'bg-amber-500 text-white', groups.pending, 'المأمورية مش بتتحسب قبل موافقة المدير.') +
           groupHtml('مأموريات صادرة من الإدارة — للعلم', 'bg-indigo-600 text-white', adminInfo, 'سارية فورًا — مش محتاجة اعتماد.') +
+            groupHtml('مأمورية خارجية — مش قابلة للقياس', 'bg-slate-500 text-white', groups.unmeasured, 'مأمورية لمكان خارجي بعنوان: مفيش جهاز في الوجهة يتقاس بيه، فالتصنيف بيوصف الحالة مش بيحكم.') +
             groupHtml('في مأمورية (مطابقة)', 'bg-sky-100 text-sky-900', groups.errand) +
             groupHtml('في مكانه الآن', 'bg-emerald-100 text-emerald-900', groups.here) +
             groupHtml('على نفس الجهاز من مدة', 'bg-amber-100 text-amber-900', groups.stayed) +
@@ -12627,7 +12664,6 @@ window.nzAbout = function () {
         if (team) {
           team.innerHTML = attRoster().map((p) => {
             const s = scoreOf(p, data);
-            const tone = s.score >= 85 ? 'text-emerald-700' : s.score >= 70 ? 'text-amber-700' : 'text-rose-700';
             const why = [];
             if (s.missing) why.push('لم يتم المرور اليوم');
             if (s.errandMismatch) why.push('مأمورية غير مطابقة');
@@ -12636,7 +12672,7 @@ window.nzAbout = function () {
             if (s.noPos) why.push(s.noPos + ' مسح من غير موقع');
             return '<div class="flex items-start justify-between gap-3 border-t border-slate-100 pt-2 first:border-0 first:pt-0">' +
               '<span class="text-xs font-bold text-slate-900">' + p.name + '<span class="block text-[11px] font-normal text-slate-500">' + (why.length ? why.join(' • ') : 'منتظم') + '</span></span>' +
-              '<span class="font-black text-sm ' + tone + '">' + s.score + '</span></div>';
+              '<span class="text-[11px] font-bold text-slate-500">وصفي</span></div>';
           }).join('');
         }
         attViewsOnly('att-manager');
@@ -12769,7 +12805,8 @@ window.nzAbout = function () {
           if (typeof showBanner === 'function') showBanner('الجهاز مش في السجل — المسح اترفض.', 'error');
           return null;
         }
-        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: asset.facilityId || me.facilityId || null };
+        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: asset.facilityId || me.facilityId || null,
+          assetType: asset.type || '', assetBrand: asset.brand || '', assetWhere: deviceWhere(asset) || '', assetSnapshot: { type: asset.type || '', brand: asset.brand || '', facilityId: asset.facilityId || '', departmentId: asset.departmentId || '', room: asset.room || '', building: asset.building || '', floor: asset.floor || '' } };
         data.scans.push(scan);
         write(data);
         attScans(); attStatus(); attMyScore();
