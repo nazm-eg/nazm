@@ -7,12 +7,55 @@
   window.__nzEmpReport = true;
 
   var R = window.NZReport;
-  var RULES = [
-    { key: 'tasks', title: 'إنجاز المهام', weight: 10, why: 'محتاج جدول التكليفات على السيرفر — التكليفات دلوقتي على جهاز كل واحد.' },
-    { key: 'help', title: 'مساعدة مستخدمي الأجهزة والأنظمة', weight: 10, why: 'محتاج تعريف متفق عليه لـ«عدم المساعدة».' },
-    { key: 'followup', title: 'الالتزام بالمتابعة الدورية للصيانة', weight: 10, why: 'محتاج تصنيف سبب العطل وخطة صيانة دورية.' },
-    { key: 'speed', title: 'سرعة الاستجابة لتعليمات الرئيس', weight: 5, why: 'محتاج حد زمني متفق عليه لمعنى «سرعة».' }
-  ];
+  /* مصفوفة دور ← مؤشرات: كل رقم بيتقرأ من نفس الجداول اللي الشاشات بتقرأ منها.
+     مفيش درجات ولا أوزان هنا — أرقام وصفية بس لحد ما نموذج التقييم يوصل. */
+  var ROLE_KEYS = {
+    it_manager: ['reqApprovals', 'reqWaiting', 'outagesClosed', 'outagesOpen', 'ticketsAssigned', 'ticketsClosed'],
+    digital_transformation_facility: ['outagesLogged', 'outagesClosed', 'outagesOpen', 'missionsCreated', 'missionsDone', 'ticketsClosed', 'reqApprovals'],
+    digital_transformation: ['outagesLogged', 'outagesClosed', 'ticketsAssigned', 'ticketsClosed', 'workOrdersReceived', 'workOrdersClosed', 'reqCreated'],
+    branch_technician: ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'avgFirstResponse', 'avgResolve', 'workOrdersReceived', 'workOrdersClosed', 'missionsCreated', 'missionsDone', 'reqCreated'],
+    technician: ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'avgFirstResponse', 'avgResolve', 'workOrdersReceived', 'workOrdersClosed', 'missionsCreated', 'missionsDone', 'reqCreated'],
+    storekeeper: ['issueOps', 'issueQty', 'reqDispensed', 'reqDispenseHours', 'reqReadyNow', 'receiptOps', 'receiptQty'],
+    facility_storekeeper: ['issueOps', 'issueQty', 'reqDispensed', 'reqDispenseHours', 'reqReadyNow', 'receiptOps', 'receiptQty'],
+    branch_supervisor: ['reqFinalApprovals', 'reqWaitingFinal', 'outagesClosed', 'ticketsClosed', 'facilitiesActive'],
+    general_supervisor: ['reqFinalApprovals', 'reqWaitingFinal', 'outagesClosed', 'ticketsClosed', 'facilitiesActive'],
+    admin: ['ticketsAll', 'ticketsClosedAll', 'outagesAll', 'outagesClosedAll', 'reqAll', 'reqDispensedAll', 'issueOpsAll', 'facilitiesActive']
+  };
+  var DEFAULT_KEYS = ['ticketsAssigned', 'ticketsClosed', 'ticketsOpen', 'outagesLogged', 'outagesClosed', 'reqCreated', 'reqDispensed', 'issueOps'];
+  var METRICS = {
+    ticketsAssigned: { label: 'بلاغات اتسندت له', unit: '' },
+    ticketsClosed: { label: 'بلاغات قفلها', unit: '' },
+    ticketsOpen: { label: 'بلاغات لسه مفتوحة معاه', unit: '' },
+    ticketsAll: { label: 'بلاغات مفتوحة في النظام (الفترة)', unit: '' },
+    ticketsClosedAll: { label: 'بلاغات مقفولة (الفترة)', unit: '' },
+    avgFirstResponse: { label: 'متوسط زمن أول استجابة', unit: 'ساعة' },
+    avgResolve: { label: 'متوسط زمن الإغلاق', unit: 'ساعة' },
+    outagesLogged: { label: 'حالات توقف سجلها', unit: '' },
+    outagesClosed: { label: 'حالات توقف أغلقها', unit: '' },
+    outagesOpen: { label: 'حالات توقف لسه مفتوحة', unit: '' },
+    outagesAll: { label: 'حالات توقف مسجلة (الفترة)', unit: '' },
+    outagesClosedAll: { label: 'حالات توقف اتقفلت (الفترة)', unit: '' },
+    reqCreated: { label: 'طلبات مخزن عملها', unit: '' },
+    reqApprovals: { label: 'طلبات اعتمدها في مرحلته', unit: '' },
+    reqFinalApprovals: { label: 'اعتمادات نهائية', unit: '' },
+    reqWaiting: { label: 'طلبات واقفة عنده دلوقتي', unit: '' },
+    reqWaitingFinal: { label: 'طلبات واقفة عند المشرف العام', unit: '' },
+    reqDispensed: { label: 'طلبات صرفها', unit: '' },
+    reqDispenseHours: { label: 'متوسط الزمن من الطلب للصرف', unit: 'ساعة' },
+    reqReadyNow: { label: 'طلبات جاهزة للصرف ولسه واقفة', unit: '' },
+    reqAll: { label: 'طلبات مخزن (الفترة)', unit: '' },
+    reqDispensedAll: { label: 'طلبات اتصرفت (الفترة)', unit: '' },
+    issueOps: { label: 'عمليات صرف', unit: '' },
+    issueQty: { label: 'إجمالي الكميات المصروفة', unit: '' },
+    issueOpsAll: { label: 'عمليات صرف في المخزن (الفترة)', unit: '' },
+    receiptOps: { label: 'عمليات وارد', unit: '' },
+    receiptQty: { label: 'إجمالي الكميات الواردة', unit: '' },
+    workOrdersReceived: { label: 'أوامر شغل استلمها', unit: '' },
+    workOrdersClosed: { label: 'أوامر شغل أغلقها', unit: '' },
+    missionsCreated: { label: 'مأموريات عملها', unit: '' },
+    missionsDone: { label: 'مأموريات خلّصها', unit: '' },
+    facilitiesActive: { label: 'منشآت فيها نشاط في الفترة', unit: '' }
+  };
 
   function el(tag, cls, txt) {
     var e = document.createElement(tag);
@@ -85,8 +128,8 @@
       '<tr><th>المنشأة / الفرع</th><td>' + esc(d.facility) + '</td><th>الفترة</th><td>' + esc(d.periodLine) + '</td></tr>' +
       '</tbody></table>' +
       '<h2><span>الأرقام</span></h2><table class="nums"><tbody>' + rows + '</tbody></table>' +
-      '<h2><span>بنود التقييم</span></h2><table><colgroup><col style="width:12%"><col style="width:58%"><col style="width:10%"><col style="width:20%"></colgroup>' +
-      '<thead><tr><th>الوزن</th><th class="t">البند</th><th>م</th><th>الحالة</th></tr></thead><tbody>' + items + '</tbody></table>';
+      '<h2><span>الأرقام الوصفية</span></h2><table><colgroup><col style="width:64%"><col style="width:36%"></colgroup>' +
+      '<thead><tr><th class="t">البند</th><th>القيمة</th></tr></thead><tbody>' + (d.items || []).map(function (it) { return '<tr><td class="t">' + esc(it.title) + '</td><td>' + esc(it.status) + '</td></tr>'; }).join('') + '</tbody></table>';
   }
 
   function printPayload(d) {
@@ -129,7 +172,7 @@
         ['متوسط زمن الحل', facts.avgResolve === null || facts.avgResolve === undefined ? 'غير محدد' : facts.avgResolve + ' ساعة (على ' + closed + ' بلاغ)'],
         ['متوسط زمن أول رد', facts.avgFirstResponse === null || facts.avgFirstResponse === undefined ? 'غير محدد' : facts.avgFirstResponse + ' ساعة (على ' + facts.responded + ' بلاغ)']
       ],
-      items: RULES.map(function (r) { return { title: r.title, weight: r.weight + '%', status: 'غير محدد' }; }),
+      items: (st.rows || []).map(function (r) { return { title: r.label, weight: '', status: r.value }; }),
       dateLine: arDate(now),
       printedAt: arDate(now) + ' — ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
     };
@@ -156,87 +199,150 @@
     return c;
   }
 
+  function nzNum(v) { return (v === null || v === undefined || v === '') ? null : Number(v); }
+  function dayOf(v) { var d = v ? new Date(String(v).replace(' ', 'T')) : null; return (d && !isNaN(d)) ? d : null; }
+
+  function factsFor(emp, from, to) {
+    var uid = String((emp && emp.id) || '');
+    var uname = String((emp && (emp.name || emp.userName)) || '').trim();
+    var st = (typeof state !== 'undefined') ? state : {};
+    var f = {};
+    var tickets = Array.isArray(st.tickets) ? st.tickets : [];
+    var mine = tickets.filter(function (t) { return String(t.assigneeUserId || t.assignedTo || '') === uid; });
+    var inP = function (v) { return inRange(v, from, to); };
+    f.ticketsAssigned = mine.filter(function (t) { return inP(t.createdAt || t.created_at); }).length;
+    var closedT = mine.filter(function (t) { return inP(t.resolvedAt || t.closedAt); });
+    f.ticketsClosed = closedT.length;
+    f.ticketsOpen = mine.filter(function (t) { return !(t.resolvedAt || t.closedAt); }).length;
+    var resp = [], resol = [];
+    mine.forEach(function (t) {
+      var hist = Array.isArray(t.history) ? t.history : [];
+      var first = hist.filter(function (h) { return h && h.at && String(h.by || h.byUserId || h.actorId || h.userId || '') === uid; })[0];
+      if (first) { var h1 = hoursBetween(t.createdAt || t.created_at, first.at); if (h1 !== null) resp.push(h1); }
+      if (t.resolvedAt || t.closedAt) { var h2 = hoursBetween(t.createdAt || t.created_at, t.resolvedAt || t.closedAt); if (h2 !== null) resol.push(h2); }
+    });
+    f.avgFirstResponse = resp.length ? Math.round((resp.reduce(function (a, b) { return a + b; }, 0) / resp.length) * 10) / 10 : null;
+    f.avgResolve = resol.length ? Math.round((resol.reduce(function (a, b) { return a + b; }, 0) / resol.length) * 10) / 10 : null;
+    f.ticketsAll = tickets.filter(function (t) { return inP(t.createdAt || t.created_at); }).length;
+    f.ticketsClosedAll = tickets.filter(function (t) { return inP(t.resolvedAt || t.closedAt); }).length;
+
+    var outs = Array.isArray(st.outages) ? st.outages : [];
+    f.outagesLogged = outs.filter(function (o) { return String(o.reportedBy || o.createdBy || '') === uid && inP(o.startedAt || o.createdAt); }).length;
+    f.outagesClosed = outs.filter(function (o) { return String(o.restoredBy || '') === uid && inP(o.restoredAt); }).length;
+    f.outagesOpen = outs.filter(function (o) { return String(o.reportedBy || o.createdBy || '') === uid && !o.restoredAt; }).length;
+    f.outagesAll = outs.filter(function (o) { return inP(o.startedAt || o.createdAt); }).length;
+    f.outagesClosedAll = outs.filter(function (o) { return inP(o.restoredAt); }).length;
+
+    var reqs = Array.isArray(st.store_requests) ? st.store_requests : [];
+    f.reqCreated = reqs.filter(function (r) { return String(r.createdBy || '') === uid && inP(r.createdAt || r.at); }).length;
+    f.reqApprovals = reqs.filter(function (r) { return String(r.decidedBy || '') === uid && inP(r.decidedAt); }).length;
+    f.reqFinalApprovals = reqs.filter(function (r) { return String(r.decidedBy || '') === uid && inP(r.decidedAt) && ['approved', 'rejected'].indexOf(String(r.status)) > -1; }).length;
+    f.reqWaiting = reqs.filter(function (r) { return String(r.status) === 'pending' && String(r.facilityId || '') === String((emp && emp.facilityId) || '') && String(r.decidedBy || '') === uid; }).length;
+    f.reqWaitingFinal = reqs.filter(function (r) { return String(r.status) === 'pending'; }).length;
+    var disp = reqs.filter(function (r) { return String(r.dispensedBy || '') === uid && inP(r.dispensedAt); });
+    f.reqDispensed = disp.length;
+    var gaps = disp.map(function (r) { return hoursBetween(r.createdAt || r.at, r.dispensedAt); }).filter(function (v) { return v !== null; });
+    f.reqDispenseHours = gaps.length ? Math.round((gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) * 10) / 10 : null;
+    f.reqReadyNow = reqs.filter(function (r) { return ['approved', 'direct_pending'].indexOf(String(r.status)) > -1; }).length;
+    f.reqAll = reqs.filter(function (r) { return inP(r.createdAt || r.at); }).length;
+    f.reqDispensedAll = reqs.filter(function (r) { return inP(r.dispensedAt); }).length;
+
+    var mv = Array.isArray(st.inventory_movements) ? st.inventory_movements : [];
+    var isMine = function (m) {
+      return String(m.performedBy || '') === uid || (uname && String(m.performedByName || '').trim() === uname);
+    };
+    var issues = mv.filter(function (m) { return isMine(m) && ['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) > -1 && inP(m.performedAt || m.createdAt); });
+    var recs = mv.filter(function (m) { return isMine(m) && ['in', 'receipt', 'return'].indexOf(String(m.movementType || m.type || '')) > -1 && inP(m.performedAt || m.createdAt); });
+    var q = function (arr) { return arr.reduce(function (a, m) { return a + (Math.abs(nzNum(m.quantity || m.qty) || 0)); }, 0); };
+    f.issueOps = issues.length; f.issueQty = q(issues);
+    f.receiptOps = recs.length; f.receiptQty = q(recs);
+    f.issueOpsAll = mv.filter(function (m) { return ['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) > -1 && inP(m.performedAt || m.createdAt); }).length;
+
+    var wos = Array.isArray(st.workOrders) ? st.workOrders : [];
+    var wMine = wos.filter(function (w) { return String(w.assignedTo || w.assignedUserId || w.userId || '') === uid; });
+    f.workOrdersReceived = wMine.filter(function (w) { return inP(w.createdAt || w.assignedAt); }).length;
+    f.workOrdersClosed = wMine.filter(function (w) { return inP(w.closedAt || w.doneAt) || (String(w.status) === 'closed' && inP(w.updatedAt)); }).length;
+
+    var ms = Array.isArray(st.missions) ? st.missions : [];
+    var mMine = ms.filter(function (m) { return String(m.userId || m.createdBy || '') === uid; });
+    f.missionsCreated = mMine.filter(function (m) { return inP(m.createdAt || m.from); }).length;
+    f.missionsDone = mMine.filter(function (m) { return ['done', 'completed', 'closed'].indexOf(String(m.status)) > -1 && inP(m.to || m.updatedAt || m.createdAt); }).length;
+
+    try {
+      var facs = {};
+      tickets.forEach(function (t) { if (t.facilityId && inP(t.createdAt || t.created_at)) facs[t.facilityId] = 1; });
+      outs.forEach(function (o) { if (o.facilityId && inP(o.startedAt || o.createdAt)) facs[o.facilityId] = 1; });
+      reqs.forEach(function (r) { if (r.facilityId && inP(r.createdAt || r.at)) facs[r.facilityId] = 1; });
+      f.facilitiesActive = Object.keys(facs).length;
+    } catch (e) { f.facilitiesActive = 0; }
+    return f;
+  }
+
+  function metricRows(keys, facts) {
+    return keys.map(function (k) {
+      var m = METRICS[k] || { label: k, unit: '' };
+      var v = facts[k];
+      var txt = (v === null || v === undefined) ? '—' : (String(v) + (m.unit ? ' ' + m.unit : ''));
+      return { key: k, label: m.label, value: txt, num: (v === null || v === undefined) ? null : Number(v) };
+    });
+  }
+
+  function roleKeyOfUser(u) {
+    try { return (typeof normalizeRoleKey === 'function') ? (normalizeRoleKey(u && (u.role || u.roleKey)) || '') : String((u && u.role) || ''); } catch (e) { return String((u && u.role) || ''); }
+  }
+
   function render() {
-    var body = document.getElementById('nzr-body'); if (!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff')) { body.innerHTML = ''; body.appendChild(el('div', 'rounded-2xl bg-amber-50 border border-amber-300 p-3 text-xs font-bold text-amber-900', 'هذه الشاشة مخصصة للموظفين — سجّل الدخول أولاً لعرض تقريرك.')); return; }
+    var body = document.getElementById('nzr-body');
     if (!body) return;
     body.innerHTML = '';
-    var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
-    var me = (typeof state !== 'undefined' && state.session) ? state.session : null;
-    var empId = document.getElementById('nzr-emp').value;
-    var kind = document.getElementById('nzr-period').value;
-    var fromV = document.getElementById('nzr-from').value;
-    var toV = document.getElementById('nzr-to').value;
-
+    if (!(typeof state !== 'undefined' && state.session && state.session.mode === 'staff')) {
+      body.appendChild(el('div', 'rounded-2xl bg-amber-50 border border-amber-300 p-3 text-xs font-bold text-amber-900', 'هذه الشاشة مخصصة للموظفين — سجّل الدخول أولاً.'));
+      return;
+    }
+    var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users.slice() : [];
+    var empId = (document.getElementById('nzr-emp') || {}).value;
+    var kind = (document.getElementById('nzr-period') || {}).value || 'quarter';
+    var fromV = (document.getElementById('nzr-from') || {}).value;
+    var toV = (document.getElementById('nzr-to') || {}).value;
     var p;
-    try {
-      p = R.period(kind, new Date(), { from: fromV, to: toV });
-    } catch (e) {
+    try { p = R.period(kind, new Date(), { from: fromV, to: toV }); }
+    catch (e) {
       body.appendChild(el('div', 'text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3', e.message));
       return;
     }
+    var emp = users.filter(function (u) { return String(u.id) === String(empId); })[0] || null;
+    var facts = emp ? factsFor(emp, p.from, p.to) : {};
+    var keys = (emp && ROLE_KEYS[roleKeyOfUser(emp)]) || DEFAULT_KEYS;
+    var rows = metricRows(keys, facts);
+    window.__nzEmpState = { emp: emp, p: p, facts: facts, rows: rows };
 
-    var emp = users.filter(function (u) { return String(u.id) === String(empId); })[0] || (me ? { id: me.userId, name: me.userName } : null);
-    var head = el('div', 'rounded-2xl bg-slate-900 text-white p-4');
-    head.appendChild(el('div', 'text-sm font-extrabold', emp ? emp.name : 'مفيش موظف محدد'));
-    head.appendChild(el('div', 'text-[11px] text-slate-300 mt-1', p.label + '  ·  من ' + iso(p.from) + ' إلى ' + iso(p.to)));
-    body.appendChild(head);
+    /* كارت الملخص */
+    var sum = el('div', 'rounded-2xl bg-teal-950 text-white p-3');
+    sum.appendChild(el('div', 'text-sm font-extrabold', emp ? emp.name : 'اختر موظف'));
+    var rl = '';
+    try { rl = (typeof window.NZ_ROLE_LABEL === 'function') ? window.NZ_ROLE_LABEL(roleKeyOfUser(emp)) : ''; } catch (e) { rl = ''; }
+    sum.appendChild(el('div', 'text-[11px] text-teal-100 mt-0.5', (rl || (emp && (emp.roleLabel || emp.role)) || '—')));
+    sum.appendChild(el('div', 'text-[11px] text-teal-200 mt-1', p.label + ' · ' + arDate(p.from) + ' – ' + arDate(p.to)));
+    body.appendChild(sum);
 
-    var facts = ticketFacts(emp ? emp.id : '', p.from, p.to);
-    var prevFacts = ticketFacts(emp ? emp.id : '', p.prev.from, p.prev.to);
-    window.__nzEmpState = { emp: emp, p: p, facts: facts, prevFacts: prevFacts };
-
-    // لو الاختيار الحالي مالوش نشاط، ننقل تلقائيًا لأول موظف عنده نشاط في الفترة (مرة واحدة)
-    if (!facts.total && !prevFacts.total && !window.__nzEmpAutoPicked) {
-      try {
-        var best = null, bestN = 0;
-        users.forEach(function (u) {
-          var n = (state.tickets || []).filter(function (t) {
-            return String(t.assigneeUserId || t.assignedTo || '') === String(u.id) && inRange(t.createdAt || t.created_at, p.from, p.to);
-          }).length;
-          if (n > bestN) { bestN = n; best = u; }
-        });
-        if (best && String(best.id) !== String(emp ? emp.id : '')) {
-          window.__nzEmpAutoPicked = true;
-          var selEl = document.getElementById('nzr-emp');
-          if (selEl) { selEl.value = best.id; render(); return; }
-        }
-      } catch (e) { /* تجاهل */ }
-    }
-
-    if (!facts.total && !prevFacts.total) {
-      var emptyMsg = el('div', 'mt-3 rounded-2xl bg-white border border-amber-300 p-4 text-xs font-bold text-amber-900 leading-relaxed');
-      emptyMsg.textContent = 'لا يوجد نشاط في الفترة (' + p.label + '). جرّب فترة أوسع أو اختر موظفاً آخر من القائمة أعلاه.';
-      body.appendChild(emptyMsg);
-      return;
-    }
-
-    var grid = el('div', 'grid grid-cols-2 gap-2 mt-3');
-    grid.appendChild(card('بلاغات مسندة في الفترة', String(facts.total), 'الفترة السابقة: ' + prevFacts.total));
-    grid.appendChild(card('بلاغات مقفولة', String(facts.closed), 'من ' + facts.total));
-    grid.appendChild(card('متوسط زمن أول رد', facts.avgFirstResponse === null ? 'ناقص بيانات' : facts.avgFirstResponse + ' ساعة',
-      facts.avgFirstResponse === null ? 'مفيش إجراء مسجل باسمه' : 'على ' + facts.responded + ' بلاغ', facts.avgFirstResponse === null ? 'text-slate-400' : 'text-teal-800'));
-    grid.appendChild(card('متوسط زمن الحل', facts.avgResolve === null ? 'ناقص بيانات' : facts.avgResolve + ' ساعة',
-      facts.avgResolve === null ? 'مفيش بلاغ مقفول' : 'على ' + facts.closed + ' بلاغ', facts.avgResolve === null ? 'text-slate-400' : 'text-teal-800'));
-    body.appendChild(grid);
-
-    // البنود الأربعة
-    var items = el('div', 'mt-3 rounded-2xl border border-slate-200 bg-white overflow-hidden');
-    items.appendChild(el('div', 'px-3 py-2 bg-slate-50 text-xs font-extrabold text-slate-700 border-b border-slate-200', 'بنود التقييم الأربعة — 35 نقطة من إجمالي 60 (النسب دي أوزان البنود، مش درجات)'));
-    RULES.forEach(function (r) {
-      var row = el('div', 'px-3 py-2 border-b border-slate-100 flex items-start justify-between gap-2');
-      var left = el('div');
-      left.appendChild(el('div', 'text-xs font-bold text-slate-900', r.title + ' — وزن البند ' + r.weight + '% من التقييم'));
-      left.appendChild(el('div', 'text-[11px] text-slate-500 mt-0.5', r.why));
-      row.appendChild(left);
-      var badge = el('span', 'shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200', 'ناقص بيانات');
-      row.appendChild(badge);
-      items.appendChild(row);
+    /* جدول الأرقام */
+    var box = el('div', 'mt-3 rounded-2xl border border-slate-200 bg-white overflow-hidden');
+    box.appendChild(el('div', 'px-3 py-2 bg-slate-50 text-xs font-extrabold text-slate-700 border-b border-slate-200', 'أرقام الفترة'));
+    var any = false;
+    rows.forEach(function (r) {
+      if (r.num) any = true;
+      var line = el('div', 'px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2');
+      line.appendChild(el('div', 'text-xs font-bold text-slate-800', r.label));
+      line.appendChild(el('div', 'text-xs font-extrabold text-teal-900', r.value));
+      box.appendChild(line);
     });
-    body.appendChild(items);
-
-    var note = el('div', 'mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] leading-relaxed text-amber-900 font-bold');
-    note.textContent = 'الأرقام فوق وقائع من البلاغات، مش درجات. النسبة المكتوبة جنب كل بند هي وزن البند من إجمالي التقييم (مش درجة الموظف). البند اللي مالهوش سند بيفضل «ناقص بيانات» ومش بيتحول لصفر.';
-    body.appendChild(note);
+    body.appendChild(box);
+    if (!any) {
+      body.appendChild(el('div', 'mt-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] font-bold text-slate-600',
+        'مفيش نشاط مسجل للموظف ده في الفترة (' + p.label + ') في الجداول اللي بيقرأ منها البرنامج.'));
+    }
+    body.appendChild(el('div', 'mt-2 text-[10px] text-slate-500 leading-relaxed',
+      'كل رقم فوق مقروء من نفس الجداول اللي الشاشات بتقرأ منها (البلاغات · حالات التوقف · طلبات المخزن · حركات المخزن · أوامر الشغل · المأموريات). مفيش درجات ولا أوزان في الشاشة دي.'));
   }
 
   function open() {
@@ -251,8 +357,8 @@
     ov.style.boxSizing = 'border-box';
     ov.style.display = 'flex';
     ov.style.justifyContent = 'center';
-    ov.style.alignItems = 'flex-start';
-    ov.style.padding = '12px';
+    ov.style.alignItems = 'stretch';
+    ov.style.padding = '0';
     // خلفية معتمة مضمونة (الكلاس bg-slate-950/60 مش موجود في CSS المولّد)
     ov.style.background = 'rgba(2,6,23,.72)';
     // تحت الهيدر الثابت بالظبط + 12px — بنقيس ارتفاع الهيدر الفعلي وقت الفتح
@@ -266,13 +372,16 @@
         if (e) { var r = e.getBoundingClientRect(); if (r.height > 0 && r.top < 40) _hh = Math.max(_hh, r.bottom); }
       });
     } catch (e) { /* تجاهل */ }
-    ov.style.paddingTop = Math.max(12, Math.round(_hh) + 12) + 'px';
+    ov.style.paddingTop = '0';
     ov.setAttribute('dir', 'rtl');
     ov.id = 'nzr-overlay';
-    var box = el('div', 'bg-slate-50 rounded-2xl shadow-2xl p-3 sm:p-4');
-    box.style.maxWidth = '720px';
+    var box = el('div', 'bg-slate-50');
+    box.style.maxWidth = '100%';
     box.style.width = '100%';
-    box.style.flex = '0 1 720px';
+    box.style.flex = '1 1 auto';
+    box.style.height = '100%';
+    box.style.overflowY = 'auto';
+    box.style.padding = '10px 12px 84px';
     box.style.minWidth = '0';
     box.style.margin = '0 auto';
     box.style.boxSizing = 'border-box';
@@ -300,42 +409,41 @@
     bar.appendChild(el('div', 'text-base font-extrabold text-slate-900', 'تقرير موظف'));
     box.appendChild(bar);
 
-    var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users : [];
-    // التقييم للأدوار الخمسة بس — مدير المنشأة مالوش تقييم لأنه هو اللي بيقيّم
-    var RATED_ROLES = ['technician', 'digital_transformation', 'digital_transformation_facility', 'branch_supervisor', 'admin'];
-    var RATED_LABELS = ['مهندس الدعم الفني', 'مهندس دعم فني', 'مسؤول التحول الرقمي بالفرع', 'مسؤول التحول الرقمي بالمنشأة', 'مشرف عام بالفرع', 'مدير النظام'];
-    users = users.filter(function (u) {
-      var r = String(u.role || '').trim();
-      var lb = String(u.roleLabel || '').trim();
-      return RATED_ROLES.indexOf(r) > -1 || RATED_LABELS.indexOf(lb) > -1;
-    });
+    var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users.slice() : [];
+    /* كل موظفي الإدارة — القايمة بتجيب كل الحسابات وأدوارها، مجمّعة بالدور */
+    users = users.filter(function (u) { return u && (u.id || u.userId) && String(u.name || u.userName || '').trim(); });
     var me = (typeof state !== 'undefined' && state.session) ? state.session : null;
     box.appendChild(el('div', 'text-[11px] font-extrabold text-slate-700 mb-1', 'الموظف'));
     var sel = el('select', 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold mb-2');
     sel.id = 'nzr-emp';
     if (users.length) {
+      var groups = {};
       users.forEach(function (u) {
-        var o = el('option', '', u.name + ' (' + u.username + ')');
-        o.value = u.id;
-        sel.appendChild(o);
+        var rk = roleKeyOfUser(u);
+        var lb = '';
+        try { lb = (typeof window.NZ_ROLE_LABEL === 'function') ? (window.NZ_ROLE_LABEL(rk) || '') : ''; } catch (e) { lb = ''; }
+        lb = lb || String(u.roleLabel || u.role || 'من غير دور');
+        (groups[lb] = groups[lb] || []).push(u);
+      });
+      Object.keys(groups).forEach(function (lb) {
+        var og = document.createElement('optgroup');
+        og.label = lb;
+        groups[lb].forEach(function (u) {
+          var o = el('option', '', (u.name || u.userName) + (u.username ? ' (' + u.username + ')' : ''));
+          o.value = u.id || u.userId;
+          og.appendChild(o);
+        });
+        sel.appendChild(og);
       });
     } else if (me) {
       var o2 = el('option', '', me.userName || 'أنا');
       o2.value = me.userId || '';
       sel.appendChild(o2);
     }
-    // الافتراضي: موظف عنده نشاط فعلي في الفترة الحالية، مش أول اسم في القايمة
+    /* الافتراضي: المستخدم الحالي لو موجود في القايمة، وإلا أول اسم */
     try {
-      var p0 = R.period('quarter', new Date());
-      var bestId = '';
-      var bestN = -1;
-      users.forEach(function (u) {
-        var n = (state.tickets || []).filter(function (t) {
-          return String(t.assigneeUserId || t.assignedTo || '') === String(u.id) && inRange(t.createdAt || t.created_at, p0.from, p0.to);
-        }).length;
-        if (n > bestN) { bestN = n; bestId = u.id; }
-      });
-      if (bestN > 0 && bestId) sel.value = bestId;
+      var meId = String((state.session && state.session.userId) || '');
+      if (meId && users.some(function (u) { return String(u.id || u.userId) === meId; })) sel.value = meId;
     } catch (e) { /* تجاهل */ }
     box.appendChild(sel);
 
@@ -363,15 +471,18 @@
     var body = el('div', ''); body.id = 'nzr-body';
     box.appendChild(body);
 
-    var exp = el('div', 'flex gap-2 mt-3');
+    var exp = el('div', 'flex gap-2');
+    exp.style.position = 'sticky';
+    exp.style.bottom = '0';
+    exp.style.background = '#f8fafc';
+    exp.style.padding = '8px 0 10px';
+    exp.style.borderTop = '1px solid #e2e8f0';
+    exp.style.zIndex = '6';
     var csvBtn = el('button', 'flex-1 px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer', 'تصدير Excel (.csv)');
     csvBtn.onclick = function () {
       var rows = [['البند', 'القيمة']];
-      Array.prototype.forEach.call(document.querySelectorAll('#nzr-body .grid > div'), function (c) {
-        var t = c.querySelector('div'), v = c.querySelectorAll('div')[1];
-        if (t && v) rows.push([t.textContent, v.textContent]);
-      });
-      rows.push(['ملاحظة', 'البنود الأربعة ناقصة بيانات لحد ما يبقى ليها سند']);
+      var stt = window.__nzEmpState || {};
+      (stt.rows || []).forEach(function (r) { rows.push([r.label, r.value]); });
       var blob = new Blob([R.csv(rows)], { type: 'text/csv;charset=utf-8' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
