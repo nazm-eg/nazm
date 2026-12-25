@@ -499,8 +499,18 @@
     return ROLE_ALIASES_NORM[normalizeArabicRole(r)] || '';
   }
 
+  /* نداء جلسة واحد مشترك: بادج الشبكة وكاش الدخول الأوفلاين بياخدوا نتيجته
+     بدل ما كل واحد يعمل نداء health/user لوحده (توفير ~400ms من أول تحميل). */
+  function nzAuthUserShared() {
+    if (window.__nzAuthUserP) return window.__nzAuthUserP;
+    const p = db.auth.getUser().catch(() => ({ data: { user: null } }));
+    window.__nzAuthUserP = p;
+    p.then(() => { setTimeout(() => { try { if (window.__nzAuthUserP === p) window.__nzAuthUserP = null; } catch (e) {} }, 15000); });
+    return p;
+  }
   async function enterStaff() {
-    const { data: { user } } = await db.auth.getUser();
+    const { data: { user } } = await nzAuthUserShared();
+    if (user) window.__nzServerOkAt = Date.now();
     if (!user) return false;
     let { data: prof } = await db.from('hd_profiles').select('*').eq('id', user.id).maybeSingle();
     if (!prof && typeof window.nzActivatePendingProfile === 'function') {

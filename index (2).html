@@ -188,7 +188,90 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.416";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.465";</script>
+<script>
+/* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
+(function () {
+  try {
+    var shell = false, data = false, iv = null;
+    function mark(n) { try { performance.mark(n); } catch (e) { /* تجاهل */ } }
+    function hideLoading() {
+      try { var b = document.getElementById('nz-loading-bar'); if (b) { b.style.display = 'none'; } } catch (e) { /* تجاهل */ }
+    }
+    /* شريط صغير بيقول إن البيانات بتتحمّل — مفيش شاشة فاضية من غير تفسير */
+    function showLoading() {
+      try {
+        if (document.getElementById('nz-loading-bar')) return;
+        var d = document.createElement('div');
+        d.id = 'nz-loading-bar';
+        d.setAttribute('role', 'status');
+        d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0f766e;color:#fff;font-family:Almarai,system-ui,sans-serif;font-weight:800;font-size:11px;text-align:center;padding:7px 10px;letter-spacing:.2px';
+        d.textContent = 'بيحمّل البيانات…';
+        document.body.appendChild(d);
+        setTimeout(function () { try { if (!data) { d.textContent = 'النت بطيء — لسه بنحمّل البيانات…'; } } catch (e) { /* تجاهل */ } }, 4000);
+        setTimeout(hideLoading, 12000);
+      } catch (e) { /* تجاهل */ }
+    }
+    /* الشريط بيظهر بس لما يكون فيه جلسة موظف (شاشة داخلة) — مش على شاشة الدخول */
+    function inStaffApp() {
+      try {
+        /* شاشات الزائر (فتح بلاغ بدون كلمة مرور) مش محتاجة شريط تحميل */
+        var g = document.getElementById('guest-name');
+        if (g && g.offsetParent !== null) return false;
+        var req = document.getElementById('requester-shell');
+        if (req && req.offsetParent !== null) return false;
+        var lg = document.getElementById('auth-tab-staff');
+        if (lg && lg.offsetParent !== null) return false;
+        return true;
+      } catch (e) { return true; }
+    }
+    function waitForShell(tries) {
+      tries = tries || 0;
+      try {
+        var g = document.getElementById('nav-groups');
+        if (g && g.children.length && inStaffApp()) { showLoading(); return; }
+      } catch (e) { /* تجاهل */ }
+      if (tries > 40) return;
+      setTimeout(function () { waitForShell(tries + 1); }, 150);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { waitForShell(0); });
+    else waitForShell(0);
+    iv = setInterval(function () {
+      if (!shell) {
+        var g = document.getElementById('nav-groups');
+        if (g && g.children.length) { shell = true; mark('nz:shell'); }
+      }
+      if (!data) {
+        try { if (window.state && Array.isArray(window.state.tickets)) { data = true; mark('nz:data'); hideLoading(); } } catch (e) { /* تجاهل */ }
+      }
+      if (shell && data) clearInterval(iv);
+    }, 80);
+    window.__nzPerf = function () {
+      var out = { build: window.NAZM_BUILD_HTML, marks: {} };
+      try { performance.getEntriesByType('mark').forEach(function (m) { out.marks[m.name] = Math.round(m.startTime); }); } catch (e) { /* تجاهل */ }
+      try {
+        var p = performance.getEntriesByType('paint');
+        p.forEach(function (x) { out.marks[x.name] = Math.round(x.startTime); });
+      } catch (e) { /* تجاهل */ }
+      try {
+        var nav = performance.getEntriesByType('navigation')[0] || {};
+        out.ttfb = Math.round(nav.responseStart || 0);
+        out.domContentLoaded = Math.round(nav.domContentLoadedEventEnd || 0);
+        out.load = Math.round(nav.loadEventEnd || 0);
+        var res = performance.getEntriesByType('resource');
+        var api = res.filter(function (r) { return /supabase\.co\/rest/.test(r.name); });
+        out.apiCalls = api.length;
+        if (api.length) {
+          out.firstApi = Math.round(Math.min.apply(null, api.map(function (r) { return r.startTime; })));
+          out.lastApiEnd = Math.round(Math.max.apply(null, api.map(function (r) { return r.responseEnd; })));
+        }
+        out.resources = res.length;
+      } catch (e) { /* تجاهل */ }
+      return out;
+    };
+  } catch (e) { /* تجاهل */ }
+})();
+</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -284,9 +367,10 @@ window.NZ_ROLE_LABEL = function (key, fallback) {
   <!-- <script src="https://cdn.tailwindcss.com"></script> -->
   <!-- <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script> -->
   <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script> -->
-  <script src="vendor-html5-qrcode.js"></script>
-  <script src="vendor-jsbarcode.js"></script>
-  <script src="vendor-chart.js"></script>
+  <!-- الملفات دي مش لازمة للشاشة الأولى (580 كيلو) — بتتحمّل بعد ما الصفحة تتجهز -->
+  <script defer src="vendor-html5-qrcode.js"></script>
+  <script defer src="vendor-jsbarcode.js"></script>
+  <script defer src="vendor-chart.js"></script>
   <!-- خط Cairo محلي: مفيش اعتماد على الإنترنت -->
   <link rel="stylesheet" href="vendor-cairo.css" />
   <style>
@@ -2257,6 +2341,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <th class="p-3">آخر وارد</th>
                   <th class="p-3">آخر صرف</th>
                   <th class="p-3">الحالة</th>
+                  <th class="p-3 nz-actions-th" id="nz-actions-th">إجراءات</th>
                 </tr>
               </thead>
               <tbody id="inventory-table-body" class="divide-y divide-slate-100"></tbody>
@@ -6899,12 +6984,26 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const writeoffHtml = renderWriteoffPanel(t);
       const assignHtml = canManageTicketAssignment(t) ? `
           <div class="space-y-2">
-            <div class="text-xs text-slate-600">سيظهر فقط الفنيون المرتبطون بالمنشأة نفسها ولديهم صلاحية تنفيذ البلاغات.</div>
-            <select id="ticket-assignee-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-              <option value="">جاري تحميل قائمة الفنيين...</option>
-            </select>
-            <div class="text-[11px] font-bold text-indigo-800">اختار الفني وبعدها اضغط «حفظ التكليف».</div>
-            <button type="button" onclick="saveTicketAssignment('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">حفظ التكليف</button>
+            <div class="text-xs text-slate-600">حوّل التذكرة بين الدعم الفني والمعمل والأشعة، أو كلّف شخصًا بعينه من نفس المنشأة.</div>
+            <div>
+              <label for="ticket-transfer-team" class="block text-[11px] font-extrabold text-slate-700 mb-1">الفريق</label>
+              <select id="ticket-transfer-team" onchange="nzLoadTransferRoster('${t.id}')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="support">الدعم الفني</option>
+                <option value="lab">المعمل</option>
+                <option value="radiology">الأشعة</option>
+              </select>
+            </div>
+            <div>
+              <label for="ticket-assignee-select" class="block text-[11px] font-extrabold text-slate-700 mb-1">المكلّف (اختياري)</label>
+              <select id="ticket-assignee-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">جاري تحميل القائمة...</option>
+              </select>
+            </div>
+            <div>
+              <label for="ticket-transfer-reason" class="block text-[11px] font-extrabold text-slate-700 mb-1">سبب التحويل (إلزامي)</label>
+              <textarea id="ticket-transfer-reason" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="اكتب سبب التحويل — بيتسجل في سجل التذكرة"></textarea>
+            </div>
+            <button type="button" onclick="nzTransferTicket('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">حوّل / كلّف</button>
           </div>` : '';
       const equipHtml = t.track === 'new_device_req' ? renderEquipmentRequestWorkflowPanel(t) : '';
       const sec = (title, inner, opts) => {
@@ -7044,6 +7143,51 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       select.value = ticket.assigneeUserId || '';
       select.disabled = eligible.length === 0;
     }
+
+    window.nzLoadTransferRoster = function (ticketId) {
+      const sel = document.getElementById('ticket-assignee-select');
+      const teamEl = document.getElementById('ticket-transfer-team');
+      const t = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
+      if (!sel || !t) return;
+      const team = teamEl ? teamEl.value : 'support';
+      const users = Array.isArray(state.users) ? state.users : [];
+      const fac = String(t.facilityId || '');
+      const match = users.filter((u) => {
+        const facs = Array.isArray(u.facilityIds) ? u.facilityIds.map(String) : [];
+        if (fac && facs.length && !facs.includes(fac)) return false;
+        const role = String(u.role || '');
+        const label = String(u.roleLabel || '');
+        if (team === 'support') return role === 'technician';
+        if (role !== 'lab_radiology') return false;
+        const isRad = /أشعة/.test(label);
+        return team === 'radiology' ? isRad : !isRad;
+      });
+      sel.innerHTML = '<option value="">كل الفريق (من غير شخص بعينه)</option>' + match.map((u) =>
+        '<option value="' + u.id + '">' + String(u.name || u.username || '') + '</option>').join('');
+      if (!match.length) sel.innerHTML = '<option value="">مفيش أعضاء مسجلين في الفريق ده على المنشأة</option>';
+    };
+
+    window.nzTransferTicket = async function (ticketId) {
+      const teamEl = document.getElementById('ticket-transfer-team');
+      const sel = document.getElementById('ticket-assignee-select');
+      const reasonEl = document.getElementById('ticket-transfer-reason');
+      const team = teamEl ? teamEl.value : '';
+      const userId = sel ? (sel.value || null) : null;
+      const reason = reasonEl ? String(reasonEl.value || '').trim() : '';
+      if (!team) return showBanner('اختار الفريق اللي التذكرة تتحول له.', 'error');
+      if (reason.length < 3) return showBanner('سبب التحويل إلزامي (٣ حروف على الأقل).', 'error');
+      const db = window.SB && window.SB.db;
+      if (!db) return showBanner('خدمة المزامنة السحابية غير متاحة حاليًا.', 'error');
+      try {
+        const r = await db.rpc('hd_transfer_ticket', { p_ticket_id: ticketId, p_team: team, p_user_id: userId, p_reason: reason });
+        if (r.error) throw r.error;
+        if (typeof window.refreshCloudData === 'function') await window.refreshCloudData();
+        try { openTicketDetailsModal(ticketId); } catch (e) { }
+        showBanner('تم تحويل التذكرة إلى ' + (team === 'support' ? 'الدعم الفني' : team === 'lab' ? 'المعمل' : 'الأشعة') + ' — اتسجل في سجل التذكرة.');
+      } catch (e) {
+        showBanner('تعذر التحويل: ' + (e.message || e), 'error');
+      }
+    };
 
     async function saveTicketAssignment(ticketId) {
       const select = document.getElementById('ticket-assignee-select');
@@ -7855,6 +7999,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const _showFacBal = (typeof window.nzFacBalVisible === 'function') ? window.nzFacBalVisible() : true;
       try {
         const _th = document.getElementById('nz-facbal-th');
+        try {
+          const _canAct = state.session && state.session.mode === 'staff' && (hasPermission('inventory_manage') || hasPermission('admin_panel'));
+          const _ath = document.getElementById('nz-actions-th');
+          if (_ath) _ath.classList.toggle('hidden', !_canAct);
+        } catch (eAct) { /* تجاهل */ }
         if (_th) { window.__nzFacBalTh = _th; window.__nzFacBalThNext = _th.nextElementSibling || null; window.__nzFacBalThParent = _th.parentNode; }
         if (!_showFacBal) {
           if (window.__nzFacBalTh && window.__nzFacBalTh.parentNode) window.__nzFacBalTh.parentNode.removeChild(window.__nzFacBalTh);
@@ -7869,9 +8018,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       tbody.innerHTML = state.inventory.length
         ? invRows
             .map((item) => {
+              /* الرصيد الحالي من خانة الصنف على السيرفر (بتتكتب في نفس معاملة الحركة) — جمع الحركات fallback بس */
+              const _qtyServer = (item.qty === null || item.qty === undefined || item.qty === '') ? null : Number(item.qty);
               const _bal = (window.__nzBalMap || {})[String(item.code || item.id)];
-              const _hasBal = (_bal !== undefined && _bal !== null);
-              const _qty = _hasBal ? Number(_bal) : (Number(item.qty) || 0);
+              const _hasServer = (_qtyServer !== null && Number.isFinite(_qtyServer));
+              const _hasBal = _hasServer || (_bal !== undefined && _bal !== null);
+              const _qty = _hasServer ? _qtyServer : (Number(_bal) || 0);
               /* «غير مؤكد» معناها داتا مش مفهومة — صنف ملوش حركة خالص يظهر 0 مع «مفيش رصيد مسجل» */
               const _unv = item.unverified && !_hasBal;
               const lowStock = !_unv && _qty <= Number(item.minQty ?? 3);
@@ -7890,6 +8042,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                       lowStock ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'
                     }">${_unv ? 'مفيش رصيد مسجل' : (nzCanSeeQty() ? (lowStock ? 'رصيد منخفض' : 'متاح') : 'مسجل')}</span>
                   </td>
+                  <td class="p-3 whitespace-nowrap nz-actions-cell">${(state.session && state.session.mode === 'staff' && (hasPermission('inventory_manage') || hasPermission('admin_panel'))) ? ('<button type="button" class="px-2 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-extrabold cursor-pointer" onclick="nzInvRowEdit(\'' + escapeEquipmentHtml(String(item.code || item.id)) + '\')">تعديل</button> <button type="button" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold cursor-pointer" onclick="nzInvRowDelete(\'' + escapeEquipmentHtml(String(item.code || item.id)) + '\')">حذف</button>') : ''}</td>
                 </tr>
               `;
             })
@@ -7901,11 +8054,45 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         moreTr.querySelector('button').onclick = function () { window.__nzInvShown = (window.__nzInvShown || 100) + 100; renderInventory(); };
         tbody.appendChild(moreTr);
       }
-      if (nzLastMovesWanted()) window.nzLoadLastMoves(true);
-      populateInventoryWorkflowItemOptions();
-      loadInventoryWorkflowPanels();
-      loadStocktakes();
+      /* شاشة المخزن بس هي اللي بتحمّل بيانات المخزن — مش أي رسم للصفحة */
+      const _invOpen = (function () {
+        try {
+          if (typeof state !== 'undefined' && state && state.activeTab === 'inventory') return true;
+          const p = document.querySelector('[data-tab-panel="inventory"]');
+          if (p && !p.classList.contains('hidden') && p.offsetParent !== null) return true;
+          const s2 = document.getElementById('inventory-panel');
+          return !!(s2 && s2.offsetParent !== null);
+        } catch (e) { return false; }
+      })();
+      if (_invOpen) {
+        if (nzLastMovesWanted()) window.nzLoadLastMoves(true);
+        populateInventoryWorkflowItemOptions();
+        loadInventoryWorkflowPanels();
+        loadStocktakes();
+      }
     }
+
+    /* فتح تاب المخزن = تحميل بيانات المخزن (الحركات + محاضر الجرد + لوحات التشغيل) */
+    (function () {
+      if (window.__nzInvTabHook) return;
+      window.__nzInvTabHook = 1;
+      const _origInvSwitch = window.switchTab;
+      if (typeof _origInvSwitch !== 'function') return;
+      window.switchTab = function (t) {
+        const r = _origInvSwitch.apply(this, arguments);
+        try {
+          if (String(t) === 'inventory') {
+            setTimeout(function () {
+              try { if (nzLastMovesWanted()) window.nzLoadLastMoves(true); } catch (e1) { /* تجاهل */ }
+              try { populateInventoryWorkflowItemOptions(); } catch (e2) { /* تجاهل */ }
+              try { loadInventoryWorkflowPanels(); } catch (e3) { /* تجاهل */ }
+              try { loadStocktakes(); } catch (e4) { /* تجاهل */ }
+            }, 350);
+          }
+        } catch (e) { /* تجاهل */ }
+        return r;
+      };
+    })();
 
     // آخر وارد وآخر صرف لكل صنف — من جدول الحركات الحقيقي
     window.__nzLastMoves = window.__nzLastMoves || {};
@@ -7940,7 +8127,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       let okLoad = false;
       try {
         const r = await window.SB.db.from('inventory_stock_movements')
-          .select('item_id,movement_type,quantity_delta,created_at').order('created_at', { ascending: false }).limit(1000);
+          .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,created_at').order('created_at', { ascending: false }).limit(1000);
         let r2 = { data: [] };
         try { r2 = await window.SB.db.from('hd_records').select('data').eq('collection', 'inventory_movements').limit(1000); } catch (e2) { r2 = { data: [] }; }
         if (!r.error && Array.isArray(r.data)) {
@@ -7976,9 +8163,37 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           /* نفس الحركات بندفعها لـstate.inventory_movements — حساب رصيد جدول الأصناف بيقرأ منها،
              وكانت بتتحمّل في مسار التقارير بس فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد». */
           try {
-            const rawMv = (r2.data || []).map(function (row) { return row.data || {}; }).filter(function (m) { return m && (m.id || m.itemId || m.itemCode); });
-            if (rawMv.length) state.inventory_movements = rawMv;
+            const localMv = (r2.data || []).map(function (row) { return row.data || {}; })
+              .filter(function (m) { return m && (m.id || m.itemId || m.itemCode); })
+              .map(function (m) { m.__src = 'local'; return m; });
+            /* جدول الحركات على السيرفر هو المصدر الرسمي للرصيد (بيتكتب مع تحديث الصنف في نفس المعاملة).
+               الحركات المحلية بتفضل للعرض، وبتُحسب بس للصنف اللي مالوش أي حركة على السيرفر. */
+            const facOf = {};
+            (state.inventory || []).forEach(function (it) {
+              if (!it) return;
+              if (it.id) facOf[String(it.id)] = String(it.facilityId || '');
+              if (it.code) facOf[String(it.code)] = String(it.facilityId || '');
+            });
+            const srvMv = (r.data || []).map(function (m) {
+              const code = codeOf(m.item_id);
+              return {
+                id: 'srv-' + String(m.id || ''), __src: 'srv', itemId: code, itemCode: code,
+                movementType: String(m.movement_type || ''),
+                quantity: Math.abs(Number(m.quantity_delta || 0)),
+                quantityBefore: Number(m.quantity_before || 0),
+                quantityAfter: Number(m.quantity_after || 0),
+                facilityId: facOf[String(m.item_id)] || facOf[String(code)] || '',
+                referenceNumber: m.reference_number || '',
+                notes: m.notes || '',
+                performedAt: String(m.created_at || '')
+              };
+            }).filter(function (m) { return m.itemCode && m.itemCode !== 'undefined'; });
+            const merged = srvMv.concat(localMv);
+            if (merged.length) state.inventory_movements = merged;
+            /* رصيد المنشأة من السيرفر الأول — وبعدين الحساب والرسم (من غير سباق) */
+            try { if (typeof window.nzLoadFacilityStock === 'function') await window.nzLoadFacilityStock(); } catch (eFS) { /* تجاهل */ }
             if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances();
+            try { if (typeof renderInventory === 'function') renderInventory(); } catch (eR) { /* تجاهل */ }
           } catch (eB) { /* تجاهل */ }
           okLoad = true;
         }
@@ -8283,9 +8498,24 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           p_idempotency_key:key
         });
         if(error) throw error;
+        /* رد الدالة جاي من نفس معاملة الحفظ: بنحدّث بيه الرصيد فورًا */
+        try {
+          const _facId = (data && data.facility_id) || '';
+          const _facQty = (data && data.facility_qty);
+          if (_facId && _facQty !== null && _facQty !== undefined) {
+            window.__nzFacBal = window.__nzFacBal || {};
+            window.__nzFacBal[String(_facId) + '|' + String(code)] = Number(_facQty);
+          }
+          if (data && data.quantity_after !== undefined && data.quantity_after !== null) {
+            const _it = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(code); });
+            if (_it) { _it.qty = Number(data.quantity_after); _it.unverified = false; }
+          }
+        } catch (eF) { /* تجاهل */ }
         delete window.__inventoryReceiptKeys[scope];
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         await refreshInventoryItemFromCloud(code);
+        /* لازم نعيد تحميل حركات السيرفر بعد الاستلام — من غيرها «رصيد المنشأة» يفضل 0 لحد ما الصفحة تتعمل ريلود */
+        try { if (typeof window.nzLoadLastMoves === 'function') await window.nzLoadLastMoves(true); } catch (eL) { /* تجاهل */ }
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         const afterItem=(state.inventory||[]).find(x=>String(x.code||x.id)===String(code))||{};
         const afterQty=Number(afterItem.qty!=null?afterItem.qty:beforeQty+qty);
@@ -10309,6 +10539,25 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       document.getElementById('user-action-modal').classList.remove('hidden');
     }
 
+    window.nzForcePasswordChange = async function (userId, name) {
+      if (!userId) return showBanner('مستخدم غير معروف.', 'error');
+      let canManage = false;
+      try { canManage = (typeof hasPermission === 'function' && (hasPermission('users_manage') || hasPermission('admin_panel'))); } catch (e) { canManage = false; }
+      if (!canManage) return showBanner('ده متاح لصاحب صلاحية إدارة المستخدمين.', 'error');
+      const who = name || 'المستخدم';
+      if (typeof confirm === 'function' && !confirm('تطلب من «' + who + '» يغيّر كلمة المرور عند أول دخول؟')) return;
+      const db = window.SB && window.SB.db;
+      if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+      try {
+        const r = await db.rpc('nz_password_force', { p_user_id: userId, p_must: true });
+        if (r.error) throw r.error;
+        showBanner('تم — ' + who + ' هيطلب منه يغيّر كلمة المرور عند أول دخول.', 'success');
+        try { recordProgramActivity('طلب تغيير كلمة المرور (' + who + ')'); } catch (e2) { }
+      } catch (e) {
+        showBanner('تعذر الطلب: ' + (e.message || e), 'error');
+      }
+    };
+
     function executeDeleteUser(userId) {
       if (userId === 'U-01') return;
       const target = state.users.find((x) => x.id === userId);
@@ -10355,6 +10604,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
                   <button type="button" onclick="event.stopPropagation();var m=this.nextElementSibling;var open=m.style.display==='block';document.querySelectorAll('.nz-user-menu').forEach(function(x){x.style.display='none'});m.style.display=open?'none':'block';" class="px-2 py-1 rounded-lg border border-slate-300 text-slate-600 font-black text-[12px] cursor-pointer" aria-label="خيارات">⋮</button>
                   <div class="nz-user-menu" style="display:none;position:absolute;z-index:30;inset-inline-start:0;top:100%;margin-top:4px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 24px -12px rgba(15,23,42,.35);min-width:150px;padding:4px">
                     <button type="button" onclick="openChangePasswordModal('${u.id}')" class="block w-full text-right px-2.5 py-1.5 rounded-md text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">كلمة المرور</button>
+                    ${(function(){try{return (typeof hasPermission==='function' && (hasPermission('users_manage')||hasPermission('admin_panel')));}catch(e){return false;}})() ? `<button type="button" onclick="nzForcePasswordChange('${u.id}', this.getAttribute('data-n'))" data-n="${(u.name||'').replace(/"/g,'')}" class="block w-full text-right px-2.5 py-1.5 rounded-md text-[11px] font-bold text-indigo-800 hover:bg-indigo-50 cursor-pointer">اطلب تغيير كلمة المرور</button>` : ''}
                     ${u.username !== 'admin' ? `<button type="button" onclick="confirmDeleteUser('${u.id}')" class="block w-full text-right px-2.5 py-1.5 rounded-md text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">حذف المستخدم</button>` : ''}
                   </div>
                 </div>
@@ -10403,6 +10653,11 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="editUserPermissions('${u.id}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 font-bold cursor-pointer">تعديل</button>
                 <button type="button" onclick="openChangePasswordModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-bold cursor-pointer">كلمة المرور</button>
+                ${
+                  (function(){try{return (typeof hasPermission==='function' && (hasPermission('users_manage')||hasPermission('admin_panel')));}catch(e){return false;}})()
+                    ? `<button type="button" onclick="nzForcePasswordChange('${u.id}', this.getAttribute('data-n'))" data-n="${(u.name||'').replace(/"/g,'')}" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 font-bold cursor-pointer">اطلب تغيير كلمة المرور</button>`
+                    : ''
+                }
                 ${
                   u.username !== 'admin'
                     ? `<button type="button" onclick="confirmDeleteUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-900 border border-rose-200 font-bold cursor-pointer">حذف</button>`
@@ -10492,9 +10747,10 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=4.1"></script>
-  <script src="pwa.js?v=2.7"></script><script src="nz-report.js?v=1.7"></script><script src="nz-print-kit.js?v=2.1"></script>
-<script src="nz-employee-report.js?v=2.7"></script><script src="offline-auth.js"></script>
+  <script src="sync.js?v=4.8"></script>
+  <!-- ملفات مش لازمة لأول رسمة: بتتحمّل بعد ما الصفحة تتفرز (أسرع في الفتح البارد) -->
+  <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=2.2"></script>
+<script defer src="nz-employee-report.js?v=2.8"></script><script defer src="offline-auth.js?v=1.2"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
   (function () {
@@ -10578,7 +10834,7 @@ window.nzAbout = function () {
         if (el && !el.classList.contains('hidden')) open.push(el);
       });
       /* الشريط بيتحط في الشاشة الداخلية بس، وأي شاشة تانية بيتشال منها — شريط واحد في الصفحة */
-      const top = open.find((el) => !open.some((o) => o !== el && el.contains(o))) || open[0] || null;
+      const top = open.find((el) => !open.some((o) => o !== el && o.contains(el))) || open[0] || null;
       open.forEach((el) => {
         if (el === top) return;
         const c = el.querySelector(':scope > .nz-shell-nav');
@@ -12025,8 +12281,28 @@ window.nzAbout = function () {
         (local || []).forEach((r) => { if (r && r.id && !seen.has(r.id)) { seen.add(r.id); out.push(r); } });
         return out;
       }
+      /* مسحات قديمة محفوظة على الجهاز ومش على السيرفر: بنشيلها من العدّ (مسح مرفوض أو بقايا نسخة تجريبية) */
+      function attPruneLocal() {
+        try {
+          const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+          if (!d || !Array.isArray(d.scans) || !d.scans.length) return;
+          const srvIds = new Set(((Array.isArray(state.attendance) ? state.attendance : []).map(function (r) { return String((r.data || r).id); })));
+          const cutoff = Date.now() - 10 * 60000;
+          const keep = d.scans.filter(function (s) {
+            if (!s || !s.id || s.demo) return false;
+            if (srvIds.has(String(s.id))) return true;
+            const t = parseAt(s.at);
+            return Number.isFinite(t) && t >= cutoff;
+          });
+          if (keep.length !== d.scans.length) {
+            d.scans = keep;
+            try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* تجاهل */ }
+          }
+        } catch (e) { /* تجاهل */ }
+      }
       function read() {
         try {
+          attPruneLocal();
           const v = JSON.parse(localStorage.getItem(KEY) || 'null');
           if (v && v.scans) {
             v.errands = v.errands || []; v.facilities = v.facilities || Object.assign({}, SEED_FACS);
@@ -12055,8 +12331,12 @@ window.nzAbout = function () {
             { id: 'E-3', userId: 'U-12', kind: 'facility', facilityId: 'FAC-01', fromAt: minsAgo(-30), toAt: minsAgo(-180), assignedBy: 'م. أحمد كمال', status: 'pending' }
           ]
         };
-        write(seeded);
-        return seeded;
+        const _isDemo = !!(state.session && state.session.demo);
+        if (_isDemo) { write(seeded); return seeded; }
+        /* على حساب حقيقي ممنوع أي بيانات تجربة: الشاشة تفضل فاضية لحد ما يبقى فيه سكان حقيقي */
+        const _empty = { scans: [], errands: [], facilities: Object.assign({}, SEED_FACS) };
+        write(_empty);
+        return _empty;
       }
 
       // ===== الموقع: نقطة المنشأة + نصف القطر =====
@@ -12118,7 +12398,7 @@ window.nzAbout = function () {
         return window.nzFindPerson(s.userId) || { userId: s.userId || 'U-ME', name: s.userName || 'الموظف', facilityId: s.facilityId || 'FAC-01', departmentId: '' };
       }
 
-      const scansOf = (data, userId) => (data.scans || []).filter((s) => s.userId === userId).sort((a, b) => parseAt(a.at) - parseAt(b.at));
+      const scansOf = (data, userId) => (data.scans || []).filter((s) => s.userId === userId && !s.demo).sort((a, b) => parseAt(a.at) - parseAt(b.at));
       const shiftScansOf = (data, userId) => scansOf(data, userId).filter((s) => inShift(s.at));
 
       // ===== المأموريات: طلب + اعتماد المدير =====
@@ -12129,7 +12409,7 @@ window.nzAbout = function () {
       }
       function errandName(e) {
         if (!e) return '';
-        return e.kind === 'external' ? ((e.placeName || 'مكان خارجي') + (e.address ? ' — ' + e.address : '')) : facName(e.facilityId);
+        return e.kind === 'external' ? ((e.placeName || 'مكان خارجي') + (e.address && e.address !== e.placeName ? ' — ' + e.address : '')) : facName(e.toFacilityId || e.facilityId);
       }
       function errandScans(data, e) {
         return scansOf(data, e.userId).filter((s) => parseAt(s.at) >= parseAt(e.fromAt) && parseAt(s.at) <= parseAt(e.toAt));
@@ -12137,7 +12417,7 @@ window.nzAbout = function () {
       function errandMatch(data, e) {
         const list = errandScans(data, e);
         if (e.kind === 'external') return { scans: list.length, matched: 0, mismatched: 0, external: true };
-        const inside = list.filter((s) => deviceFacility(s.barcode) === e.facilityId);
+        const inside = list.filter((s) => deviceFacility(s.barcode) === (e.toFacilityId || e.facilityId));
         return { scans: list.length, matched: inside.length, mismatched: list.length - inside.length, external: false };
       }
 
@@ -12201,7 +12481,7 @@ window.nzAbout = function () {
       }
 
       function scoreHtml(s) {
-        return row('التقييم', s.score + ' / 100', s.score >= 85 ? 'text-emerald-700' : s.score >= 70 ? 'text-amber-700' : 'text-rose-700') +
+        return row('مؤشر النشاط', 'وصفي — مفيش درجة مطبوعة', 'text-slate-700') +
           row('أيام فيها مسح', s.days + ' يوم') +
           row('مسحات النهاردة', String(s.scans)) +
           row('مأموريات معتمدة', String(s.approvedErrands)) +
@@ -12232,12 +12512,20 @@ window.nzAbout = function () {
           row('مكانك المعتمد', facName(me.facilityId)) +
           row('آخر مسح', String(pres.last.at).slice(11) + ' — ' + durText(minsSince(pres.last.at)) + ' فاتوا') +
           row('الجهاز', (pres.lastAsset ? pres.lastAsset.type : pres.last.barcode)) +
-          row('مكان الجهاز المسجّل', pres.lastAsset ? deviceWhere(pres.lastAsset) : '—') +
+          row('مكان الجهاز المسجّل', pres.lastAsset ? deviceWhere(pres.lastAsset) : (pres.last.assetWhere || (pres.last.assetSnapshot ? (facName(pres.last.assetSnapshot.facilityId) + (pres.last.assetSnapshot.room ? ' • ' + pres.last.assetSnapshot.room : '')) : '—'))) +
           row('موقعك وقت تسجيل الباركود', pres.lastVerdict.text, verdictTone(pres.lastVerdict.state)) +
           row('من أول مسح', String(pres.first.at).slice(11) + ' • ' + durText(minsSince(pres.first.at))) +
           row('مسحات النهاردة', String(pres.scans)) +
           (nowErrand ? row('مأموريتك الآن', errandName(nowErrand) + ' حتى ' + String(nowErrand.toAt).slice(11), 'text-sky-800') : '') +
-          (m ? row('مطابقة المأمورية', (m.external ? 'مكان خارجي — مش مقاس بالمسح' : (m.matched ? 'مطابقة (' + m.matched + ' مسح في منشأة المأمورية)' : (m.scans ? 'غير مطابقة — مسحاتك خارج منشأة المأمورية' : 'مفيش مسح في فترة المأمورية'))), m && !m.external && m.matched ? 'text-emerald-700' : (m && !m.external && m.scans ? 'text-rose-700' : 'text-amber-800')) : '');
+          (m ? (function () {
+            if (!m.external) {
+              return row('مطابقة المأمورية', (m.matched ? 'مطابقة (' + m.matched + ' مسح في منشأة المأمورية)' : (m.scans ? 'غير مطابقة — مسحاتك خارج منشأة المأمورية' : 'مفيش مسح في فترة المأمورية')), m.matched ? 'text-emerald-700' : (m.scans ? 'text-rose-700' : 'text-amber-800'));
+            }
+            /* مأمورية خارجية: مفيش جهاز في الوجهة يتقاس. أي مسح داخل منشأتك في الفترة = غير مطابقة */
+            const inside = errandScans(data, nowErrand).filter((x) => (x.facilityId || deviceFacility(x.barcode)) === me.facilityId);
+            if (inside.length) return row('مطابقة المأمورية', 'غير مطابقة — سجلت مسح داخل منشأتك في فترة مأمورية خارجية (' + inside.length + ' مسح)', 'text-rose-700');
+            return row('مطابقة المأمورية', 'مأمورية خارجية — مش قابلة للقياس بالمسح', 'text-slate-700');
+          })() : '');
       }
 
       function statusChip(e) {
@@ -12254,7 +12542,7 @@ window.nzAbout = function () {
           ? '<button type="button" onclick="window.attResendErrand && window.attResendErrand(\'' + e.id + '\')" class="mt-1 px-2 py-1 rounded-lg border border-teal-600 text-teal-800 text-[11px] font-bold cursor-pointer">إعادة إرسال</button>'
           : '';
         return '<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"><div class="flex items-start justify-between gap-2"><div class="text-xs font-extrabold text-slate-900">' + errandName(e) + '</div>' + statusChip(e) + '</div>' +
-          '<div class="text-[11px] text-slate-500 mt-0.5">' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' + reason + resend + '</div>';
+          '<div class="text-[11px] text-slate-500 mt-0.5">' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' + reason + resend + '</div>';
       }
 
       // منشآت الجلسة فقط: مدير النظام بيشوف الكل، وغيره منشآته المسندة (أو منشآت فرعه للمشرف العام).
@@ -12342,41 +12630,76 @@ window.nzAbout = function () {
         '</div>';
       }
 
+      function attRefreshServer() {
+        try {
+          const d = (window.SB && window.SB.db) ? window.SB.db : null;
+          if (!d) return Promise.resolve();
+          const since = fmtAt(new Date(Date.now() - 48 * 3600 * 1000)).slice(0, 10);
+          return Promise.all([
+            d.from('hd_records').select('id,data').eq('collection', 'attendance').gte('data->>at', since).limit(2000),
+            d.from('hd_records').select('id,data').eq('collection', 'missions').limit(2000)
+          ]).then(function (out) {
+            const a = (out[0] && out[0].data) || [];
+            const m = (out[1] && out[1].data) || [];
+            if (a.length) state.attendance = a;
+            if (m.length) state.missions = m;
+          }).catch(function () { /* تجاهل */ });
+        } catch (e) { return Promise.resolve(); }
+      }
       window.attShowManager = function () {
+        /* أول ما الشاشة تفتح بنجيب آخر المسحات والمأموريات من السيرفر، وبعدين نرسم */
+        try {
+          if (!window.__attMgrRefreshPending) {
+            window.__attMgrRefreshPending = 1;
+            attRefreshServer().then(function () { window.__attMgrRefreshPending = 0; try { window.attShowManager(); } catch (e) { /* تجاهل */ } });
+          }
+        } catch (e) { /* تجاهل */ }
         try {
           const _btn = document.getElementById('att-fac-btn');
           if (_btn) _btn.classList.toggle('hidden', !(window.nzCanManageFacilitySettings && window.nzCanManageFacilitySettings()));
         } catch (e) { /* تجاهل */ }
         const data = read();
-        const groups = { badErrand: [], pending: [], errand: [], here: [], stayed: [], outside: [], stale: [], missing: [] };
+        const groups = { badErrand: [], unmeasured: [], pending: [], errand: [], here: [], stayed: [], outside: [], stale: [], missing: [] };
         const _sess0 = state.session || {};
         const _meP0 = (typeof myPerson === 'function') ? myPerson() : null;
         const myFacilityId = _sess0.facilityId || (Array.isArray(_sess0.facilityIds) ? _sess0.facilityIds[0] : '') || (_meP0 && _meP0.facilityId ? _meP0.facilityId : '') || null;
 
         const scopedPeople = attRoster().filter((p) => !p.facilityId || (typeof window.__scopeAllowsFacility === 'function' ? window.__scopeAllowsFacility(p.facilityId) : true));
+        /* كل موظف بيتصنّف مرة واحدة بس: مينفعش يظهر في كارتين */
+        const classified = {};
         // مأموريات معتمدة سارية: مطابقة أو غير مطابقة حسب المسحات
         scopedPeople.forEach((p) => {
           const e = activeErrand(data, p.userId, Date.now());
           if (!e) return;
           const m = errandMatch(data, e);
           const range = String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11);
+          classified[p.userId] = true;
           if (m.external) {
-            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية خارجية: ' + errandName(e) + '</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + ' • مفيش جهاز يتقاس</div>' });
+            /* مأمورية خارجية: مفيش جهاز في الوجهة يتقاس. أي مسح داخل منشأة الموظف في فترة المأمورية = غير مطابقة */
+            const inside = errandScans(data, e).filter((s) => (s.facilityId || deviceFacility(s.barcode)) === p.facilityId);
+            if (inside.length) {
+              const bad = inside[inside.length - 1];
+              groups.badErrand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div>' +
+                '<div class="text-[11px] font-extrabold text-rose-700">مأمورية خارجية إلى «' + errandName(e) + '» — سجّل مسح داخل منشأته ' + inside.length + ' مرة</div>' +
+                '<div class="text-[11px] text-slate-500">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + ' • مسح الساعة ' + String(bad.at).slice(11) + ' على جهاز ' + bad.barcode + '</div>' });
+              return;
+            }
+            groups.unmeasured.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-700">مأمورية خارجية: ' + errandName(e) + ' — <span class="font-bold">مش قابلة للقياس بالمسح</span></div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + (m.scans ? ' • ' + m.scans + ' مسح بره منشأته' : ' • مفيش مسح في الفترة') + '</div>' });
             return;
           }
           if (m.mismatched > 0) {
-            const firstBad = errandScans(data, e).find((s) => deviceFacility(s.barcode) !== e.facilityId);
+            const firstBad = errandScans(data, e).find((s) => deviceFacility(s.barcode) !== (e.toFacilityId || e.facilityId));
             const a = firstBad ? assetOf(firstBad.barcode) : null;
             groups.badErrand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div>' +
               '<div class="text-[11px] font-extrabold text-rose-700">مأمورية إلى «' + errandName(e) + '» — مسح ' + m.mismatched + ' جهاز خارجها' + (a ? ' (آخرها ' + a.type + ' في ' + deviceWhere(a) + ')' : '') + '</div>' +
-              '<div class="text-[11px] text-slate-500">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + (firstBad ? ' • مسح الساعة ' + String(firstBad.at).slice(11) : '') + '</div>' });
+              '<div class="text-[11px] text-slate-500">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + (firstBad ? ' • مسح الساعة ' + String(firstBad.at).slice(11) : '') + '</div>' });
             return;
           }
           if (!m.scans) {
-            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-amber-800">مأمورية إلى «' + errandName(e) + '» — بدون مسح في الفترة</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' });
+            groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-amber-800">مأمورية إلى «' + errandName(e) + '» — بدون مسح في الفترة</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' });
             return;
           }
-          groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية إلى «' + errandName(e) + '» — ' + m.matched + ' مسح داخل منشأة المأمورية</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' });
+          groups.errand.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-sky-800">مأمورية إلى «' + errandName(e) + '» — ' + m.matched + ' مسح داخل منشأة المأمورية</div><div class="text-[11px] text-slate-400">' + range + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' });
         });
 
         /* اعتماد المأمورية على مرحلتين: لازم تظهر في المرحلتين، والقرار من دالة واحدة (canApproveErrand) */
@@ -12390,7 +12713,7 @@ window.nzAbout = function () {
               '<button type="button" onclick="window.attErrandReject && window.attErrandReject(\'' + e.id + '\')" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">رفض</button></div>'
             : '<div class="mt-1 text-[11px] text-amber-800">' + (e.status === 'pending_branch' ? 'بانتظار اعتماد المشرف العام بالفرع' : 'الاعتماد عند مدير منشأة الموظف — ' + facName(empFacility)) + '</div>';
           groups.pending.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + '</div>' +
-            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + (e.assignedBy || '—') + '</div>' + actions });
+            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' • كلّفه: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' + actions });
         });
 
         const adminInfo = [];
@@ -12400,7 +12723,7 @@ window.nzAbout = function () {
           if (typeof window.__scopeAllowsFacility === 'function' && empFacility && !window.__scopeAllowsFacility(empFacility)) return;
           const acked = e.acks && Object.keys(e.acks).length;
           adminInfo.push({ html: '<div class="text-xs font-bold text-slate-900">' + (p ? p.name : e.userName || e.userId) + '</div>' +
-            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' · من: ' + (e.assignedBy || 'الإدارة') + '</div>' +
+            '<div class="text-[11px] text-slate-600">مأمورية إلى «' + errandName(e) + '» — ' + String(e.fromAt).slice(11) + ' — ' + String(e.toAt).slice(11) + ' · من: ' + nzUserNameById(e.assignedByUserId, e.assignedBy) + '</div>' +
             (acked ? '<div class="mt-1 text-[11px] text-emerald-700">تم العلم</div>'
                    : '<button type="button" onclick="window.attErrandAck && window.attErrandAck(\'' + e.id + '\')" class="mt-1 px-2 py-1 rounded-lg border border-teal-600 text-teal-800 text-[11px] font-bold">تم العلم</button>') });
         });
@@ -12411,7 +12734,13 @@ window.nzAbout = function () {
             groups.missing.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-500">' + facName(p.facilityId) + ' • لم يتم المرور اليوم</div>' });
             return;
           }
-          if (pres.errand) return; // اتحسب فوق في مجموعة المأمورية
+          if (classified[p.userId]) return;
+          if (pres.errand) {
+            /* لو المأمورية سارية ومااتحسبتش فوق لأي سبب — متسيبش الموظف يختفي من كل الكروت */
+            classified[p.userId] = true;
+            groups.unmeasured.push({ html: '<div class="text-xs font-bold text-slate-900">' + p.name + '</div><div class="text-[11px] text-slate-700">مأمورية سارية إلى «' + errandName(pres.errand) + '» — <span class="font-bold">مش قابلة للقياس بالمسح</span></div><div class="text-[11px] text-slate-400">' + String(pres.errand.fromAt).slice(11) + ' — ' + String(pres.errand.toAt).slice(11) + (pres.last ? ' • آخر مسح ' + String(pres.last.at).slice(11) + ' على ' + pres.last.barcode : '') + '</div>' });
+            return;
+          }
           const a = pres.lastAsset;
           const where = a ? deviceWhere(a) : pres.last.barcode;
           const meta = '<div class="text-[11px] text-slate-400">مسح ' + String(pres.last.at).slice(11) + ' • ' + pres.scans + ' مسح النهاردة</div>';
@@ -12455,6 +12784,7 @@ window.nzAbout = function () {
           box.innerHTML = groupHtml('مأمورية غير مطابقة', 'bg-rose-600 text-white', groups.badErrand, 'مأمورية معتمدة، والمسح حصل في جهاز خارج منشأة المأمورية.') +
             groupHtml('مأموريات بانتظار الموافقة', 'bg-amber-500 text-white', groups.pending, 'المأمورية مش بتتحسب قبل موافقة المدير.') +
           groupHtml('مأموريات صادرة من الإدارة — للعلم', 'bg-indigo-600 text-white', adminInfo, 'سارية فورًا — مش محتاجة اعتماد.') +
+            groupHtml('مأمورية خارجية — مش قابلة للقياس', 'bg-slate-500 text-white', groups.unmeasured, 'مأمورية لمكان خارجي بعنوان: مفيش جهاز في الوجهة يتقاس بيه، فالتصنيف بيوصف الحالة مش بيحكم.') +
             groupHtml('في مأمورية (مطابقة)', 'bg-sky-100 text-sky-900', groups.errand) +
             groupHtml('في مكانه الآن', 'bg-emerald-100 text-emerald-900', groups.here) +
             groupHtml('على نفس الجهاز من مدة', 'bg-amber-100 text-amber-900', groups.stayed) +
@@ -12466,7 +12796,6 @@ window.nzAbout = function () {
         if (team) {
           team.innerHTML = attRoster().map((p) => {
             const s = scoreOf(p, data);
-            const tone = s.score >= 85 ? 'text-emerald-700' : s.score >= 70 ? 'text-amber-700' : 'text-rose-700';
             const why = [];
             if (s.missing) why.push('لم يتم المرور اليوم');
             if (s.errandMismatch) why.push('مأمورية غير مطابقة');
@@ -12475,7 +12804,7 @@ window.nzAbout = function () {
             if (s.noPos) why.push(s.noPos + ' مسح من غير موقع');
             return '<div class="flex items-start justify-between gap-3 border-t border-slate-100 pt-2 first:border-0 first:pt-0">' +
               '<span class="text-xs font-bold text-slate-900">' + p.name + '<span class="block text-[11px] font-normal text-slate-500">' + (why.length ? why.join(' • ') : 'منتظم') + '</span></span>' +
-              '<span class="font-black text-sm ' + tone + '">' + s.score + '</span></div>';
+              '<span class="text-[11px] font-bold text-slate-500">وصفي</span></div>';
           }).join('');
         }
         attViewsOnly('att-manager');
@@ -12589,13 +12918,27 @@ window.nzAbout = function () {
       // ===== المسح =====
       function scanNote(html) { const el = document.getElementById('att-scan-note'); if (el) el.innerHTML = html; }
 
-      function attRecordScan(raw, isDemo, demoPos) {
+      async function attRecordScan(raw, isDemo, demoPos) {
         const barcode = String(raw || '').trim().toUpperCase();
         if (!barcode) return null;
         const data = read();
         const me = myPerson();
-        const asset = assetOf(barcode);
-        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: (asset && asset.facilityId) || me.facilityId || null };
+        let asset = assetOf(barcode);
+        /* الأصل ممكن يكون مش محمّل على الجهاز بسبب صلاحيات القراءة — نسأل السيرفر قبل الرفض */
+        if (!asset && window.SB && window.SB.db) {
+          try {
+            const r = await window.SB.db.rpc('hd_asset_lookup', { p_barcode: barcode });
+            if (!r.error && r.data) asset = r.data;
+          } catch (e) { /* تجاهل */ }
+        }
+        /* مسح جهاز مش في السجل = مرفوض: مفيش أي تغيير على الشاشة ولا صف على السيرفر */
+        if (!asset) {
+          scanNote('<span class="text-rose-700 font-bold">الباركود «' + barcode + '» مش في سجل الأجهزة</span> — المسح اترفض، ومفيش حضور اتسجل.');
+          if (typeof showBanner === 'function') showBanner('الجهاز مش في السجل — المسح اترفض.', 'error');
+          return null;
+        }
+        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: asset.facilityId || me.facilityId || null,
+          assetType: asset.type || '', assetBrand: asset.brand || '', assetWhere: deviceWhere(asset) || '', assetSnapshot: { type: asset.type || '', brand: asset.brand || '', facilityId: asset.facilityId || '', departmentId: asset.departmentId || '', room: asset.room || '', building: asset.building || '', floor: asset.floor || '' } };
         data.scans.push(scan);
         write(data);
         attScans(); attStatus(); attMyScore();
@@ -12614,10 +12957,7 @@ window.nzAbout = function () {
           slot.innerHTML = 'موقعك وقت تسجيل الباركود: <b>' + v.text + '</b>' + (pos && pos.acc ? ' • دقة ±' + pos.acc + ' متر' : '') + (err ? ' (' + err + ')' : '') + (pos && pos.demo ? ' • موقع تجريبي' : '');
         };
 
-        if (!asset) {
-          scanNote('<span class="text-rose-700 font-bold">الباركود «' + barcode + '» مش في سجل الأجهزة</span> — اتسجل في الحركة بس من غير مكان.<div id="att-scan-pos" class="mt-1 text-slate-500">بيقرأ موقعك…</div>');
-          if (typeof showBanner === 'function') showBanner('الجهاز مش في السجل.', 'error');
-        } else {
+        {
           scanNote('<b>' + asset.type + (asset.brand ? ' — ' + asset.brand : '') + '</b><br>' + deviceWhere(asset) + '<br>الساعة ' + fmtAt(new Date()).slice(11) + (isDemo ? ' • <span class="text-amber-800 font-bold">مسح تجريبي</span>' : '') + '<div id="att-scan-pos" class="mt-1 text-slate-500">بيقرأ موقعك…</div>');
           if (typeof showBanner === 'function') showBanner('تم تسجيل وجودك عند الجهاز.');
         }
@@ -12648,15 +12988,17 @@ window.nzAbout = function () {
         if (inp) inp.value = '';
       };
 
+      /* معاينة فقط: بتعرض شكل الرسالة والموقع، ومبتسجلش مسح ومبتزوّدش أي عدّاد ومبترفعش حاجة للسيرفر */
       window.attDemoScan = function () {
         const me = myPerson();
         const own = DEMO_DEVICES.filter((d) => d.facilityId === me.facilityId);
         const pick = own[0] || DEMO_DEVICES[0];
         if (!pick) { scanNote('مفيش أجهزة في السجل.'); return; }
-        const pt = facPoint(read(), pick.facilityId) || SEED_FACS['FAC-01'];
-        // موقع تجريبي داخل المنشأة (المعاينة بس) — المسح الحقيقي بياخد موقع الجهاز نفسه
-        const demoPos = { lat: +(pt.lat + 0.0006).toFixed(6), lon: +(pt.lon - 0.0005).toFixed(6), acc: 18, demo: true };
-        attRecordScan(pick.barcode, true, demoPos);
+        scanNote('<span class="text-amber-800 font-bold">معاينة (مش مسح حقيقي)</span> — كده هتظهر رسالة المسح لو الباركود <b>' + pick.barcode + '</b> كان مسجّل: ' +
+          '<b>' + (pick.type || '') + (pick.brand ? ' — ' + pick.brand : '') + '</b><br>' + deviceWhere(pick) +
+          '<div class="mt-1 text-slate-500">المعاينة مش بتسجل حضور ومش بتزوّد «مسحات النهاردة» ومش بترفع حاجة للسيرفر.</div>');
+        if (typeof showBanner === 'function') showBanner('معاينة فقط — مفيش مسح اتسجل.');
+        attScans(); attStatus(); attMyScore();
       };
 
       // ===== اعتماد المأموريات =====
@@ -12698,6 +13040,7 @@ window.nzAbout = function () {
         if (e.status === 'pending') {
           e.status = 'pending_branch';
           e.facilityApprovedBy = who;
+          e.facilityApprovedByUserId = (state.session || {}).userId || '';
           e.facilityApprovedAt = fmtAt(new Date());
           write(data); pushErrand(e); window.attShowManager();
           if (typeof showBanner === 'function') showBanner('تم اعتماد مدير المنشأة — الطلب راح لاعتماد الفرع.');
@@ -12705,6 +13048,7 @@ window.nzAbout = function () {
         }
         e.status = 'approved';
         e.approvedBy = who;
+        e.approvedByUserId = (state.session || {}).userId || '';
         e.approvedAt = fmtAt(new Date());
         write(data);
         pushErrand(e);
@@ -12748,9 +13092,33 @@ window.nzAbout = function () {
         data.errands.push(copy);
         write(data);
         pushErrand(copy);
+        nzNotifyMission(copy);
         attErrands(); attStatus(); attMyScore();
         if (typeof showBanner === 'function') showBanner('تم إعادة إرسال الطلب.');
       };
+
+      /* إشعار مدير المنشأة عند طلب مأمورية — دالة السيرفر هي اللي بتتحقق من صاحب الطلب وبتكتب الإشعار */
+      function nzNotifyMission(rec) {
+        try {
+          const dbc = window.SB && window.SB.db;
+          if (!dbc || !rec || !rec.id) return Promise.resolve();
+          return dbc.rpc('hd_notify_mission', { p_mission_id: String(rec.id) }).then(function (r) {
+            if (r && r.error) { try { console.warn('[nz] mission notify', r.error.message); } catch (e) { } }
+            return r;
+          }).catch(function () { /* الإشعار مش حرج */ });
+        } catch (e) { return Promise.resolve(); }
+      }
+      window.nzNotifyMission = nzNotifyMission;
+
+      function nzUserNameById(id, fallback) {
+        try {
+          if (id) {
+            const u = (state.users || []).find((x) => String(x.id) === String(id));
+            if (u && u.name) return u.name;
+          }
+        } catch (e) { /* تجاهل */ }
+        return fallback || 'غير مربوط';
+      }
 
       window.attAddErrand = function () {
         const val = (id) => (document.getElementById(id)?.value || '').trim();
@@ -12762,17 +13130,19 @@ window.nzAbout = function () {
         const today = todayStr();
         const data = read();
         const me = myPerson();
-        const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, facilityId: me.facilityId || '', fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, status: 'pending' };
+        const rec = { id: 'E-' + Date.now(), userId: me.userId, userName: me.name, facilityId: me.facilityId || '', fromAt: today + ' ' + from, toAt: today + ' ' + to, assignedBy: by, assignedByUserId: (state.session || {}).userId || '', status: 'pending' };
         if (placeVal === 'EXT') { rec.kind = 'external'; rec.placeName = addr; rec.address = addr; }
-        else { rec.kind = 'facility'; rec.facilityId = placeVal; }
+        else { rec.kind = 'facility'; rec.toFacilityId = placeVal; }
         const _adminInitiated = (typeof hasPermission === 'function' && hasPermission('admin_panel'));
         if (_adminInitiated) { rec.status = 'admin_assigned'; rec.origin = 'admin'; rec.acks = {}; }
         data.errands.push(rec);
         write(data);
         ['att-errand-place', 'att-errand-addr', 'att-errand-from', 'att-errand-to', 'att-errand-by'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
         document.getElementById('att-errand-addr')?.classList.add('hidden');
+        /* الإشعار لمدير المنشأة — الطلب مايتسابش يقف لحد ما حد يفتح الشاشة بالصدفة */
+        if (rec.status === 'pending') nzNotifyMission(rec);
         attErrands(); attStatus(); attMyScore();
-        if (typeof showBanner === 'function') showBanner('تم إرسال الطلب — مستني موافقة المدير.');
+        if (typeof showBanner === 'function') showBanner('تم إرسال الطلب — مستني موافقة المدير، واتبلّغ مدير المنشأة.');
       };
 
       const attOrigApply = window.applySessionPermissions;
@@ -13392,7 +13762,7 @@ window.nzAbout = function () {
       }
 
       // ===== أمين المخزن: الصرف =====
-      window.stDispense = function (id) {
+      window.stDispense = async function (id) {
         const data = read();
         const r = data.requests.find((x) => x.id === id);
         if (!r) return;
@@ -13403,7 +13773,13 @@ window.nzAbout = function () {
         const it = (data.items || []).find((i) => i.code === r.itemCode);
         const qty = Math.max(1, parseInt(document.getElementById('st-disp-' + id)?.value || String(r.qty), 10) || r.qty);
         const fac = r.facilityId || '';
-        const facBal = (it && it.balances && Number(it.balances[fac])) || 0;
+        /* رصيد المنشأة من facility_stock (السيرفر) — والمخزن الرئيسي من خانة الصنف */
+        const _facKey = String(fac) + '|' + String(r.itemCode);
+        const facBal = (window.__nzFacBal && window.__nzFacBal[_facKey] !== undefined && window.__nzFacBal[_facKey] !== null)
+          ? Number(window.__nzFacBal[_facKey])
+          : ((it && it.balances && Number(it.balances[fac])) || 0);
+        const _srvItem = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(r.itemCode); });
+        const _srvQty = (_srvItem && _srvItem.qty !== undefined && _srvItem.qty !== null) ? Number(_srvItem.qty) : (it ? Number(it.stock || 0) : 0);
         const facStore = typeof window.stCanDispenseFac === 'function' && window.stCanDispenseFac(fac);
         const hasFacStore = typeof window.stHasFacStore === 'function' && window.stHasFacStore(fac);
         if (!facStore && !(canDispense() && !hasFacStore)) {
@@ -13412,14 +13788,29 @@ window.nzAbout = function () {
             : 'الصرف من رصيد المنشأة متاح لأمين مخزن المنشأة بس، وبعد اعتماد مدير نظم المعلومات بالمنشأة.', 'error');
         }
         const fromFacility = facBal >= qty;
-        // مفيش سحب أوتوماتيك من الرئيسي: اللي بيصرف من رصيد المنشأة بيتوقف لو الرصيد مش كافي
         if (facStore && !fromFacility && rk() !== 'admin') {
           const seeBal = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
           return showBanner('رصيد المنشأة مش كافي — المطلوب ' + qty + ' ' + ((it && it.unit) || '') + (seeBal ? ' والمتاح ' + facBal : '') + '. مطلوب تحويل من المخزن الرئيسي.', 'error');
         }
-        const avail = fromFacility ? facBal : Number(it ? it.stock : 0);
-        if (it && qty > avail) {
-          return showBanner('رصيد المنشأة ' + facBal + ' ' + (it.unit || '') + ' والرئيسي ' + it.stock + ' — أقل من الكمية المطلوبة.', 'error');
+        const avail = fromFacility ? facBal : _srvQty;
+        if (qty > avail) {
+          return showBanner('رصيد المنشأة ' + facBal + ' ' + ((it && it.unit) || '') + ' والرئيسي ' + _srvQty + ' — أقل من الكمية المطلوبة.', 'error');
+        }
+        /* الخصم بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة */
+        const _dspKey = 'DSP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        let _dspResp = null;
+        try {
+          const _dsp = await window.SB.db.rpc('issue_inventory_stock', {
+            p_item_id: String(r.itemCode),
+            p_quantity: qty,
+            p_facility_id: fac || null,
+            p_notes: 'صرف على الطلب ' + r.id + (r.ticketId ? (' · بلاغ #' + r.ticketId) : ''),
+            p_idempotency_key: _dspKey
+          });
+          if (_dsp.error) throw _dsp.error;
+          _dspResp = _dsp.data || {};
+        } catch (err) {
+          return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر', 'error');
         }
         r.status = 'dispensed';
         r.dispBy = actorName();
@@ -13427,17 +13818,17 @@ window.nzAbout = function () {
         r.dispQty = qty;
         r.unitPrice = (typeof window.nzItemPrice === 'function') ? window.nzItemPrice(it) : tpPrice(it);
         r.dispFrom = fromFacility ? ('facility:' + fac) : 'main';
-        if (it) {
-          if (fromFacility) {
-            it.balances = it.balances || {};
-            it.balances[fac] = Math.max(0, Number(it.balances[fac] || 0) - qty);
-          } else {
-            it.stock = Math.max(0, Number(it.stock || 0) - qty);
+        /* الأرصدة من رد الدالة نفسه — نفس معاملة الحفظ */
+        try {
+          const _afterQ = Number(_dspResp.quantity_after);
+          const _facQ = (_dspResp.facility_qty === null || _dspResp.facility_qty === undefined) ? null : Number(_dspResp.facility_qty);
+          const _inv2 = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(r.itemCode); });
+          if (_inv2 && Number.isFinite(_afterQ)) { _inv2.qty = _afterQ; _inv2.unverified = false; }
+          if (_facQ !== null && _dspResp.facility_id) {
+            window.__nzFacBal = window.__nzFacBal || {};
+            window.__nzFacBal[String(_dspResp.facility_id) + '|' + String(r.itemCode)] = _facQ;
           }
-          if (typeof window.stMove === 'function') {
-            window.stMove(it, r.ticketId ? 'ticket' : 'issue', qty, fac, r.ticketId ? ('#' + r.ticketId) : r.id, fromFacility ? 'من رصيد المنشأة' : 'من المخزن الرئيسي');
-          }
-        }
+        } catch (eB) { /* تجاهل */ }
         write(data);
         if (r.ticketId) tpLog(r.ticketId, r.dispBy, 'صرف من المخزن على البلاغ: ' + it.name + ' × ' + qty + ' — التكلفة ' + tpMoney(qty * tpPrice(it)));
         if (typeof window.scOnDispense === 'function') window.scOnDispense(r, qty);
@@ -14815,13 +15206,27 @@ window.nzAbout = function () {
           requestId: null,
           notes: (reason || '') + (dev ? (' · جهاز ' + dev.barcode) : '') + (receiver ? (' · استلم: ' + receiver) : '')
         };
-        if (typeof window.nzSaveInventoryItem !== 'function') return showBanner('مسار الحفظ على السيرفر مش جاهز.', 'error');
+        /* الصرف بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة، وبيرجّع الأرصدة الجديدة */
+        let _resp = null;
         try {
-          await window.nzSaveInventoryItem(updated);
-          if (typeof window.nzSaveMovement === 'function') await window.nzSaveMovement(mv);
-        } catch (err) { return showBanner(err.message, 'error'); }
+          const _rpc = await window.SB.db.rpc('issue_inventory_stock', {
+            p_item_id: (invItem.id || code),
+            p_quantity: qty,
+            p_facility_id: facilityId || null,
+            p_notes: (mv && mv.notes) ? mv.notes : null,
+            p_idempotency_key: mvId
+          });
+          if (_rpc.error) throw _rpc.error;
+          _resp = _rpc.data || {};
+        } catch (err) { return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر', 'error'); }
+        const _afterQty = (_resp && _resp.quantity_after !== undefined && _resp.quantity_after !== null) ? Number(_resp.quantity_after) : (before - qty);
+        const _facQty = (_resp && _resp.facility_qty !== undefined && _resp.facility_qty !== null) ? Number(_resp.facility_qty) : null;
+        if (_facQty !== null && _resp && _resp.facility_id) {
+          window.__nzFacBal = window.__nzFacBal || {};
+          window.__nzFacBal[String(_resp.facility_id) + '|' + String(code)] = _facQty;
+        }
         const oIdx = (state.inventory || []).findIndex((i) => i.code === code);
-        if (oIdx >= 0) state.inventory[oIdx] = updated;
+        if (oIdx >= 0) { state.inventory[oIdx].qty = _afterQty; state.inventory[oIdx].unverified = false; }
         st.qty = '1'; st.receiver = ''; st.barcode = '';
         const q = document.getElementById('sc-out-qty'); if (q) q.value = '1';
         const rc = document.getElementById('sc-out-receiver'); if (rc) rc.value = '';
@@ -15350,9 +15755,74 @@ window.nzAbout = function () {
 
     /* الرصيد اللي مش مقروء من المصدر (unverified) بنحسبه من حركات المخزن بدل ما يفضل «غير مؤكد»
        — الوارد/الصرف بيتسجلوا في الحركات، فالمجموع هو الرصيد الحقيقي. */
+    /* أزرار صف جدول الأصناف — لأمين المخزن والأدمن بس (والسيرفر بيرفض أي حد تاني) */
+    window.nzInvRowEdit = function (code) {
+      try {
+        const box = document.getElementById('inventory-admin-edit-box');
+        const sel = document.getElementById('admin-inv-edit-item');
+        const it = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(code); });
+        if (sel) { sel.value = String(code); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (it) {
+          const set = function (id, v) { const el = document.getElementById(id); if (el) el.value = (v == null ? '' : String(v)); };
+          set('admin-inv-edit-name', it.name); set('admin-inv-edit-brand', it.brand);
+          set('admin-inv-edit-category', it.category); set('admin-inv-edit-qty', it.qty);
+          set('admin-inv-edit-minqty', it.minQty);
+          set('admin-inv-edit-models', (it.compatibleModels || []).join(', '));
+          set('admin-inv-edit-types', (it.compatibleTypes || []).join(', '));
+        }
+        if (box) { box.classList.remove('hidden'); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      } catch (e) { /* تجاهل */ }
+    };
+
+    window.nzInvRowDelete = async function (code) {
+      if (!(state.session && state.session.mode === 'staff' && (hasPermission('inventory_manage') || hasPermission('admin_panel')))) {
+        return showBanner('حذف الأصناف صلاحية إدارية — مش متاح لحسابك.', 'error');
+      }
+      const it = (state.inventory || []).find(function (x) { return String(x.code || x.id) === String(code); });
+      if (!confirm('متأكد تحذف الصنف ' + (it && it.name ? it.name + ' (' + code + ')' : code) + '؟')) return;
+      try {
+        const r = await window.SB.db.from('hd_records').delete().eq('collection', 'inventory').eq('id', String(code)).select('id');
+        if (r.error) throw r.error;
+        if (!r.data || !r.data.length) throw new Error('السيرفر مرفض الحذف — الصنف لسه موجود.');
+        showBanner('اتحذف الصنف ' + code + '.');
+        renderInventory();
+      } catch (e) {
+        showBanner((e && e.message) ? e.message : 'الحذف فشل.', 'error');
+      }
+    };
+
+    /* رصيد المنشأة من جدول facility_stock على السيرفر — مصدر واحد، مش جمع حركات */
+    window.nzLoadFacilityStock = async function () {
+      try {
+        const fac = String((state.session && (state.session.facilityIds && state.session.facilityIds[0] || state.session.facilityId)) || '');
+        if (!fac || !window.SB || !window.SB.db) return 0;
+        const r = await window.SB.db.from('facility_stock').select('item_id,qty').eq('facility_id', fac).limit(2000);
+        if (r.error || !Array.isArray(r.data)) return 0;
+        window.__nzFacBal = window.__nzFacBal || {};
+        r.data.forEach(function (row) {
+          if (!row || !row.item_id) return;
+          window.__nzFacBal[fac + '|' + String(row.item_id)] = Number(row.qty || 0);
+        });
+        return r.data.length;
+      } catch (e) { return 0; }
+    };
+
     window.nzRecomputeBalances = function () {
       try {
-        const mv = Array.isArray(state.inventory_movements) ? state.inventory_movements : [];
+        const mvRaw = Array.isArray(state.inventory_movements) ? state.inventory_movements : [];
+        /* لو الصنف له حركة على السيرفر، الحركات المحلية بتتجاهل — عشان الرصيد مايتحسبش مرتين */
+        const srvCodes = {};
+        mvRaw.forEach(function (m) {
+          if (!m || m.__src !== 'srv') return;
+          const k = String(m.itemCode || m.itemId || '').trim().toUpperCase();
+          if (k) srvCodes[k] = 1;
+        });
+        const mv = mvRaw.filter(function (m) {
+          if (!m) return false;
+          if (m.__src === 'srv') return true;
+          const k = String(m.itemCode || m.itemId || m.item_id || '').trim().toUpperCase();
+          return !srvCodes[k];
+        });
         if (!mv.length) return 0;
         const bal = {};
         const idToCode = {};
@@ -15378,7 +15848,7 @@ window.nzAbout = function () {
           if (!code) code = String(rawKey);
           if (!code) return;
           const t = String(m.movementType || m.type || '');
-          const q = Number(m.quantity || m.qty || 0) || 0;
+          const q = Math.abs(Number(m.quantity || m.qty || 0) || 0);
           bal[code] = bal[code] || 0;
           if (t === 'in' || t === 'receipt' || t === 'return') bal[code] += q;
           else if (t === 'out' || t === 'issue' || t === 'dispense' || t === 'consumption') bal[code] -= q;
@@ -15388,8 +15858,11 @@ window.nzAbout = function () {
         });
         Object.keys(lastAfter).forEach(function (k) { bal[k] = lastAfter[k]; });
         window.__nzBalMap = bal;
-        /* رصيد كل منشأة من كل صنف = وارد - صرف على نفس المنشأة (من الحركات) */
+        /* رصيد المنشأة مصدره جدول facility_stock على السيرفر (nzLoadFacilityStock).
+           لو مفيش بيانات سيرفر خالص (أول تحميل/أوفلاين) بنحسب من الحركات كـ fallback. */
         try {
+          if (window.__nzFacBal && Object.keys(window.__nzFacBal).length) { /* السيرفر أدق — منلمسوش */ }
+          else {
           const facBal = {};
           mv.forEach(function (m) {
             if (!m) return;
@@ -15400,13 +15873,14 @@ window.nzAbout = function () {
             const fid = String(m.facilityId || m.facility_id || '');
             if (!code || !fid) return;
             const t = String(m.movementType || m.type || '');
-            const q = Number(m.quantity || m.qty || 0) || 0;
+            const q = Math.abs(Number(m.quantity || m.qty || 0) || 0);
             const k = fid + '|' + code;
             facBal[k] = facBal[k] || 0;
             if (t === 'in' || t === 'receipt' || t === 'return' || t === 'transfer_in') facBal[k] += q;
             else if (t === 'out' || t === 'issue' || t === 'dispense' || t === 'consumption' || t === 'install' || t === 'transfer_out') facBal[k] -= q;
           });
           window.__nzFacBal = facBal;
+          }
         } catch (e3) { /* تجاهل */ }
         let fixed = 0;
         (state.inventory || []).forEach(function (it) {
@@ -18120,27 +18594,82 @@ window.nzAbout = function () {
         if (ss.userId && !map[ss.userId]) map[ss.userId] = { name: ss.userName || ss.name || ss.userId, facilityId: ss.facilityId || '' };
         return map;
       }
+      /* بيانات تقارير الحضور والمأموريات: بتيجي من الداتابيز (nzReportPreload) + النسخة المحلية للطوارئ */
+      let NZ_REP_DATA = { attendance: null, missions: null };
+      window.__nzRepKey = '';
+      function nzRepFetch(collection) {
+        const d = (window.SB && window.SB.db) ? window.SB.db : null;
+        if (!d) return Promise.resolve([]);
+        return d.from('hd_records').select('id,data').eq('collection', collection).limit(3000)
+          .then(function (res) { return ((res && res.data) || []).map(function (r) { return r.data || r; }); })
+          .catch(function () { return []; });
+      }
+      function nzReportPreload(key) {
+        const need = (key === 'activity') ? ['attendance'] : ((key === 'missions') ? ['missions'] : []);
+        if (!need.length) return Promise.resolve();
+        return Promise.all(need.map(nzRepFetch)).then(function (out) {
+          need.forEach(function (c, i) { NZ_REP_DATA[c] = out[i] || []; });
+        });
+      }
+      window.nzRepRefresh = function () {
+        NZ_REP_DATA = { attendance: null, missions: null };
+        if (window.__nzRepKey && typeof window.dbOpenReport === 'function') window.dbOpenReport(window.__nzRepKey);
+      };
+      function isDemoRow(r) {
+        if (!r) return true;
+        if (r.demo === true) return true;
+        const uid = String(r.userId || '');
+        if (!uid || /^U-\d+$/i.test(uid)) return true;
+        return false;
+      }
+      function repRows(collection, localList) {
+        const seen = {}; const out = [];
+        const srv = (Array.isArray(NZ_REP_DATA[collection]) ? NZ_REP_DATA[collection] : []).filter(function (r) { return !isDemoRow(r); });
+        srv.forEach(function (r) { if (r && r.id && !seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        (Array.isArray(localList) ? localList : []).forEach(function (r) { if (r && r.id && !seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+        return out;
+      }
+      function scopeOk(fac) {
+        try { return !fac || typeof window.__scopeAllowsFacility !== 'function' || window.__scopeAllowsFacility(fac); } catch (e) { return true; }
+      }
+      function attLocal() {
+        const v = (typeof jread === 'function' ? jread(K_ATT) : null) || {};
+        return {
+          scans: (Array.isArray(v.scans) ? v.scans : []).filter(function (x) { return x && x.id && !x.demo; }),
+          errands: (Array.isArray(v.errands) ? v.errands : []).filter(function (x) { return x && x.id; })
+        };
+      }
       function activityRows() {
-        // الحضور والمسحات لسه على الجهاز — بنقرا منه في وضع التجربة بس
-        if (!(typeof state !== 'undefined' && state.session && state.session.demo)) return [];
-        const v = jread(K_ATT);
-        const scans = (v && Array.isArray(v.scans)) ? v.scans : [];
-        const errands = (v && Array.isArray(v.errands)) ? v.errands : [];
+        const loc = attLocal();
+        const scans = repRows('attendance', loc.scans);
+        const errands = repRows('missions', loc.errands);
         const pm = peopleMap();
         const map = {};
-        scans.forEach((s) => {
+        scans.forEach(function (s) {
           const k = s.userId || '—';
-          const info = pm[k] || { name: k, facilityId: '' };
-          map[k] = map[k] || { userId: k, name: info.name, facilityId: info.facilityId, scans: 0, first: '', last: '', errands: 0, demo: 0 };
+          const info = pm[k] || { name: k, facilityId: s.facilityId || '' };
+          if (!scopeOk(info.facilityId)) return;
+          map[k] = map[k] || { userId: k, name: info.name, facilityId: info.facilityId, scans: 0, first: '', last: '', errands: 0, days: 0 };
           const r = map[k];
           r.scans += 1;
-          if (s.demo) r.demo += 1;
           const at = String(s.at || '');
           if (!r.first || at < r.first) r.first = at;
           if (!r.last || at > r.last) r.last = at;
         });
-        errands.forEach((x) => { const k = x.userId || '—'; if (map[k]) map[k].errands += 1; });
-        return Object.keys(map).map((k) => map[k]).sort((a, b) => b.scans - a.scans);
+        const dayset = {};
+        scans.forEach(function (s) {
+          const k = s.userId || '—';
+          if (!map[k]) return;
+          dayset[k] = dayset[k] || {};
+          dayset[k][String(s.at || '').slice(0, 10)] = 1;
+        });
+        Object.keys(map).forEach(function (k) { map[k].days = Object.keys(dayset[k] || {}).length; });
+        errands.forEach(function (x) {
+          const k = x.userId || '—';
+          if (!map[k] || !scopeOk(map[k].facilityId)) return;
+          map[k].errands += 1;
+        });
+        return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.scans - a.scans; });
       }
       // ===== اللوحة =====
       const SECTIONS = {
@@ -18268,18 +18797,19 @@ window.nzAbout = function () {
       }
 
       /* ===== مصفوفة وصول التقارير وكروت لوحة المتابعة حسب الدور ===== */
-      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','cost','demand','sysacct','meddev','sysusers'];
+      const NZ_REPORTS_ALL = ['tickets','downtime','stock','asg','eval','activity','missions','cost','demand','sysacct','meddev','sysusers'];
       const NZ_REPORT_ACCESS = {
         admin: NZ_REPORTS_ALL,
         general_supervisor: NZ_REPORTS_ALL,
-        branch_supervisor: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
-        facility_manager: ['tickets','downtime','asg','eval','sysacct','meddev'],
-        it_manager: ['tickets','downtime','asg','eval','sysacct','meddev','sysusers'],
+        /* القاعدة: أي دور بيشوف شاشة لازم يطلّع تقريرها، بنطاقه (RLS هي اللي بتحدد فرقه) */
+        branch_supervisor: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers','stock','demand'],
+        facility_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev'],
+        it_manager: ['tickets','downtime','asg','eval','activity','missions','sysacct','meddev','sysusers'],
         storekeeper: ['stock','demand'],
         facility_storekeeper: ['stock','demand'],
         technician: [],
-        digital_transformation: ['sysacct','sysusers'],
-        digital_transformation_facility: ['sysacct']
+        digital_transformation: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev'],
+        digital_transformation_facility: ['tickets','downtime','asg','activity','missions','sysacct','sysusers','meddev']
       };
       const NZ_DASH_ACCESS = {
         admin: 'all',
@@ -18379,6 +18909,7 @@ window.nzAbout = function () {
         { key: 'asg', name: 'تقرير التكليفات', desc: 'مؤكدة / جارية / متأخرة ونسبة إنجاز التدريبات.' },
         { key: 'eval', name: 'تقرير التقييم', desc: 'ترتيب الموظفين ومكوّنات التقييم (بلاغات + تكليفات).' },
         { key: 'activity', name: 'سجل نشاط الموظف', desc: 'عدد المسحات وأول وآخر مسح لكل موظف.' },
+        { key: 'missions', name: 'تقرير المأموريات', desc: 'كل مأمورية: الموظف، من منشأة، إلى، الفترة، الحالة، ومين اعتمدها.' },
         { key: 'cost', name: 'تقرير تكلفة الصرف لكل منشأة', desc: 'تكلفة قطع الغيار والمستلزمات المصروفة على البلاغات، لكل منشأة ولكل بلاغ.' },
         { key: 'demand', name: 'تقرير الاحتياج', desc: 'الأصناف والأجهزة اللي اتطلبت ومش متاحة — المتطلِّب والمنشأة والتاريخ والكمية.' },
         { key: 'sysacct', name: 'تقرير حسابات الأنظمة', desc: 'طلبات حسابات HP وEM وLDM وPACS ونظام رفع المطالبات المالية: لكل نظام ومنشأة ونوع عملية، وزمن التنفيذ، مع فلتر فترة.' },
@@ -18483,22 +19014,80 @@ window.nzAbout = function () {
           window.nzAsgLoad(true).then(function () { try { window.dbOpenReport(curRep); } catch (e) { /* تجاهل */ } });
         }
         const rows = evalRows();
-        const partialOf = (r) => (r.asTotal === 0) ? 'غير مكتمل — مفيش تكليفات مسجلة' : ((r.tickets === 0) ? 'غير مكتمل — مفيش بلاغات مقفولة' : '');
+        const partialOf = (r) => (r.asTotal === 0) ? 'ناقص — مفيش تكليفات مسجلة' : ((r.tickets === 0) ? 'ناقص — مفيش بلاغات مقفولة' : '');
         const partialCount = rows.filter((r) => partialOf(r)).length;
-        const warn = partialCount
-          ? '<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-extrabold text-amber-900 leading-relaxed">' + partialCount + ' من ' + rows.length + ' موظف تقييمهم غير مكتمل (ناقص بلاغات أو تكليفات) — الدرجة تحت محسوبة على المكوّن المتاح بس، مش تقييم نهائي.</div>'
-          : '';
-        const screen = warn + wrap('ترتيب الموظفين', rows.length ? rows.map((r) => line(e(r.name) + (partialOf(r) ? ' — ' + partialOf(r) : ''), 'بلاغات ' + r.tickets + ' (' + n1(r.tPart) + ') + تكليفات ' + r.asConf + '/' + r.asTotal + (r.pen ? ' − خصم ' + n1(r.pen) : ''), partialOf(r) ? '—' : r.score + '/100')).join('') : '<div class="text-[11px] text-slate-500">مفيش بيانات تقييم.</div>') +
-          '<div class="text-[10px] text-slate-500 px-1">التقييم = بلاغات مقفولة (5 لكل بلاغ بحد أقصى 50) + نسبة التكليفات المؤكدة × 50 − 5 لكل تسليم بعد الموعد − 10 لكل تكليف فات موعده ولسه مفتوح.</div>';
-        const print = ptable(['الموظف', 'بلاغات', 'مكوّن البلاغات', 'تكليفات مؤكدة', 'مكوّن التكليفات', 'خصم', 'التقييم'], rows.map((r) => trow([e(r.name), r.tickets, n1(r.tPart), r.asConf + '/' + r.asTotal, r.aPart == null ? '—' : n1(r.aPart), n1(r.pen), partialOf(r) ? 'غير مكتمل' : r.score])));
-        return { title: 'تقرير التقييم', sub: rows.length + ' موظف • ' + partialCount + ' تقييم غير مكتمل', screen, print };
+        const warn = '<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-extrabold text-amber-900 leading-relaxed">أرقام وصفية بس — مفيش درجة ولا خصم مطبوع هنا. الدرجة بتتحسب بنموذج التقييم بعد اعتماد الإدارة.' +
+          (partialCount ? ' • ' + partialCount + ' من ' + rows.length + ' موظف ناقصهم بيانات (بلاغات أو تكليفات).' : '') + '</div>';
+        const screen = warn + wrap('نشاط الموظفين (وصفي)', rows.length ? rows.map((r) => line(e(r.name) + (partialOf(r) ? ' — ' + partialOf(r) : ''), 'بلاغات مقفولة ' + r.tickets + ' • تكليفات مؤكدة ' + r.asConf + ' من ' + r.asTotal + (r.late ? ' • تسليم بعد الموعد ' + r.late : '') + (r.missed ? ' • تكليف فات موعده ولسه مفتوح ' + r.missed : ''), '')).join('') : '<div class="text-[11px] text-slate-500">مفيش سجلات في الفترة دي.</div>') +
+          '<div class="text-[10px] text-slate-500 px-1">الأرقام دي وصفية للمراجعة. مفيش درجة نهائية ولا خصم بيتطبع قبل اعتماد نموذج التقييم.</div>';
+        const print = ptable(['الموظف', 'بلاغات مقفولة', 'تكليفات مؤكدة', 'إجمالي التكليفات', 'تسليم بعد الموعد', 'فات موعده ولسه مفتوح', 'ملاحظة'], rows.map((r) => trow([e(r.name), r.tickets, r.asConf, r.asTotal, r.late, r.missed, partialOf(r) || 'وصفي — بدون درجة'])));
+        return { title: 'تقرير التقييم (وصفي)', sub: rows.length ? (rows.length + ' موظف • بدون درجات أو خصم') : 'مفيش سجلات', screen, print };
       }
 
+      function repRefreshBtn() {
+        return '<button type="button" onclick="window.nzRepRefresh && window.nzRepRefresh()" class="mb-2 px-3 py-2 rounded-xl border border-teal-700 text-teal-800 text-[11px] font-extrabold cursor-pointer">تحديث البيانات</button>';
+      }
       function repActivity() {
         const rows = activityRows();
-        const screen = wrap('نشاط الموظفين', rows.length ? rows.map((r) => line(e(r.name), e(facName(r.facilityId)) + ' • أول مسح ' + (r.first || '—') + ' • آخر مسح ' + (r.last || '—') + (r.errands ? ' • مأموريات ' + r.errands : ''), r.scans + ' مسحة')).join('') : '<div class="text-[11px] text-slate-500">مفيش مسحات مسجلة.</div>');
-        const print = ptable(['الموظف', 'المنشأة', 'عدد المسحات', 'أول مسح', 'آخر مسح', 'مأموريات'], rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.first || '—', r.last || '—', r.errands])));
-        return { title: 'سجل نشاط الموظف', sub: rows.length ? (rows.length + ' موظف') : 'لا يوجد أي مسح مسجل بعد', screen, print };
+        const totalScans = rows.reduce(function (a, r) { return a + (Number(r.scans) || 0); }, 0);
+        const screen = repRefreshBtn() + wrap('نشاط الموظفين', rows.length ? rows.map((r) => line(e(r.name), e(facName(r.facilityId)) + ' • أول مسح ' + (r.first || '—') + ' • آخر مسح ' + (r.last || '—') + ' • ' + r.days + ' يوم فيه مسح' + (r.errands ? ' • مأموريات ' + r.errands : ''), r.scans + ' مسحة')).join('') : '<div class="text-[11px] text-slate-500">مفيش سجلات حضور في الفترة دي.</div>');
+        const print = ptable(['الموظف', 'المنشأة', 'عدد المسحات', 'أيام فيها مسح', 'أول مسح', 'آخر مسح', 'مأموريات'], rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.days, r.first || '—', r.last || '—', r.errands])));
+        return { title: 'سجل نشاط الموظف', sub: rows.length ? (rows.length + ' موظف • ' + totalScans + ' مسحة') : 'مفيش سجلات حضور', screen, print };
+      }
+
+      const MIS_STATUS = {
+        pending: { t: 'بانتظار مدير المنشأة', c: 'text-amber-800' },
+        pending_branch: { t: 'بانتظار اعتماد الفرع', c: 'text-sky-800' },
+        approved: { t: 'معتمدة', c: 'text-emerald-700' },
+        rejected: { t: 'مرفوضة', c: 'text-rose-700' },
+        admin_assigned: { t: 'مكلفة من الإدارة', c: 'text-indigo-800' }
+      };
+      function missionRows() {
+        const loc = attLocal();
+        const all = repRows('missions', loc.errands);
+        const pm = peopleMap();
+        return all.filter(function (x) {
+          const p = pm[x.userId] || {};
+          const fac = x.facilityId || p.facilityId || '';
+          if (!scopeOk(fac)) return false;
+          const toFac = x.toFacilityId || '';
+          if (toFac && !scopeOk(toFac) && !scopeOk(fac)) return false;
+          return true;
+        }).map(function (x) {
+          const p = pm[x.userId] || {};
+          const who = x.userName || p.name || x.userId || '—';
+          const dest = (x.kind === 'external')
+            ? ((x.placeName || 'مكان خارجي') + (x.address && x.address !== x.placeName ? ' — ' + x.address : ''))
+            : facName(x.toFacilityId || x.facilityId);
+          const byId = (id, name) => (typeof nzUserNameById === 'function') ? nzUserNameById(id, name) : (name || 'غير مربوط');
+          /* الاعتماد الحقيقي بس. لو لسه مااتعتمدتش: «لسه محدش اعتمد»، واللي كلّفها في عمود لوحده */
+          const approved = (x.status === 'approved' || x.status === 'pending_branch');
+          const approver = approved
+            ? byId(x.approvedByUserId || x.facilityApprovedByUserId, x.approvedBy || x.facilityApprovedBy)
+            : 'لسه محدش اعتمد';
+          const assigner = byId(x.assignedByUserId, x.assignedBy);
+          return {
+            id: x.id, who: who, from: facName(x.facilityId || p.facilityId), dest: dest,
+            fromAt: String(x.fromAt || ''), toAt: String(x.toAt || ''), status: x.status || 'pending',
+            approver: approver, assigner: assigner, reason: x.reason || ''
+          };
+        }).sort(function (a, b) { return String(b.fromAt).localeCompare(String(a.fromAt)); });
+      }
+      function repMissions() {
+        const rows = missionRows();
+        const by = { pending: 0, pending_branch: 0, approved: 0, rejected: 0, admin_assigned: 0 };
+        rows.forEach(function (r) { if (by[r.status] == null) by[r.status] = 0; by[r.status] += 1; });
+        const count = Object.keys(by).filter(function (k) { return by[k]; }).map(function (k) { return (MIS_STATUS[k] ? MIS_STATUS[k].t : k) + ' ' + by[k]; }).join(' • ');
+        const screen = repRefreshBtn() + (rows.length ? wrap('ملخص المأموريات', '<div class="text-[11px] font-extrabold text-slate-800 leading-relaxed">' + e(count) + '</div>') : '') +
+          wrap('المأموريات', rows.length ? rows.map(function (r) {
+            const st = MIS_STATUS[r.status] || { t: r.status, c: 'text-slate-700' };
+            return line(e(r.who) + ' — ' + e(r.dest), e(r.from) + ' • ' + (r.fromAt || '—') + ' ← ' + (r.toAt || '—') + ' • اعتماد: ' + e(r.approver) + ' • كلّفه: ' + e(r.assigner) + (r.reason ? ' • سبب الرفض: ' + e(r.reason) : ''), '<span class="' + st.c + '">' + e(st.t) + '</span>');
+          }).join('') : '<div class="text-[11px] text-slate-500">مفيش سجلات مأموريات في الفترة دي.</div>');
+        const print = ptable(['الموظف', 'من منشأة', 'إلى', 'من', 'إلى', 'الحالة', 'اعتمد', 'كلّفه', 'سبب الرفض'], rows.map(function (r) {
+          const st = MIS_STATUS[r.status] || { t: r.status };
+          return trow([e(r.who), e(r.from), e(r.dest), r.fromAt || '—', r.toAt || '—', e(st.t), e(r.approver), e(r.assigner), e(r.reason || '—')]);
+        }));
+        return { title: 'تقرير المأموريات', sub: rows.length ? (rows.length + ' مأمورية • ' + count) : 'مفيش سجلات مأموريات', screen, print };
       }
 
 
@@ -18794,7 +19383,7 @@ window.nzAbout = function () {
         return { title: 'تقرير مستخدمي أنظمة الهيئة', sub: 'مستخدمون ' + users.length + ' (نشط ' + activeN + ' • موقوف ' + suspN + ') • طلبات ' + tk.length + ' (مفتوحة ' + openN + ' • منفذة ' + doneN + ' • مرفوضة ' + rejN + ') • متوسط التنفيذ ' + avgTxt, screen, print: printSys + printFac + printReq + printUsers };
       }
 
-      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, cost: repCost, demand: repDemand, sysacct: repSysacct, meddev: repMedDev, sysusers: repSysUsers };
+      const REP_BUILDERS = { tickets: repTickets, downtime: repDowntime, stock: repStock, asg: repAsg, eval: repEval, activity: repActivity, missions: repMissions, cost: repCost, demand: repDemand, sysacct: repSysacct, meddev: repMedDev, sysusers: repSysUsers };
       function buildReport(key) { const f = REP_BUILDERS[key]; return f ? f() : { title: 'تقرير', sub: '', screen: '', print: '' }; }
 
       const REPORT_ICONS = {
@@ -18806,6 +19395,7 @@ window.nzAbout = function () {
         asg: '<path d="M9 4.6h6M8.2 7.4h7.6a1.4 1.4 0 0 1 1.4 1.4v9.2a1.4 1.4 0 0 1-1.4 1.4H8.2a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4Z"/><path d="m9.6 13.6 1.8 1.8 3.4-3.6"/>',
         eval: '<path d="M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.9l5.4-.8z"/>',
         activity: '<path d="M3.5 12h3.6l2.2-5.4 3.6 10.8 2.2-5.4h5.4"/>',
+        missions: '<path d="M12 4.6c-2.6 0-4.2 1.7-4.2 4.1 0 3.4 4.2 6.2 4.2 6.2s4.2-2.8 4.2-6.2c0-2.4-1.6-4.1-4.2-4.1Z"/><circle cx="12" cy="8.7" r="1.4"/><path d="M5.5 20h13"/>',
         cost: '<path d="M12 5.6v12.8"/><path d="M15.2 8.4c0-1.3-1.4-2.3-3.2-2.3s-3.2 1-3.2 2.3 1.4 2.1 3.2 2.3 3.2 1 3.2 2.3-1.4 2.3-3.2 2.3-3.2-1-3.2-2.3"/>',
         demand: '<path d="M3.5 4.5h2l2.3 10.6a1.8 1.8 0 0 0 1.8 1.4h7a1.8 1.8 0 0 0 1.8-1.4L20 8.2H6"/><circle cx="9.5" cy="19.4" r="1.2"/><circle cx="17" cy="19.4" r="1.2"/>',
         sysacct: '<path d="M12 3.6 4.6 6.9v4.7c0 4.3 3 8 7.4 8.8 4.4-.8 7.4-4.5 7.4-8.8V6.9Z"/><path d="M9.2 12.2l2 2 3.6-3.9"/>'
@@ -18853,6 +19443,7 @@ window.nzAbout = function () {
           asg: 'مؤكدة وجارية ومتأخرة ونسبة الإنجاز',
           eval: 'ترتيب الموظفين ومكوّنات التقييم',
           activity: 'عدد المسحات وأول وآخر مسح',
+          missions: 'مأموريات الموظفين وحالتها ومين اعتمدها',
           cost: 'تكلفة القطع والمستلزمات لكل منشأة',
           stock: 'الرصيد والاستهلاك وخطط الشراء',
           demand: 'الأصناف المطلوبة وغير المتاحة',
@@ -18874,7 +19465,8 @@ window.nzAbout = function () {
         const GROUPS = [
           { title: 'تقارير التشغيل', keys: ['tickets', 'downtime', 'sysacct'] },
           { title: 'تقارير الأجهزة والحسابات', keys: ['meddev', 'sysusers'] },
-          { title: 'تقارير الأداء', keys: ['asg', 'eval', 'activity', 'cost', 'emp'] },
+          { title: 'تقارير الحضور والمأموريات', keys: ['activity', 'missions'] },
+          { title: 'تقارير الأداء', keys: ['asg', 'eval', 'cost', 'emp'] },
           { title: 'تقارير المخزن والاحتياج', keys: ['stock', 'demand'] }
         ];
         const canEmp = nzCanSeeReport('eval');
@@ -18908,6 +19500,7 @@ window.nzAbout = function () {
         const k = key || 'tickets';
         if (!nzCanSeeReport(k)) { showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error'); return; }
         curRep = k;
+        window.__nzRepKey = k;
         /* «فتح» من مركز التقارير كان بينادي العرض جوه شاشة التقارير من غير ما يفتحها،
            فالكارت ماكانش بيفتح حاجة. بنفتح الشاشة الأول لو مقفولة. */
         try {
@@ -18915,6 +19508,11 @@ window.nzAbout = function () {
           const closed = !shell || shell.classList.contains('hidden');
           if (closed && typeof window.dbOpen === 'function') window.dbOpen();
         } catch (e0) { /* تجاهل */ }
+        /* تقارير الحضور والمأموريات بتقرا من الداتابيز — بنحمّل الأول وبعدين نعرض */
+        if (k === 'activity' || k === 'missions') {
+          nzReportPreload(k).then(function () { dbShow('report'); }).catch(function () { dbShow('report'); });
+          return;
+        }
         dbShow('report');
       };
       window.dbPrint = function () {
@@ -22053,16 +22651,28 @@ window.nzAbout = function () {
       requestId: r.id,
       notes: 'صرف طلب مخزن' + (r.ticketId ? ' · تذكرة ' + r.ticketId : '')
     };
-    if (typeof window.nzSaveInventoryItem !== 'function' || typeof window.nzSaveMovement !== 'function') {
-      return showBanner('مسار الحفظ على السيرفر مش جاهز — الرصيد ماتغيرش.', 'error');
-    }
-    // الحركة الأول: لو اتقطعت العملية، مايبقاش فيه رصيد ناقص من غير أثر
-    const mvOk = await window.nzSaveMovement(mv);
-    if (!mvOk) return showBanner('حركة الصرف ماتسجلتش على السيرفر — الرصيد ماتغيرش.', 'error');
+    /* الصرف بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة */
+    let _srResp = null;
     try {
-      await window.nzSaveInventoryItem(updatedItem);
-    } catch (err) { return showBanner('حركة الصرف اتسجلت لكن الرصيد ماتحدثش: ' + err.message, 'error'); }
-    it.qty = stock - qty;
+      const _sr = await window.SB.db.rpc('issue_inventory_stock', {
+        p_item_id: String(r.itemId),
+        p_quantity: qty,
+        p_facility_id: r.facilityId || null,
+        p_notes: mv.notes,
+        p_idempotency_key: mvId
+      });
+      if (_sr.error) throw _sr.error;
+      _srResp = _sr.data || {};
+    } catch (err) {
+      return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر — الرصيد ماتغيرش.', 'error');
+    }
+    const _afterQ = (_srResp.quantity_after === null || _srResp.quantity_after === undefined) ? (stock - qty) : Number(_srResp.quantity_after);
+    const _facQ = (_srResp.facility_qty === null || _srResp.facility_qty === undefined) ? null : Number(_srResp.facility_qty);
+    if (_facQ !== null && _srResp.facility_id) {
+      window.__nzFacBal = window.__nzFacBal || {};
+      window.__nzFacBal[String(_srResp.facility_id) + '|' + String(r.itemId)] = _facQ;
+    }
+    it.qty = _afterQ;
     r.status = 'dispensed';
     r.stage = 'dispensed';
     r.qtyDispensed = qty;
@@ -22071,7 +22681,7 @@ window.nzAbout = function () {
     r.dispenseMovementId = mvId;
     activity('صرف من المخزن: ' + r.itemName + ' × ' + qty);
     syncNow();
-    showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + (stock - qty) + '.');
+    showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
     try { if (window.nzLoadLastMoves) await window.nzLoadLastMoves(true); } catch (e) { /* تجاهل */ }
     try { if (window.nzInvRenderIssued) window.nzInvRenderIssued(); } catch (e) { /* تجاهل */ }
     window.srRender();
@@ -22261,6 +22871,31 @@ window.nzAbout = function () {
     }
     function probe() {
       if (INFLIGHT) return;
+      /* نداء جلسة (getUser) شغال = نتيجته بتثبت إن السيرفر موجود، فمفيش داعي لنداء health تاني */
+      if (window.__nzAuthUserP && typeof window.__nzAuthUserP.then === 'function') {
+        INFLIGHT = true;
+        window.__nzAuthUserP.then(function (r) {
+          var u = r && r.data && r.data.user;
+          if (u) { window.__nzServerOkAt = Date.now(); INFLIGHT = false; STATE = 'online'; LAST_OK = Date.now(); paint(); schedule(); return; }
+          INFLIGHT = false; probeReal();
+        }).catch(function () { INFLIGHT = false; probeReal(); });
+        return;
+      }
+      /* نجاح جلسة قريب = السيرفر موجود فعلًا */
+      if (window.__nzServerOkAt && (Date.now() - window.__nzServerOkAt) < 20000) {
+        STATE = 'online'; LAST_OK = Date.now(); paint(); schedule(); return;
+      }
+      probeReal();
+    }
+    function probeReal() {
+      if (INFLIGHT) return;
+      /* لو فيه فحص اتصال شغال من كاش الدخول الأوفلاين، بنستخدم نتيجته بدل نداء تاني */
+      if (window.__nzHealthProbe && typeof window.__nzHealthProbe.then === 'function') {
+        INFLIGHT = true;
+        window.__nzHealthProbe.then(function (ok) { INFLIGHT = false; STATE = ok ? 'online' : 'offline'; if (ok) LAST_OK = Date.now(); paint(); schedule(); })
+          .catch(function () { INFLIGHT = false; });
+        return;
+      }
       INFLIGHT = true;
       var ctrl = null, to = null, done = false;
       function finish(ok) {

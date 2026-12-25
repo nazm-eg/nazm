@@ -49,6 +49,20 @@
 
   // هل السيرفر موجود فعلًا؟ (navigator.onLine بيكذب: بيقول متصل بمجرد ما الجهاز يبقى على شبكة)
   function serverReachable() {
+    if (navigator.onLine === false) return Promise.resolve(false);
+    /* نجاح جلسة حديث = السيرفر موجود، مفيش داعي لنداء health */
+    if (window.__nzServerOkAt && (Date.now() - window.__nzServerOkAt) < 20000) return Promise.resolve(true);
+    /* نداء getUser شغال أو خلص بتوكن سليم = نتيجته بتكفي */
+    if (window.__nzAuthUserP && typeof window.__nzAuthUserP.then === 'function') {
+      var ap = window.__nzAuthUserP;
+      return ap.then(function (r) {
+        if (r && r.data && r.data.user) { window.__nzServerOkAt = Date.now(); return true; }
+        return serverReachableOnce();
+      }).catch(function () { return serverReachableOnce(); });
+    }
+    return serverReachableOnce();
+  }
+  function serverReachableOnce() {
     /* فحص واحد مشترك: أي حد محتاج يعرف السيرفر موجود ولا لأ بياخد نفس النتيجة (مفيش نداءين متزامنين) */
     if (window.__nzHealthProbe && typeof window.__nzHealthProbe.then === 'function') return window.__nzHealthProbe;
     if (navigator.onLine === false) return Promise.resolve(false);
@@ -66,7 +80,7 @@
       headers: { apikey: CFG.SUPABASE_ANON_KEY || '' },
       cache: 'no-store',
       signal: ctl ? ctl.signal : undefined
-    }).then(function (r) { clearTimeout(t); return !!r.ok; }).catch(function () { clearTimeout(t); return false; });
+    }).then(function (r) { clearTimeout(t); if (r && r.ok) window.__nzServerOkAt = Date.now(); return !!r.ok; }).catch(function () { clearTimeout(t); return false; });
   }
 
   /* ---------- 1) حفظ آخر دخول ناجح ---------- */
