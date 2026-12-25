@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.445";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.446";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -10715,7 +10715,7 @@ window.nzAbout = function () {
         if (el && !el.classList.contains('hidden')) open.push(el);
       });
       /* الشريط بيتحط في الشاشة الداخلية بس، وأي شاشة تانية بيتشال منها — شريط واحد في الصفحة */
-      const top = open.find((el) => !open.some((o) => o !== el && el.contains(o))) || open[0] || null;
+      const top = open.find((el) => !open.some((o) => o !== el && o.contains(el))) || open[0] || null;
       open.forEach((el) => {
         if (el === top) return;
         const c = el.querySelector(':scope > .nz-shell-nav');
@@ -18873,13 +18873,17 @@ window.nzAbout = function () {
           const dest = (x.kind === 'external')
             ? ((x.placeName || 'مكان خارجي') + (x.address && x.address !== x.placeName ? ' — ' + x.address : ''))
             : facName(x.toFacilityId || x.facilityId);
-          const approverId = x.approvedByUserId || x.facilityApprovedByUserId || x.assignedByUserId || '';
-          const approverName = x.approvedBy || x.facilityApprovedBy || x.assignedBy || '';
-          const approver = (typeof nzUserNameById === 'function') ? nzUserNameById(approverId, approverName) : (approverName || 'غير مربوط');
+          const byId = (id, name) => (typeof nzUserNameById === 'function') ? nzUserNameById(id, name) : (name || 'غير مربوط');
+          /* الاعتماد الحقيقي بس. لو لسه مااتعتمدتش: «لسه محدش اعتمد»، واللي كلّفها في عمود لوحده */
+          const approved = (x.status === 'approved' || x.status === 'pending_branch');
+          const approver = approved
+            ? byId(x.approvedByUserId || x.facilityApprovedByUserId, x.approvedBy || x.facilityApprovedBy)
+            : 'لسه محدش اعتمد';
+          const assigner = byId(x.assignedByUserId, x.assignedBy);
           return {
             id: x.id, who: who, from: facName(x.facilityId || p.facilityId), dest: dest,
             fromAt: String(x.fromAt || ''), toAt: String(x.toAt || ''), status: x.status || 'pending',
-            approver: approver, reason: x.reason || ''
+            approver: approver, assigner: assigner, reason: x.reason || ''
           };
         }).sort(function (a, b) { return String(b.fromAt).localeCompare(String(a.fromAt)); });
       }
@@ -18891,11 +18895,11 @@ window.nzAbout = function () {
         const screen = repRefreshBtn() + (rows.length ? wrap('ملخص المأموريات', '<div class="text-[11px] font-extrabold text-slate-800 leading-relaxed">' + e(count) + '</div>') : '') +
           wrap('المأموريات', rows.length ? rows.map(function (r) {
             const st = MIS_STATUS[r.status] || { t: r.status, c: 'text-slate-700' };
-            return line(e(r.who) + ' — ' + e(r.dest), e(r.from) + ' • ' + (r.fromAt || '—') + ' ← ' + (r.toAt || '—') + ' • اعتماد: ' + e(r.approver) + (r.reason ? ' • سبب الرفض: ' + e(r.reason) : ''), '<span class="' + st.c + '">' + e(st.t) + '</span>');
+            return line(e(r.who) + ' — ' + e(r.dest), e(r.from) + ' • ' + (r.fromAt || '—') + ' ← ' + (r.toAt || '—') + ' • اعتماد: ' + e(r.approver) + ' • كلّفه: ' + e(r.assigner) + (r.reason ? ' • سبب الرفض: ' + e(r.reason) : ''), '<span class="' + st.c + '">' + e(st.t) + '</span>');
           }).join('') : '<div class="text-[11px] text-slate-500">مفيش سجلات مأموريات في الفترة دي.</div>');
-        const print = ptable(['الموظف', 'من منشأة', 'إلى', 'من', 'إلى', 'الحالة', 'اعتمد', 'سبب الرفض'], rows.map(function (r) {
+        const print = ptable(['الموظف', 'من منشأة', 'إلى', 'من', 'إلى', 'الحالة', 'اعتمد', 'كلّفه', 'سبب الرفض'], rows.map(function (r) {
           const st = MIS_STATUS[r.status] || { t: r.status };
-          return trow([e(r.who), e(r.from), e(r.dest), r.fromAt || '—', r.toAt || '—', e(st.t), e(r.approver), e(r.reason || '—')]);
+          return trow([e(r.who), e(r.from), e(r.dest), r.fromAt || '—', r.toAt || '—', e(st.t), e(r.approver), e(r.assigner), e(r.reason || '—')]);
         }));
         return { title: 'تقرير المأموريات', sub: rows.length ? (rows.length + ' مأمورية • ' + count) : 'مفيش سجلات مأموريات', screen, print };
       }
