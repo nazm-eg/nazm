@@ -600,7 +600,7 @@
     }
     try { await db.rpc('nz_login_record', { p_email: _em, p_success: true }); } catch (e) { /* تجاهل */ }
     try {
-      if (await enterStaff()) showBanner('تم تسجيل الدخول بنجاح — ' + state.session.roleLabel + ' — ' + nzSessionPlaceText());
+      if (await enterStaff()) { showBanner('تم تسجيل الدخول بنجاح — ' + state.session.roleLabel + ' — ' + nzSessionPlaceText()); try { await window.nzPasswordGate(); } catch (eG) { } }
       else { state.session = gateSession(); await db.auth.signOut(); }
     } catch (e) { showBanner('تعذر تحميل البيانات: ' + e.message, 'error'); }
     if ($('staff-login-pass')) $('staff-login-pass').value = '';
@@ -901,6 +901,10 @@
   };
 
   window.nzClosePasswordModal = function () {
+    if (window.__nzPwForced) {
+      try { showBanner('لازم تغيّر كلمة المرور قبل ما تكمل.', 'error'); } catch (e) { }
+      return;
+    }
     const el = pwModalEls();
     if (el.box) el.box.classList.add('hidden');
   };
@@ -932,13 +936,44 @@
       if (okw2) okw2.classList.remove('hidden');
       el.save.disabled = true; el.save.textContent = 'تم';
       recordProgramActivity('تغيير كلمة المرور الخاصة بالحساب (' + (state.session.userName || '') + ')');
+      try { await db.rpc('nz_password_changed'); } catch (eS) { /* تجاهل */ }
       showBanner('تم تغيير كلمة المرور بنجاح.');
+      if (window.__nzPwForced) {
+        window.__nzPwForced = false;
+        setTimeout(() => { try { location.reload(); } catch (e) { } }, 1500);
+        return;
+      }
       setTimeout(() => { try { window.nzClosePasswordModal(); } catch (e) {} }, 2500);
     } catch (e) {
       pwMsg(window.nzAdminErr(e), 'error');
     } finally {
       if (!el.done || el.done.classList.contains('hidden')) { el.save.disabled = false; el.save.textContent = 'حفظ كلمة المرور'; }
     }
+  };
+
+  /* ---------- سياسة كلمة المرور: تغيير إلزامي كل ٩٠ يوم ---------- */
+  const PW_MAX_DAYS = 90;
+  window.nzPasswordGate = async function () {
+    try {
+      if (!(state.session && state.session.mode === 'staff')) return true;
+      const { data, error } = await db.rpc('nz_password_status');
+      if (error || !data) return true;
+      if (!data.must_change && !data.expired) return true;
+      window.__nzPwForced = true;
+      window.nzOpenPasswordModal();
+      const el = pwModalEls();
+      if (el.box) {
+        el.box.classList.remove('hidden');
+        const closeBtn = el.box.querySelector('button[aria-label="إغلاق"]');
+        if (closeBtn) closeBtn.classList.add('hidden');
+      }
+      const cancel = $('nz-pw-cancel'); if (cancel) cancel.classList.add('hidden');
+      const title = $('nz-pw-title'); if (title) title.textContent = 'تغيير إلزامي لكلمة المرور';
+      const sub = $('nz-pw-sub');
+      if (sub) sub.textContent = data.must_change ? 'لازم تغيّر كلمة المرور قبل ما تكمل' : ('كلمة المرور بقالها ' + data.days + ' يوم — الحد ' + PW_MAX_DAYS + ' يوم');
+      pwMsg(data.must_change ? 'المسؤول طلب تغيير كلمة المرور. غيّرها عشان تكمل.' : ('كلمة المرور انتهت صلاحيتها بعد ' + PW_MAX_DAYS + ' يوم. غيّرها عشان تكمل.'), 'error');
+      return false;
+    } catch (e) { return true; }
   };
 
   /* ---------- الإقلاع ---------- */
@@ -957,6 +992,7 @@
         await loadData();
         applySessionPermissions();
       }
+      if (state.session && state.session.mode === 'staff') { try { await window.nzPasswordGate(); } catch (eG) { } }
       setSync('synced');
     } catch (e) {
       console.error(e);

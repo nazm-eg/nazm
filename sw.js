@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-24-429';
+let V = 'nazm-2026-12-24-430';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
 const FORCE_NAVIGATE_BUILD = '';
@@ -7,7 +7,7 @@ const FORCE_NAVIGATE_BUILD = '';
 self.__NAZM_CACHE = V;
 const SHELL = [
   './index.html', './version.js', './config.js',
-  './sync.js?v=4.4', './pwa.js?v=2.7', './offline-auth.js',
+  './sync.js?v=4.5', './pwa.js?v=2.7', './offline-auth.js',
   './nz-report.js?v=1.7', './nz-print-kit.js?v=2.1', './nz-employee-report.js?v=2.7',
   './nazm_score_config.json',
   './vendor-supabase.js', './vendor-chart.js', './vendor-html5-qrcode.js', './vendor-jsbarcode.js',
