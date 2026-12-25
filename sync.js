@@ -108,6 +108,20 @@
   }
 
   /* ---------- التغييرات المعلقة ---------- */
+  /* تفاصيل التغييرات المعلقة: أي مجموعة، وأنهي صف — عشان تبقى ظاهرة مش مخفية */
+  window.nzPendingDetail = function () {
+    const out = [];
+    try {
+      Object.keys(KEYS).forEach(function (k) {
+        if (k === 'presence') return;
+        const cur = new Map((state[k] || []).map((o) => [String(o[KEYS[k]]), o]));
+        const old = (SB.snap && SB.snap[k]) || new Map();
+        cur.forEach((o, id) => { if (old.get(id) !== JSON.stringify(o)) out.push({ collection: k, id: id, kind: 'up' }); });
+        old.forEach((s2, id) => { if (!cur.has(id)) out.push({ collection: k, id: id, kind: 'del' }); });
+      });
+    } catch (e) { /* تجاهل */ }
+    return out;
+  };
   window.nzSyncPending = function () {
     const out = {};
     try {

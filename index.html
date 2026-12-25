@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.490";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.491";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3598,8 +3598,20 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         const total = keys.reduce((a2, k) => a2 + pend[k].up + pend[k].del, 0);
         if (pendEl) {
           pendEl.classList.toggle('hidden', !total);
-          pendEl.textContent = total ? ('فيه تغييرات لسه بتترفع للسيرفر — اضغط «محاولة الآن»') : '';
+          const _lbl = { tickets: 'تذاكر', store_requests: 'طلبات مخزن', inventory: 'أصناف', assets: 'أصول', attendance: 'حضور', missions: 'مأموريات', notifications: 'إشعارات', users: 'مستخدمون', facilities: 'منشآت', departments: 'أقسام' };
+          const _parts = keys.map((k) => (_lbl[k] || k) + ' ' + (pend[k].up + pend[k].del)).filter(Boolean);
+          pendEl.textContent = total ? ('فيه ' + total + ' تغيير لسه مش مرفوع (' + _parts.join(' · ') + ') — اضغط للتفاصيل') : '';
           pendEl.title = total ? ('عناصر معلقة: ' + total) : '';
+          pendEl.style.cursor = total ? 'pointer' : '';
+          pendEl.onclick = total ? function () {
+            try {
+              const det = (typeof window.nzPendingDetail === 'function') ? window.nzPendingDetail() : [];
+              const lines = det.slice(0, 12).map((d) => (_lbl[d.collection] || d.collection) + ' · ' + d.id + (d.kind === 'del' ? ' (حذف)' : ''));
+              const msg = 'تغييرات معلقة (' + det.length + '): ' + lines.join(' | ') + (det.length > 12 ? ' …' : '');
+              if (typeof showBanner === 'function') showBanner(msg, 'error');
+              try { console.table(det); } catch (e2) { /* تجاهل */ }
+            } catch (e1) { /* تجاهل */ }
+          } : null;
         }
         if (retryEl) retryEl.classList.toggle('hidden', !total);
       } catch (e) { console.error('[nz] pending indicator', e); }
