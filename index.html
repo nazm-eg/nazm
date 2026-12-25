@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.476";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.477";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -210,7 +210,7 @@
         /* الرسالة صادقة: بنقيس سرعة الاتصال (Network Information API) ونقول «جيدة» أو «بطيئة».
            لو المتصفح مش بيدعم القياس، منقولش «جيدة» أبدًا — نستخدم مدة التحميل كبديل. */
         var GOOD = 'سرعة الإنترنت جيدة — جاري تحميل البيانات';
-        var SLOW = 'سرعة الإنترنت بطيئة — جاري تحميل البيانات';
+        var SLOW = 'سرعة الإنترنت بطيئة — التحميل ممكن ياخد وقت أطول شوية';
         var NEUTRAL = 'جاري تحميل البيانات…';
         function netVerdict() {
           try {
@@ -6440,9 +6440,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         .toLowerCase();
 
       const filtered = state.tickets.filter((t) => {
-        if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
-        if (state.session.mode === 'staff' && window.nzIsStoreRole() && t.track !== 'new_device_req') return false;
-        if (state.session.mode === 'staff' && !hasPermission('admin_panel') && !window.nzIsStoreRole() && !(state.session.facilityIds || []).includes(t.facilityId)) return false;
+        if (typeof window.nzTicketInScope === 'function') { if (!window.nzTicketInScope(t)) return false; }
+        else {
+          if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
+          if (state.session.mode === 'staff' && window.nzIsStoreRole() && t.track !== 'new_device_req') return false;
+          if (state.session.mode === 'staff' && !hasPermission('admin_panel') && !window.nzIsStoreRole() && !(state.session.facilityIds || []).includes(t.facilityId)) return false;
+        }
         if (trackFilter !== 'all' && t.track !== trackFilter) return false;
         const isClosed = (typeof nzTicketIsClosed === 'function') ? nzTicketIsClosed(t) : (t.status === 'مغلق' || t.status.includes('استعادة'));
         if (statusFilter === 'open' && isClosed) return false;
@@ -23425,10 +23428,25 @@ window.nzActivatePendingProfile = async function (user) {
       '<div class="text-[10px] font-bold text-slate-500">' + label + '</div>' +
       '<div class="text-lg font-black" style="color:' + (map[tone]||map.slate) + '">' + val + '</div></div>';
   }
+  /* نطاق التذاكر — مصدر واحد للقايمة وللعدادات. قبل كده العدادات كانت بتحسب كل المنشآت
+     والقايمة بتتحاسب بنطاق المنشأة، فمدير المنشأة كان يشوف «مفتوح 3» والقايمة فاضية. */
+  window.nzTicketInScope = function (t) {
+    try {
+      var s = (typeof state !== 'undefined' && state && state.session) ? state.session : {};
+      if (!t) return false;
+      if (s.mode === 'guest') return String(t.facilityId || '') === String(s.facilityId || '');
+      if (s.mode === 'staff') {
+        if (typeof window.nzIsStoreRole === 'function' && window.nzIsStoreRole()) return t.track === 'new_device_req';
+        if (typeof hasPermission === 'function' && hasPermission('admin_panel')) return true;
+        return (s.facilityIds || []).indexOf(t.facilityId) > -1;
+      }
+    } catch (e) { /* تجاهل */ }
+    return true;
+  };
   function paintKpis(){
     var box = document.getElementById('tk-kpis');
     if (!box) return;
-    var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets : [];
+    var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets.filter(window.nzTicketInScope) : [];
     var open = all.filter(function(t){ return !isClosed(t); });
     var waiting = open.filter(function(t){ return /بانتظار|مستني|معلّق|معلق/.test(String(t.status||'')); }).length;
     var now = Date.now();
