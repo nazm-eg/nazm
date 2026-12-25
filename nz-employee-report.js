@@ -415,47 +415,40 @@
 
   function open() {
     var ov = document.getElementById('nzr-overlay');
-    if (ov) { ov.classList.remove('hidden'); ov.style.display = 'flex'; render(); return; }
-    ov = el('div', 'bg-slate-950/60 overflow-y-auto'); ov.style.position = 'fixed'; ov.style.inset = '0';
-    // عرض كامل للشاشة + توسيط، ومن غير أي شريط من الخلفية يبان على الجنب
-    ov.style.width = '100vw';
-    ov.style.maxWidth = '100vw';
-    ov.style.zIndex = '200';
-    ov.style.overflowX = 'hidden';
-    ov.style.boxSizing = 'border-box';
-    ov.style.display = 'flex';
-    ov.style.justifyContent = 'stretch';
-    ov.style.alignItems = 'stretch';
-    ov.style.padding = '0';
-    // خلفية معتمة مضمونة (الكلاس bg-slate-950/60 مش موجود في CSS المولّد)
-    ov.style.background = '#f1f5f9';
-    // تحت الهيدر الثابت بالظبط + 12px — بنقيس ارتفاع الهيدر الفعلي وقت الفتح
-    // (الـvar --nz-sticky-h بيفضل 112px لو الحساب ما اتنفذش، والهيدر الحقيقي أطول فالعنوان كان بيتغطى)
-    var _hh = 0;
-    try {
-      var _v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nz-sticky-h'));
-      if (!isNaN(_v)) _hh = _v;
-      ['nz-globalbar', 'main-top-nav'].forEach(function (id) {
-        var e = document.getElementById(id);
-        if (e) { var r = e.getBoundingClientRect(); if (r.height > 0 && r.top < 40) _hh = Math.max(_hh, r.bottom); }
-      });
-    } catch (e) { /* تجاهل */ }
-    ov.style.paddingTop = '0';
-    ov.setAttribute('dir', 'rtl');
+    if (ov && document.getElementById('nzr-screen')) {
+      ov.style.display = 'block';
+      try { render(); } catch (e) { /* تجاهل */ }
+      return;
+    }
+    /* شاشة كاملة حقيقية: بلوك ثابت بيغطي الشاشة، مش flex جوه شل البرنامج */
+    ov = el('div', '');
     ov.id = 'nzr-overlay';
+    ov.setAttribute('dir', 'rtl');
+    ov.style.position = 'fixed';
+    ov.style.top = '0';
+    ov.style.left = '0';
+    ov.style.right = '0';
+    ov.style.bottom = '0';
+    ov.style.width = '100vw';
+    ov.style.height = '100vh';
+    ov.style.maxWidth = '100vw';
+    ov.style.display = 'block';
+    ov.style.overflowY = 'auto';
+    ov.style.overflowX = 'hidden';
+    ov.style.background = '#f1f5f9';
+    ov.style.zIndex = '9999';
+    ov.style.boxSizing = 'border-box';
+
     var box = el('div', 'bg-slate-50');
     box.id = 'nzr-screen';
-    box.style.maxWidth = '100%';
+    box.style.display = 'block';
     box.style.width = '100%';
-    box.style.minWidth = '0';
-    box.style.flex = '1 1 100%';
-    box.style.height = '100%';
-    box.style.overflowY = 'auto';
-    box.style.padding = '10px 12px 84px';
-    box.style.minWidth = '0';
+    box.style.maxWidth = '100%';
+    box.style.minHeight = '100%';
     box.style.margin = '0';
+    box.style.padding = '8px 12px 90px';
     box.style.boxSizing = 'border-box';
-    box.style.overflowX = 'hidden';
+
     var bar = el('div', 'flex items-center justify-between gap-2 mb-3');
     bar.style.position = 'sticky';
     bar.style.top = '0';
@@ -464,23 +457,17 @@
     bar.style.padding = '6px 0';
     var close = el('button', 'px-3 py-2 rounded-xl bg-teal-800 text-white text-xs font-extrabold cursor-pointer shrink-0', '← رجوع للتقارير');
     close.onclick = function () {
-      ov.classList.add('hidden');
-      // السبب الجذري: open() بيحط display:flex مضمّن، والكلاس hidden مابيغلبهوش — لازم نصفّر الـinline
       ov.style.display = 'none';
-      // الرجوع للتقرير: نرجّع شاشة التقارير نفسها (dbShow كان محلي مش على window فالزرار ماكانش بيعمل حاجة)
       try {
         if (typeof window.dbShow === 'function') window.dbShow('reports');
         else if (typeof window.dbGo === 'function') window.dbGo('reports');
       } catch (e) { /* تجاهل */ }
-      document.getElementById('main-top-nav')?.classList.add('hidden');
-      try { if (typeof window.nzSyncBar === 'function') window.nzSyncBar(); } catch (e) { /* تجاهل */ }
     };
     bar.appendChild(close);
     bar.appendChild(el('div', 'text-base font-extrabold text-slate-900', 'تقرير موظف'));
     box.appendChild(bar);
 
     var users = (typeof state !== 'undefined' && Array.isArray(state.users)) ? state.users.slice() : [];
-    /* كل موظفي الإدارة — القايمة بتجيب كل الحسابات وأدوارها، مجمّعة بالدور */
     users = users.filter(function (u) { return u && (u.id || u.userId) && String(u.name || u.userName || '').trim(); });
     var me = (typeof state !== 'undefined' && state.session) ? state.session : null;
     box.appendChild(el('div', 'text-[11px] font-extrabold text-slate-700 mb-1', 'الموظف'));
@@ -510,7 +497,6 @@
       o2.value = me.userId || '';
       sel.appendChild(o2);
     }
-    /* الافتراضي: المستخدم الحالي لو موجود في القايمة، وإلا أول اسم */
     try {
       var meId = String((state.session && state.session.userId) || '');
       if (meId && users.some(function (u) { return String(u.id || u.userId) === meId; })) sel.value = meId;
@@ -525,7 +511,7 @@
     });
     pr.onchange = function () {
       var c = document.getElementById('nzr-custom');
-      c.classList.toggle('hidden', pr.value !== 'custom');
+      if (c) c.classList.toggle('hidden', pr.value !== 'custom');
       render();
     };
     box.appendChild(pr);
@@ -564,12 +550,6 @@
     exp.appendChild(csvBtn); exp.appendChild(pdfBtn);
     box.appendChild(exp);
 
-    /* الأوفرلاي فيه عناصر تانية من شل البرنامج (nz-shell-nav) واخدة نص العرض —
-       نخفيها كلها ونسيب شاشة التقرير لوحدها بعرض كامل */
-    Array.prototype.slice.call(ov.children).forEach(function (ch) { if (ch !== box) ch.style.display = 'none'; });
-    box.style.width = '100%';
-    box.style.flex = '1 1 auto';
-    box.style.maxWidth = '100%';
     ov.appendChild(box);
     document.body.appendChild(ov);
     render();
