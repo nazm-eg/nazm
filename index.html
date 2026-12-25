@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.360";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.361";</script>
 <script>
 /* ============================================================
    مصدر واحد لأسماء الأدوار الوظيفية.
@@ -20627,7 +20627,7 @@ window.nzAbout = function () {
     /* أمين المخزن يشوف الطلب بعد آخر اعتماد بس (جاهز للصرف) */
     if (t === 'incoming') {
       const readyOnly = canIssue() && !canApprove() && !isAdminPerm();
-      return scoped.filter((r) => readyOnly ? r.status === 'approved' : (r.status === 'pending' || r.status === 'approved'));
+      return scoped.filter((r) => readyOnly ? (r.status === 'approved' || r.status === 'direct_pending') : (r.status === 'pending' || r.status === 'approved' || r.status === 'direct_pending'));
     }
     if (t === 'awaiting_approval') return scoped.filter((r) => r.status === 'pending');
     if (t === 'issued') return scoped.filter((r) => r.status === 'dispensed' && inPeriod(r));
@@ -20680,14 +20680,44 @@ window.nzAbout = function () {
       return nzHasFacilityIT(facilityId) ? 'awaiting_facility_it' : 'awaiting_general';
     } catch (e) { return 'awaiting_general'; }
   }
-  /* ترحيل الطلبات اللي كانت على «صرف مباشر» لسلسلة الاعتماد — مرة واحدة في الجلسة */
+  /* الصرف المباشر مسموح لاتنين بس: مدير النظام والمشرف العام */
+  const NZ_DIRECT_ROLES = ['admin', 'branch_supervisor'];
+  function nzRoleKeyOfUser(u) {
+    try {
+      const rk = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(u && u.role) : String((u && u.role) || ''));
+      return rk || '';
+    } catch (e) { return ''; }
+  }
+  function nzCanDirectRequest() {
+    try {
+      const rk = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(S().role) : String(S().role || ''));
+      return NZ_DIRECT_ROLES.indexOf(rk) > -1 || isAdminPerm();
+    } catch (e) { return isAdminPerm(); }
+  }
+  function nzCreatorWasDirect(r) {
+    /* صاحب الطلب كان مدير نظام/مشرف عام؟ بنقرا الدور من سجل المستخدمين، ولو مش معروف بنعتبره لأ */
+    try {
+      if (r && (r.directBy === 'admin' || r.directBy === 'branch_supervisor')) return true;
+      const uid = String((r && (r.createdBy || r.userId)) || '');
+      const users = Array.isArray(state.users) ? state.users : [];
+      const u = users.find(function (x) { return String(x.id) === uid || String(x.userId) === uid; });
+      return !!u && NZ_DIRECT_ROLES.indexOf(nzRoleKeyOfUser(u)) > -1;
+    } catch (e) { return false; }
+  }
+  /* ترحيل الطلبات اللي كانت على «صرف مباشر»: تفضل مباشرة لو صاحبها مدير نظام/مشرف عام،
+     وغير كده تتمشي في سلسلة الاعتماد — مرة واحدة في الجلسة */
   window.nzMigrateDirectPending = function () {
     try {
       if (window.__nzMigratedDirect) return 0;
       window.__nzMigratedDirect = true;
       const rows = reqs().filter(function (r) { return String(r.status || '') === 'direct_pending'; });
       if (!rows.length) return 0;
+      const moved = [];
       rows.forEach(function (r) {
+        if (nzCreatorWasDirect(r)) {
+          r.directBy = r.directBy || 'admin';
+          return;
+        }
         r.status = 'pending';
         r.stage = nzFacilityStage(r.facilityId);
         r.qtyApproved = 0;
@@ -20696,8 +20726,10 @@ window.nzAbout = function () {
         r.migratedFrom = 'direct_pending';
         r.migratedAt = nowStr();
         r.history = Array.isArray(r.history) ? r.history : [];
-        r.history.push({ at: nowStr(), actor: meName(), action: 'تحويل الطلب لسلسلة الاعتماد (إلغاء الصرف المباشر)' });
+        r.history.push({ at: nowStr(), actor: meName(), action: 'تحويل الطلب لسلسلة الاعتماد (الصرف المباشر لمدير النظام/المشرف العام بس)' });
+        moved.push(r.id);
       });
+      rows.length = moved.length;
       try { activity('تحويل ' + rows.length + ' طلب من الصرف المباشر لسلسلة الاعتماد'); } catch (e1) { /* تجاهل */ }
       try { syncNow(); } catch (e2) { /* تجاهل */ }
       return rows.length;
@@ -20710,7 +20742,7 @@ window.nzAbout = function () {
     if (!r) return 'awaiting_general';
     if (r.status === 'pending') return 'awaiting_general';
     if (r.status === 'approved') return 'ready';
-    if (r.status === 'direct_pending') return 'awaiting_general';
+    if (r.status === 'direct_pending') return 'ready';
     if (r.status === 'dispensed') return 'dispensed';
     if (r.status === 'rejected') return 'rejected';
     return 'awaiting_general';
@@ -20831,8 +20863,27 @@ window.nzAbout = function () {
         dec: r.facilityApprovedAt ? 'اعتمد' : 'منتظر'
       });
     }
+    const isDirect = String(r.status || '') === 'direct_pending' || !!r.directBy;
     const decided = !!r.decidedAt;
     const rejected = String(r.status || '') === 'rejected';
+    if (isDirect) {
+      steps.length = 0;
+      steps.push({ t: 'إنشاء الطلب', who: personName(r.createdByName || r.createdBy), at: created, done: true, dec: 'تم' });
+      steps.push({
+        t: 'صرف مباشر بصلاحية ' + (String(r.directBy || '') === 'branch_supervisor' ? 'المشرف العام' : 'مدير النظام'),
+        who: personName(r.createdByName || r.createdBy),
+        at: created,
+        done: true,
+        dec: 'مش محتاج اعتماد — رايح للمخزن على طول'
+      });
+      steps.push({
+        t: 'الصرف من المخزن',
+        who: r.dispensedBy ? personName(r.dispensedBy) : '—',
+        at: r.dispensedAt || '',
+        done: !!r.dispensedAt,
+        dec: r.dispensedAt ? 'تم الصرف' : 'منتظر'
+      });
+    }
     steps.push({
       t: 'اعتماد المشرف العام',
       who: decided ? personName(r.decidedBy) : '—',
@@ -21107,8 +21158,9 @@ window.nzAbout = function () {
       deptName: (typeof getDepartmentName === 'function' ? getDepartmentName(S().departmentId) : '') || '',
       qtyRequested: qty,
       qtyApproved: 0,
-      status: 'pending',
-      stage: nzFacilityStage(facilityId),
+      status: nzCanDirectRequest() ? 'direct_pending' : 'pending',
+      stage: nzCanDirectRequest() ? 'ready' : nzFacilityStage(facilityId),
+      directBy: nzCanDirectRequest() ? ((typeof normalizeRoleKey === 'function' ? normalizeRoleKey(S().role) : '') || 'admin') : '',
       decidedBy: '',
       decidedAt: '',
       note: note,
@@ -21220,7 +21272,7 @@ window.nzAbout = function () {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
                   '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
-        if (canIssue() && r.status === 'approved' && !isOwnRequest(r)) {
+        if (canIssue() && (r.status === 'approved' || r.status === 'direct_pending') && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
         }
         document.getElementById('sr-details-foot').innerHTML = btns;
@@ -21426,7 +21478,7 @@ window.nzAbout = function () {
     if (!r) return;
     if (isOwnRequest(r)) return showBanner('مش مسموح تصرف طلب انت اللي عملته — محتاج أمين مخزن تاني.', 'error');
     if (r.status === 'dispensed') return showBanner('الطلب ده اتصرف قبل كده — مفيش خصم تاني.', 'error');
-    if (r.status !== 'approved') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
+    if (r.status !== 'approved' && r.status !== 'direct_pending') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
     const it = itemOf(r.itemId);
     if (!it) return showBanner('الصنف مش موجود في المخزن دلوقتي.', 'error');
     const qty = Number(r.qtyApproved || r.qtyRequested || 0);
