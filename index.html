@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.589";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.590";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -23460,8 +23460,11 @@ window.nzFacItemsLoad = async function () {
       if (tk && tk.facilityId) facilityId = String(tk.facilityId);
     } catch (e) { /* تجاهل */ }
     if (!facilityId) return showBanner('لازم يكون حسابك مربوط بمنشأة قبل إرسال الطلب — كلّم مدير النظام يربط حسابك.', 'error');
+    const _srId = 'SR-' + Date.now().toString(36).toUpperCase();
     const row = {
-      id: 'SR-' + Date.now().toString(36).toUpperCase(),
+      id: _srId,
+      referenceNumber: _srId,
+      reference_number: _srId,
       ticketId: ticketId,
       facilityId: facilityId,
       itemId: itemId,
@@ -23510,13 +23513,21 @@ window.nzFacItemsLoad = async function () {
   window.nzCreateStoreRequestFromTicket = async function (row) {
     try {
       if (!row || !row.id) return false;
+      /* .590 — ممنوع يتولد طلب فاضي: لازم صنف + كمية، ومرجع، ومنشئ */
+      if (!row.itemId && !row.itemName) return false;
+      if (!(Number(row.qtyRequested || row.qty || 0) > 0)) return false;
+      if (!row.referenceNumber) { row.referenceNumber = row.id; row.reference_number = row.id; }
       reqs().push(row);
       activity('طلب صنف من المخزن: ' + (row.itemName || row.itemId) + ' × ' + (row.qty || 0));
       syncNow();
       for (let i = 0; i < 20; i++) {
         await new Promise(function (r) { setTimeout(r, 200); });
         const sn = window.SB && window.SB.snap && window.SB.snap.store_requests;
-        if (sn && sn.has(String(row.id))) return true;
+        if (sn && sn.has(String(row.id))) {
+          /* .590 — الطلب اللي جاي من بلاغ لازم يبعت إشعار لمرحلته، وإلا الجرس بيفضل صفر */
+          try { nzNotifyStage(row, row.stage || stageOf(row)); } catch (e) { /* تجاهل */ }
+          return true;
+        }
       }
     } catch (e) { /* تجاهل */ }
     return false;
