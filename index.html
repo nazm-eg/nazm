@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.555";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.556";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -16374,7 +16374,8 @@ window.nzFacItemsLoad = async function () {
 
       const qtyOf = function (i) { return Number(i.qty || 0); };
       const minOf = function (i) { return Number(i.minQty || 0); };
-      const low = invList.filter(function (i) { return qtyOf(i) > 0 && qtyOf(i) <= minOf(i); });
+      /* .556 — نفس رقم «أصناف منخفضة» من nzLowStock (كان بيحسب لوحده ويستثني رصيد صفر فيطلع ٨ بدل ١٣) */
+      const low = (typeof window.nzLowStock === 'function') ? window.nzLowStock() : invList.filter(function (i) { return qtyOf(i) > 0 && qtyOf(i) <= minOf(i); });
       const out = invList.filter(function (i) { return qtyOf(i) <= 0; });
       const pending = reqs.filter(function (r) { return String(r.status) === 'pending'; });
       const approved = reqs.filter(function (r) { return String(r.status) === 'approved'; });
@@ -16469,7 +16470,7 @@ window.nzFacItemsLoad = async function () {
         '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
           kpi('أصناف مسجلة', String(invList.length)) +
           kpi('إجمالي الرصيد', tot(invList.map(function (i) { return { quantity: qtyOf(i) }; })).toLocaleString('en-US')) +
-          kpi('تحت الحد الأدنى', String(low.length), low.length ? 'border-amber-300 bg-amber-50' : '') +
+          kpi('أصناف منخفضة', String(low.length), low.length ? 'border-amber-300 bg-amber-50' : '') +
           kpi('خلص من المخزن', String(out.length), out.length ? 'border-rose-300 bg-rose-50' : '') +
         '</div>' +
         section('طلبات المخزن', 'في الفترة المحددة',
