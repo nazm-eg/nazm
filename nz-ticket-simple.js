@@ -91,7 +91,7 @@
       db.from('hd_records').insert([{ collection: 'notifications', id: nid, data: {
         id: nid, title: text, body: '', text: text, time: whenTxt || iso, createdAt: iso, read: false,
         notificationType: 'ticket_update', targetType: 'ticket', targetId: String(t.id),
-        audience: 'user', userId: uid, facilityId: t.facilityId || '', senderName: who || 'نُظُم'
+        audience: 'user', userId: uid, facilityId: t.facilityId || '', senderName: who || 'نظم'
       } }]).then(function (r) { if (r && r.error) { try { console.error('[nz] notif insert failed', r.error); } catch (e) {} } });
     } catch (e) { /* الإشعار مش حرج */ }
   }
@@ -169,7 +169,7 @@
     const steps = [];
     const hist = Array.isArray(t.history) ? t.history.slice() : [];
     // أول خطوة: اللي فتحها
-    steps.push({ at: t.createdAt, title: 'فتح التذكرة', who: t.requesterName || 'غير محدد', role: 'مقدّم الطلب', note: t.summary || '' });
+    steps.push({ at: t.createdAt, title: 'فتح التذكرة', who: t.requesterName || 'غير محدد', role: 'مقدم الطلب', note: t.summary || '' });
     hist.forEach((h) => {
       const at = h.at || '';
       const action = String(h.action || '');
@@ -402,7 +402,7 @@
       '<div class="nzt-rep">' +
         '<div class="nzt-rep-head">' +
           '<div class="nzt-rep-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M9.2 12.2l2 2 3.6-3.8"/></svg></div>' +
-          '<div class="nzt-rep-ttl"><b>سجل التذكرة</b><span>نُظُم — إدارة نظم المعلومات والتحول الرقمي</span></div>' +
+          '<div class="nzt-rep-ttl"><b>سجل التذكرة</b><span>نظم — إدارة نظم المعلومات والتحول الرقمي</span></div>' +
         '</div>' +
         '<div class="nzt-rep-top">' +
           '<span class="nzt-rep-chip">' + esc(statusTxt) + '</span>' +
@@ -418,7 +418,7 @@
         }).join('') + '</div>' +
         '<div class="nzt-rep-sec">الخطوات — مين عمل إيه</div>' +
         timelineHtml(t, { print: true, compact: true, noOpen: true }) +
-        '<div class="nzt-rep-foot">' + esc('طُبع في ' + fullStamp(nowStr())) + '</div>' +
+        '<div class="nzt-rep-foot">' + esc('طبع في ' + fullStamp(nowStr())) + '</div>' +
       '</div>';
     document.body.appendChild(wrap);
     const style = document.createElement('style');
@@ -467,7 +467,7 @@
     if (bBack) bBack.onclick = close;
   }
 
-  /* ===== توليد PDF حقيقي من التقرير (html2canvas + jsPDF، بيتحمّلوا وقت الضغط بس) ===== */
+  /* ===== توليد PDF حقيقي من التقرير (html2canvas + jsPDF، بيتحملوا وقت الضغط بس) ===== */
   function loadScriptOnce(src) {
     return new Promise(function (resolve, reject) {
       const ex = document.querySelector('script[data-nzt="' + src + '"]');
@@ -515,7 +515,7 @@
       });
   }
 
-  /* مشاركة التقرير: Web Share، ولو المتصفح مش داعم ننزّل/نطبع ونقول للمستخدم يبعته */
+  /* مشاركة التقرير: Web Share، ولو المتصفح مش داعم ننزل/نطبع ونقول للمستخدم يبعته */
   function reportText(t, statusTxt) {
     const lines = [
       'سجل التذكرة #' + t.id + ' — ' + statusTxt,
@@ -661,7 +661,7 @@
   };
 
   
- /* ===== قطعة غيار: نموذج بدل prompt — قطعة + كمية + شركة، بيسجل طلب مخزن ويغيّر مرحلة التذكرة ===== */
+ /* ===== قطعة غيار: نموذج بدل prompt — قطعة + كمية + شركة، بيسجل طلب مخزن ويغير مرحلة التذكرة ===== */
  /* قايمة أصناف المخزن للفني: الجدول مقفول عليه بـRLS، فبنجيب الكتالوج من دالة السيرفر بدون أرصدة */
  function nztPartItems() {
    const inv = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
@@ -689,7 +689,7 @@
  }
  window.nztPartModal = function (ticketId) {
  const t = ticketOf(ticketId);
- if (!t) { try { banner('مش قادر أفتح التذكرة — حدّث الصفحة وحاول تاني.', 'error'); } catch (e) { } return; }
+ if (!t) { try { banner('مش قادر أفتح التذكرة — حدث الصفحة وحاول تاني.', 'error'); } catch (e) { } return; }
  const old = document.getElementById('nzt-part-modal');
  if (old) old.remove();
  const comps = (typeof state !== 'undefined' && Array.isArray(state.companies)) ? state.companies.map(function (c) { return String((c && (c.name || c.id)) || ''); }).filter(Boolean) : [];
@@ -897,7 +897,7 @@
     done: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
   };
 
-  /* ===== أيقونات الموديل: ملوّنة ناعمة في مربعات مدوّرة (مش خطوط ومش إيموجي) ===== */
+  /* ===== أيقونات الموديل: ملونة ناعمة في مربعات مدورة (مش خطوط ومش إيموجي) ===== */
   const NZT_ART = {
     store: {
       bg: '#FDF1E1', ring: '#F3DCBE',
@@ -986,7 +986,7 @@
     if (/^[a-z0-9_\-]+$/.test(k)) return 'قيد الإجراء';
     return st;
   }
-  /* لحظة توقف عدّاد المدة: قفل التذكرة، أو قرار المخزن (رفض/صرف) */
+  /* لحظة توقف عداد المدة: قفل التذكرة، أو قرار المخزن (رفض/صرف) */
   function storeStopAt(t) {
     let r = null;
     try { r = srOf(t); } catch (e) { r = null; }
@@ -1063,7 +1063,7 @@
   }
   function invOptions(selected, asset) {
     let list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
-    /* لو مخزن المنشأة لسه ما اتحمّلش على جهاز الفني: نحمّله مرة ونجدد الكارت */
+    /* لو مخزن المنشأة لسه ما اتحملش على جهاز الفني: نحمله مرة ونجدد الكارت */
     if (!list.length && !window.__nztInvTried) {
       window.__nztInvTried = true;
       try {
@@ -1101,7 +1101,7 @@
       return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + dis + '>' + esc(label) + '</option>';
     });
     if (!opts.length) {
-      /* مفيش أصناف محمّلة أو مفيش رصيد في مخزن المنشأة: نقول السبب بوضوح
+      /* مفيش أصناف محمله أو مفيش رصيد في مخزن المنشأة: نقول السبب بوضوح
          ونسيب للفني طريق يطلب من المخزن الرئيسي، بدل رسالة فاضية. */
       const cat = (typeof window !== 'undefined' && Array.isArray(window.__srCatalog)) ? window.__srCatalog : [];
       if (cat.length) {
@@ -1275,7 +1275,7 @@
     const wo = t && t.workOrder;
     if (!wo) return '';
     const st = String(wo.status || 'جديد');
-    const tone = st === 'مُنجَز' ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+    const tone = st === 'منجز' ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
       : (st === 'جديد' ? 'bg-sky-50 border-sky-300 text-sky-900' : 'bg-indigo-50 border-indigo-300 text-indigo-900');
     return '<div class="mt-2.5 rounded-2xl border-2 ' + tone + ' px-3.5 py-2.5">' +
       '<div class="flex items-center justify-between gap-2">' +
@@ -1283,8 +1283,8 @@
       '<button type="button" onclick="window.nzWoPrint && window.nzWoPrint(\'' + esc(t.id) + '\')" class="text-[10px] font-extrabold underline cursor-pointer">طباعة أمر الشغل</button></div>' +
       '<div class="text-[10px] font-bold opacity-80 mt-0.5">' +
       'الشركة: ' + esc(wo.companyName || 'فريق الدعم الفني الداخلي') +
-      ' · المستلم: ' + esc(wo.receivedBy || 'لم يُستلَم بعد') +
-      (wo.createdAt ? (' · أُنشئ ' + esc(wo.createdAt)) : '') +
+      ' · المستلم: ' + esc(wo.receivedBy || 'لم يستلم بعد') +
+      (wo.createdAt ? (' · انشئ ' + esc(wo.createdAt)) : '') +
       '</div></div>';
   }
 
@@ -1307,7 +1307,7 @@
         '<button type="button" onclick="window.nztCancel(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-rose-700 text-white text-xs font-extrabold py-2.5 cursor-pointer">تأكيد الإلغاء</button></div>';
     }
     if (isAdmin) {
-      h += '<button type="button" onclick="window.nztDelete(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl border border-slate-400 bg-white text-slate-800 text-xs font-extrabold py-2.5 cursor-pointer">حذف التذكرة نهائيًا (مدير النظام)</button>';
+      h += '<button type="button" onclick="window.nztDelete(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl border border-slate-400 bg-white text-slate-800 text-xs font-extrabold py-2.5 cursor-pointer">حذف التذكرة نهائيا (مدير النظام)</button>';
     }
     return h + '</div>';
   }
@@ -1338,7 +1338,7 @@
   };
   window.nztDelete = function (id) {
     if (!nzIsAdmin()) { banner('الحذف لمدير النظام بس.', 'error'); return; }
-    if (!window.confirm('حذف التذكرة #' + id + ' نهائيًا؟ مش هينفع الرجوع.')) return;
+    if (!window.confirm('حذف التذكرة #' + id + ' نهائيا؟ مش هينفع الرجوع.')) return;
     let db = null;
     try { db = window.SB && window.SB.db; } catch (e) { db = null; }
     if (!db) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
@@ -1447,9 +1447,9 @@
         '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
         '<select id="nzt-close-reason" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm bg-white">' + closeReasonOptions() + '</select>' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">وصف الإصلاح المنفذ (إجباري)</div>' +
-        '<textarea id="nzt-close-fix" rows="3" maxlength="600" placeholder="اكتب عملت إيه بالظبط: غيّرت إيه، اختبرت إيه، والنتيجة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
+        '<textarea id="nzt-close-fix" rows="3" maxlength="600" placeholder="اكتب عملت إيه بالظبط: غيرت إيه، اختبرت إيه، والنتيجة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">ملاحظة قصيرة (اختيارية)</div>' +
-        '<textarea id="nzt-close-note" rows="2" maxlength="300" placeholder="مثال: غيّرت كابل الشبكة وظبطت الفيشة وجربت الطباعة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
+        '<textarea id="nzt-close-note" rows="2" maxlength="300" placeholder="مثال: غيرت كابل الشبكة وظبطت الفيشة وجربت الطباعة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">قطع الغيار المستخدمة (اكتب «لا يوجد» لو مفيش)</div>' +
         '<input id="nzt-close-parts" type="text" maxlength="160" placeholder="مثال: حبر HP 107A × 1 — أو: لا يوجد" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm" />' +
         '<div id="nzt-close-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
@@ -1536,13 +1536,13 @@
       return '<option value="' + esc(u.id) + '"' + (String(u.id) === String(t.assigneeUserId || '') ? ' selected' : '') + '>' + esc(u.name || u.username || '') + '</option>';
     }).join('');
     return '<div class="mt-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3">' +
-      '<div class="text-[11.5px] font-black text-indigo-950 mb-1.5">حوّل / كلّف</div>' +
+      '<div class="text-[11.5px] font-black text-indigo-950 mb-1.5">حول / اسند</div>' +
       '<select id="nzt-team-select" onchange="window.nztTeamChange(\'' + esc(t.id) + '\')" class="w-full rounded-xl border border-indigo-300 px-3 py-2 text-sm bg-white">' + opts + '</select>' +
       '<select id="nzt-team-person" class="w-full mt-1.5 rounded-xl border border-indigo-300 px-3 py-2 text-sm bg-white">' +
         '<option value="">كل الفريق (من غير شخص بعينه)</option>' + people + '</select>' +
       '<textarea id="nzt-team-reason" rows="2" maxlength="300" placeholder="سبب التحويل (إجباري)" class="w-full mt-1.5 rounded-xl border border-indigo-300 px-3 py-2 text-sm"></textarea>' +
       '<div id="nzt-team-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
-      '<button type="button" onclick="window.nztTransfer(\'' + esc(t.id) + '\')" class="w-full mt-1.5 rounded-xl bg-indigo-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">حوّل / كلّف</button>' +
+      '<button type="button" onclick="window.nztTransfer(\'' + esc(t.id) + '\')" class="w-full mt-1.5 rounded-xl bg-indigo-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">حول / اسند</button>' +
       '</div>';
   }
 
@@ -1745,7 +1745,7 @@
       return openSimple(id);
     };
 
-    // 2) مودال «تفاصيل التذكرة»: التطبيق بيفتحه بنفسه دايمًا، وبعدها بنحط الشاشة المبسطة جواه.
+    // 2) مودال «تفاصيل التذكرة»: التطبيق بيفتحه بنفسه دايما، وبعدها بنحط الشاشة المبسطة جواه.
     //    أي استثناء = المودال الأصلي بيفضل زي ما هو (مفيش أي احتمال إن التذكرة ماتفتحش).
     const prevModal = window.openTicketDetailsModal;
     if (typeof prevModal === 'function') {
@@ -1757,16 +1757,16 @@
           if (t && isSimpleTrack(t)) {
             window.__nztCurrent = id;
             try { if (typeof tqMarkSeen === 'function') tqMarkSeen(id); } catch (e2) { /* تجاهل */ }
-            ensureTargets();               // لو التطبيق مسح العناصر، نرجّعها الأول
+            ensureTargets();               // لو التطبيق مسح العناصر، نرجعها الأول
             render(id);
-            if (!syncModal()) restoreModal(); // الرسم فشل → نرجّع الشكل الأصلي بدل مودال فاضي
+            if (!syncModal()) restoreModal(); // الرسم فشل → نرجع الشكل الأصلي بدل مودال فاضي
           }
         } catch (e) { try { restoreModal(); } catch (e3) { /* تجاهل */ } }
         return r;
       };
     }
 
-    // 3) قفل المودال: نرجّع العناصر لمكانها الأصلي
+    // 3) قفل المودال: نرجع العناصر لمكانها الأصلي
     const prevClose = window.closeTicketDetailsModal;
     if (typeof prevClose === 'function') {
       window.closeTicketDetailsModal = function () {
@@ -1776,7 +1776,7 @@
       };
     }
   }
-  // أي قفل للمودال من أي مسار (حتى لو مش عن طريق closeTicketDetailsModal) يرجّع العناصر لمكانها
+  // أي قفل للمودال من أي مسار (حتى لو مش عن طريق closeTicketDetailsModal) يرجع العناصر لمكانها
   function watchModalClose() {
     try {
       const modal = document.getElementById('ticket-details-modal');
@@ -2045,7 +2045,7 @@
       if (el.innerHTML !== html) el.innerHTML = html;
     } catch (e) { /* تجاهل */ }
   }
-  /* الرسم على تغيّر الـDOM لازم يمنع نفسه: الرسم بيعدّل الـDOM، فلو مااتقفلش بيلف في حلقة
+  /* الرسم على تغير الـDOM لازم يمنع نفسه: الرسم بيعدّل الـDOM، فلو مااتقفلش بيلف في حلقة
      وبيعلّق التاب على الشاشات التقيلة. بنقفل الـobserver وقت الرسم + بنتخطى لو مفيش تغيير فعلي. */
   let __nztPaintTimer = 0;
   let __nztPainting = false;
