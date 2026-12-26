@@ -684,7 +684,12 @@
     let pend = 0;
     try {
       const p = window.nzSyncPending ? window.nzSyncPending() : {};
-      pend = Object.keys(p).reduce(function (a, k) { return a + (p[k].up || 0) + (p[k].del || 0); }, 0);
+      /* أمين مخزن المنشأة بيقرا الأصناف من دالة السيرفر مش من الجدول، فمقارنة الأصناف كانت
+         تطلع «٣٥ تغيير مش مرفوع» وتقفل زرار الخروج من غير ما يقصد. الأصناف مستثناة في وضعه. */
+      const _facMode = Array.isArray(window.__nzFacItems) && window.__nzFacItems.length > 0;
+      pend = Object.keys(p)
+        .filter(function (k) { return k !== 'presence' && !(_facMode && k === 'inventory'); })
+        .reduce(function (a, k) { return a + (p[k].up || 0) + (p[k].del || 0); }, 0);
     } catch (e) { pend = 0; }
     if (pend > 0) {
       const msg = 'فيه ' + pend + ' تغيير لسه مش مرفوع للسيرفر. لو خرجت هيتشال من الجهاز. تكمل؟';
