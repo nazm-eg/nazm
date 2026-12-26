@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.579";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.580";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6092,6 +6092,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           facility_id: facilityId,
           audience: { type: 'role', id: track === 'sysacct_req' ? 'digital_transformation' : 'technician' }
         });
+      } catch (e) { /* تجاهل */ }
+      /* .580 — إشعار إنشاء البلاغ لازم يوصل لمسؤول الدعم الفني في نفس المنشأة (جرس السيرفر) */
+      try {
+        if (window.nzServerNotify) {
+          window.nzServerNotify({
+            kind: 'ticket',
+            title: 'بلاغ جديد #' + newId,
+            body: `${TRACK_LABELS[track]} — ${getFacilityName(facilityId)}`,
+            requestId: 'TKT-' + newId,
+            targetType: 'ticket',
+            targetId: String(newId),
+            facilityId: facilityId,
+            senderName: (state.session && state.session.userName) || null,
+            audience: { type: 'role', id: track === 'sysacct_req' ? 'digital_transformation' : 'technician' }
+          });
+        }
       } catch (e) { /* تجاهل */ }
 
       document.getElementById('tkt-summary').value = '';
@@ -21042,8 +21058,10 @@ window.nzFacItemsLoad = async function () {
     const list = storedNotifs();
     list.unshift(n);
     try { localStorage.setItem(NOTIF_KEY, JSON.stringify(list.slice(0, 300))); } catch (e) { /* تجاهل */ }
+    /* .580 — كان فيه سطر ميت بره الدالة (n غير معرّف) فالإشعار مكانش بيتبعت للسيرفر خالص.
+       دلوقتي كل إشعار محلي بيتبعت كمان لجدول app_notifications للمستلم الحقيقي. */
+    try { if (n && typeof window.nzServerNotify === 'function') { const _p = window.nzServerNotify(n); if (_p && _p.catch) _p.catch(function () { /* تجاهل */ }); } } catch (e) { /* تجاهل */ }
   }
-  try { if (n && typeof window.nzServerNotify === 'function') window.nzServerNotify(n); } catch (e) { /* تجاهل */ }
   function mergeStored() {
     try { if (window.nzLoadServerNotifs) setTimeout(function () { window.nzLoadServerNotifs(); }, 1500); } catch (e) { /* تجاهل */ }
     const stored = storedNotifs();
