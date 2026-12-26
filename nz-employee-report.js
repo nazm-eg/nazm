@@ -265,10 +265,20 @@
     f.receiptOps = recs.length; f.receiptQty = q(recs);
     f.issueOpsAll = mv.filter(function (m) { return ['issue', 'out', 'dispense', 'consumption'].indexOf(String(m.movementType || m.type || '')) > -1 && inP(m.performedAt || m.createdAt); }).length;
 
-    var wos = Array.isArray(st.workOrders) ? st.workOrders : [];
-    var wMine = wos.filter(function (w) { return String(w.assignedTo || w.assignedUserId || w.userId || '') === uid; });
-    f.workOrdersReceived = wMine.filter(function (w) { return inP(w.createdAt || w.assignedAt); }).length;
-    f.workOrdersClosed = wMine.filter(function (w) { return inP(w.closedAt || w.doneAt) || (String(w.status) === 'closed' && inP(w.updatedAt)); }).length;
+    /* .568 — أمر الشغل في البرنامج كيان جوه التذكرة (ticket.workOrder)، ومفيش state.workOrders خالص.
+       قبل كده البندين دول كانوا بيقروا مصفوفة فاضية فبيطلعوا صفر دايمًا = صفر كدّاب. */
+    var wos = [];
+    (Array.isArray(st.tickets) ? st.tickets : []).forEach(function (t) {
+      var w = t && t.workOrder;
+      if (!w || typeof w !== 'object' || (!w.id && !w.status)) return;
+      var c = {}; for (var k in w) c[k] = w[k];
+      if (!c.ticketId) c.ticketId = t.id;
+      wos.push(c);
+    });
+    if (Array.isArray(st.workOrders) && st.workOrders.length) wos = wos.concat(st.workOrders);
+    var wMine = wos.filter(function (w) { return String(w.receivedBy || w.assignedTo || w.assignedUserId || w.userId || '') === uid; });
+    f.workOrdersReceived = wMine.filter(function (w) { return inP(w.receivedAt || w.assignedAt || w.createdAt); }).length;
+    f.workOrdersClosed = wMine.filter(function (w) { return /closed|done|مغلق|تم الإصلاح|منته/i.test(String(w.status || '')) && inP(w.closedAt || w.doneAt || w.receivedAt); }).length;
 
     var ms = Array.isArray(st.missions) ? st.missions : [];
     var mMine = ms.filter(function (m) { return String(m.userId || m.createdBy || '') === uid; });
@@ -313,10 +323,13 @@
       var d = dayOf(t.createdAt || t.created_at);
       if (d && (nowMs - d.getTime()) > 24 * H) over.push({ kind: 'ticket', id: t.id, hours: Math.round((nowMs - d.getTime()) / H), label: 'تذكرة مسندة له' });
     });
+    /* .568 — كان بيعدّ كل طلب pending في النطاق كأنه «متأخر عن الموظف»، فكان بيضخّم رقمه ويحسبله شغل مش شغله */
     reqs.forEach(function (r) {
       if (String(r.status) !== 'pending') return;
+      var onHim = String(r.decidedBy || r.approverId || r.currentApprover || '') === uid;
+      if (!onHim) return;
       var d = dayOf(r.createdAt || r.at);
-      if (d && (nowMs - d.getTime()) > 24 * H) over.push({ kind: 'request', id: r.id, hours: Math.round((nowMs - d.getTime()) / H), label: 'طلب مستني اعتماد' });
+      if (d && (nowMs - d.getTime()) > 24 * H) over.push({ kind: 'request', id: r.id, hours: Math.round((nowMs - d.getTime()) / H), label: 'طلب مستني اعتماد واقف عليه' });
     });
     wMine.forEach(function (w) {
       if (String(w.status) === 'closed') return;
