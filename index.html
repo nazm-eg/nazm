@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.647";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.648";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -14838,13 +14838,14 @@ window.nzAbout = function () {
         write(data);
         /* .646 — سطر الصرف في خط التذكرة: المسار ده (شاشة المخزن) كان بيسجل في tpLog بس،
            والخط الزمني للموظف ماكانش بيشوفه. */
+        let _stLogOk = true;
         try {
-          await nzSrTicketLogServer(r, 'صرف من المخزن ' + String(r.id || '') + ' — ' + (it.name || r.itemCode || '') + ' × ' + qty + ' — حركة ' + String(_dspKey || ''));
-        } catch (eLog2) { /* تجاهل */ }
+          _stLogOk = await nzSrTicketLogServer(r, 'صرف من المخزن ' + String(r.id || '') + ' — ' + (it.name || r.itemCode || '') + ' × ' + qty + ' — حركة ' + String(_dspKey || ''));
+        } catch (eLog2) { _stLogOk = false; }
         if (r.ticketId) tpLog(r.ticketId, r.dispBy, 'صرف من المخزن على البلاغ: ' + it.name + ' × ' + qty + ' — التكلفة ' + tpMoney(qty * tpPrice(it)));
         if (typeof window.scOnDispense === 'function') window.scOnDispense(r, qty);
         stStore(); stMine();
-        if (typeof showBanner === 'function') showBanner('تم الصرف وتسجيله على الطلب.');
+        if (typeof showBanner === 'function') showBanner(_stLogOk === false ? 'اتصرف من المخزن — بس سطر الصرف ماتسجلش على التذكرة، بلّغ الدعم الفني.' : 'تم الصرف وتسجيله على الطلب.', _stLogOk === false ? 'error' : 'success');
       };
 
       setTimeout(function () { if (typeof window.stPaintBranchLimit === 'function') { try { window.stPaintBranchLimit(); } catch (e) { /* تجاهل */ } } }, 0);
@@ -24358,10 +24359,42 @@ window.nzFacItemsLoad = async function () {
   try { window.nzSrTicketLog = nzSrTicketLog; } catch (e) { /* تجاهل */ }
   /* .644 — نسخة بتكتب في السيرفر كمان: أمين المخزن غالبًا مش حامل التذكرة في الذاكرة،
      فالسطر كان بيضيع. بندوّر محليًا، ولو مش موجود بنقرا صف التذكرة من السيرفر ونضيف عليه. */
+  /* .648 — سطر في خط التذكرة بقى بيتكتب من دالة على السيرفر: أمين المخزن مش قادر يعدّل صف التذكرة
+     (RLS عايزة tickets_manage)، فالسطر كان بيضيع بصمت وكمان بيطلّع رسالة «صلاحية الحساب مش كافية» كاذبة. */
+  window.nzTicketLogRpc = async function (ticketId, action, actor) {
+    try {
+      const db = window.SB && window.SB.db;
+      if (!db || !ticketId) return { ok: false, err: 'no-db' };
+      const res = await db.rpc('nz_ticket_log', { p_ticket_id: String(ticketId), p_actor: String(actor || ''), p_action: String(action || '') });
+      if (res && res.error) {
+        const m = String(res.error.message || '');
+        if (/42883|does not exist|PGRST202|schema cache/i.test(m)) return { ok: false, missing: true, err: m };
+        return { ok: false, err: m };
+      }
+      const d = (res && res.data) || {};
+      if (d && d.ok === false) return { ok: false, err: d.reason || 'refused' };
+      return { ok: true, duplicate: !!d.duplicate };
+    } catch (e) { return { ok: false, err: String((e && e.message) || e) }; }
+  };
   async function nzSrTicketLogServer(r, action) {
     let _lbl2 = '';
     try { _lbl2 = String((S() && (S().roleLabel || S().role)) || '').trim(); } catch (e0) { _lbl2 = ''; }
     const line = { at: nowStr(), actor: meName() + (_lbl2 ? (' — ' + _lbl2) : ''), action: action };
+    /* .648 — RPC أولًا. لو نجح مش بنلمس التذكرة محليًا (مفيش صف متغير يترفض بـ42501). */
+    if (r && r.ticketId && window.nzTicketLogRpc) {
+      const _rpc = await window.nzTicketLogRpc(String(r.ticketId), action, line.actor);
+      if (_rpc && _rpc.ok) {
+        try {
+          const tk0 = (state.tickets || []).find(function (t) { return String(t.id) === String(r.ticketId); });
+          if (tk0 && (typeof hasPermission !== 'function' || hasPermission('tickets_manage'))) {
+            tk0.history = Array.isArray(tk0.history) ? tk0.history : [];
+            tk0.history.push(line);
+          }
+        } catch (eT0) { /* تجاهل */ }
+        return true;
+      }
+      if (_rpc && !_rpc.missing) { window.__nzTicketLogErr = _rpc.err || 'rpc-failed'; return false; }
+    }
     try {
       const tk = (state.tickets || []).find(function (t) { return String(t.id) === String(r && r.ticketId); });
       if (tk) { tk.history = Array.isArray(tk.history) ? tk.history : []; tk.history.push(line); return true; }
@@ -24620,14 +24653,16 @@ window.nzFacItemsLoad = async function () {
       }
     } catch (eUp) { /* تجاهل */ }
     /* .644 — سطر الصرف لازم يتكتب فعلًا: محليًا لو التذكرة موجودة، وإلا على السيرفر */
+    let _srLogOk = true;
     try {
-      await nzSrTicketLogServer(r, 'صرف من المخزن ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — حركة ' + mvId);
-    } catch (eLog) { /* تجاهل */ }
+      _srLogOk = await nzSrTicketLogServer(r, 'صرف من المخزن ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — حركة ' + mvId);
+    } catch (eLog) { _srLogOk = false; }
     activity('صرف من المخزن: ' + r.itemName + ' × ' + qty);
     /* .641 — الصرف نجح على السيرفر: مفيش إنذار حفظ كاذب بعديه */
     try { window.__nzQuietSyncUntil = Date.now() + 20000; window.__nzQuietSyncOnce = true; window.__nzSaveBlockedNotified = false; } catch (eQ) { /* تجاهل */ }
     syncNow();
-    showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
+    if (_srLogOk === false) showBanner('اتصرف على السيرفر — بس سطر الصرف ماتسجلش على التذكرة، بلّغ الدعم الفني.', 'error');
+    else showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
     try { if (window.nzLoadLastMoves) await window.nzLoadLastMoves(true); } catch (e) { /* تجاهل */ }
     try { if (window.nzInvRenderIssued) window.nzInvRenderIssued(); } catch (e) { /* تجاهل */ }
     /* .640 — البانل بيتقفل بعد نجاح الصرف بس */
@@ -26140,7 +26175,13 @@ window.nzSupplyDispense = async function (ticketId) {
     });
     upd.history = (t.history || []).concat([{ at: nowTxt, actor: actorName, action: 'صرف الطلب من المخزن (' + qty + ')' }]);
     const tu = await db.from('hd_records').upsert([{ collection: 'tickets', id: ticketId, data: upd }], { onConflict: 'collection,id' });
-    if (tu.error) return showBanner('الرصيد اتصرف بس الطلب مش اتحدّث: ' + tu.error.message, 'error');
+    if (tu.error) {
+      /* .648 — أمين المخزن مش قادر يعدّل صف التذكرة (RLS). بنسجل سطر الصرف بالدالة، وباللي حصل بالظبط. */
+      let _supLg = { ok: false };
+      try { _supLg = await window.nzTicketLogRpc(ticketId, 'صرف الطلب من المخزن (' + qty + ') — ' + (item.name || code), actorName); } catch (eSupLg) { _supLg = { ok: false }; }
+      if (_supLg && _supLg.ok) return showBanner('اتصرف ' + qty + ' من ' + (item.name || code) + '، وسطر الصرف اتسجل على التذكرة. حالة التذكرة نفسها محتاجة صلاحية أعلى.', 'success');
+      return showBanner('الرصيد اتصرف بس الطلب مش اتحدّث: ' + tu.error.message, 'error');
+    }
     try {
       const nid = 'NTF-' + Date.now();
       await db.from('hd_records').insert([{ collection: 'notifications', id: nid, data: {

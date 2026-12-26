@@ -353,6 +353,8 @@
             const _msg = String((eK && (eK.message || eK.details || eK.hint)) || eK || '');
             /* رفض صلاحيات: الصف بيتعلّم مرفوض بسبب ظاهر، وبيخرج من العدّاد */
             if (/42501|permission denied|row-level security|violates row-level/i.test(_msg)) {
+              /* .648 — بنسجل أنهي صف اترفض، عشان الرسالة متتهمش العملية الأساسية اللي نجحت */
+              try { const _fid = (up[0] && up[0].id) || (del[0] || ''); window.__nzLastRejectedRow = { collection: k, id: String(_fid || ''), msg: _msg }; } catch (eRJ) { /* تجاهل */ }
               try {
                 up.forEach((r) => { rejAdd(k, r.id, _msg); old.set(r.id, r.s); });
                 del.forEach((id) => { rejAdd(k, id, _msg); old.delete(id); delQDone(k, id); });
@@ -404,7 +406,9 @@
         if (window.__nzQuietSyncOnce === true) window.__nzQuietSyncOnce = false;
         if (!window.__nzSaveBlockedNotified && !_nzQuiet) {
           window.__nzSaveBlockedNotified = true;
-          try { showBanner('الحفظ على السيرفر اترفض — صلاحية الحساب مش كافية. التغيير محفوظ على الجهاز بس ومش هيتشاف عند حد تاني.', 'error'); } catch (e3) { /* تجاهل */ }
+          let _rj = '';
+          try { const _r0 = window.__nzLastRejectedRow; if (_r0 && _r0.collection) _rj = ' الصف المرفوض: ' + _r0.collection + '/' + _r0.id; } catch (eR0) { _rj = ''; }
+          try { showBanner('الحفظ على السيرفر اترفض — صلاحية الحساب مش كافية.' + _rj + ' التغيير محفوظ على الجهاز بس ومش هيتشاف عند حد تاني.', 'error'); } catch (e3) { /* تجاهل */ }
         }
         clearTimeout(SB.retry);
         SB.retry = setTimeout(pushChanges, 60000);
