@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.534";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.535";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -19702,12 +19702,17 @@ window.nzAbout = function () {
            قبل كده العدّاد كان بيعدّ قايمة تانية (tpRowsAll) فكان بيطلع صفر والقايمة فيها صفوف. */
         const demandRows = shortages.concat(waiting.filter((w) => !shortages.some((s) => String(s.id) === String(w.id))));
         const facs = {}; demandRows.forEach((r) => { facs[r.facilityId || '—'] = 1; });
+        /* حالة فاضية واحدة للشاشة كلها — مفيش رسالة «فاضي» جوه قسم فيه صفوف */
+        const demandEmpty = '<div class="text-[11px] text-slate-500">مفيش طلبات محتاجة توفير دلوقتي — كل الأصناف المطلوبة متاحة في المخزن.</div>';
+        const demandLine = (r) => line(tpItemName(r.itemCode || r.itemId) + ' × ' + (Number(r.qtyRequested || r.qtyApproved || r.qty) || 0),
+          e(r.requestedByName || '—') + ' • ' + e(facName(r.facilityId)) + ' • ' + fmtAt(r.at || r.createdAt) + ' • بلاغ #' + e(r.ticketId || '—'),
+          (r.stockState === 'unavailable' || r.needsSupply) ? 'غير متوفر — محتاج توفير' : (r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني'));
         const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('مستني التوفر', demandRows.length) + kpi('منشآت', Object.keys(facs).length) + '</div>' +
-          wrap('تقرير الاحتياج', waiting.length ? waiting.slice().reverse().map((r) => line(tpItemName(r.itemCode) + ' × ' + r.qty, e(r.requestedByName || '—') + ' • ' + e(facName(r.facilityId)) + ' • ' + fmtAt(r.at) + ' • بلاغ #' + e(r.ticketId || '—'), r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني')).join('') : '<div class="text-[11px] text-slate-500">مفيش طلبات مستنية التوفر.</div>') +
+          wrap('محتاج توفير (' + demandRows.length + ')', demandRows.length ? demandRows.slice().reverse().map(demandLine).join('') : demandEmpty) +
           wrap('نواقص من طلبات الصرف — محتاج توفير (' + shortages.length + ')', shortages.length
             ? shortages.slice().reverse().map((r) => line(e(r.itemName || r.itemId || 'صنف') + ' × ' + (Number(r.qtyRequested || r.qtyApproved) || 0), e((r.deviceType ? r.deviceType + ' ' : '') + (r.deviceModel || r.deviceLabel || '')) + ' • ' + e(facName(r.facilityId)) + ' • بلاغ #' + e(r.ticketId || '—') + ' • ' + e(r.createdAt || r.at || ''), 'غير متوفر — محتاج توفير')).join('')
               + '<div class="text-[10px] text-amber-800 font-bold px-1">دي أصناف اتطلبت من التذاكر ورصيدها صفر — بتدخل خطة التوفير/الشراء.</div>'
-            : '<div class="text-[11px] text-slate-500">مفيش نواقص مسجلة من طلبات الصرف.</div>');
+            : (demandRows.length ? '' : '<div class="text-[11px] text-slate-500">مفيش نواقص مسجلة من طلبات الصرف.</div>'));
         const print = ptable(['الصنف', 'الكمية', 'المتطلِّب', 'المنشأة', 'التاريخ', 'البلاغ', 'الحالة'],
           waiting.map((r) => trow([e(tpItemName(r.itemCode)), r.qty, e(r.requestedByName || '—'), e(facName(r.facilityId)), fmtAt(r.at), e(r.ticketId || '—'), r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني'])));
         const printSh = ptable(['الصنف', 'الكمية', 'الجهاز', 'المنشأة', 'البلاغ', 'التاريخ'],

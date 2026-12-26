@@ -552,7 +552,17 @@
     const mine = String(t.assigneeUserId || '') === myId();
     let admin = false;
     try { admin = hasPermission('admin_panel'); } catch (e) { admin = false; }
-    return mine || admin || !t.assigneeUserId;
+    /* الفني في نفس المنشأة يفضل قادر يتحرك على التذكرة حتى لو عليها أمر شغل —
+       قبل كده قسم «أنت واقف على إيه؟» كان يختفي كله بعد أمر الشغل من غير أي رسالة. */
+    let techSame = false;
+    try {
+      const s = nzS() || {};
+      const role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(s.role) : String(s.role || '');
+      const facs = (Array.isArray(s.facilityIds) ? s.facilityIds.map(String) : []);
+      if (s.facilityId) facs.push(String(s.facilityId));
+      techSame = (role === 'technician') && (!t.facilityId || facs.indexOf(String(t.facilityId)) >= 0);
+    } catch (e) { techSame = false; }
+    return mine || admin || !t.assigneeUserId || techSame;
   }
   function pushHistory(t, action) {
     if (!Array.isArray(t.history)) t.history = [];
@@ -652,7 +662,7 @@
  /* ===== قطعة غيار: نموذج بدل prompt — قطعة + كمية + شركة، بيسجل طلب مخزن ويغيّر مرحلة التذكرة ===== */
  window.nztPartModal = function (ticketId) {
  const t = ticketOf(ticketId);
- if (!t) return;
+ if (!t) { try { banner('مش قادر أفتح التذكرة — حدّث الصفحة وحاول تاني.', 'error'); } catch (e) { } return; }
  const old = document.getElementById('nzt-part-modal');
  if (old) old.remove();
  const comps = (typeof state !== 'undefined' && Array.isArray(state.companies)) ? state.companies.map(function (c) { return String((c && (c.name || c.id)) || ''); }).filter(Boolean) : [];
@@ -676,7 +686,9 @@
    + '<div style="flex:2"><label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">الشركة</label>'
    + '<select id="nzt-part-company" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">'
    + '<option value="">— اختار الشركة —</option>' + comps.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('')
-   + '</select></div></div>'
+   + '</select>'
+   + (comps.length ? '' : '<div style="color:#b91c1c;font-size:10.5px;font-weight:800;margin-top:4px">مفيش شركات مسجلة — سجّل الشركة من «إعدادات الشركات» الأول.</div>')
+   + '</div></div>'
    + '<input id="nzt-part-invoice" placeholder="رقم الفاتورة / أمر الشراء (اختياري)" style="width:100%;margin-top:8px;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" />'
    + '<div id="nzt-part-err" style="display:none;color:#b91c1c;font-size:11px;font-weight:800;margin-top:8px"></div>'
    + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" onclick="window.nztPartSave(&quot;' + String(t.id) + '&quot;)" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:10px;font-weight:800;font-size:13px;cursor:pointer">تسجيل القطعة</button>'
@@ -1342,7 +1354,12 @@
     if (!canAct(t)) {
       h += '<div class="mt-3">' + waitingChip(w) + '</div>';
       body.innerHTML = h;
-      actions.innerHTML = '<div class="rounded-2xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 text-center">التذكرة مستلمة بواسطة ' + esc(t.assignee || 'حد تاني') + ' — تقدر تتابع الخط الزمني بس.</div>';
+      const woOpen = !!(w && w.type && w.type !== 'done');
+      actions.innerHTML = '<div class="rounded-2xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 text-center">'
+        + (woOpen
+          ? 'التذكرة على «' + esc(w.label || 'أمر شغل') + '» — مش متاح تغيير الحالة دلوقتي. اقفل أمر الشغل (خلص / اتحين) وبعدها تقدر تطلب قطعة غيار.'
+          : 'التذكرة مستلمة بواسطة ' + esc(t.assignee || 'حد تاني') + ' — تقدر تتابع الخط الزمني بس.')
+        + '</div>';
       return;
     }
 
