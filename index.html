@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.616";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.617";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8266,6 +8266,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           var wrap = document.getElementById('nz-inv-items-wrap');
           if (!tb || !wrap || wrap.classList.contains('hidden')) return;
           if (tb.querySelectorAll('tr').length) return;
+          var _fe = String(window.__nzFacItemsErr || '');
+          if (/42501|permission denied|row-level security|violates row-level/i.test(_fe)) {
+            tb.innerHTML = '<tr><td colspan="8" class="p-4 text-center" style="background:#fffbeb;color:#92400e">' +
+              '<div class="font-extrabold mb-1">مش مسموح لدورك تشوف أصناف المنشأة.</div>' +
+              '<div class="text-[11px]">السيرفر رفض قراءة المخزن لهذا الحساب — كلّم مدير النظام يظبّط صلاحية القراءة.</div>' +
+              '</td></tr>';
+            return;
+          }
           tb.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-600">' +
             '<div class="font-extrabold mb-1">مفيش أصناف ظاهرة دلوقتي.</div>' +
             '<div class="text-[11px] text-slate-500 mb-2">يا إما البيانات لسه بتتحمّل، يا إما الاتصال بالسيرفر اتقطع.</div>' +
@@ -14814,6 +14822,7 @@ window.nzFacItemsLoad = async function () {
     window.__nzFacItemsLoading = 1;
     const r = await db.rpc('hd_items_for_facility', { p_facility: fac });
     window.__nzFacItemsLoading = 0;
+    try { window.__nzFacItemsErr = (r && r.error) ? String(r.error.message || r.error.code || r.error) : ''; } catch (eEr) { /* تجاهل */ }
     if (r && !r.error && Array.isArray(r.data) && r.data.length) {
       window.__nzFacItems = r.data.map(function (x) {
         return { code: x.code, name: x.name, unit: x.unit || 'قطعة', category: x.category || '', qty: Number(x.qty) || 0 };
@@ -14823,7 +14832,7 @@ window.nzFacItemsLoad = async function () {
       return true;
     }
     return false;
-  } catch (e) { window.__nzFacItemsLoading = 0; return false; }
+  } catch (e) { window.__nzFacItemsLoading = 0; try { window.__nzFacItemsErr = String((e && (e.message || e)) || ''); } catch (eE2) { /* تجاهل */ } return false; }
 };
 
       window.stOpen = function (view) {
