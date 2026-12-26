@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.549";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.550";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -4835,7 +4835,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')) && _scrOk('meddev'),
         sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')) && _scrOk('sysusers'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _scrOk('apps'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (window.nzIsStoreRole() && hasPermission('inventory_manage'))) && _scrOk('inventory'),
+        /* .550 — «المخزن الرئيسي» للأدمن وأمين المخزن الرئيسي والمشرف العام بس. أمين مخزن المنشأة ومدير المنشأة والموظف مالهمش فيه. */
+        st: state.session.mode === 'staff' && _scrOk('st'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _scrOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _scrOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _scrOk('admin')
       };
@@ -4850,7 +4852,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       });
 
       if (!tabPermissions[state.activeTab]) {
-        state.activeTab = tabPermissions.dashboard ? 'dashboard' : (tabPermissions.inventory ? 'inventory' : 'tickets');
+        state.activeTab = tabPermissions.dashboard ? 'dashboard' : (tabPermissions.inventory ? 'inventory' : (tabPermissions.st ? 'st' : 'tickets'));
       }
 
       const canManageUsers = state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage'));
@@ -9162,7 +9164,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             (t.resolvedAt || '').startsWith(nowDateStr) &&
             (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'))
         ).length;
-        /* الرقم بيظهر لكل دور — «غير معلن» كانت بتسيب شاشة إدارية من غير رقم */
+        /* الرقم بيظهر لكل دور — «مش معروض لدورك» كانت بتسيب شاشة إدارية من غير رقم */
         const lowStockItemsCount = (typeof window.nzLowStock === 'function') ? window.nzLowStock().length : 0;
 
         if (dailyIconsEl) {
@@ -9237,7 +9239,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
               <div class="text-xs font-bold text-slate-500">رصيد المخزن الرئيسي</div>
-              <div class="${nzCanSeeQty() ? 'text-2xl' : 'text-[11px] leading-tight'} font-black text-indigo-950">${nzCanSeeQty() ? totalInventoryUnits : 'غير معلن'}</div>
+              <div class="${nzCanSeeQty() ? 'text-2xl' : 'text-[11px] leading-tight'} font-black text-indigo-950">${nzCanSeeQty() ? totalInventoryUnits : 'مش معروض لدورك'}</div>
               <div class="text-[11px] text-slate-400">${state.inventory.length} أصناف مسجلة</div>
             </div>
             <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-1">
@@ -9784,12 +9786,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const groups=new Map();
       rows.forEach(r=>{const key=r.facilityId+'|'+r.item;const g=groups.get(key)||{facility:r.facility,item:r.item,count:0,requested:0,approved:0,issued:0,remaining:0,stockQty:r.stock.qty,stockLabel:r.stock.label};g.count++;g.requested+=r.requested;g.approved+=r.approved;g.issued+=r.issued;g.remaining+=r.remaining;if(r.stock.qty!==null)g.stockQty=g.stockQty===null?r.stock.qty:Math.min(g.stockQty,r.stock.qty);if(r.stock.status==='unmatched')g.stockLabel=r.stock.label;groups.set(key,g);});
       const summary=document.getElementById('rep-equip-summary-body');
-      if(summary){const list=Array.from(groups.values());summary.innerHTML=list.length?list.map(g=>'<tr><td class="p-3">'+escapeEquipmentHtml(g.facility)+'</td><td class="p-3 font-bold">'+escapeEquipmentHtml(g.item)+'</td><td class="p-3">'+g.count+'</td><td class="p-3">'+g.requested+'</td><td class="p-3">'+g.approved+'</td><td class="p-3">'+g.issued+'</td><td class="p-3">'+g.remaining+'</td><td class="p-3">'+escapeEquipmentHtml(nzCanSeeQty()?(g.stockQty===null?g.stockLabel:g.stockQty+' وحدة — '+g.stockLabel):'غير معلن')+'</td></tr>').join(''):'<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد بيانات مطابقة.</td></tr>';}
+      if(summary){const list=Array.from(groups.values());summary.innerHTML=list.length?list.map(g=>'<tr><td class="p-3">'+escapeEquipmentHtml(g.facility)+'</td><td class="p-3 font-bold">'+escapeEquipmentHtml(g.item)+'</td><td class="p-3">'+g.count+'</td><td class="p-3">'+g.requested+'</td><td class="p-3">'+g.approved+'</td><td class="p-3">'+g.issued+'</td><td class="p-3">'+g.remaining+'</td><td class="p-3">'+escapeEquipmentHtml(nzCanSeeQty()?(g.stockQty===null?g.stockLabel:g.stockQty+' وحدة — '+g.stockLabel):'مش معروض لدورك')+'</td></tr>').join(''):'<tr><td colspan="8" class="p-4 text-center text-slate-500">لا توجد بيانات مطابقة.</td></tr>';}
       detail.innerHTML=rows.length?rows.map(r=>'<tr><td class="p-3 font-mono">'+escapeEquipmentHtml(r.id)+'</td><td class="p-3">'+escapeEquipmentHtml(r.date)+'</td><td class="p-3">'+escapeEquipmentHtml(r.facility)+'</td><td class="p-3">'+escapeEquipmentHtml(r.requester)+'</td><td class="p-3 font-bold">'+escapeEquipmentHtml(r.item)+'</td><td class="p-3">'+r.requested+'</td><td class="p-3">'+r.approved+'</td><td class="p-3">'+r.issued+'</td><td class="p-3">'+r.remaining+'</td><td class="p-3">'+escapeEquipmentHtml(r.statusLabel)+'</td><td class="p-3">'+escapeEquipmentHtml(r.stock.label)+'</td></tr>').join(''):'<tr><td colspan="11" class="p-4 text-center text-slate-500">لا توجد طلبات أجهزة مطابقة للفلاتر.</td></tr>';
     }
     function exportEquipmentDemandReportExcel(){
       const rows=getEquipmentDemandRows(),headers=['رقم الطلب','التاريخ','المنشأة','مقدم الطلب','الصنف','المطلوب','المعتمد','المصروف','المتبقي','الحالة','حالة المخزون','الرصيد المطابق'];
-      const data=rows.map(r=>[r.id,r.date,r.facility,r.requester,r.item,r.requested,r.approved,r.issued,r.remaining,r.statusLabel,r.stock.label,nzCanSeeQty()?(r.stock.qty??''):'غير معلن']);
+      const data=rows.map(r=>[r.id,r.date,r.facility,r.requester,r.item,r.requested,r.approved,r.issued,r.remaining,r.statusLabel,r.stock.label,nzCanSeeQty()?(r.stock.qty??''):'مش معروض لدورك']);
       const totals=rows.reduce((a,r)=>{a[0]+=r.requested;a[1]+=r.approved;a[2]+=r.issued;a[3]+=r.remaining;return a;},[0,0,0,0]);
       const csv='\\uFEFF'+[headers,...data,[],['الإجمالي','','','','',...totals]].map(row=>row.map(v=>'"'+(typeof window.nzPlain === 'function' ? window.nzPlain(v) : String(v??'')).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
       const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),link=document.createElement('a');
@@ -10272,11 +10274,12 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         </div>
         <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-xs">
           <div class="text-teal-800 font-bold">إجمالي الرصيد المتاح</div>
-          <div class="${nzCanSeeQty() ? 'text-xl' : 'text-[11px] leading-tight'} font-black text-teal-950 mt-0.5">${nzCanSeeQty() ? totalQty + ' وحدة' : 'غير معلن'}</div>
+          <div class="${nzCanSeeQty() ? 'text-xl' : 'text-[11px] leading-tight'} font-black text-teal-950 mt-0.5">${nzCanSeeQty() ? totalQty + ' وحدة' : 'مش معروض لدورك'}</div>
         </div>
         <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs">
           <div class="text-rose-800 font-bold">أصناف ذات رصيد منخفض</div>
-          <div class="text-xl font-black text-rose-950 mt-0.5">${nzCanSeeQty() ? lowCount + ' صنف' : 'غير معلن'}</div>
+          <div class="text-xl font-black text-rose-950 mt-0.5">${lowCount} صنف</div>
+          ${nzCanSeeQty() ? '' : '<div class="text-[10px] text-rose-700 mt-0.5">العدد بس — أرصدة الأصناف مش معروضة لدورك</div>'}
         </div>
       `;
 
@@ -10323,7 +10326,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       const summaryRows = [
         [],
         ['إجمالي عدد الأصناف المطابقة', filtered.length],
-        ['إجمالي الرصيد المتاح', nzCanSeeQty() ? totalQty : 'غير معلن']
+        ['إجمالي الرصيد المتاح', nzCanSeeQty() ? totalQty : 'مش معروض لدورك'],
+        ['أصناف ذات رصيد منخفض', (typeof window.nzLowStock === 'function') ? window.nzLowStock().length : 0]
       ];
 
       const csvContent =
@@ -10347,6 +10351,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     function printInventoryReportPDF() {
       const filtered = getFilteredInventoryForReport();
       const totalQty = filtered.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      /* .550 — نفس دالة nzLowStock اللي الشاشات بتقرأ منها */
+      const lowCountPrint = (typeof window.nzLowStock === 'function') ? window.nzLowStock().length : 0;
       const invChartHtml = getChartVisualPrintHtml('chart-inventory-categories');
       const itemsChartHtml = getChartVisualPrintHtml('chart-inventory-items');
 
@@ -10369,7 +10375,8 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         `
         <div class="grid">
           <div class="card"><b>عدد الأصناف المطابقة:</b> ${filtered.length} صنف</div>
-          <div class="card"><b>إجمالي الرصيد المتاح:</b> ${nzCanSeeQty() ? totalQty + ' وحدة' : 'غير معلن'}</div>
+          <div class="card"><b>إجمالي الرصيد المتاح:</b> ${nzCanSeeQty() ? totalQty + ' وحدة' : 'مش معروض لدورك'}</div>
+          <div class="card"><b>أصناف ذات رصيد منخفض:</b> ${lowCountPrint} صنف</div>
         </div>
         <div class="grid">
           ${invChartHtml ? `<div class="card"><b>نسب رصيد المخزن حسب الفئة:</b><div style="margin-top:8px;">${invChartHtml}</div></div>` : ''}
@@ -10382,7 +10389,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
               <th>الرصيد الحالي</th><th>حالة الرصيد</th>
             </tr>
           </thead>
-          <tbody>${rowsHtml ? rowsHtml + `<tr class="tot"><td class="t">الإجمالي</td><td colspan="3">${filtered.length} صنف</td><td>${nzCanSeeQty() ? nzQtyText(totalQty) : 'غير معلن'}</td><td>—</td></tr>` : '<tr><td colspan="6">لا توجد بيانات</td></tr>'}</tbody>
+          <tbody>${rowsHtml ? rowsHtml + `<tr class="tot"><td class="t">الإجمالي</td><td colspan="3">${filtered.length} صنف</td><td>${nzCanSeeQty() ? nzQtyText(totalQty) : 'مش معروض لدورك'}</td><td>—</td></tr>` : '<tr><td colspan="6">لا توجد بيانات</td></tr>'}</tbody>
         </table>
         `,
           getReportDateRangeText()
@@ -20969,7 +20976,8 @@ window.nzFacItemsLoad = async function () {
     meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')),
     sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')),
     apps: state.session.mode === 'staff' && hasPermission('apps_manage'),
-    inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || (window.nzIsStoreRole() && hasPermission('inventory_manage'))),
+    /* .550 — نفس شرط switchTab بالحرف: التاب مايظهرش لدور مالوش فيه */
+    inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor'),
     reports: state.session.mode === 'staff' && hasPermission('reports_view'),
     meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')),
     sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')),
@@ -21000,7 +21008,9 @@ window.nzFacItemsLoad = async function () {
       var p = function (k) { return typeof hasPermission === 'function' && hasPermission(k); };
       var role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session.role) : state.session.role;
       if (p('admin_panel')) return null;
-      if (role === 'storekeeper' || role === 'facility_storekeeper') return ['inventory', 'st'];
+      if (role === 'storekeeper') return ['inventory', 'st'];
+      /* .550 — أمين مخزن المنشأة: طلبات المخزن بس، من غير تاب المخزن الرئيسي */
+      if (role === 'facility_storekeeper') return ['st'];
       if (role === 'technician') return ['dashboard', 'tq', 'tickets', 'dt', 'att', 'asg', 'assets', 'st', 'ntf'];
       if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
       if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
@@ -22509,7 +22519,8 @@ window.nzFacItemsLoad = async function () {
   /* قايمة مفلترة لكل كارت: بتفتح تحت الكروت بنفس الأيقونات والمرحلة ومدة الانتظار */
   function nzDashListHtml(kind) {
     try {
-      const all = reqs();
+      /* .550 — نفس نطاق داشبورد المخزن */
+      const all = reqs().filter(canSeeRequest);
       const readySet = ['approved', 'direct_pending', 'dispensed', 'rejected', 'issued', 'delivered'];
       const mins = function (at) {
         try {
@@ -22580,7 +22591,8 @@ window.nzFacItemsLoad = async function () {
   function srStoreDash() {
     if (!canIssue()) return '';
     try {
-      const all = reqs();
+      /* .550 — كل رقم في داشبورد المخزن من نطاق المستخدم: أمين مخزن المنشأة يشوف طلبات منشأته بس */
+      const all = reqs().filter(canSeeRequest);
       /* «في الطريق» = كل طلب مخزن من لحظة إنشائه لحد ما يبقى جاهز للصرف — أيًا كانت مرحلته */
       const nzReadyOrDone = ['dispensed', 'rejected', 'issued', 'delivered'];
       /* «جاهز للصرف» من سلسلة الاعتماد مش من الحالة — و«في الطريق» بيشمل المعتمد الناقص */
@@ -22649,7 +22661,7 @@ window.nzFacItemsLoad = async function () {
         (window.__nzDashSel
           ? nzDashListHtml(window.__nzDashSel)
           : (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '')) +
-        (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل (' + _lowAll.length + ')'</div>' + lowStock + '</div>' : '') +
+        (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل (' + _lowAll.length + ')</div>' + lowStock + '</div>' : '') +
         '</div>';
     } catch (e) { return ''; }
   }
