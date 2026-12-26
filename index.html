@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.599";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.613";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -26230,6 +26230,11 @@ window.nzRefreshFacilities = async function () {
 
   function reloadOnce(target) {
     if (reloading) return; reloading = true;
+    try {
+      var _rc = parseInt(sessionStorage.getItem('nz_reload_count') || '0', 10) + 1;
+      sessionStorage.setItem('nz_reload_count', String(_rc));
+      if (_rc > 2) { hideBar(); return; }
+    } catch (eRc) { /* تجاهل */ }
     lsSet(KEY_DONE, target || latestRemote || '');
     hideBar();
     var fired = false;
