@@ -660,13 +660,38 @@
 
   
  /* ===== قطعة غيار: نموذج بدل prompt — قطعة + كمية + شركة، بيسجل طلب مخزن ويغيّر مرحلة التذكرة ===== */
+ /* قايمة أصناف المخزن للفني: الجدول مقفول عليه بـRLS، فبنجيب الكتالوج من دالة السيرفر بدون أرصدة */
+ function nztPartItems() {
+   const inv = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+   if (inv.length) return inv;
+   return Array.isArray(window.__nzReqItems) ? window.__nzReqItems : [];
+ }
+ function nztPartLoadItems() {
+   try {
+     const db = window.SB && window.SB.db;
+     if (!db || typeof db.rpc !== 'function') return;
+     db.rpc('hd_items_for_request').then(function (r) {
+       if (r && !r.error && Array.isArray(r.data) && r.data.length) {
+         window.__nzReqItems = r.data.map(function (x) {
+           return { code: x.code, name: x.name, unit: x.unit || 'قطعة', qty: (typeof x.qty === 'number' ? x.qty : null), category: x.category || '', available: !!x.available };
+         });
+         const sel = document.getElementById('nzt-part-item');
+         if (sel) {
+           sel.innerHTML = '<option value="">— اختار من المخزن —</option>' + window.__nzReqItems.map(function (p) {
+             return '<option value="' + String(p.code) + '">' + String(p.name || p.code) + '</option>';
+           }).join('');
+         }
+       }
+     }).catch(function () { /* تجاهل */ });
+   } catch (e) { /* تجاهل */ }
+ }
  window.nztPartModal = function (ticketId) {
  const t = ticketOf(ticketId);
  if (!t) { try { banner('مش قادر أفتح التذكرة — حدّث الصفحة وحاول تاني.', 'error'); } catch (e) { } return; }
  const old = document.getElementById('nzt-part-modal');
  if (old) old.remove();
  const comps = (typeof state !== 'undefined' && Array.isArray(state.companies)) ? state.companies.map(function (c) { return String((c && (c.name || c.id)) || ''); }).filter(Boolean) : [];
- const items = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+ const items = nztPartItems();
  const _parts = items.filter(function (x) { return x && (/part/i.test(String(x.kind || '')) || /قطعة/.test(String(x.category || '')) || /قطعة/.test(String(x.name || ''))); });
  /* لو مفيش أصناف متعلمة «قطعة غيار»، نعرض كل أصناف المخزن بدل قايمة فاضية */
  const parts = _parts.length ? _parts : items.filter(function (x) { return x && x.code; });
@@ -699,6 +724,7 @@
    + '<button type="button" onclick="document.getElementById(&quot;nzt-part-modal&quot;).remove()" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer">إلغاء</button></div>'
    + '</div>';
  document.body.appendChild(wrap);
+ if (!items.length) nztPartLoadItems();
  };
  window.nztPartSave = function (ticketId) {
  const t = ticketOf(ticketId);
@@ -719,7 +745,7 @@
  if (!code && freeName.length < 2) return fail('اختار قطعة من المخزن أو اكتب اسمها.');
  if (qty < 1) return fail('الكمية لازم 1 أو أكتر.');
  if (!company) return fail('اكتب اسم الشركة اللي هتترفع لها القطعة.');
- const item = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.filter(function (x) { return String(x && x.code) === code; })[0] : null;
+ const item = nztPartItems().filter(function (x) { return String(x && x.code) === code; })[0] || null;
  const itemName = item ? String(item.name || code) : freeName;
  const rowId = 'SR-' + Date.now().toString(36).toUpperCase();
  const row = { id: rowId, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '',
