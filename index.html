@@ -838,7 +838,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 <span class="fld-lbl">رقم الهاتف للتواصل</span>
                 <span class="fld-box">
                   <svg class="fld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" /></svg>
-                  <input id="guest-phone" type="tel" placeholder="010xxxxxxxx" />
+                  <input id="guest-phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" oninput="(function(v){var h=document.getElementById('guest-phone-hint');if(!h)return;var p=(window.nzNormPhonePub||function(x){return String(x||'').replace(/\D/g,'')})(v);var ok=/^01[0125]\d{8}$/.test(p);h.textContent=ok?('✓ رقم صحيح: '+p):(v?('الرقم لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015'):'');h.className='mt-1 text-[11px] font-bold '+(ok?'text-emerald-700':'text-rose-700');})(this.value)" />
+                  <div id="guest-phone-hint" class="mt-1 text-[11px] font-bold text-slate-500"></div>
                 </span>
               </label>
               <label class="fld fld-wide">
@@ -4777,11 +4778,25 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
     function enterGuestFacility() {
       const name = document.getElementById('guest-name')?.value.trim();
-      const phone = document.getElementById('guest-phone')?.value.trim();
+      const rawPhone = document.getElementById('guest-phone')?.value.trim();
       const facId = document.getElementById('guest-facility')?.value;
-
+      /* .605 — الرقم بيتطبّع قبل الحفظ، والغلط بيترفض في مكانه من غير ما يفقد أي بيانات */
+      const phone = nzNormPhone(rawPhone);
+      const phoneOk = /^01[0125]\d{8}$/.test(phone);
+      const hint = document.getElementById('guest-phone-hint');
+      const inp = document.getElementById('guest-phone');
+      if (inp && phone && inp.value !== phone) { inp.value = phone; }
+      if (hint) {
+        hint.textContent = phoneOk ? '✓ رقم صحيح: ' + phone : (phone ? 'الرقم لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015 — صحّحه هنا وكمّل.' : '');
+        hint.className = 'mt-1 text-[11px] font-bold ' + (phoneOk ? 'text-emerald-700' : 'text-rose-700');
+      }
       if (!name || !phone || !facId) {
         showBanner('يرجى إدخال اسم الموظف ورقم الهاتف واختيار المنشأة.', 'error');
+        return;
+      }
+      if (!phoneOk) {
+        showBanner('رقم الهاتف لازم يكون ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015 — صحّحه في نفس الخانة.', 'error');
+        try { inp && inp.focus(); } catch (e) { /* تجاهل */ }
         return;
       }
 
@@ -11325,6 +11340,7 @@ window.nzAbout = function () {
         rqStoreWrite(list);
       }
       // تطبيع رقم الهاتف: 01xxxxxxxxx و +201xxxxxxxxx و 20xxxxxxxxx و 0020... كلها تتقارن كبعضها
+      try { window.nzNormPhonePub = nzNormPhone; } catch (e0) { /* تجاهل */ }
       function nzNormPhone(p) {
         return String(p || '')
           .replace(/[\u0660-\u0669]/g, (d) => String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)))
