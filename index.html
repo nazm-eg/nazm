@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.628";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.629";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5090,6 +5090,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       } catch (eH) { /* تجاهل */ }
     };
     function switchTab(tabName) {
+      /* .629 — «لوحة المتابعة» شاشة مستقلة (#db-shell) من زمان، وكان أي طلب لتاب dashboard
+         بيرسم اللوحة القديمة جوه حاوية ممكن تكون مخفية = الزرار يبان مش بيعمل حاجة.
+         دلوقتي أي مسار (زرار، تاب، رجوع) بيفتح الشاشة الحقيقية. */
+      if (tabName === 'dashboard' && typeof window.dbOpen === 'function' && !window.__nzDbBacking) {
+        try { window.dbOpen(); } catch (eDb) { /* تجاهل */ }
+        return;
+      }
       try { window.nzCloseSubShells(); } catch (eS) { /* تجاهل */ }
       if (tabName === 'admin') { setTimeout(function () { try { window.nzAdminApply && window.nzAdminApply(); } catch (e) {} }, 60); }
       if (tabName === 'meddev') { setTimeout(function () { try { window.nzMedDevRender && window.nzMedDevRender(); } catch (e) {} }, 60); }
@@ -5128,6 +5135,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       }
 
       state.activeTab = tabName;
+      /* .629 — التاب مايبانش لو الحاوية الرئيسية سايباها مخفية شاشة فرعية قبلها */
+      try { document.getElementById('main-app-shell')?.classList.remove('hidden'); } catch (eM) { /* تجاهل */ }
       document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
         panel.classList.toggle('hidden', panel.getAttribute('data-tab-panel') !== tabName);
       });
@@ -20713,7 +20722,16 @@ window.nzFacItemsLoad = async function () {
         document.getElementById('main-top-nav')?.classList.remove('hidden');
         const tab = dbFromTab || (typeof state !== 'undefined' && state && state.activeTab) || 'dashboard';
         dbFromTab = '';
-        if (typeof switchTab === 'function') switchTab(tab);
+        if (typeof switchTab === 'function') {
+          /* .629 — الرجوع من اللوحة مايرجعهاش تاني (رجوع ← switchTab('dashboard') ← dbOpen) */
+          if (String(tab) === 'dashboard') {
+            try { document.getElementById('main-app-shell')?.classList.remove('hidden'); } catch (eMs) { /* تجاهل */ }
+            document.querySelectorAll('[data-tab-panel]').forEach(function (pnl) { pnl.classList.toggle('hidden', pnl.getAttribute('data-tab-panel') !== 'tickets'); });
+            if (typeof state !== 'undefined' && state) state.activeTab = 'tickets';
+            return;
+          }
+          switchTab(tab);
+        }
         window.scrollTo(0, 0);
       };
     })();

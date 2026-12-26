@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-24-628';
+let V = 'nazm-2026-12-24-629';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
 const FORCE_NAVIGATE_BUILD = '';
@@ -7,11 +7,11 @@ const FORCE_NAVIGATE_BUILD = '';
 self.__NAZM_CACHE = V;
 const SHELL = [
   './index.html', './version.js', './config.js',
-  './sync.js?v=628.6', './pwa.js?v=628.7', './offline-auth.js',
-  './nz-report.js?v=628.7', './nz-print-kit.js?v=628.1', './nz-employee-report.js?v=628.7',
+  './sync.js?v=629.6', './pwa.js?v=629.7', './offline-auth.js',
+  './nz-report.js?v=629.7', './nz-print-kit.js?v=629.1', './nz-employee-report.js?v=629.7',
   './nazm_score_config.json',
   './vendor-supabase.js', './vendor-chart.js', './vendor-html5-qrcode.js', './vendor-jsbarcode.js',
-  './nz-ticket-simple.js?v=628',
+  './nz-ticket-simple.js?v=629',
   './manifest.webmanifest',
   './vendor-cairo.css', './vendor-cairo-1.woff2', './vendor-cairo-2.woff2', './vendor-cairo-3.woff2',
   './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png'
@@ -39,7 +39,8 @@ self.addEventListener('install', (e) => e.waitUntil(
       };
       await Promise.all([worker(), worker(), worker()]);
     })
-    .then(() => self.skipWaiting())
+    /* .629 — النسخة الجديدة تستنى المستخدم يدوس «تحديث» (زي ما التعليق فوق بيقول).
+   الـskipWaiting التلقائي كان بيخلي الـSW الجديد يسيطر على تاب مفتوح = HTML قديم مع ملفات جديدة. */
 ));
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys()
