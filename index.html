@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.542";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.543";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -14403,6 +14403,8 @@ window.nzFacItemsLoad = async function () {
 };
 
       window.stOpen = function (view) {
+        /* .543 — أصناف منشأة أمين المخزن تتحمّل أول ما شاشة المخزن تفتح */
+        try { if (window.nzFacItemsLoad) window.nzFacItemsLoad(); } catch (eFacOpen) { /* تجاهل */ }
         if (typeof window.srOpen === 'function') return window.srOpen();
         if (view) return stShow(view);
         if (roleKey() === 'admin') return stShow('admin');
