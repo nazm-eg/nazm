@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.643";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.644";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -4921,7 +4921,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _scrOk('apps'),
         /* .550 — «المخزن الرئيسي» للأدمن وأمين المخزن الرئيسي والمشرف العام بس. أمين مخزن المنشأة ومدير المنشأة والموظف مالهمش فيه. */
         st: state.session.mode === 'staff' && _scrOk('st'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _scrOk('inventory'),
+        /* .644 — أمين مخزن المنشأة بيدخل شاشة المخزون عشان «الوارد» بس */
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor' || normalizeRoleKey(state.session.role) === 'facility_storekeeper') && _scrOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _scrOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _scrOk('admin')
       };
@@ -5142,7 +5143,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')) && _sOk('sysusers'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _sOk('apps'),
         /* المخزن الرئيسي لأدوار المخزن الرئيسي بس — أمين مخزن المنشأة والموظف ومدير المنشأة مالهمش فيه */
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _sOk('inventory'),
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor' || normalizeRoleKey(state.session.role) === 'facility_storekeeper') && _sOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _sOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _sOk('admin')
       };
@@ -23062,6 +23063,9 @@ window.nzFacItemsLoad = async function () {
         if (isAdminPerm()) return true;
         const stg = stageOf(r);
         if (onlyIT) return stg === 'awaiting_facility_it';
+        /* .644 — المشرف العام لازم يشوف الطلب في المرحلتين، وإلا طلب منشأة فيها مدير تحول
+           ومش قادر يوصله يبقى معلّق في مكان محدش شايفه. القرار نفسه بيتحقق وقت الضغط. */
+        if (isSupervisor()) return true;
         return stg === 'awaiting_general';
       });
     }
@@ -23083,6 +23087,31 @@ window.nzFacItemsLoad = async function () {
   const STAGE_LBL = { awaiting_tech: 'بانتظار الفني', awaiting_facility_it: 'بانتظار مدير إدارة التحول الرقمي بالمنشأة', awaiting_general: 'بانتظار المشرف العام', ready: 'جاهز للصرف', dispensed: 'متصرف', rejected: 'مرفوض' };
   const STAGE_ROLE = { awaiting_tech: 'الفني مقدّم الطلب', awaiting_facility_it: window.NZ_ROLE_LABEL('it_manager'), awaiting_general: 'المشرف العام', ready: 'أمين المخزن (للصرف)', dispensed: '—', rejected: '—' };
   /* المنشأة لها مدير نظم معلومات معيّن؟ (مستخدم بالدور أو حقل على المنشأة) */
+  try { window.nzHasFacilityIT = nzHasFacilityIT; } catch (e) { /* .644 — تصدير للفحص */ }
+  /* .644 — الحقيقة على السيرفر: قايمة المستخدمين في التطبيق (collection 'users') فاضية تمامًا،
+     والمصدر الحقيقي هو جدول hd_profiles اللي بيقراه المشرف العام/مدير النظام بس.
+     بترجع: true (فيه مدير) · false (مفيش) · null (مش قادر أقرا) */
+  async function nzFacilityHasITRemote(facilityId) {
+    try {
+      const db = window.SB && window.SB.db;
+      if (!db) return null;
+      const res = await db.from('hd_profiles').select('id,data');
+      if (res.error || !Array.isArray(res.data)) return null;
+      const fid = nzNormFac(facilityId);
+      const hit = res.data.some(function (row) {
+        const u = (row && row.data) || {};
+        const k = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(u.role) : String(u.role || '');
+        const lbl = String(u.roleLabel || '');
+        const isIT = k === 'it_manager' || k === 'digital_transformation_facility' || k === 'facility_it'
+          || lbl.indexOf('نظم المعلومات') >= 0 || (/التحول الرقمي/.test(lbl) && /بالمنشأ/.test(lbl));
+        if (!isIT) return false;
+        const facs = [].concat(Array.isArray(u.facilityIds) ? u.facilityIds : [], u.facilityId ? [u.facilityId] : [], Array.isArray(u.facilities) ? u.facilities : []).map(nzNormFac).filter(Boolean);
+        return facs.indexOf(fid) > -1;
+      });
+      return hit;
+    } catch (e) { return null; }
+  }
+  try { window.nzFacilityHasITRemote = nzFacilityHasITRemote; } catch (e) { /* تجاهل */ }
   function nzHasFacilityIT(facilityId) {
     try {
       const fid = nzNormFac(facilityId);
@@ -23096,8 +23125,14 @@ window.nzFacItemsLoad = async function () {
         const isIT = k === 'it_manager' || k === 'digital_transformation_facility' || k === 'facility_it'
           || lbl.indexOf('نظم المعلومات') >= 0
           || (/التحول الرقمي/.test(lbl) && /بالمنشأ/.test(lbl));
-        const facs = (Array.isArray(u.facilityIds) && u.facilityIds.length ? u.facilityIds : (u.facilityId ? [u.facilityId] : [])).map(nzNormFac);
-        return isIT && facs.indexOf(fid) > -1;
+        /* .644 — بعض الحسابات محمّلة بـfacilityId مفرد وبعضها facilityIds: بنقبل الاتنين
+           (كانت الحسابات اللي عندها facilityIds على السيرفر وfacilityId فاضي بتتفشل). */
+        const _facs = []
+          .concat(Array.isArray(u.facilityIds) ? u.facilityIds : [])
+          .concat(u.facilityId ? [u.facilityId] : [])
+          .concat(Array.isArray(u.facilities) ? u.facilities : [])
+          .map(nzNormFac).filter(Boolean);
+        return isIT && _facs.indexOf(fid) > -1;
       });
       if (hit) return true;
       const f = (state.facilities || []).find(function (x) { return nzNormFac(x.id) === fid; }) || {};
@@ -23112,9 +23147,10 @@ window.nzFacItemsLoad = async function () {
        نوع المنشأة بيتقري عربي وإنجليزي. لو النوع مش واضح، بنستخدم وجود مدير نظم
        معلومات للمنشأة كإشارة إن مرحلته موجودة (أحسن من تخطيها). */
     try {
-      /* .637 — قرار منير: السلسلة بتتحدد بـ«في مدير تحول رقمي بالمنشأة ولا لأ»، مش بنوع المنشأة.
-         فيه → خطوتين (مدير التحول بالمنشأة ثم المشرف العام). مفيش → خطوة واحدة (المشرف العام). */
-      return nzHasFacilityIT(facilityId) ? 'awaiting_facility_it' : 'awaiting_general';
+      /* .644 — الفني مش مسموح له يقرا قايمة مستخدمي المنشأة (RLS على hd_profiles)، فمش يقدر
+         يعرف وقت الإنشاء إذا فيه مدير تحول ولا لأ. عشان كده الطلب بيبدأ دايمًا على خطوة المنشأة،
+         والقرار بيتحدد وقت الاعتماد من حساب يقدر يقرا (المشرف العام/مدير النظام). */
+      return 'awaiting_facility_it';
     } catch (e) { return 'awaiting_general'; }
   }
   /* الصرف المباشر مسموح لاتنين بس: مدير النظام والمشرف العام */
@@ -23838,7 +23874,18 @@ window.nzFacItemsLoad = async function () {
     if (t === 'receipt') {
       try {
         if (typeof switchTab === 'function') switchTab('inventory');
-        setTimeout(function () { try { if (window.nzInvTab) window.nzInvTab('in'); } catch (eI) { /* تجاهل */ } }, 350);
+        setTimeout(function () {
+          try { if (window.nzInvTab) window.nzInvTab('in'); } catch (eI) { /* تجاهل */ }
+          /* .644 — أمين مخزن المنشأة يشوف «الوارد» بس: باقي تبويبات المخزون الرئيسي تتخفي عنه */
+          try {
+            const _rk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(S().role) : String(S().role || '');
+            if (_rk === 'facility_storekeeper') {
+              Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
+                if (b.getAttribute('data-inv') !== 'in') b.style.setProperty('display', 'none', 'important');
+              });
+            }
+          } catch (eH) { /* تجاهل */ }
+        }, 350);
       } catch (eS) { /* تجاهل */ }
       return;
     }
@@ -24110,7 +24157,9 @@ window.nzFacItemsLoad = async function () {
     if (stg === 'awaiting_facility_it') {
       let isIT = false;
       try { isIT = isFacilityIT(); } catch (e) { isIT = false; }
-      if (!isIT) return false;
+      /* .644 — المشرف العام/مدير النظام بيشوفوا زرار الاعتماد هنا كمان، والقرار نفسه بيتحقق
+         وقت التنفيذ (لو المنشأة فيها مدير تحول بيترفض برسالة واضحة). */
+      if (!isIT) { try { return (rk === 'branch_supervisor' || rk === 'general_supervisor' || isAdminPerm()); } catch (eS2) { return false; } }
       return nzSameFacilityOf(r);
     }
     if (stg === 'awaiting_general') {
@@ -24296,7 +24345,31 @@ window.nzFacItemsLoad = async function () {
     } catch (e) { /* تجاهل */ }
   }
   try { window.nzSrTicketLog = nzSrTicketLog; } catch (e) { /* تجاهل */ }
-  window.srDecide = function (id, approve, reason) {
+  /* .644 — نسخة بتكتب في السيرفر كمان: أمين المخزن غالبًا مش حامل التذكرة في الذاكرة،
+     فالسطر كان بيضيع. بندوّر محليًا، ولو مش موجود بنقرا صف التذكرة من السيرفر ونضيف عليه. */
+  async function nzSrTicketLogServer(r, action) {
+    let _lbl2 = '';
+    try { _lbl2 = String((S() && (S().roleLabel || S().role)) || '').trim(); } catch (e0) { _lbl2 = ''; }
+    const line = { at: nowStr(), actor: meName() + (_lbl2 ? (' — ' + _lbl2) : ''), action: action };
+    try {
+      const tk = (state.tickets || []).find(function (t) { return String(t.id) === String(r && r.ticketId); });
+      if (tk) { tk.history = Array.isArray(tk.history) ? tk.history : []; tk.history.push(line); return true; }
+    } catch (e1) { /* تجاهل */ }
+    try {
+      const db = window.SB && window.SB.db;
+      if (!db || !r || !r.ticketId) return false;
+      const rd = await db.from('hd_records').select('data').eq('collection', 'tickets').eq('id', String(r.ticketId)).maybeSingle();
+      if (rd.error || !rd.data) return false;
+      const t2 = rd.data.data || {};
+      t2.history = Array.isArray(t2.history) ? t2.history : [];
+      t2.history.push(line);
+      const up = await db.from('hd_records').upsert([{ collection: 'tickets', id: String(r.ticketId), data: t2 }], { onConflict: 'collection,id' });
+      if (up && up.error) return false;
+      return true;
+    } catch (e2) { return false; }
+  }
+  try { window.nzSrTicketLogServer = nzSrTicketLogServer; } catch (e) { /* تجاهل */ }
+  window.srDecide = async function (id, approve, reason) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
     if (!approve && !reason) { return window.srReject(id); }
@@ -24331,8 +24404,22 @@ window.nzFacItemsLoad = async function () {
     let stageApproverOk = false;
     try { stageApproverOk = (typeof nzCanDecide === 'function') ? nzCanDecide(r) : canApprove(); } catch (e) { stageApproverOk = canApprove(); }
     if (!stageApproverOk) {
-      const who = atFacilityStage ? 'مدير إدارة التحول الرقمي بالمنشأة' : 'المشرف العام';
-      return showBanner('المرحلة دي مسؤولها ' + who + ' — مالكش إجراء على الطلب في المرحلة الحالية.', 'error');
+      /* .644 — المشرف العام بيعتمد خطوة المنشأة بس لو المنشأة فعلًا مفيهاش مدير تحول رقمي */
+      if (atFacilityStage && (isSupervisor() || isAdminPerm())) {
+        try {
+          const hasIT = await nzFacilityHasITRemote(r.facilityId);
+          if (hasIT === false) {
+            stageApproverOk = true;
+          } else if (hasIT === true) {
+            return showBanner('المنشأة دي فيها مدير إدارة التحول الرقمي — الاعتماد الأول عنده، وبعدها يجيلك.', 'error');
+          } else {
+            return showBanner('مش قادر أتأكد إذا فيه مدير تحول للمنشأة — جرّب تحديث البيانات، أو كلّم مدير النظام.', 'error');
+          }
+        } catch (eF) { return showBanner('مش قادر أتأكد من مسؤول المرحلة — جرّب تاني.', 'error'); }
+      } else {
+        const who = atFacilityStage ? 'مدير إدارة التحول الرقمي بالمنشأة' : 'المشرف العام';
+        return showBanner('المرحلة دي مسؤولها ' + who + ' — مالكش إجراء على الطلب في المرحلة الحالية.', 'error');
+      }
     }
     if (isOwnRequest(r) && approve) return showBanner('مش مسموح تعتمد طلب انت اللي عملته.', 'error');
     if (r.status !== 'pending' && approve) return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
@@ -24459,7 +24546,10 @@ window.nzFacItemsLoad = async function () {
         if (_up && _up.error) showBanner('اتصرف من المخزن، بس حالة الطلب ماتحفظتش على السيرفر — كلّم الدعم الفني.', 'error');
       }
     } catch (eUp) { /* تجاهل */ }
-    nzSrTicketLog(r, 'صرف من المخزن ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — حركة ' + mvId);
+    /* .644 — سطر الصرف لازم يتكتب فعلًا: محليًا لو التذكرة موجودة، وإلا على السيرفر */
+    try {
+      await nzSrTicketLogServer(r, 'صرف من المخزن ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — حركة ' + mvId);
+    } catch (eLog) { /* تجاهل */ }
     activity('صرف من المخزن: ' + r.itemName + ' × ' + qty);
     /* .641 — الصرف نجح على السيرفر: مفيش إنذار حفظ كاذب بعديه */
     try { window.__nzQuietSyncUntil = Date.now() + 20000; window.__nzQuietSyncOnce = true; window.__nzSaveBlockedNotified = false; } catch (eQ) { /* تجاهل */ }
