@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.646";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.647";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -24128,6 +24128,12 @@ window.nzFacItemsLoad = async function () {
       (r.note ? row('ملاحظات', esc(r.note)) : '') +
       (function () {
         let btns = '';
+        /* .645 — زرار الاعتماد بالنيابة: للمشرف/مدير النظام على خطوة المنشأة بس */
+        try {
+          if (r.status === 'pending' && stageOf(r) === 'awaiting_facility_it' && (isSupervisor() || isAdminPerm()) && !isOwnRequest(r)) {
+            btns += '<button type="button" onclick="window.nzSrProxyApprove(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد بالنيابة عن مدير التحول الرقمي</button>';
+          }
+        } catch (ePB) { /* تجاهل */ }
         if (nzCanDecide(r) && r.status === 'pending' && !isOwnRequest(r)) {
           btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDecide(\'' + esc(r.id) + '\', true)" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد</button>' +
                   '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
@@ -24374,6 +24380,55 @@ window.nzFacItemsLoad = async function () {
     } catch (e2) { return false; }
   }
   try { window.nzSrTicketLogServer = nzSrTicketLogServer; } catch (e) { /* تجاهل */ }
+  /* .645 — اعتماد بالنيابة عن مدير التحول الرقمي: للمشرف العام/مدير النظام بس،
+     بسبب مكتوب إلزامي، وبيتسجل بسطر صريح مختلف عن الاعتماد العادي. */
+  window.nzSrProxyApprove = async function (id) {
+    const r = reqs().find(function (x) { return String(x.id) === String(id); });
+    if (!r) return;
+    if (!(isSupervisor() || isAdminPerm())) return showBanner('الاعتماد بالنيابة للمشرف العام أو مدير النظام بس.', 'error');
+    if (stageOf(r) !== 'awaiting_facility_it') return showBanner('الطلب مش واقف على خطوة مدير التحول الرقمي.', 'error');
+    if (r.status !== 'pending') return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
+    let hasIT = null;
+    try { hasIT = await nzFacilityHasITRemote(r.facilityId); } catch (eH) { hasIT = null; }
+    if (hasIT === false) return showBanner('المنشأة مفيهاش مدير تحول — استخدم زرار الاعتماد العادي.', 'error');
+    if (hasIT === null) return showBanner('مش قادر أتأكد من بيانات المنشأة — جرّب تحديث البيانات الأول.', 'error');
+    const reason = String(prompt('سبب الاعتماد بالنيابة عن مدير التحول الرقمي (إلزامي):') || '').trim();
+    if (!reason) return showBanner('الاعتماد بالنيابة محتاج سبب مكتوب — مفيش اعتماد من غير سبب.', 'error');
+    const qty = Number(r.qtyRequested || r.qtyApproved || 0);
+    r.proxyApproved = true;
+    r.proxyBy = meName();
+    r.proxyAt = nowStr();
+    r.proxyReason = reason;
+    r.proxyStage = 'awaiting_facility_it';
+    r.facilityApprovedBy = meName();
+    r.facilityApprovedAt = nowStr();
+    const _sup = isSupervisor();
+    if (_sup) {
+      /* المشرف هو اللي اعتمد — مفيش معنى إنه يستنى نفسه */
+      r.status = 'approved';
+      r.stage = 'ready';
+      r.qtyApproved = qty;
+      r.decidedBy = meName();
+      r.decidedAt = nowStr();
+    } else {
+      r.stage = 'awaiting_general';
+    }
+    try {
+      await nzSrTicketLogServer(r, 'اعتماد بالنيابة — المشرف العام — ' + meName() + ' — السبب: ' + reason + ' — طلب ' + String(r.id || ''));
+    } catch (eL) { /* تجاهل */ }
+    try {
+      const db = window.SB && window.SB.db;
+      if (db) {
+        const up = await db.from('hd_records').upsert([{ collection: 'store_requests', id: r.id, data: r }], { onConflict: 'collection,id' });
+        if (up && up.error) showBanner('الاعتماد بالنيابة اتسجل محليًا، بس ما وصلش السيرفر — كلّم الدعم الفني.', 'error');
+      }
+    } catch (eU) { /* تجاهل */ }
+    try { nzNotifyStage(r, _sup ? 'ready' : 'awaiting_general'); } catch (eN) { /* تجاهل */ }
+    try { window.__nzQuietSyncUntil = Date.now() + 20000; window.__nzQuietSyncOnce = true; } catch (eQ) { /* تجاهل */ }
+    syncNow();
+    showBanner(_sup ? 'اتعمد بالنيابة — الطلب جاهز للصرف.' : 'اتعمد بالنيابة — راح للمشرف العام.', 'success');
+    window.srRender();
+  };
   window.srDecide = async function (id, approve, reason) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
