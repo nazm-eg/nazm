@@ -281,6 +281,7 @@
               /* الزائر مبقاش بيكتب على الجدول مباشرة — دالة السيرفر بتتحقق من الحقول والمعدل */
               for (const r of ins) {
                 const d = r.data || {};
+                if (d._serverSaved) { old.set(r.id, r.s); continue; }
                 const { data: res, error } = await db.rpc('nz_public_report', {
                   p_name: d.requesterName || (state.session && state.session.userName) || '',
                   p_phone: d.requesterPhone || (state.session && state.session.phone) || '',
@@ -290,6 +291,7 @@
                   p_department: d.departmentId || null,
                   p_id: d.id || null
                 });
+                if (error && /duplicate key|23505|already exists|مستخدم بالفعل/i.test(String(error.message || error.code || ''))) { old.set(r.id, r.s); continue; }
                 if (error) throw error;
                 if (res && res.id && String(res.id) !== String(r.id)) {
                   try {

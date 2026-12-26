@@ -199,7 +199,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.623";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.624";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6112,7 +6112,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           targetType: 'ticket',
           targetId: newId,
           facilityId,
-          text: `${TRACK_LABELS[track]} #${newId} في ${getFacilityName(facilityId)} — ${summary}`,
+          text: `${TRACK_LABELS[track]} ${newId} في ${getFacilityName(facilityId)} — ${summary}`,
           time: 'الآن', createdAt: nowStr, read: false
         });
       } catch (eFM) { /* تجاهل */ }
@@ -6125,7 +6125,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         targetType: 'ticket',
         targetId: newId,
         facilityId,
-        text: `${TRACK_LABELS[track]} #${newId} في ${getFacilityName(facilityId)} — ${summary}`,
+        text: `${TRACK_LABELS[track]} ${newId} في ${getFacilityName(facilityId)} — ${summary}`,
         time: 'الآن',
         createdAt: nowStr,
         read: false
@@ -6167,8 +6167,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       renderAppsAndOutages();
       renderDashboard();
       renderNotifications();
-      recordProgramActivity(`تسجيل تذكرة #${newId} (${TRACK_LABELS[track]}) في ${getFacilityName(facilityId)}`);
-      showBanner(`تم تسجيل التذكرة #${newId} بنجاح.`);
+      recordProgramActivity(`تسجيل تذكرة ${newId} (${TRACK_LABELS[track]}) في ${getFacilityName(facilityId)}`);
+      showBanner(`تم تسجيل التذكرة ${newId} بنجاح.`);
     }
 
     function prepareNewAppTicketForm() {
@@ -6263,7 +6263,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         targetType: 'ticket',
         targetId: t.id,
         facilityId: t.facilityId,
-        text: `تمت استعادة السيستم (${t.appInfo?.appName || 'تطبيق'}) وإغلاق التذكرة #${t.id} بواسطة ${actorName}`,
+        text: `تمت استعادة السيستم (${t.appInfo?.appName || 'تطبيق'}) وإغلاق التذكرة ${t.id} بواسطة ${actorName}`,
         time: 'الآن',
         createdAt: nowStr,
         read: false
@@ -6285,8 +6285,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       renderAppsAndOutages();
       renderDashboard();
       renderNotifications();
-      recordProgramActivity(`استعادة سيستم وإغلاق التذكرة #${t.id} (${t.appInfo?.appName || 'تطبيق'})`);
-      showBanner(`تم تسجيل استعادة السيستم وإغلاق التذكرة #${t.id} بنجاح.`);
+      recordProgramActivity(`استعادة سيستم وإغلاق التذكرة ${t.id} (${t.appInfo?.appName || 'تطبيق'})`);
+      showBanner(`تم تسجيل استعادة السيستم وإغلاق التذكرة ${t.id} بنجاح.`);
     }
 
     function renderFacilityAppOutageBoxes() {
@@ -6332,7 +6332,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-xs">
               <div class="space-y-0.5">
                 <div class="font-extrabold text-rose-800">
-                  #${t.id} — توقف نظام: ${t.appInfo?.appName || 'تطبيق'} (${getFacilityName(t.facilityId)})
+                  ${t.id} — توقف نظام: ${t.appInfo?.appName || 'تطبيق'} (${getFacilityName(t.facilityId)})
                 </div>
                 <div class="text-slate-600">
                   السبب: ${t.appInfo?.appReason || '-'} • وقت البداية: ${t.appInfo?.startTime?.replace('T', ' ') || t.createdAt}
@@ -6364,7 +6364,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <div class="flex items-start gap-2">
                 <span class="mt-1.5 w-2 h-2 shrink-0 rounded-full bg-emerald-600"></span>
                 <div class="min-w-0 flex-1">
-                  <div class="font-extrabold break-words">#${t.id || t.ticketId || '—'}</div>
+                  <div class="font-extrabold break-words">${t.id || t.ticketId || '—'}</div>
                   <div class="mt-0.5 text-[11px] text-slate-700 break-words">(${t.appInfo?.appName || 'تطبيق'}) — تمت استعادة السيستم وإغلاق التذكرة</div>
                 </div>
               </div>
@@ -6534,9 +6534,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       } catch (e) { /* تجاهل */ }
       renderTicketsList();
       renderDashboard();
-      recordProgramActivity(`إغلاق البلاغ #${t.id}`);
+      recordProgramActivity(`إغلاق البلاغ ${t.id}`);
       try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
-      showBanner(`تم إغلاق التذكرة #${t.id} — الحل: ${sol}` + (doneMoves.length ? ` • تم خصم ${doneMoves.length} صنف من المخزن` : ''));
+      showBanner(`تم إغلاق التذكرة ${t.id} — الحل: ${sol}` + (doneMoves.length ? ` • تم خصم ${doneMoves.length} صنف من المخزن` : ''));
       return true;
     }
     window.closeNormalTicket = closeNormalTicket;
@@ -6719,7 +6719,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             return `
               <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-extrabold text-teal-900">#${t.id}</span>
+                  <span class="font-extrabold text-teal-900">${t.id}</span>
                   <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">تمت استعادة السيستم وإغلاق التذكرة</span>
                   <span class="text-slate-700 font-semibold">${t.appInfo?.appName || 'تطبيق'} — ${getFacilityName(t.facilityId)}</span>
                   <span class="text-slate-500">(${t.resolvedAt || t.createdAt})</span>
@@ -6740,7 +6740,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                   <span class="px-2 py-0.5 rounded-full ${chip} font-extrabold">${t.status || '-'}</span>
-                  <span class="font-black text-teal-950" dir="ltr">#${t.id}</span>
+                  <span class="font-black text-teal-950" dir="ltr">${t.id}</span>
                   <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${TRACK_LABELS[t.track] || ''}</span>
                   ${(window.nzHolderChip ? window.nzHolderChip(t) : '')}
                   ${(window.nzApprovalButtonsHtml ? window.nzApprovalButtonsHtml(t) : '')}
@@ -7081,7 +7081,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         return;
       }
       const rows = [
-        ['رقم التذكرة', `#${t.id}`],
+        ['رقم التذكرة', `${t.id}`],
         ['المسار', TRACK_LABELS[t.track] || t.track || '-'],
         ['الحالة', t.status || '-'],
         ['المنشأة', getFacilityName(t.facilityId)],
@@ -7272,7 +7272,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         try { if (typeof window.refreshCloudData === 'function') window.refreshCloudData(); } catch (e) { /* تجاهل */ }
         return false;
       }
-      document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة #${t.id}`;
+      document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة ${t.id}`;
       const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
       const manualPlace = String(t.deviceManualPlace || '').trim() ||
         (String(t.track || '').indexOf('toner') === 0 ? String(t.itemName || '').replace('حبر طابعة — ', '').replace('حبر طابعة', '').trim() : '');
@@ -8601,7 +8601,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 return `
                   <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
                     <div>
-                      <span class="font-black text-teal-950">${(o.id || o.outageId || o.code || o.ref) ? ('#' + (o.id || o.outageId || o.code || o.ref)) : 'توقف بدون رقم'}</span> —
+                      <span class="font-black text-teal-950">${(o.id || o.outageId || o.code || o.ref) ? ((o.id || o.outageId || o.code || o.ref)) : 'توقف بدون رقم'}</span> —
                       <span class="font-bold">${appNames || 'أنظمة غير محددة'}</span> (${getFacilityName(o.facilityId)}) •
                       <span class="text-slate-600">السبب: ${o.reason || o.cause || 'غير مصنف'}</span>
                     </div>
@@ -11872,7 +11872,7 @@ window.nzAbout = function () {
         rqCurrent = row;
         const label = (TRACK_LABELS && TRACK_LABELS[row.track]) || row.track || '';
         const rows = [
-          ['رقم الطلب', '#' + row.id],
+          ['رقم الطلب', row.id],
           ['نوع الطلب', label],
           ['الحالة', row.status || '-'],
           ['القسم', getDepartmentName(row.departmentId)],
@@ -11899,7 +11899,7 @@ window.nzAbout = function () {
         const esc = (typeof escapeEquipmentHtml === 'function') ? escapeEquipmentHtml : (v) => String(v == null ? '' : v);
         const label = (TRACK_LABELS && TRACK_LABELS[row.track]) || row.track || '';
         const rows = [
-          ['رقم الطلب', '#' + row.id],
+          ['رقم الطلب', row.id],
           ['نوع الطلب', label],
           ['الحالة', row.status || '-'],
           ['المنشأة', getFacilityName(row.facilityId)],
@@ -12127,6 +12127,7 @@ window.nzAbout = function () {
             p_phone: (window.nzNormPhone ? window.nzNormPhone(rqVal('guest-phone') || (s && s.phone) || '') : (rqVal('guest-phone') || (s && s.phone) || '')),
             p_facility: (s && s.facilityId) || rqVal('guest-facility'),
             p_track: track,
+            p_department: departmentId || null,
             p_summary: summary,
             p_item: _pickItem,
             p_qty: qty || 1,
@@ -12148,6 +12149,7 @@ window.nzAbout = function () {
         newId = String(_srv.id || newId);
         ticket.id = newId;
         if (_srv.status) ticket.status = _srv.status;
+        ticket._serverSaved = true;
         rqRemember(ticket);
         rqCurrentId = newId;
         rqCurrent = ticket;
@@ -12160,7 +12162,7 @@ window.nzAbout = function () {
 
         const idEl = rqEl('rq-done-id');
         const noteEl = rqEl('rq-done-note');
-        if (idEl) idEl.textContent = '#' + newId;
+        if (idEl) idEl.textContent = newId;
         if (noteEl) noteEl.textContent = 'احتفظ بالرقم للمتابعة. سيتواصل معك الدعم الفني.';
         rqShow('rq-done');
       };
@@ -12325,7 +12327,7 @@ window.nzAbout = function () {
         tqCurrentId = id;
         const closed = tqIsClosed(t);
         const rows = [
-          ['رقم الطلب', '#' + t.id],
+          ['رقم الطلب', t.id],
           ['النوع', tqTrackLabel(t)],
           ['الحالة', t.status || '-'],
           ['مقدم الطلب', t.requesterName || '-'],
@@ -12575,7 +12577,7 @@ window.nzAbout = function () {
         recordProgramActivity('إغلاق التذكرة #' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
         showBanner('تم إغلاق الطلب #' + t.id + '.');
         const idEl = tqEl('tq-done-id');
-        if (idEl) idEl.textContent = '#' + t.id;
+        if (idEl) idEl.textContent = t.id;
         tqShow('tq-done');
       };
 
