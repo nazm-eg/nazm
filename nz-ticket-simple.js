@@ -642,20 +642,17 @@
         setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
         return;
       }
+      /* .635 — الزرار بيفتح الفورم دايمًا (الصنف والكمية متعبّيين مسبقًا)، والحفظ بضغطة.
+         قبل كده كان بيعمل الطلب على طول من غير ما يسأل عن الصنف والكمية. */
       if (!reqs.length) {
-        const row = {
-          id: 'SR-' + String(Date.now()).slice(-6),
-          ticketId: t.id, facilityId: t.facilityId || '',
-          departmentId: t.departmentId || '', itemId: t.itemId || '', itemName: t.itemName || '',
-          qtyRequested: Number(t.qty || 1), status: 'pending', at: nowStr(),
-          requestedByName: myName(), requestedByUserId: myId(), source: 'ticket',
-          createdBy: myId(), createdByName: myName(), createdAt: nowStr(),
-          deviceBarcode: (deviceOf(t).barcode || ''), deviceModel: (deviceOf(t).model || deviceOf(t).brand || ''),
-          deviceType: (deviceOf(t).type || ''), deviceLabel: deviceLabel(t)
-        };
-        try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(row); } catch (e) { /* تجاهل */ }
-        t.storeRequestId = row.id;
-        cloudSave('store_requests', row.id, row, null);
+        const t3 = ticketOf(ticketId);
+        t3.storeDraft = true;
+        pushHistory(t3, 'طلب صرف من المخزن — راجع الصنف والكمية واحفظ');
+        persist('طلب صرف للتذكرة ' + t3.id + ' — فورم البنود');
+        if (typeof nztBanner === 'function') { try { nztBanner('راجع الصنف والكمية واضغط «حفظ البنود» — مفيش طلب بيتعمل لوحده.'); } catch (e) { /* تجاهل */ } }
+        render(t3.id);
+        setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
+        return;
       }
       if (!t.storeRequestId) { const r0 = linkedRequests(t); if (r0.length) t.storeRequestId = r0[0].id; }
       t.waitingOn = { type: 'store', at: nowStr(), detail: 'راحت المخزن ' + shortStamp(nowStr()) };
@@ -1282,7 +1279,7 @@
             (dt.end ? '<div class="nzt-row"><i>اتوفر/اتقفل</i><b class="nzt-nowrap">' + esc(shortStamp(dt.end)) + '</b></div>' : '');
         })() +
       '</div>' +
-      '<button type="button" onclick="try{window.srOpen&&window.srOpen(\'' + esc(t.id) + '\')}catch(e){}" class="nzt-sr-btn" style="background:#0f766e">اطلب من المخزن الرئيسي</button>' +
+      '<button type="button" onclick="try{window.srOpen&&window.srOpen(\'' + esc(t.id) + '\')}catch(e){}" class="nzt-sr-btn" style="background:#0f766e;color:#ffffff;border-color:#0f766e">اطلب من المخزن الرئيسي</button>' +
       (canEdit
         ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (rejected ? 'اطلب تاني من المخزن' : (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية')) + '</button>' +
           '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +

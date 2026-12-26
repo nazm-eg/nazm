@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.634";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.635";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6059,9 +6059,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       };
 
       state.tickets.unshift(ticket);
-      /* طلب المخزن بيتسجل من نفس البلاغ: الصنف غير المتاح بيدخل تقرير الاحتياج بحالة «بانتظار التوافر» */
+      /* .635 — ممنوع أي طلب صرف يتعمل لوحده. بنسأل الأول، والإنشاء بيحصل بضغطة بس.
+         (قبل كده كان بيتسجل تلقائيًا مع إنشاء التذكرة — ده اللي منير رفضه) */
       try {
         if (['toner_req', 'consumable_req', 'new_device_req'].includes(track) && (supplyItemCode || supplyItemName) && typeof window.nzCreateStoreRequestFromTicket === 'function') {
+          window.__nzSrPending = null;
           const _srRow = {
             id: 'SR-' + Date.now().toString(36).toUpperCase(),
             ticketId: newId,
@@ -6083,13 +6085,40 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             createdBy: (state.session && state.session.userId) || '',
             createdByName: name
           };
-          window.nzCreateStoreRequestFromTicket(_srRow).then(function (ok) {
-            if (supplyUnavailable) {
-              showBanner(ok
-                ? ('غير متاح، تم تسجيل الطلب ' + _srRow.id + ' لحين التوافر — ودخل تقرير الاحتياج.')
-                : 'الطلب اتسجل في البلاغ، بس ما وصلش للسيرفر — كلّم الدعم الفني.', ok ? 'success' : 'error');
-            }
-          });
+          /* .635 — بنعرض سؤال بزرارين، ومفيش صف بيتعمل غير لما يدوس «اطلب صرف» */
+          try {
+            const _bar = document.createElement('div');
+            _bar.id = 'nz-sr-ask';
+            _bar.setAttribute('dir', 'rtl');
+            _bar.style.cssText = 'position:fixed;z-index:99998;left:50%;transform:translateX(-50%);bottom:16px;display:flex;align-items:center;gap:10px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.6);font-family:inherit;max-width:calc(100vw - 24px);flex-wrap:wrap';
+            const _txt = document.createElement('span');
+            _txt.style.cssText = 'font-size:12px;font-weight:800';
+            _txt.textContent = 'التذكرة فيها احتياج من المخزن (' + (_srRow.itemName || '') + ' × ' + (_srRow.qty || 1) + ') — تحب نعمل طلب صرف؟';
+            const _yes = document.createElement('button');
+            _yes.type = 'button';
+            _yes.style.cssText = 'background:#0d9488;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap';
+            _yes.textContent = 'اطلب صرف';
+            const _no = document.createElement('button');
+            _no.type = 'button';
+            _no.style.cssText = 'background:transparent;color:#cbd5e1;border:0;font-size:12px;font-weight:800;cursor:pointer';
+            _no.textContent = 'لأ، مش دلوقتي';
+            _yes.onclick = function () {
+              _yes.disabled = true;
+              window.nzCreateStoreRequestFromTicket(_srRow).then(function (ok) {
+                try { _bar.remove(); } catch (e) { }
+                if (supplyUnavailable) {
+                  showBanner(ok ? ('غير متاح، تم تسجيل الطلب ' + _srRow.id + ' لحين التوافر — ودخل تقرير الاحتياج.')
+                                : 'الطلب اتسجل في البلاغ، بس ما وصلش للسيرفر — كلّم الدعم الفني.', ok ? 'success' : 'error');
+                } else {
+                  showBanner(ok ? ('اتعمل طلب الصرف ' + _srRow.id + ' ورايح للمخزن.') : 'الطلب ما وصلش للسيرفر — كلّم الدعم الفني.', ok ? 'success' : 'error');
+                }
+              });
+            };
+            _no.onclick = function () { try { _bar.remove(); } catch (e) { } };
+            _bar.appendChild(_txt); _bar.appendChild(_yes); _bar.appendChild(_no);
+            document.body.appendChild(_bar);
+            setTimeout(function () { try { if (document.getElementById('nz-sr-ask') === _bar) _bar.remove(); } catch (e) { } }, 20000);
+          } catch (eAsk) { /* تجاهل */ }
         }
       } catch (eSR) { /* تجاهل */ }
       /* توجيه تذاكر الأجهزة الطبية لمسؤول المعمل والأشعة + الدعم الفني مع بعض */
