@@ -602,6 +602,21 @@
   }
   function saveTicket(t, okLabel) { cloudSave('tickets', t.id, t, okLabel); }
 
+  /* .608 — أي error وقت الرسم يظهر على الشاشة بدل مودال فاضي */
+  try {
+    if (!window.__nztErrHook) {
+      window.__nztErrHook = true;
+      window.addEventListener('error', function (ev) {
+        try {
+          var m = (ev && ev.message) || 'خطأ غير معروف';
+          var src = (ev && ev.filename) ? String(ev.filename).split('/').pop() : '';
+          var ln = (ev && ev.lineno) || '';
+          if (window.showBanner) window.showBanner('خطأ في الشاشة: ' + m + (src ? (' — ' + src + ':' + ln) : ''), 'error');
+          console.error('[nzt] runtime error', m, src, ln);
+        } catch (e) { /* تجاهل */ }
+      });
+    }
+  } catch (e0) { /* تجاهل */ }
   window.nztAction = function (kind, ticketId) {
     const t = ticketOf(ticketId);
     if (!t) return;
@@ -1507,7 +1522,6 @@
         cardTile(t.id, 'workorder', 'أمر شغل', 'يتنفذ ويتقفل') +
         cardTile(t.id, 'done', 'خلص / اتحين', 'تقفل التذكرة') +
         cardTile(t.id, 'company', 'محتاج قطعة غيار', 'تترفع للشركة') +
-        cardTile(t.id, 'writeoff', 'تكهين الجهاز', 'طلب إخراج من الخدمة') +
       '</div>' +
       '<div id="nzt-close-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
