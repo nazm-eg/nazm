@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.638";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.639";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5785,11 +5785,21 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (track === 'toner_req') list = list.filter((i) => i.category === 'أحبار');
       else if (track === 'consumable_req') list = list.filter((i) => i.category !== 'أحبار' && i.category !== 'أجهزة');
       const before = list.length;
+      /* .639 — لو الفلتر بالنوع (أحبار/مستلزمات) رجّع فاضي، منعرضش قايمة فاضية: بنرجّع كل الأصناف */
+      if (!list.length) list = supplyInventory();
       const fitted = list.filter((i) => supplyFitsDevice(i, asset));
       // لو مفيش صنف مطابق للجهاز، منسيبش الطلب يتوقف — بنعرض كل الأصناف مع تنبيه
       const fellBack = (fitted.length === 0 && list.length > 0);
       list = fellBack ? list : fitted;
       const prev = sel.value;
+      /* .639 — الصنف اللي المستخدم اختاره مايتشالش من القايمة لو الفلتر الجديد مالاقاهوش
+         (ده اللي كان بيخلي القيمة تبقى فاضية والطلب يترفض بـ«اختار الصنف») */
+      try {
+        if (prev && !list.some(function (i) { return String(i.code) === String(prev); })) {
+          const _keep = supplyInventory().find(function (i) { return String(i.code) === String(prev); });
+          if (_keep) list = [_keep].concat(list);
+        }
+      } catch (eK) { /* تجاهل */ }
       sel.innerHTML = list.length
         ? list.map((i) => '<option value="' + i.code + '"' + (i.code === prev ? ' selected' : '') + '>' + i.name + (i.available === false ? ' — غير متوفر حاليًا' : '') + '</option>').join('')
         : '<option value="">مفيش أصناف مسجّلة في المخزن — كلّم أمين المخزن</option>';
@@ -5897,8 +5907,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (track === 'new_device_req') {
         supplyItemName = document.getElementById('tkt-supply-item-free')?.value.trim() || '';
       } else if (['toner_req', 'consumable_req'].includes(track)) {
-        supplyItemCode = document.getElementById('tkt-supply-item')?.value || '';
-        const itSel = supplyInventory().find((i) => i.code === supplyItemCode);
+        /* .639 — نقرا الاختيار من العنصر نفسه (value ثم selectedIndex) بدل ما نعتمد على value بس */
+        const _selEl = document.getElementById('tkt-supply-item');
+        supplyItemCode = String((_selEl && _selEl.value) || '') ||
+          String((_selEl && _selEl.options && _selEl.options[_selEl.selectedIndex] ? _selEl.options[_selEl.selectedIndex].value : '') || '');
+        const itSel = supplyInventory().find((i) => i.code === supplyItemCode)
+          || ((Array.isArray(window.__nzReqItems) ? window.__nzReqItems : []).find((i) => String(i.code) === String(supplyItemCode)) || null);
         supplyItemName = itSel ? itSel.name : '';
         if (!supplyItemCode) {
           showBanner('اختار الصنف المطلوب من قائمة أصناف المخزن.', 'error');
@@ -23825,9 +23839,25 @@ window.nzFacItemsLoad = async function () {
     try {
       const db = window.SB && window.SB.db;
       if (!db) return;
-      const res = await db.from('inventory_catalog').select('code,name,unit,category').order('name', { ascending: true });
-      if (res.error) throw res.error;
-      window.__srCatalog = res.data || [];
+      /* .639 — القايمة كانت بتتقرا من جدول inventory_catalog مباشرة، ولو الـRLS قافل الجدول
+         بترجع فاضية فالفورم يطلع من غير أي صنف. بنقرا من نفس دالة السيرفر اللي فورم التذكرة بيستخدمها. */
+      let _rows = [];
+      try {
+        const res = await db.from('inventory_catalog').select('code,name,unit,category').order('name', { ascending: true });
+        if (!res.error && Array.isArray(res.data) && res.data.length) _rows = res.data;
+      } catch (eT) { /* تجاهل */ }
+      if (!_rows.length) {
+        try {
+          const rr = await db.rpc('hd_items_for_request');
+          if (!rr.error && Array.isArray(rr.data)) {
+            _rows = rr.data.map(function (x) { return { code: x.code, name: x.name, unit: x.unit || 'قطعة', category: x.category || '' }; });
+          }
+        } catch (eR) { /* تجاهل */ }
+      }
+      if (!_rows.length && Array.isArray(window.__nzReqItems) && window.__nzReqItems.length) {
+        _rows = window.__nzReqItems.map(function (x) { return { code: x.code, name: x.name, unit: x.unit || 'قطعة', category: x.category || '' }; });
+      }
+      window.__srCatalog = _rows;
     } catch (e) {
       console.error('inventory catalog load:', e);
       window.__srCatalog = [];
