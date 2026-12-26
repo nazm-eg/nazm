@@ -355,7 +355,7 @@
     var total = Number(f.ticketsAssigned || 0);
     var line;
     var word = function (n) { return (n === 1) ? 'مهمة واحدة' : (n === 2 ? 'مهمتين' : (n <= 10 ? 'مهام' : 'مهمة')); };
-    if (!total) line = 'مفيش بيانات كافية في الفترة — مفيش مهام مسندة مسجلة.';
+    if (!total) line = 'الموظف ' + ((emp && (emp.name || emp.userName)) || '') + ' مالوش أي مهام مسندة له في الفترة (' + p.label + ') — الأرقام تحت بتاعته هو، مش الطابور العام.';
     else line = 'أنجزت ' + done + ' من ' + total + ' ' + word(total) + ' مسندة (' + Math.round((done * 100) / total) + '%).';
     var over = f.overdueCount ? ('متأخرات: ' + f.overdueCount + ' — تحتاج مراجعة.') : 'مفيش متأخرات.';
     return { line: line, overdueLine: over };
@@ -487,6 +487,10 @@
       window.__nzEmpMvTried = true;
       try { if (typeof window.nzLoadLastMoves === 'function') { window.nzLoadLastMoves(true); setTimeout(function () { try { render(); } catch (e) { /* تجاهل */ } }, 1800); } } catch (e) { /* تجاهل */ }
     }
+    if (!emp) {
+      body.appendChild(el('div', 'mt-2 rounded-2xl bg-rose-50 border border-rose-300 p-3 text-xs font-bold text-rose-900', 'الموظف اللي في الخانة مش موجود في قائمة الموظفين المحمّلة على الجهاز — اختار موظف من القائمة تاني. مفيش أرقام بتتحسب لموظف مش معروف.'));
+      return;
+    }
     var facts = emp ? factsFor(emp, p.from, p.to) : {};
     window.__nzEmpFacts = facts;
     var keys = (emp && ROLE_KEYS[roleKeyOfUser(emp)]) || DEFAULT_KEYS;
@@ -509,6 +513,14 @@
     hero.appendChild(el('div', 'text-[11px] font-bold text-teal-100 mt-1', hl.overdueLine));
     hero.appendChild(el('div', 'text-[10px] text-teal-200 mt-1', 'مؤشر نشاط وصفي (المقفول من المسند + المتأخرات) — مش تقييم رسمي، ومفيش خصم أوتوماتيك. التقييم بالدرجات بيتحسب بنموذج H34/H36.'));
     body.appendChild(hero);
+    /* .567 — الطابور العام من نفس دالة كروت شاشة المتابعة (مصدر واحد) */
+    try {
+      if (typeof window.nzTkCounts === 'function') {
+        var q = window.nzTkCounts();
+        body.appendChild(el('div', 'mt-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] font-bold text-slate-700 leading-6',
+          'الطابور العام دلوقتي (نفس أرقام كروت شاشة المتابعة): مفتوح ' + q.open + ' · بانتظار قرارك ' + q.waiting + ' · متأخر أكثر من ٤٨ ساعة ' + q.late + ' · مغلق اليوم ' + q.closedToday));
+      }
+    } catch (e) { /* تجاهل */ }
 
     /* جدول الأرقام */
     var box = el('div', 'mt-3 rounded-2xl border border-slate-200 bg-white overflow-hidden');

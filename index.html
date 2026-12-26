@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.566";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.567";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6591,6 +6591,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         }
         if (trackFilter !== 'all' && t.track !== trackFilter) return false;
         const isClosed = (typeof nzTicketIsClosed === 'function') ? nzTicketIsClosed(t) : (t.status === 'مغلق' || t.status.includes('استعادة'));
+        /* .567 — فلتر كروت المتابعة: نفس تعريف الرقم في nzTkCounts بالحرف */
+        if (window.nzTkKpiFilter) {
+          const kf = window.nzTkKpiFilter;
+          if (kf === 'open' && isClosed) return false;
+          if (kf === 'waiting' && (isClosed || !(typeof window.nzTkIsWaiting === 'function' && window.nzTkIsWaiting(t)))) return false;
+          if (kf === 'late' && (isClosed || !(typeof window.nzTkIsLate === 'function' && window.nzTkIsLate(t)))) return false;
+          if (kf === 'closedToday' && !(isClosed && String(t.resolvedAt || '').slice(0, 10) === new Date().toISOString().slice(0, 10))) return false;
+        }
         if (statusFilter === 'open' && isClosed) return false;
         if (statusFilter === 'closed' && !isClosed) return false;
         // فلتر التاريخ: للمقفولة على تاريخ القفل، وللمفتوحة على تاريخ الإنشاء
@@ -11047,7 +11055,7 @@ window.nzAbout = function () {
   <script src="sync.js?v=5.1"></script>
   <!-- ملفات مش لازمة لأول رسمة: بتتحمّل بعد ما الصفحة تتفرز (أسرع في الفتح البارد) -->
   <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=3.4"></script>
-<script defer src="nz-employee-report.js?v=2.9"></script><script defer src="offline-auth.js?v=1.2"></script>
+<script defer src="nz-employee-report.js?v=3.0"></script><script defer src="offline-auth.js?v=1.2"></script>
   <script>
   /* ===== رفع سجلات الحضور والمأموريات للسيرفر (مستقل عن أي موديول) ===== */
   (function () {
@@ -24287,9 +24295,12 @@ window.nzActivatePendingProfile = async function (user) {
   function roleKeySafe(){ try { return String((typeof state !== 'undefined' && state.session && state.session.role) || ''); } catch (e) { return ''; } }
   /* العدّاد بيستخدم نفس تعريف القايمة والتقرير — دالة واحدة */
   function isClosed(t){ return (typeof window.nzTicketIsClosed === 'function') ? window.nzTicketIsClosed(t) : false; }
-  function kpi(label, val, tone){
+  /* .567 — كل كارت فيه رقم بيضغط: يفتح القايمة المفلترة على نفس الحالة، وبنفس الدالة اللي حسبت الرقم */
+  function kpi(label, val, tone, status){
     var map = { red:'#b91c1c', amber:'#b45309', teal:'#0f766e', green:'#15803d', slate:'#334155' };
-    return '<div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-center">' +
+    var on = (status && window.nzTkKpiFilter === status) ? ' ring-2 ring-teal-700 bg-teal-50' : '';
+    var act = status ? ' role="button" tabindex="0" onclick="window.nzTkKpi&&window.nzTkKpi(\'' + status + '\')" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){window.nzTkKpi&&window.nzTkKpi(\'' + status + '\')}" style="cursor:pointer"' : '';
+    return '<div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-center' + on + '"' + act + '>' +
       '<div class="text-[10px] font-bold text-slate-500">' + label + '</div>' +
       '<div class="text-lg font-black" style="color:' + (map[tone]||map.slate) + '">' + val + '</div></div>';
   }
@@ -24308,21 +24319,37 @@ window.nzActivatePendingProfile = async function (user) {
     } catch (e) { /* تجاهل */ }
     return true;
   };
+  /* مصدر واحد للعدادات: نفس الدوال بتغذّي الكروت والقايمة اللي بتفتح منها ونفسها تقرأ منها الشاشات التانية */
+  window.nzTkIsLate = function(t, now){
+    var ts = Date.parse(String((t && (t.createdAt||t.created_at))||'').replace(' ','T'));
+    return isFinite(ts) && ((now||Date.now()) - ts) > 48*3600*1000;
+  };
+  window.nzTkIsWaiting = function(t){ return /بانتظار|مستني|معلّق|معلق/.test(String((t && t.status)||'')); };
+  window.nzTkCounts = function(){
+    var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets.filter(window.nzTicketInScope) : [];
+    var open = all.filter(function(t){ return !isClosed(t); });
+    var now = Date.now();
+    var todayKey = new Date().toISOString().slice(0,10);
+    var c = { open: open.length, waiting: 0, late: 0, closedToday: 0 };
+    open.forEach(function(t){ if (window.nzTkIsWaiting(t)) c.waiting++; if (window.nzTkIsLate(t, now)) c.late++; });
+    all.forEach(function(t){ if (isClosed(t) && String(t.resolvedAt||'').slice(0,10) === todayKey) c.closedToday++; });
+    return c;
+  };
+  window.nzTkKpiFilter = window.nzTkKpiFilter || '';
+  window.nzTkKpi = function(key){
+    window.nzTkKpiFilter = (window.nzTkKpiFilter === key) ? '' : key;
+    try { setTab('follow'); } catch (e) { /* تجاهل */ }
+    try { if (typeof renderTicketsList === 'function') renderTicketsList(); else if (window.renderTicketsList) window.renderTicketsList(); } catch (e) { /* تجاهل */ }
+    try { var sec = document.getElementById('tickets-registry-section'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* تجاهل */ }
+  };
   function paintKpis(){
     var box = document.getElementById('tk-kpis');
     if (!box) return;
-    var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets.filter(window.nzTicketInScope) : [];
-    var open = all.filter(function(t){ return !isClosed(t); });
-    var waiting = open.filter(function(t){ return /بانتظار|مستني|معلّق|معلق/.test(String(t.status||'')); }).length;
-    var now = Date.now();
-    var late = open.filter(function(t){
-      var ts = Date.parse(String(t.createdAt||'').replace(' ','T'));
-      return isFinite(ts) && (now - ts) > 48*3600*1000;
-    }).length;
-    var todayKey = new Date().toISOString().slice(0,10);
-    var closedToday = all.filter(function(t){ return isClosed(t) && String(t.resolvedAt||'').slice(0,10) === todayKey; }).length;
-    box.innerHTML = kpi('مفتوح', open.length, 'red') + kpi('متأخر (أكثر من 48 ساعة)', late, 'amber') +
-                    kpi('بانتظار قرارك', waiting, 'teal') + kpi('مغلق اليوم', closedToday, 'green');
+    var c = window.nzTkCounts();
+    var names = { open:'مفتوح', late:'متأخر أكثر من ٤٨ ساعة', waiting:'بانتظار قرارك', closedToday:'مغلق اليوم' };
+    box.innerHTML = kpi('مفتوح', c.open, 'red', 'open') + kpi('متأخر (أكثر من 48 ساعة)', c.late, 'amber', 'late') +
+                    kpi('بانتظار قرارك', c.waiting, 'teal', 'waiting') + kpi('مغلق اليوم', c.closedToday, 'green', 'closedToday') +
+                    (window.nzTkKpiFilter ? '<div class="mt-1 text-[11px] font-extrabold text-teal-900 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2"><span>القايمة مفلترة: ' + (names[window.nzTkKpiFilter] || '') + '</span><button type="button" onclick="window.nzTkKpi&&window.nzTkKpi(\'' + window.nzTkKpiFilter + '\')" class="px-2 py-1 rounded-lg bg-teal-900 text-white text-[10px] font-extrabold cursor-pointer">مسح الفلتر</button></div>' : '');
   }
   function setTab(kind){
     cur = kind === 'new' ? 'new' : 'follow';
