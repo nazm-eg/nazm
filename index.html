@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.580";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.581";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3656,8 +3656,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function assetDeviceBlockHtml(idn) {
       if (!idn) return '';
       const NA = '<span class="text-slate-400">غير مسجل</span>';
-      const val = (v, ltr) => '<div class="font-bold text-slate-900 text-[13px] leading-snug break-words" ' + (ltr ? 'dir="ltr"' : '') + '>' + (String(v || '').trim() || NA) + '</div>';
-      const row = (label, html) => '<div class="py-1 border-b border-slate-100 last:border-0"><div class="text-[10px] text-slate-500 leading-tight">' + label + '</div>' + html + '</div>';
+      const val = (v, ltr) => '<div class="font-bold text-slate-900 text-[13px] leading-snug break-words text-right" ' + (ltr ? 'dir="ltr" style="text-align:right"' : '') + '>' + (String(v || '').trim() || NA) + '</div>';
+      const row = (label, html) => '<div class="py-1 border-b border-slate-100 last:border-0 text-right" dir="rtl"><div class="text-[10px] text-slate-500 leading-tight text-right">' + label + '</div>' + html + '</div>';
       const recA = (state.assets || []).find((x) => String(x.barcode || '') === String(idn.barcode || ''));
       const deptName = (function () {
         const did = String((recA && recA.departmentId) || idn.departmentId || '');
@@ -3669,16 +3669,20 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         try { if (recA && typeof nzAssetStatusView === 'function') { const v = nzAssetStatusView(recA); if (v && v.label) return v.label; } } catch (e) { }
         return (recA && recA.status) || '';
       })();
-      return '<div class="pt-2 mt-1 border-t border-slate-100">' +
-        '<div class="text-[11px] font-extrabold text-teal-900 mb-1">بيانات الجهاز المسجلة <span class="font-normal text-slate-500">(للقراءة فقط)</span></div>' +
+      /* .581 — الكارت يمين بالكامل، وأهم ٣ حقائق بس ظاهرة، والباقي تحت «تفاصيل أكتر» */
+      return '<div class="pt-2 mt-1 border-t border-slate-100" dir="rtl">' +
+        '<div class="text-[11px] font-extrabold text-teal-900 mb-1 text-right">بيانات الجهاز المسجلة</div>' +
         (idn.barcode ? row('كود الأصل', val(idn.barcode, true)) : '') +
         row('النوع', val(idn.type)) +
-        row('الماركة', val(idn.brand)) +
-        row('الموديل', val(idn.model)) +
-        row('الرقم المسلسل', val(idn.serial, true)) +
-        row('القسم', val(deptName)) +
         row('المكان داخل المنشأة', val(assetLocationText(idn))) +
-        row('الحالة', val(statusTxt)) +
+        '<div id="nz-dev-more" class="hidden">' +
+          row('الماركة', val(idn.brand)) +
+          row('الموديل', val(idn.model)) +
+          row('الرقم المسلسل', val(idn.serial, true)) +
+          row('القسم', val(deptName)) +
+          row('الحالة', val(statusTxt)) +
+        '</div>' +
+        '<button type="button" onclick="var m=document.getElementById(\'nz-dev-more\');if(m){m.classList.toggle(\'hidden\');this.textContent=m.classList.contains(\'hidden\')?\'تفاصيل أكتر\':\'إخفاء التفاصيل\';}" class="mt-1 text-[11px] font-extrabold text-teal-800 underline underline-offset-2 cursor-pointer">تفاصيل أكتر</button>' +
         '</div>';
     }
 
