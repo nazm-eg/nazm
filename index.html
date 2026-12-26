@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.572";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.573";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -20864,12 +20864,95 @@ window.nzFacItemsLoad = async function () {
   };
 
   function storedNotifs() { try { return JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]'); } catch (e) { return []; } }
+
+  /* .573 — الإشعارات كانت localStorage بس، فمحدش غير اللي عمل الحركة كان بيشوفها.
+     دلوقتي كل إشعار بيتكتب صف في app_notifications للمستلم الحقيقي، وبيتقرأ منها في الجرس. */
+  window.nzServerNotify = async function (n) {
+    try {
+      if (!n || !window.SB || !window.SB.db) return null;
+      const aud = n.audience || {};
+      let rec = null;
+      if (aud.type === 'user' && aud.id) rec = String(aud.id);
+      else if (aud.type === 'role' && aud.id) {
+        const rolesByAud = {
+          storekeeper: ['storekeeper', 'facility_storekeeper'],
+          branch_supervisor: ['branch_supervisor', 'general_supervisor'],
+          it_manager: ['it_manager', 'digital_transformation_facility'],
+          technician: ['technician', 'branch_technician']
+        };
+        const list = rolesByAud[String(aud.id)] || [String(aud.id)];
+        const fac = n.facilityId ? String(n.facilityId) : '';
+        let q = window.SB.db.from('hd_profiles').select('id,data').in('data->>role', list).limit(5);
+        if (fac) q = q.eq('data->>facilityId', fac);
+        const r1 = await q;
+        let rows = (r1 && r1.data) || [];
+        if (!rows.length && fac) {
+          const r2 = await window.SB.db.from('hd_profiles').select('id,data').in('data->>role', list).limit(5);
+          rows = (r2 && r2.data) || [];
+        }
+        if (rows.length) rec = String(rows[0].id);
+      }
+      if (!rec) return null;
+      const row = {
+        recipient_id: rec,
+        notification_type: n.kind || 'general',
+        title: String(n.title || ''),
+        message: String(n.body || n.text || ''),
+        request_no: n.requestId ? String(n.requestId) : null,
+        item_id: n.targetType === 'request' ? null : null,
+        metadata: { localId: n.id || null, targetType: n.targetType || null, targetId: n.targetId || null, senderName: n.senderName || null, facilityId: n.facilityId || null }
+      };
+      const ins = await window.SB.db.from('app_notifications').insert(row);
+      if (ins && ins.error) return 'ERR ' + ins.error.message;
+      return rec;
+    } catch (e) { return 'EX ' + e.message; }
+  };
+  window.nzLoadServerNotifs = async function () {
+    try {
+      if (!window.SB || !window.SB.db) return 0;
+      const me = (state.session && (state.session.userId || state.session.id)) || null;
+      if (!me) return 0;
+      const r = await window.SB.db.from('app_notifications').select('*').eq('recipient_id', String(me)).order('created_at', { ascending: false }).limit(100);
+      const rows = (r && r.data) || [];
+      state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+      const have = new Set(state.notifications.map(function (x) { return String(x.id); }));
+      let added = 0;
+      rows.forEach(function (row) {
+        const id = 'SRV-' + String(row.id);
+        if (have.has(id)) return;
+        const meta = row.metadata || {};
+        const item = {
+          id: id,
+          kind: row.notification_type || 'general',
+          title: row.title || '',
+          body: row.message || '',
+          text: (row.title || '') + ' — ' + (row.message || ''),
+          priority: 'important',
+          targetType: meta.targetType || null,
+          targetId: meta.targetId || null,
+          requestId: row.request_no || null,
+          senderName: meta.senderName || null,
+          facilityId: meta.facilityId || null,
+          createdAt: row.created_at,
+          time: '',
+          read: !!row.read_at,
+          serverId: row.id
+        };
+        state.notifications.push(item);
+        added++;
+      });
+      if (added && typeof window.nzRenderNotifs === 'function') { try { window.nzRenderNotifs(); } catch (e) { /* تجاهل */ } }
+      return added;
+    } catch (e) { return 0; }
+  };
   function persistNotif(n) {
     const list = storedNotifs();
     list.unshift(n);
     try { localStorage.setItem(NOTIF_KEY, JSON.stringify(list.slice(0, 300))); } catch (e) { /* تجاهل */ }
   }
+  try { if (n && typeof window.nzServerNotify === 'function') window.nzServerNotify(n); } catch (e) { /* تجاهل */ }
   function mergeStored() {
+    try { if (window.nzLoadServerNotifs) setTimeout(function () { window.nzLoadServerNotifs(); }, 1500); } catch (e) { /* تجاهل */ }
     const stored = storedNotifs();
     if (!stored.length) return;
     const ids = new Set((state.notifications || []).map((n) => n.id));
