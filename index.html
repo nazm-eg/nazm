@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.541";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.542";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -14375,6 +14375,33 @@ window.nzAbout = function () {
 
       // كل «طلبات المخزن» بقت من مصدر واحد: store_requests في الداتابيز.
       // الشاشات المحلية القديمة (st-*) فضلت في الكود كمرجع بس، ومش بتتعرض.
+      
+/* .542 — تحميل أصناف منشأة أمين المخزن من دالة السيرفر (مستقل عن المحمّل العام) */
+window.nzFacItemsLoad = async function () {
+  try {
+    const s = (typeof state !== 'undefined' && state.session) ? state.session : {};
+    const role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(s.role) : String(s.role || '');
+    const fac = s.facilityId || ((Array.isArray(s.facilityIds) && s.facilityIds[0]) || '');
+    if (role !== 'facility_storekeeper' || !fac) return false;
+    if (Array.isArray(window.__nzFacItems) && window.__nzFacItems.length) return true;
+    if (window.__nzFacItemsLoading) return false;
+    const db = window.SB && window.SB.db;
+    if (!db || typeof db.rpc !== 'function') return false;
+    window.__nzFacItemsLoading = 1;
+    const r = await db.rpc('hd_items_for_facility', { p_facility: fac });
+    window.__nzFacItemsLoading = 0;
+    if (r && !r.error && Array.isArray(r.data) && r.data.length) {
+      window.__nzFacItems = r.data.map(function (x) {
+        return { code: x.code, name: x.name, unit: x.unit || 'قطعة', category: x.category || '', qty: Number(x.qty) || 0 };
+      });
+      state.inventory = window.__nzFacItems.slice();
+      try { if (typeof window.stOpen === 'function') window.stOpen('items'); } catch (e) { /* تجاهل */ }
+      return true;
+    }
+    return false;
+  } catch (e) { window.__nzFacItemsLoading = 0; return false; }
+};
+
       window.stOpen = function (view) {
         if (typeof window.srOpen === 'function') return window.srOpen();
         if (view) return stShow(view);
@@ -15989,22 +16016,7 @@ window.nzAbout = function () {
         await _tick();
         const inv = res[0], mv = res[1], rq = res[2];
         if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
-        /* أمين مخزن المنشأة: الأصناف والرصيد من منشأته بس (دالة السيرفر مقفولة على منشأته) —
-           الرصيد الرئيسي مش بيظهرله، وده اللي بيطبّق عليه الصرف فعلًا على السيرفر. */
-        try {
-          const _s = state.session || {};
-          const _role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(_s.role) : String(_s.role || '');
-          const _fac = _s.facilityId || ((Array.isArray(_s.facilityIds) && _s.facilityIds[0]) || '');
-          if (_role === 'facility_storekeeper' && _fac) {
-            const _r = await db.rpc('hd_items_for_facility', { p_facility: _fac });
-            if (!_r.error && Array.isArray(_r.data) && _r.data.length) {
-              window.__nzFacItems = _r.data.map(function (x) {
-                return { code: x.code, name: x.name, unit: x.unit || 'قطعة', category: x.category || '', qty: Number(x.qty) || 0 };
-              });
-              state.inventory = window.__nzFacItems.slice();
-            }
-          }
-        } catch (eFac) { /* تجاهل */ }
+        try { if (window.nzFacItemsLoad) await window.nzFacItemsLoad(); } catch (eFac) { /* تجاهل */ }
         if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
         if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean);
         window.__nzBoot('inv:load:fetched');
@@ -18743,6 +18755,7 @@ window.nzAbout = function () {
 
       function itemsList() {
         /* أمين مخزن المنشأة: أصنافه هو بس، برصيد منشأته */
+        try { if (!Array.isArray(window.__nzFacItems) && window.nzFacItemsLoad) window.nzFacItemsLoad(); } catch (eF) { /* تجاهل */ }
         if (Array.isArray(window.__nzFacItems) && window.__nzFacItems.length) {
           return window.__nzFacItems.map((i) => ({ code: i.code, name: i.name || i.code, unit: i.unit || '', stock: Number(i.qty) || 0, kind: '', category: i.category || '', minQty: 0 }));
         }
