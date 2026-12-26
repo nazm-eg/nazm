@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.562";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.563";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -21149,8 +21149,9 @@ window.nzFacItemsLoad = async function () {
       if (role === 'employee') return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
       /* .561 — دور مش معروف = أقل صلاحيات (شاشات الموظف) + رسالة واضحة. ممنوع fail-open. */
       try { window.__nzUnknownRole = String(role || '') || 'unknown'; } catch (eU) { }
-      return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
-    } catch (e) { try { window.__nzUnknownRole = 'exception'; } catch (eU2) { } return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf']; }
+      /* .563 — تعريف منير: الدور المجهول = موظف بيفتح بلاغ: متابعة + بلاغاته + إشعاراته. بس. */
+      return ['dashboard', 'tickets', 'ntf'];
+    } catch (e) { try { window.__nzUnknownRole = 'exception'; } catch (eU2) { } return ['dashboard', 'tickets', 'ntf']; }
   };
   window.nzUnknownRoleBar = function () {
     try {
