@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.554";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.555";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -15984,8 +15984,8 @@ window.nzFacItemsLoad = async function () {
         if (id === 'items' && itemsAct) itemsAct.classList.remove('hidden');
         if (id === 'in' && receipt) { receipt.classList.remove('hidden'); if (window.nzInvRenderReceipts) window.nzInvRenderReceipts(); }
         if (id === 'reports' && stocktake) stocktake.classList.remove('hidden');
-        if (id === 'moves' && moves) { moves.classList.remove('hidden'); _nzPaneScroll(moves); window.nzInvRenderMoves(); }
-        if (id === 'reports' && reps) { reps.classList.remove('hidden'); _nzPaneScroll(reps); window.nzInvRenderReports(); }
+        if (id === 'moves' && moves) { moves.classList.remove('hidden'); window.nzInvRenderMoves(); setTimeout(function () { _nzPaneScroll(moves); }, 250); }
+        if (id === 'reports' && reps) { reps.classList.remove('hidden'); window.nzInvRenderReports(); setTimeout(function () { _nzPaneScroll(reps); }, 250); }
         window.scrollTo({ top: 0, behavior: 'auto' });
         Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
           const on = b.getAttribute('data-inv') === id;
