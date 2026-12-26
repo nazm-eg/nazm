@@ -650,6 +650,20 @@
       render(t.id);
       return;
     }
+    /* .602 — تكهين الجهاز: إجراء من التذكرة، بسبب إجباري، واعتماد من التحول الرقمي أو المشرف العام أو مدير النظام */
+    if (kind === 'decom') {
+      const why = String((window.prompt ? window.prompt('سبب التكهين (إجباري — ١٠ حروف على الأقل):', '') : '') || '').trim();
+      if (why.length < 10) { banner('سبب التكهين إجباري — ١٠ حروف على الأقل.'); return; }
+      const dev = deviceOf(t) || {};
+      if (!dev.barcode) { banner('التذكرة مش مربوطة بجهاز — التكهين بيتعمل من تذكرة جهاز.'); return; }
+      t.decommission = { reason: why, at: nowStr(), by: myName(), byId: myId(), status: 'pending', barcode: dev.barcode, stage: 'awaiting_general' };
+      t.waitingOn = { type: 'decom', at: nowStr(), detail: 'مستني اعتماد التكهين' };
+      pushHistory(t, 'طلب تكهين الجهاز — السبب: ' + why);
+      saveTicket(t, 'اتسجل طلب تكهين — مستني الاعتماد.');
+      try { if (window.nzNotifyStage) window.nzNotifyStage(t, 'awaiting_general'); } catch (e2) { /* تجاهل */ }
+      render(t.id);
+      return;
+    }
     if (kind === 'company') {
       return window.nztPartModal(t.id);
     }
@@ -883,6 +897,29 @@
     setTimeout(function () { try { window.nztSweepEscalations(); } catch (e) { /* تجاهل */ } }, 5000);
     setInterval(function () { try { window.nztSweepEscalations(); } catch (e) { /* تجاهل */ } }, 10 * 60 * 1000);
   } catch (e) { /* تجاهل */ }
+  /* .602 — اعتماد التكهين: بيغيّر حالة الجهاز لـ«مكهّن» ويسجّلها في تاريخه وخط التذكرة */
+  window.nztApproveDecom = function (ticketId) {
+    const t = ticketOf(ticketId);
+    if (!t || !t.decommission || t.decommission.status !== 'pending') return;
+    const role = String((typeof myRoleKey === 'function' ? myRoleKey() : '') || '');
+    const isAdmin = (typeof window.hasPermission === 'function' && window.hasPermission('admin_panel'));
+    const okRole = /branch_supervisor|general_supervisor|it_manager|digital_transformation_facility/.test(role);
+    if (!isAdmin && !okRole) { banner('اعتماد التكهين لمدير التحول الرقمي بالمنشأة أو المشرف العام أو مدير النظام.'); return; }
+    const bc = String(t.decommission.barcode || (deviceOf(t) || {}).barcode || '');
+    const a = (typeof state !== 'undefined' && Array.isArray(state.assets)) ? state.assets.find(function (x) { return String(x.barcode) === bc; }) : null;
+    if (!a) { banner('الجهاز مش موجود في الأصول — مش هينفع يتكهّن.'); return; }
+    a.status = 'مكهّن';
+    a.decommissionedAt = nowStr();
+    a.decommissionReason = t.decommission.reason;
+    a.decommissionTicket = t.id;
+    t.decommission.status = 'approved';
+    t.decommission.approvedBy = myName();
+    t.decommission.approvedAt = nowStr();
+    pushHistory(t, 'اعتماد تكهين الجهاز ' + bc + ' بمعرفة ' + myName());
+    saveTicket(t, 'اتعتمد التكهين — الجهاز ' + bc + ' خرج من الخدمة.');
+    try { if (window.nzNotifyStage) window.nzNotifyStage(t, 'awaiting_general'); } catch (e3) { /* تجاهل */ }
+    render(t.id);
+  };
   window.nztFinish = function (ticketId) {
     const t = ticketOf(ticketId);
     if (!t) return;
@@ -1469,6 +1506,7 @@
         cardTile(t.id, 'workorder', 'أمر شغل', 'يتنفذ ويتقفل') +
         cardTile(t.id, 'done', 'خلص / اتحين', 'تقفل التذكرة') +
         cardTile(t.id, 'company', 'محتاج قطعة غيار', 'تترفع للشركة') +
+        cardTile(t.id, 'decom', 'تكهين الجهاز', 'يخرج من الخدمة') +
       '</div>' +
       '<div id="nzt-close-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
