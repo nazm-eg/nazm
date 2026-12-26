@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.550";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.551";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5052,6 +5052,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
         panel.classList.toggle('hidden', panel.getAttribute('data-tab-panel') !== tabName);
       });
+      /* .551 — «طلبات المخزن» (st) شاشة فرعية: لو التاب اتفتح من الكود لازم الشاشة تفتح، مش تفضل فاضية */
+      if (tabName === 'st') { setTimeout(function () { try { if (typeof window.srOpen === 'function') window.srOpen(); } catch (e) { /* تجاهل */ } }, 150); }
       if (tabName === 'assets') {
         setTimeout(() => { try { if (window.nzRenderMovePending) window.nzRenderMovePending(); } catch (e) { /* تجاهل */ } }, 600);
       }
@@ -10989,7 +10991,7 @@ window.nzAbout = function () {
       }
     });
   </script>
-  <script src="sync.js?v=5.0"></script>
+  <script src="sync.js?v=5.1"></script>
   <!-- ملفات مش لازمة لأول رسمة: بتتحمّل بعد ما الصفحة تتفرز (أسرع في الفتح البارد) -->
   <script defer src="pwa.js?v=2.8"></script><script defer src="nz-report.js?v=1.8"></script><script defer src="nz-print-kit.js?v=3.4"></script>
 <script defer src="nz-employee-report.js?v=2.9"></script><script defer src="offline-auth.js?v=1.2"></script>

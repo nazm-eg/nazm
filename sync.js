@@ -686,7 +686,8 @@
       const p = window.nzSyncPending ? window.nzSyncPending() : {};
       /* أمين مخزن المنشأة بيقرا الأصناف من دالة السيرفر مش من الجدول، فمقارنة الأصناف كانت
          تطلع «٣٥ تغيير مش مرفوع» وتقفل زرار الخروج من غير ما يقصد. الأصناف مستثناة في وضعه. */
-      const _facMode = Array.isArray(window.__nzFacItems) && window.__nzFacItems.length > 0;
+      /* .551 — أمين مخزن المنشأة بيقرا الأصناف من دالة السيرفر، فمفيش تغييرات أصناف تتعلق بالخروج حتى لو الشاشة ماتفتحتش */
+      const _facMode = (Array.isArray(window.__nzFacItems) && window.__nzFacItems.length > 0) || String(((state.session||{}).role)||'') === 'facility_storekeeper';
       pend = Object.keys(p)
         .filter(function (k) { return k !== 'presence' && !(_facMode && k === 'inventory'); })
         .reduce(function (a, k) { return a + (p[k].up || 0) + (p[k].del || 0); }, 0);
