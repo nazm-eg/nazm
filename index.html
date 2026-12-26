@@ -199,7 +199,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.622";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.623";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11534,7 +11534,7 @@ window.nzAbout = function () {
                     '<button type="button" onclick="rqUnregisteredDevice()" class="mt-2 w-full text-right px-3 py-2 rounded-xl bg-white border border-teal-300 text-teal-900 text-[12px] font-extrabold cursor-pointer">سجّل طابعة مش موجودة في القايمة</button>';
                   return;
                 }
-                box.innerHTML = '<p class="text-[11px] text-rose-700">مقدرناش نحمّل الأجهزة — حاول تاني.</p>';
+                box.innerHTML = '<p class="text-[11px] text-rose-700">' + (_kind === 'printer' ? 'تعذر تحميل قايمة الطابعات — حدّث الصفحة أو اختار القسم تاني.' : 'مقدرناش نحمّل الأجهزة — حاول تاني.') + '</p>';
                 return;
               }
               const rows = (res && res.data) || [];
@@ -11546,7 +11546,7 @@ window.nzAbout = function () {
                   (String(rw.label || '').indexOf(code) > -1 ? '' : '<span class="block text-[11px] text-slate-500 mt-0.5 nz-sub" dir="ltr">' + code + '</span>') +
                 '</button>';
               }).join('');
-            }).catch(function () { box.innerHTML = '<p class="text-[11px] text-rose-700">مقدرناش نحمّل الأجهزة — حاول تاني.</p>'; });
+            }).catch(function () { box.innerHTML = '<p class="text-[11px] text-rose-700">' + (_kind === 'printer' ? 'تعذر تحميل قايمة الطابعات — حدّث الصفحة أو اختار القسم تاني.' : 'مقدرناش نحمّل الأجهزة — حاول تاني.') + '</p>'; });
             return;
           }
         } catch (e) { /* تجاهل */ }
@@ -12132,7 +12132,8 @@ window.nzAbout = function () {
             p_qty: qty || 1,
             p_app: (track === 'app_issue') ? rqVal('rq-app') : null,
             p_reason: (track === 'app_issue') ? rqVal('rq-reason') : null,
-            p_hp: rqVal('rq-hp')
+            p_hp: rqVal('rq-hp'),
+            p_asset: (String(window.__rqPickedBarcode || rqVal('rq-device') || '').trim() || null)
           });
           if (_rpc.error) throw new Error(_rpc.error.message);
           _srv = _rpc.data;
