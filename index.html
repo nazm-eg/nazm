@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.635";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.636";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3603,6 +3603,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try {
         const nav = document.getElementById('main-top-nav');
         const bar = document.getElementById('nz-back-bar');
+        /* .636 — كان بيكتب --nz-sticky-h بمعادلة تانية (من غير ارتفاع الهيدر) فبيغلب القياس الصحيح
+           ويزحزح العناصر اللاصقة ~58px بعد نص ثانية. بقى يفوّض القياس لدالة واحدة بس. */
+        if (typeof window.nzHeaderMeasure === 'function') { window.nzHeaderMeasure(); return; }
         let h = 0;
         if (nav && !nav.classList.contains('hidden')) h = nav.getBoundingClientRect().height;
         if (bar && !bar.classList.contains('hidden')) h += bar.getBoundingClientRect().height;
@@ -24407,6 +24410,8 @@ window.nzFacItemsLoad = async function () {
     document.body.classList.toggle('nz-bar-on', visible);
     const t = document.getElementById('nz-bar-title');
     if (t) t.textContent = overlayOpen() ? 'شاشة فرعية' : '';
+    /* .636 — إعادة حساب --nz-tabs-top هنا (فتح/قفل أوفرلاي) بدل المؤقت كل 4 ثواني */
+    try { if (typeof window.nzTabsTopSync === 'function') window.nzTabsTopSync(); } catch (eT) { /* تجاهل */ }
   }
   window.nzCloseOverlays = function () {
     OVERLAYS.forEach((id) => {
@@ -25566,12 +25571,16 @@ window.nzActivatePendingProfile = async function (user) {
 (function () {
   'use strict';
   var ENTITY_FULL = null;
+  var lastBarH = 57; /* .636 — آخر ارتفاع معروف للشريط العلوي (57px = 56 min-height + padding) */
   function px(n) { return Math.round(n) + 'px'; }
   function measure() {
     try {
       var root = document.documentElement.style;
       var bar = document.getElementById('nz-globalbar');
-      var barH = (bar && getComputedStyle(bar).display !== 'none') ? bar.getBoundingClientRect().height : 0;
+      /* .636 — ارتفاع الشريط بـoffsetHeight، ولو مخفي بنحتفظ بآخر ارتفاع معروف بدل ما نصفّره
+         (كان بيكتب 0px وبعدها 57px فالهيدر بيتزح 57 بكسل بعد التحميل) */
+      if (bar && getComputedStyle(bar).display !== 'none') { var _bh = bar.offsetHeight || 0; if (_bh > 0) lastBarH = _bh; }
+      var barH = lastBarH;
       var hdr = document.querySelector('#main-app-shell > header');
       var hdrH = (hdr && getComputedStyle(hdr).display !== 'none') ? hdr.getBoundingClientRect().height : 0;
       var nav = document.getElementById('main-top-nav');
@@ -26664,8 +26673,10 @@ window.nzRefreshFacilities = async function () {
 <script>(function(){
   function setTop(){
     try{
+      /* .636 — الارتفاع من offsetHeight مش من r.bottom: r.bottom نسبة للشاشة وبتتغير مع السكرول،
+         وكانت بتتكتب في --nz-tabs-top كل 4 ثواني فبتزحزح شريط التابات لحد 347 بكسل. */
       var h=0;
-      ['nz-globalbar','main-top-nav'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e);if(cs.position!=='sticky'&&cs.position!=='fixed')return;var r=e.getBoundingClientRect();if(r.height>0&&r.bottom>0)h=Math.max(h,r.bottom);});
+      ['nz-globalbar','main-top-nav'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e);if(cs.position!=='sticky'&&cs.position!=='fixed')return;h+=e.offsetHeight||0;});
       document.documentElement.style.setProperty('--nz-tabs-top', Math.round(h+4)+'px');
       var sb=document.querySelector('[data-nav-group="store"]');
       if(sb){ if(!sb.getAttribute('title')) sb.setAttribute('title','المخزن'); if(!sb.getAttribute('aria-label')) sb.setAttribute('aria-label','المخزن'); }
@@ -26674,7 +26685,9 @@ window.nzRefreshFacilities = async function () {
   setTop();
   window.addEventListener('load',setTop);
   window.addEventListener('resize',setTop);
-  setInterval(setTop, 4000);
+  /* .636 — شيلنا المؤقت اللي كان بيشغّل setTop كل 4 ثواني: هو اللي كان بيرجّع الرعشة.
+     بدله نداء صريح عند load/resize وكل مرة يتغيّر الأوفرلاي (من sync). */
+  window.nzTabsTopSync = setTop;
 })();</script><script>(function(){var b=(window.NAZM_BUILD_HTML||"1");document.write('<script src="./nz-ticket-simple.js?v='+b+'"><\/script>');})();</script>
 <script id="nz-meddev-sysusers-js">
 /* ===== أجهزة المعمل والأشعة + سجل مستخدمي أنظمة الهيئة (جوه نُظُم) ===== */
