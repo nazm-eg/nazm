@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.649";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.650";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -5002,6 +5002,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             b.classList.toggle('hidden', b.getAttribute('data-inv') !== 'in');
           });
           if (window.__nzInvTab !== 'in' && window.nzInvTab) window.nzInvTab('in');
+          if (window.nzLoadReceiptItems) window.nzLoadReceiptItems();
         }
       } catch (eFacInv) { /* تجاهل */ }
       // طلبات تعديل المخزن اتشالت من الواجهة — الأصناف والوارد بس
@@ -8829,14 +8830,32 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         const previous = el.value;
         const qEl = document.querySelector('[data-nz-item-q="' + id + '"]');
         const query = qEl ? qEl.value : '';
-        const list = (state.inventory || []).filter(item => (window.nzItemHit ? window.nzItemHit(query, item) : true));
+        /* .650 — لو مجموعة المخزن مش مقروءة للحساب، قايمة الاستلام بتتغذى من دالة السيرفر */
+        let _nzSrc = (state.inventory || []);
+        if (!_nzSrc.length && id === 'receipt-item-code' && Array.isArray(window.__nzReceiptItems)) _nzSrc = window.__nzReceiptItems;
+        const list = _nzSrc.filter(item => (window.nzItemHit ? window.nzItemHit(query, item) : true));
         el.innerHTML = '<option value="">' + (query ? ('نتايج البحث (' + list.length + ')') : 'اختر الصنف') + '</option>' + list.map(item =>
           '<option value="' + escapeEquipmentHtml(item.code) + '">' +
           escapeEquipmentHtml(window.nzItemLabel ? window.nzItemLabel(item) : (item.name + ' — ' + item.code)) +
           '</option>').join('');
-        if ((state.inventory || []).some(item => item.code === previous)) el.value = previous;
+        if (_nzSrc.some(item => item.code === previous)) el.value = previous;
       });
     }
+    /* .650 — أمين مخزن المنشأة مش قادر يقرا مجموعة المخزن (hd_can_see_warehouse بيستثنيه)،
+       فقايمة «اختر الصنف» في الاستلام كانت فاضية. بنجيبها من دالة على السيرفر بترجع كود+اسم+وحدة بس. */
+    window.nzLoadReceiptItems = async function () {
+      try {
+        if ((state.inventory || []).length) return false;
+        const db = window.SB && window.SB.db;
+        if (!db) return false;
+        const res = await db.rpc('nz_items_for_receipt');
+        if (res && res.error) { console.warn('[nz] receipt items', res.error.message || res.error); return false; }
+        const rows = Array.isArray(res && res.data) ? res.data : [];
+        window.__nzReceiptItems = rows.map(function (x) { return { code: String(x.code || ''), id: String(x.code || ''), name: String(x.name || ''), unit: String(x.unit || '') }; });
+        if (typeof populateInventoryWorkflowItemOptions === 'function') populateInventoryWorkflowItemOptions();
+        return window.__nzReceiptItems.length > 0;
+      } catch (e) { return false; }
+    };
     /* بحث فوري فوق كل اختيار صنف: يفلتر القايمة بالاسم أو الكود (مشترك لكل الشاشات) */
     const NZ_ITEM_SELECTS = ['receipt-item-code','adjustment-item-code','admin-inv-edit-item','sc-in-item','sc-out-item','rq-item'];
     /* فلترة قايمة موجودة أصلًا من غير ما نعيد بناءها */
@@ -16582,9 +16601,12 @@ window.nzFacItemsLoad = async function () {
         if (id === 'moves' && moves) { moves.classList.remove('hidden'); window.nzInvRenderMoves(); setTimeout(function () { _nzPaneScroll(moves); }, 250); }
         if (id === 'reports' && reps) { reps.classList.remove('hidden'); window.nzInvRenderReports(); setTimeout(function () { _nzPaneScroll(reps); }, 250); }
         window.scrollTo({ top: 0, behavior: 'auto' });
+        /* .650 — الـclassName تحت بيمسح hidden، فبنخفي تابات المخزن لأمين المنشأة هنا: «الوارد» بس. */
+        const _rkF650 = (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state && state.session) ? normalizeRoleKey(state.session.role) : '';
         Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
           const on = b.getAttribute('data-inv') === id;
           b.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer ' + (on ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100');
+          if (_rkF650 === 'facility_storekeeper') b.classList.toggle('hidden', b.getAttribute('data-inv') !== 'in');
         });
       } catch (e) { /* تجاهل */ }
     };
