@@ -856,6 +856,33 @@
     saveTicket(t, 'التذكرة #' + t.id + ' متوقفة على ' + (labels[kind] || kind));
     render(t.id);
   };
+  /* .601 — التصعيد التلقائي: أي تذكرة مفتوحة عدّت ٢٤ ساعة من غير إغلاق تتصعّد للمشرف العام مرة واحدة */
+  window.nztSweepEscalations = function () {
+    try {
+      const list = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets : [];
+      const now = Date.now();
+      list.forEach(function (t) {
+        try {
+          if (!t || t.escalatedAt) return;
+          const st = String(t.status || '');
+          if (st.indexOf('مغلق') > -1 || st.indexOf('تمت استعادة') > -1 || st.indexOf('مرفوض') > -1) return;
+          const base = (t.waitingOn && t.waitingOn.at) || t.createdAt;
+          const ts = new Date(String(base || '').replace(' ', 'T')).getTime();
+          if (!ts || isNaN(ts)) return;
+          if (now - ts < 24 * 3600 * 1000) return;
+          t.escalatedAt = nowStr();
+          t.waitingOn = { type: 'supervisor', at: nowStr(), detail: 'تصعيد تلقائي — ٢٤ ساعة من غير إغلاق' };
+          pushHistory(t, 'تصعيد تلقائي للمشرف العام بعد ٢٤ ساعة من غير إغلاق');
+          saveTicket(t, 'تصعيد تلقائي');
+          try { if (window.nzNotifyStage) window.nzNotifyStage(t, 'awaiting_general'); } catch (e2) { /* تجاهل */ }
+        } catch (e1) { /* تجاهل */ }
+      });
+    } catch (e) { /* تجاهل */ }
+  };
+  try {
+    setTimeout(function () { try { window.nztSweepEscalations(); } catch (e) { /* تجاهل */ } }, 5000);
+    setInterval(function () { try { window.nztSweepEscalations(); } catch (e) { /* تجاهل */ } }, 10 * 60 * 1000);
+  } catch (e) { /* تجاهل */ }
   window.nztFinish = function (ticketId) {
     const t = ticketOf(ticketId);
     if (!t) return;
