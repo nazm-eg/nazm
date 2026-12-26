@@ -667,7 +667,9 @@
  if (old) old.remove();
  const comps = (typeof state !== 'undefined' && Array.isArray(state.companies)) ? state.companies.map(function (c) { return String((c && (c.name || c.id)) || ''); }).filter(Boolean) : [];
  const items = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
- const parts = items.filter(function (x) { return x && (/part/i.test(String(x.kind || '')) || /قطعة/.test(String(x.category || '')) || /قطعة/.test(String(x.name || ''))); });
+ const _parts = items.filter(function (x) { return x && (/part/i.test(String(x.kind || '')) || /قطعة/.test(String(x.category || '')) || /قطعة/.test(String(x.name || ''))); });
+ /* لو مفيش أصناف متعلمة «قطعة غيار»، نعرض كل أصناف المخزن بدل قايمة فاضية */
+ const parts = _parts.length ? _parts : items.filter(function (x) { return x && x.code; });
  const wrap = document.createElement('div');
  wrap.id = 'nzt-part-modal';
  wrap.style.cssText = 'position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
@@ -684,10 +686,12 @@
    + '<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1"><label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">الكمية</label>'
    + '<input id="nzt-part-qty" type="number" min="1" value="1" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" /></div>'
    + '<div style="flex:2"><label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">الشركة</label>'
-   + '<select id="nzt-part-company" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">'
-   + '<option value="">— اختار الشركة —</option>' + comps.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('')
-   + '</select>'
-   + (comps.length ? '' : '<div style="color:#b91c1c;font-size:10.5px;font-weight:800;margin-top:4px">مفيش شركات مسجلة — سجّل الشركة من «إعدادات الشركات» الأول.</div>')
+   + (comps.length
+        ? '<select id="nzt-part-company" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">'
+          + '<option value="">— اختار الشركة —</option>' + comps.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('')
+          + '</select>'
+        : '<input id="nzt-part-company-free" placeholder="اسم الشركة" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" />'
+          + '<div style="color:#64748b;font-size:10px;font-weight:700;margin-top:4px">مفيش شركات مسجلة في النظام — اكتب اسم الشركة بإيدك.</div>')
    + '</div></div>'
    + '<input id="nzt-part-invoice" placeholder="رقم الفاتورة / أمر الشراء (اختياري)" style="width:100%;margin-top:8px;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" />'
    + '<div id="nzt-part-err" style="display:none;color:#b91c1c;font-size:11px;font-weight:800;margin-top:8px"></div>'
@@ -705,15 +709,16 @@
  const freeEl = document.getElementById('nzt-part-free');
  const qtyEl = document.getElementById('nzt-part-qty');
  const compEl = document.getElementById('nzt-part-company');
+ const compFreeEl = document.getElementById('nzt-part-company-free');
  const invEl = document.getElementById('nzt-part-invoice');
  const code = String((sel && sel.value) || '').trim();
  const freeName = String((freeEl && freeEl.value) || '').trim();
  const qty = parseInt((qtyEl && qtyEl.value) || '0', 10) || 0;
- const company = String((compEl && compEl.value) || '').trim();
+ const company = String((compEl && compEl.value) || (compFreeEl && compFreeEl.value) || '').trim();
  const invoiceNo = String((invEl && invEl.value) || '').trim();
  if (!code && freeName.length < 2) return fail('اختار قطعة من المخزن أو اكتب اسمها.');
  if (qty < 1) return fail('الكمية لازم 1 أو أكتر.');
- if (!company) return fail('اختار الشركة اللي هتترفع لها القطعة.');
+ if (!company) return fail('اكتب اسم الشركة اللي هتترفع لها القطعة.');
  const item = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.filter(function (x) { return String(x && x.code) === code; })[0] : null;
  const itemName = item ? String(item.name || code) : freeName;
  const rowId = 'SR-' + Date.now().toString(36).toUpperCase();
