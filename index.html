@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.576";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.577";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11417,6 +11417,30 @@ window.nzAbout = function () {
       window.rqRenderDeptDevices = function () {
         const box = rqEl('rq-dev-list');
         if (!box) return;
+        /* .577 — للزائر: الأجهزة من دالة سيرفر محكومة (مكان + كود بس، من غير مسلسل ولا موديل) */
+        try {
+          const _isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff');
+          const _facEl = document.getElementById('guest-facility');
+          const _facId = _facEl ? _facEl.value : '';
+          const _depId = rqVal('rq-dept');
+          if (!_isStaff && _facId && _depId && window.SB && window.SB.db) {
+            const _kind = rqTrack === 'toner_req' ? 'printer' : 'device';
+            const _pick = _kind === 'printer' ? 'rqPickPrinter' : 'rqPickDevice';
+            box.innerHTML = '<p class="text-[11px] text-slate-500">بيتم تحميل الأجهزة…</p>';
+            window.SB.db.rpc('nz_public_devices', { p_facility: _facId, p_department: _depId }).then(function (res) {
+              const rows = (res && res.data) || [];
+              if (!rows.length) { box.innerHTML = '<p class="text-[11px] text-slate-500">مفيش أجهزة مسجلة في القسم ده — اختار قسم تاني.</p>'; return; }
+              box.innerHTML = rows.map(function (rw) {
+                const code = String(rw.code || '');
+                return '<button type="button" data-barcode="' + code + '" onclick="' + _pick + '(\'' + code + '\')" class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer">' +
+                  '<span class="block text-[13px] font-extrabold text-slate-900">' + String(rw.label || code) + '</span>' +
+                  '<span class="block text-[11px] text-slate-500 mt-0.5" dir="ltr">' + code + '</span>' +
+                '</button>';
+              }).join('');
+            }).catch(function () { box.innerHTML = '<p class="text-[11px] text-rose-700">مقدرناش نحمّل الأجهزة — حاول تاني.</p>'; });
+            return;
+          }
+        } catch (e) { /* تجاهل */ }
         const kind = rqTrack === 'toner_req' ? 'printer' : 'device';
         const assets = rqDeptAssets(kind);
         const pickFn = kind === 'printer' ? 'rqPickPrinter' : 'rqPickDevice';
