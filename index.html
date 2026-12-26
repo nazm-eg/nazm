@@ -199,7 +199,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.620";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.621";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6651,9 +6651,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         .toLowerCase();
 
       const filtered = state.tickets.filter((t) => {
-        /* .585 — أي بلاغ اختبار ميتعرضش في القايمة */
-        if (window.nzIsQa && window.nzIsQa(t)) return false;
-        if (typeof window.nzTicketInScope === 'function') { if (!window.nzTicketInScope(t)) return false; }
+        /* .621 — نفس تعريف الكروت بالحرف */
+        if (typeof window.nzTkVisible === 'function') { if (!window.nzTkVisible(t)) return false; }
+        else if (window.nzIsQa && window.nzIsQa(t)) return false;
+        else if (typeof window.nzTicketInScope === 'function') { if (!window.nzTicketInScope(t)) return false; }
         else {
           if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
           if (state.session.mode === 'staff' && window.nzIsStoreRole() && t.track !== 'new_device_req') return false;
@@ -6691,7 +6692,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       });
 
       if (!filtered.length) {
-        container.innerHTML = '<div class="text-xs text-slate-500 p-4 text-center">لا توجد تذاكر مطابقة للتصفية أو البحث الحالي.</div>';
+        var _totalTk = (state.tickets || []).length;
+        var _visTk = (state.tickets || []).filter(function (x) { return !(window.nzTkVisible && !window.nzTkVisible(x)); }).length;
+        var _tkMsg = !_totalTk ? 'مفيش تذاكر مسجلة لسه.'
+          : (!_visTk ? 'مفيش تذاكر في نطاق حسابك — فيه تذاكر مسجلة بس مش ضمن منشآتك.'
+            : 'لا توجد تذاكر مطابقة للتصفية أو البحث الحالي.');
+        container.innerHTML = '<div class="text-xs text-slate-500 p-4 text-center">' + _tkMsg + '</div>';
         return;
       }
 
@@ -11832,7 +11838,7 @@ window.nzAbout = function () {
       window.rqTrack = async function () {
         const out = rqEl('rq-track-out');
         const idv = String(rqVal('rq-track-id') || '').toUpperCase();
-        const ph = rqVal('rq-track-phone');
+        const ph = (window.nzNormPhone ? window.nzNormPhone(rqVal('rq-track-phone')) : rqVal('rq-track-phone'));
         if (!idv || !ph) { if (out) out.innerHTML = '<div class="text-rose-700 font-bold">اكتب رقم التذكرة ورقم الهاتف.</div>'; return; }
         if (out) out.innerHTML = '<div class="text-slate-500">بيدور…</div>';
         let r = null;
@@ -12116,7 +12122,7 @@ window.nzAbout = function () {
           const _pickItem = (track === 'consumable_req' || track === 'toner_req' || track === 'new_device_req') ? rqVal('rq-item') : null;
           const _rpc = await window.SB.db.rpc('nz_public_ticket_submit', {
             p_name: rqVal('guest-name') || (s && s.userName) || '',
-            p_phone: rqVal('guest-phone'),
+            p_phone: (window.nzNormPhone ? window.nzNormPhone(rqVal('guest-phone') || (s && s.phone) || '') : (rqVal('guest-phone') || (s && s.phone) || '')),
             p_facility: (s && s.facilityId) || rqVal('guest-facility'),
             p_track: track,
             p_summary: summary,
@@ -24809,8 +24815,14 @@ window.nzActivatePendingProfile = async function (user) {
   };
   window.nzTkHolderFilter = '';
   window.nzTkHolderToggle = function (h) { window.nzTkHolderFilter = (window.nzTkHolderFilter === h) ? '' : h; try { if (typeof renderTicketsList === 'function') renderTicketsList(); } catch (e) { /* تجاهل */ } };
+  /* .621 — تعريف واحد لـ«التذكرة اللي تتحسب وتتعرض»: مفيش QA + داخل النطاق */
+  window.nzTkVisible = function (t) {
+    if (!t) return false;
+    if (window.nzIsQa && window.nzIsQa(t)) return false;
+    return (typeof window.nzTicketInScope === 'function') ? !!window.nzTicketInScope(t) : true;
+  };
   window.nzTkCounts = function(){
-    var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets.filter(window.nzTicketInScope) : [];
+    var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets.filter(window.nzTkVisible) : [];
     var open = all.filter(function(t){ return !isClosed(t); });
     var now = Date.now();
     var todayKey = new Date().toISOString().slice(0,10);
