@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.651";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.652";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -7022,9 +7022,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     async function refreshEquipmentRequestFromCloud(ticketId) {
       const db = window.SB && window.SB.db;
       if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز.');
+      /* .652 — نفس قاعدة .651: فشل القراءة بعد نجاح الكتابة مش فشل للعملية.
+         الحساب اللي مش قادر يقرا التذكرة (RLS) مايتقالوش «تعذر حفظ القرار» وهو اتحفظ فعلًا. */
       const result = await db.from('hd_records').select('data')
-        .eq('collection', 'tickets').eq('id', ticketId).single();
+        .eq('collection', 'tickets').eq('id', ticketId).maybeSingle();
       if (result.error) throw result.error;
+      if (!result.data || !result.data.data) return false;
       const latest = result.data.data;
       const index = state.tickets.findIndex(function (item) { return item.id === ticketId; });
       if (index >= 0) state.tickets[index] = latest;
