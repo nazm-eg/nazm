@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.584";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.585";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6610,6 +6610,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         .toLowerCase();
 
       const filtered = state.tickets.filter((t) => {
+        /* .585 — أي بلاغ اختبار ميتعرضش في القايمة */
+        if (window.nzIsQa && window.nzIsQa(t)) return false;
         if (typeof window.nzTicketInScope === 'function') { if (!window.nzTicketInScope(t)) return false; }
         else {
           if (state.session.mode === 'guest' && t.facilityId !== state.session.facilityId) return false;
