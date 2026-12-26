@@ -615,12 +615,12 @@
     if (kind === 'store') {
       const reqs = linkedRequests(t);
       if (!reqs.length && !t.itemId && !t.itemName) {
+        /* .592 — ممنوع «طلب» قبل بنود: التذكرة ماتتحركش من مكانها، والفورم يتفتح بس */
         const t2 = ticketOf(ticketId);
         t2.storeDraft = true;
-        t2.waitingOn = { type: 'store', at: nowStr(), detail: 'مستني تحديد البنود' };
-        pushHistory(t2, 'طلب صرف من المخزن — مستني تحديد الصنف والكمية');
-        persist('طلب صرف للتذكرة #' + t2.id + ' — مستني البنود');
-        saveTicket(t2, 'طلب الصرف محتاج تحديد الصنف والكمية.');
+        pushHistory(t2, 'طلب صرف من المخزن — اختار الصنف والكمية');
+        persist('طلب صرف للتذكرة #' + t2.id + ' — اختار البنود');
+        if (typeof nztBanner === 'function') { try { nztBanner('اختار الصنف والكمية الأول — مفيش طلب بيتعمل قبل البنود.'); } catch (e) { /* تجاهل */ } }
         render(t2.id);
         setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
         return;
@@ -1218,11 +1218,13 @@
     let r = linkedRequests(t).slice(-1)[0] || null;
     const nowS = nowStr();
     if (!r) {
-      r = { id: 'SR-' + String(Date.now()).slice(-6), ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket', createdBy: myId(), createdByName: myName(), createdAt: nowS };
+      const _srRef = 'SR-' + String(Date.now()).slice(-6);
+      r = { id: _srRef, referenceNumber: _srRef, reference_number: _srRef, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket', createdBy: myId(), createdByName: myName(), createdAt: nowS };
       try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(r); } catch (e) { /* تجاهل */ }
     }
     const dev = deviceOf(t);
     r.itemId = code; r.itemName = name; r.qtyRequested = qty; r.at = r.at || nowS;
+    if (!r.referenceNumber) { r.referenceNumber = r.id; r.reference_number = r.id; }
     r.deviceBarcode = dev.barcode || ''; r.deviceModel = dev.model || dev.brand || ''; r.deviceType = dev.type || '';
     r.deviceLabel = deviceLabel(t);
     const needSupply = !!(it && qtyNow <= 0);
