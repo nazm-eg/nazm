@@ -1496,6 +1496,19 @@
       return;
     }
 
+    /* .603 — زرار اعتماد التكهين ظاهر لصاحب الصلاحية جوه التذكرة */
+    if (t.decommission && t.decommission.status === 'pending') {
+      const _rk = String((typeof myRoleKey === 'function' ? myRoleKey() : '') || '');
+      const _adm = (typeof window.hasPermission === 'function' && window.hasPermission('admin_panel'));
+      const _ok = _adm || /branch_supervisor|general_supervisor|it_manager|digital_transformation_facility/.test(_rk);
+      h += '<div class="mt-3 rounded-2xl border border-rose-300 bg-rose-50 px-3 py-2.5">' +
+        '<div class="text-[12px] font-extrabold text-rose-900">طلب تكهين — ' + esc(t.decommission.reason || '') + '</div>' +
+        '<div class="text-[10.5px] text-rose-800 mt-0.5">الجهاز ' + esc(t.decommission.barcode || '') + ' — مقدم الطلب: ' + esc(t.decommission.by || '') + '</div>' +
+        (_ok
+          ? '<button type="button" onclick="window.nztApproveDecom && window.nztApproveDecom(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-rose-700 text-white text-[12px] font-extrabold py-2.5 cursor-pointer">اعتماد التكهين وإخراج الجهاز من الخدمة</button>'
+          : '<div class="text-[10.5px] font-bold text-rose-800 mt-1">الاعتماد لمدير التحول الرقمي بالمنشأة أو المشرف العام أو مدير النظام.</div>') +
+        '</div>';
+    }
     /* .597 — الطباعة متاحة والتذكرة مفتوحة، مش بعد الإغلاق بس */
     h += '<div class="mt-3"><button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-2.5 rounded-2xl border border-slate-400 bg-white text-slate-800 text-[13px] font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة البلاغ</button></div>';
     h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">أنت واقف على إيه؟</div>';
