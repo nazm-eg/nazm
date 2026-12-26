@@ -1246,6 +1246,13 @@
     pushHistory(t, 'بنود طلب الصرف: ' + name + ' × ' + qty + (r.id ? (' — ' + r.id) : '') + (needSupply ? ' — غير متاح، محتاج توفير' : ''));
     persist('بنود طلب الصرف للتذكرة #' + t.id);
     cloudSave('store_requests', r.id, r, null);
+    /* .593 — الطلب كان بيتحفظ من غير أي إشعار، فجرس اللي واقف عنده يفضل صفر */
+    try {
+      if (window.nzNotifyStage) {
+        const _stg = r.stage || (typeof stageOf === 'function' ? stageOf(r) : 'awaiting_general');
+        window.nzNotifyStage(r, _stg);
+      }
+    } catch (e) { /* تجاهل */ }
     saveTicket(t, 'اتحفظت بنود طلب الصرف — ' + name + ' × ' + qty);
     render(t.id);
   };
