@@ -1229,7 +1229,8 @@
   }
   function storeCard(t) {
     let r = srOf(t);
-    if (!r && !t.storeDraft) return '';
+    /* .637 — الكارت بيظهر دايمًا: لو مفيش طلب، لازم يفضل مدخل «طلب من المخزن» ظاهر في التذكرة
+       (قبل كده كان بيختفي خالص لو مفيش طلب ولا مسودة، فماكانش فيه طريقة يرجع يطلب). */
     if (!r) r = { id: '', status: 'pending', itemId: t.itemId || '', itemName: t.itemName || '', qtyRequested: Number(t.qty || 0) || 0, _draft: true };
     const hasItems = !!(r.itemId || r.itemName);
     const rejected = String(r.status || '').toLowerCase() === 'rejected';

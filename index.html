@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.636";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.637";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -16739,7 +16739,14 @@ window.nzFacItemsLoad = async function () {
         if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
         try { if (window.nzFacItemsLoad) await window.nzFacItemsLoad(); } catch (eFac) { /* تجاهل */ }
         if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
-        if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean).filter(function (r) { return !(window.nzIsQa && window.nzIsQa(r)); });
+        /* .637 — صفوف الاختبار كانت بتتشال من الذاكرة كلها، فحساب QA ماكانش يشوف أي طلب
+           (ده سبب إن مدير التحول الرقمي شاف صفر طلبات). دلوقتي: حساب QA يشوف صفوف QA،
+           وباقي الحسابات زي ما هي. */
+        if (!rq.error && Array.isArray(rq.data)) {
+          var _qaSession = /^qa_/i.test(String((state.session && (state.session.username || state.session.userId)) || ''));
+          state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean)
+            .filter(function (r) { return _qaSession ? true : !(window.nzIsQa && window.nzIsQa(r)); });
+        }
         window.__nzBoot('inv:load:fetched');
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         window.__nzBoot('inv:load:done');
@@ -23064,10 +23071,8 @@ window.nzFacItemsLoad = async function () {
        نوع المنشأة بيتقري عربي وإنجليزي. لو النوع مش واضح، بنستخدم وجود مدير نظم
        معلومات للمنشأة كإشارة إن مرحلته موجودة (أحسن من تخطيها). */
     try {
-      const f = (state.facilities || []).find(function (x) { return nzNormFac(x.id) === nzNormFac(facilityId); }) || {};
-      const t = [f.type, f.kind, f.name, f.nameEn, f.typeEn].filter(Boolean).join(' ');
-      if (/مستشف|hospital|hosp\b|clinic|عياد/i.test(t)) return 'awaiting_facility_it';
-      if (/وحدة|مركز|unit|center|centre/i.test(t)) return 'awaiting_general';
+      /* .637 — قرار منير: السلسلة بتتحدد بـ«في مدير تحول رقمي بالمنشأة ولا لأ»، مش بنوع المنشأة.
+         فيه → خطوتين (مدير التحول بالمنشأة ثم المشرف العام). مفيش → خطوة واحدة (المشرف العام). */
       return nzHasFacilityIT(facilityId) ? 'awaiting_facility_it' : 'awaiting_general';
     } catch (e) { return 'awaiting_general'; }
   }
@@ -24106,7 +24111,17 @@ window.nzFacItemsLoad = async function () {
   }
   window.nzNotifyStage = nzNotifyStage;
 
-  const isFacilityIT = () => roleKeyOf() === 'digital_transformation_facility' || roleKeyOf() === 'it_manager';
+  /* .637 — التعرف على دور «مدير إدارة التحول الرقمي بالمنشأة» من المفتاح أو من مسمّى الدور،
+     عشان الحساب المعتمد يشوف طلباته. «بالفرع» مش داخل هنا. */
+  const isFacilityIT = () => {
+    const rk = roleKeyOf();
+    if (rk === 'digital_transformation_facility' || rk === 'it_manager') return true;
+    try {
+      const lbl = String((S() && (S().roleLabel || S().role)) || '').trim();
+      if (/التحول الرقمي/.test(lbl) && /بالمنشأ/.test(lbl)) return true;
+    } catch (e) { /* تجاهل */ }
+    return false;
+  };
   window.srSendForApproval = function (id) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
@@ -24287,7 +24302,7 @@ window.nzFacItemsLoad = async function () {
       performedByName: meName(),
       facilityId: r.facilityId || null,
       requestId: r.id,
-      notes: 'صرف طلب مخزن' + (r.ticketId ? ' · تذكرة ' + r.ticketId : '')
+      notes: 'صرف طلب مخزن ' + String(r.id || '') + (r.ticketId ? ' · تذكرة ' + r.ticketId : '')
     };
     /* الصرف بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة */
     let _srResp = null;
@@ -24317,6 +24332,14 @@ window.nzFacItemsLoad = async function () {
     r.dispensedBy = meName();
     r.dispensedAt = nowStr();
     r.dispenseMovementId = mvId;
+    /* .637 — حالة «تم الصرف» لازم تتحفظ على السيرفر، وإلا ترجع «جاهز للصرف» بعد التحديث */
+    try {
+      const _db = window.SB && window.SB.db;
+      if (_db) {
+        const _up = await _db.from('hd_records').upsert([{ collection: 'store_requests', id: r.id, data: r }], { onConflict: 'collection,id' });
+        if (_up && _up.error) showBanner('اتصرف من المخزن، بس حالة الطلب ماتحفظتش على السيرفر — كلّم الدعم الفني.', 'error');
+      }
+    } catch (eUp) { /* تجاهل */ }
     activity('صرف من المخزن: ' + r.itemName + ' × ' + qty);
     syncNow();
     showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
