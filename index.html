@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.632";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.633";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8213,8 +8213,21 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             /* .609 — الباركود لازم يعمل حاجة: TKT يفتح التذكرة، AST يفتح الجهاز/يعبّي البحث، وأي حاجة تانية تتكتب في الخانة */
             var _up = value.toUpperCase();
             if (_up.indexOf('TKT-') === 0) {
-              if (window.tqOpenTicket) { try { window.tqOpenTicket(value); showBanner('اتفتحت التذكرة ' + value); return; } catch (e1) { /* تجاهل */ } }
-              if (window.openTicketDetailsModal) { try { window.openTicketDetailsModal(value); showBanner('اتفتحت التذكرة ' + value); return; } catch (e2) { /* تجاهل */ } }
+              /* .633 — المودال العام الأول (بيفتح من أي شاشة)، والرسالة بعد ما يتأكد إنه فتح فعلًا.
+                 قبل كده كان بينادي شاشة «طلبات منشأتي» وهي مش مفتوحة = مفيش حاجة تظهر والرسالة تقول «اتفتحت». */
+              var _opened = false;
+              if (window.openTicketDetailsModal) {
+                try { _opened = (window.openTicketDetailsModal(value) !== false); } catch (e1) { _opened = false; }
+              }
+              if (!_opened && window.tqOpenTicket) {
+                try { _opened = (window.tqOpenTicket(value) !== false); } catch (e2) { _opened = false; }
+              }
+              try {
+                var _mdl = document.getElementById('ticket-details-modal');
+                if (_mdl && !_mdl.classList.contains('hidden')) _opened = true;
+              } catch (e3) { /* تجاهل */ }
+              showBanner(_opened ? ('اتفتحت التذكرة ' + value) : ('مقدرناش نفتح التذكرة ' + value + ' — حدّث القائمة وجرب تاني.'), _opened ? 'ok' : 'error');
+              return;
             }
             inp.value = value;
             inp.dispatchEvent(new Event('input'));
@@ -12512,8 +12525,9 @@ window.nzAbout = function () {
       };
 
       window.tqOpenTicket = function (id) {
+        /* .633 — بترجّع true/false عشان أي مسار يعرف هل اتفتحت فعلًا */
         const t = (state.tickets || []).find((x) => x.id === id);
-        if (!t) return;
+        if (!t) return false;
         tqMarkSeen(id);
         tqCurrentId = id;
         const closed = tqIsClosed(t);
@@ -12580,6 +12594,7 @@ window.nzAbout = function () {
           h += phone;
         }
         box.innerHTML = h;
+        return true;
       }
 
       window.tqAccept = function () {
