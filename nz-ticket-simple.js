@@ -343,7 +343,9 @@
       ['المنشأة', facName(t.facilityId)],
       ['القسم', depName(t.departmentId)],
       ['الجهاز المرتبط', deviceLine(t)],
-      ['تاريخ الفتح', fullStamp(t.createdAt)]
+      ['تاريخ الفتح', fullStamp(t.createdAt)],
+      ['وصف الإصلاح المنفذ', t.fixDescription || '-'],
+      ['قطع الغيار المستخدمة', t.partsUsed || '-']
     ];
     /* القالب الموحد: نفس عدة الطباعة الرسمية بدل ترويسة خاصة */
     if (window.NZPrintKit) {
@@ -881,7 +883,7 @@
     t.solution = reason + ' — ' + fixTxt + (note ? (' — ' + note) : '');
     t.partsUsed = parts;
     t.waitingOn = { type: 'done', at: nowS };
-    pushHistory(t, 'خلصت واتقفلت — ' + reason + ': ' + note);
+    pushHistory(t, 'خلصت واتقفلت — ' + reason + ': ' + fixTxt + (parts ? (' · قطع الغيار: ' + parts) : '') + (note ? (' · ملاحظة: ' + note) : ''));
     persist('إغلاق التذكرة #' + t.id + ' — ' + reason);
     saveTicket(t, 'اتقفلت التذكرة #' + t.id + ' — ' + reason);
     render(t.id);
@@ -1430,6 +1432,8 @@
       return;
     }
 
+    /* .597 — الطباعة متاحة والتذكرة مفتوحة، مش بعد الإغلاق بس */
+    h += '<div class="mt-3"><button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-2.5 rounded-2xl border border-slate-400 bg-white text-slate-800 text-[13px] font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة البلاغ</button></div>';
     h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">أنت واقف على إيه؟</div>';
     body.innerHTML = h;
     actions.innerHTML =
