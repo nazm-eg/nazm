@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.648";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.649";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -4994,6 +4994,16 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if (codeInput) codeInput.disabled = true;
       }
       document.getElementById('inventory-receipt-box')?.classList.toggle('hidden', !canOperateInventory || window.__nzInvTab !== 'in');
+      /* .649 — أمين مخزن المنشأة: «الوارد» بس. باقي تابات المخزن (الأصناف/الحركة/التقارير/طلبات واردة/اللي صرفته)
+         بتفضل مخفية عنه، والصرف والتحويل زي ما هما. */
+      try {
+        if (_isFacStore641) {
+          document.querySelectorAll('#nz-inv-tabs [data-inv]').forEach(function (b) {
+            b.classList.toggle('hidden', b.getAttribute('data-inv') !== 'in');
+          });
+          if (window.__nzInvTab !== 'in' && window.nzInvTab) window.nzInvTab('in');
+        }
+      } catch (eFacInv) { /* تجاهل */ }
       // طلبات تعديل المخزن اتشالت من الواجهة — الأصناف والوارد بس
       document.getElementById('inventory-adjustment-box')?.classList.add('hidden');
       document.getElementById('inventory-adjustment-review-box')?.classList.add('hidden');
@@ -21853,7 +21863,9 @@ window.nzFacItemsLoad = async function () {
       if (p('admin_panel')) return null;
       if (role === 'storekeeper') return ['inventory', 'st'];
       /* .550 — أمين مخزن المنشأة: طلبات المخزن بس، من غير تاب المخزن الرئيسي */
-      if (role === 'facility_storekeeper') return ['st'];
+      /* .649 — أمين مخزن المنشأة لازم يدخل شاشة المخزون عشان «الوارد» بس (كانت القايمة 'st' بس،
+         فالحارس في switchTab كان بيرمي «ليست لديك صلاحية الدخول إلى هذا القسم»). */
+      if (role === 'facility_storekeeper') return ['st', 'inventory'];
       if (role === 'technician') return ['dashboard', 'tq', 'tickets', 'dt', 'att', 'asg', 'assets', 'st', 'ntf'];
       if (role === 'facility_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
       if (role === 'branch_supervisor') return ['dashboard', 'tickets', 'dt', 'wo', 'co', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'db', 'admin', 'ntf', 'st'];
