@@ -319,8 +319,18 @@
     document.body.appendChild(ov);
     function close() { try { ov.remove(); } catch (e1) {} }
     bBack.onclick = close;
+    /* .565 — الطباعة تستنى خطوط الإطار نفسه قبل ما تطبع (مش تطبع بخط fallback) */
+    function nzAfterFonts(cb) {
+      var done = false;
+      function go() { if (done) return; done = true; try { cb(); } catch (eG) { } }
+      try {
+        var w = fr.contentWindow;
+        if (w && w.document && w.document.fonts && w.document.fonts.ready) { w.document.fonts.ready.then(go); setTimeout(go, 1500); }
+        else setTimeout(go, 300);
+      } catch (eH) { setTimeout(go, 300); }
+    }
     bPrint.onclick = function () {
-      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e2) { try { window.open('', '_blank'); } catch (e3) {} }
+      nzAfterFonts(function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e2) { try { window.open('', '_blank'); } catch (e3) { } } });
     };
     try {
       fr.srcdoc = html;

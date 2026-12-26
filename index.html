@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.564";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.565";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -723,6 +723,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 </head>
 <script>
   /* لو ملف الخط المحلي مش موجود لأي سبب، نحمّل من جوجل كخطة بديلة */
+  /* .565 — الخطوط تتحمّل مرة واحدة عند فتح البرنامج (632KB) بدل أول طباعة */
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      try { if (window.NZPrintKit && typeof window.NZPrintKit.ensureFonts === 'function' && !window.NZ_PRINT_FONT) window.NZPrintKit.ensureFonts(); } catch (eF) { }
+    }, 3000);
+  });
   window.addEventListener('load', function () {
     try {
       if (!document.fonts || !document.fonts.check) return;
