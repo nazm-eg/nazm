@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.571";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.572";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6666,6 +6666,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <span class="font-black text-teal-950" dir="ltr">#${t.id}</span>
                   <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${TRACK_LABELS[t.track] || ''}</span>
                   ${(window.nzHolderChip ? window.nzHolderChip(t) : '')}
+                  ${(window.nzApprovalButtonsHtml ? window.nzApprovalButtonsHtml(t) : '')}
                 </div>
                 <div class="text-[13px] font-bold text-slate-900 leading-5 break-words">${t.summary || '-'}</div>
                 <div class="text-[11px] text-slate-500 leading-5 break-words">
@@ -24402,6 +24403,27 @@ window.nzActivatePendingProfile = async function (user) {
   window.nzTkRoleKey = function () { try { var r = (state.session || {}).role; return String((typeof normalizeRoleKey === 'function' ? normalizeRoleKey(r) : r) || ''); } catch (e) { return ''; } };
   window.nzTkMyId = function () { try { var s = state.session || {}; return String(s.userId || s.id || s.profileId || s.uid || ''); } catch (e) { return ''; } };
   window.nzTkIsWaiting = function (t) { return window.nzWaitingForMe(t, window.nzTkRoleKey(), window.nzTkMyId()); };
+  /* .572 — اعتماد/رفض الصرف من صف التذكرة مباشرة (كان متاح جوه شاشة الطلب بس) */
+  window.nzSrOfTicket = function (t) {
+    try {
+      var rs = Array.isArray(state.store_requests) ? state.store_requests : [];
+      return rs.filter(function (r) { return r && String(r.ticketId || '') === String(t && t.id); })[0] || null;
+    } catch (e) { return null; }
+  };
+  window.nzApprovalButtonsHtml = function (t) {
+    try {
+      var r = window.nzSrOfTicket(t);
+      if (!r || String(r.status) !== 'pending') return '';
+      var can = (typeof window.nzCanDecide === 'function') ? window.nzCanDecide(r) : false;
+      if (!can) return '';
+      var rid = String(r.id || '').replace(/'/g, '');
+      return '<div class="flex flex-wrap items-center gap-2 mt-1">' +
+        '<span class="text-[11px] font-extrabold text-amber-900">طلب صرف ' + rid + ' مستني قرارك</span>' +
+        '<button type="button" onclick="event.stopPropagation();window.srDecide&&window.srDecide(\'' + rid + '\', true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">اعتماد الصرف</button>' +
+        '<button type="button" onclick="event.stopPropagation();window.srReject&&window.srReject(\'' + rid + '\')" class="px-3 py-1.5 rounded-xl border border-rose-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>' +
+        '</div>';
+    } catch (e) { return ''; }
+  };
   window.nzHolderChip = function (t) {
     try {
       var w = window.nzWaitingOn(t);
