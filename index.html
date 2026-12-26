@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.587";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.588";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11665,9 +11665,8 @@ window.nzAbout = function () {
           return dept +
             '<div><label class="block text-xs font-bold text-slate-700 mb-1">التطبيق / النظام المتوقف</label>' +
             '<select id="rq-app" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + apps + '</select></div>' +
-            '<div><label class="block text-xs font-bold text-slate-700 mb-1">سبب التوقف</label>' +
-            '<select id="rq-reason" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' +
-            RQ_APP_REASONS.map((r) => '<option>' + r + '</option>').join('') + '</select></div>';
+            /* .588 — «سبب التوقف» مش شغل مقدم الطلب: التصنيف بيتحدد عند مسؤول التحول الرقمي/الدعم الفني وقت المعالجة */
+            '';
         }
         if (track === 'toner_req') {
           return dept +
@@ -11929,7 +11928,7 @@ window.nzAbout = function () {
         }
         if (track === 'app_issue') {
           const appId = rqVal('rq-app');
-          const appReason = rqVal('rq-reason');
+          const appReason = ''; /* .588 — الحقل اتشال من شاشة مقدم الطلب */
           const appObj = (state.apps || []).find((a) => a.id === appId);
           const startTime = nowStr.replace(' ', 'T');
           const facilityWide = appReason.indexOf('انقطاع') === 0 || appReason.indexOf('توقف السيرفر') === 0;
