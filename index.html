@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.540";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.541";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -15989,6 +15989,22 @@ window.nzAbout = function () {
         await _tick();
         const inv = res[0], mv = res[1], rq = res[2];
         if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
+        /* أمين مخزن المنشأة: الأصناف والرصيد من منشأته بس (دالة السيرفر مقفولة على منشأته) —
+           الرصيد الرئيسي مش بيظهرله، وده اللي بيطبّق عليه الصرف فعلًا على السيرفر. */
+        try {
+          const _s = state.session || {};
+          const _role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(_s.role) : String(_s.role || '');
+          const _fac = _s.facilityId || ((Array.isArray(_s.facilityIds) && _s.facilityIds[0]) || '');
+          if (_role === 'facility_storekeeper' && _fac) {
+            const _r = await db.rpc('hd_items_for_facility', { p_facility: _fac });
+            if (!_r.error && Array.isArray(_r.data) && _r.data.length) {
+              window.__nzFacItems = _r.data.map(function (x) {
+                return { code: x.code, name: x.name, unit: x.unit || 'قطعة', category: x.category || '', qty: Number(x.qty) || 0 };
+              });
+              state.inventory = window.__nzFacItems.slice();
+            }
+          }
+        } catch (eFac) { /* تجاهل */ }
         if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
         if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean);
         window.__nzBoot('inv:load:fetched');
@@ -18726,6 +18742,10 @@ window.nzAbout = function () {
       }
 
       function itemsList() {
+        /* أمين مخزن المنشأة: أصنافه هو بس، برصيد منشأته */
+        if (Array.isArray(window.__nzFacItems) && window.__nzFacItems.length) {
+          return window.__nzFacItems.map((i) => ({ code: i.code, name: i.name || i.code, unit: i.unit || '', stock: Number(i.qty) || 0, kind: '', category: i.category || '', minQty: 0 }));
+        }
         /* الأصناف من الداتابيز بس — الكتالوج المحلي المزروع اتشال في .533 */
         const inv = ((typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : []);
         if (inv.length) {
@@ -18757,7 +18777,9 @@ window.nzAbout = function () {
           const perDay = (monthly[it.code] || 0) / 30;
           const need = Math.max(Number(plan.safety || 0), Number(plan.safety || 0) + Math.ceil(perDay * Number(plan.lead || 30)));
           return { code: it.code, name: it.name, unit: it.unit || '', stock: Number(it.stock || 0), monthly: monthly[it.code] || 0, need };
-        }).filter((x) => x.stock < x.need).sort((a, b) => (a.stock - a.need) - (b.stock - b.need));
+        }).filter((x) => x.stock < x.need)
+          .filter((x) => !(Array.isArray(window.__nzFacItems) && window.__nzFacItems.length) || x.stock > 0 || x.monthly > 0)
+          .sort((a, b) => (a.stock - a.need) - (b.stock - b.need));
         const byModel = {};
         (sc.installs || []).forEach((m) => {
           const model = deviceModel(m.barcode);
