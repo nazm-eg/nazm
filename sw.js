@@ -1,5 +1,5 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-24-655';
+let V = 'nazm-2026-12-24-656';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
 const FORCE_NAVIGATE_BUILD = '';
@@ -7,11 +7,11 @@ const FORCE_NAVIGATE_BUILD = '';
 self.__NAZM_CACHE = V;
 const SHELL = [
   './index.html', './version.js', './config.js',
-  './sync.js?v=655.6', './pwa.js?v=655.7', './offline-auth.js',
-  './nz-report.js?v=655.7', './nz-print-kit.js?v=655.1', './nz-employee-report.js?v=655.7',
+  './sync.js?v=656.6', './pwa.js?v=656.7', './offline-auth.js',
+  './nz-report.js?v=656.7', './nz-print-kit.js?v=656.1', './nz-employee-report.js?v=656.7',
   './nazm_score_config.json',
   './vendor-supabase.js', './vendor-chart.js', './vendor-html5-qrcode.js', './vendor-jsbarcode.js',
-  './nz-ticket-simple.js?v=655',
+  './nz-ticket-simple.js?v=656',
   './manifest.webmanifest',
   './vendor-cairo.css', './vendor-cairo-1.woff2', './vendor-cairo-2.woff2', './vendor-cairo-3.woff2',
   './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png'

@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.655";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.656";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6165,13 +6165,6 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           ticket.isMedical = true;
           ticket.targetRoles = ['lab_radiology', 'technician'];
           ticket.assignedParty = 'lab_radiology+technician';
-          state.notifications.unshift({
-            id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
-            targetRoles: ['lab_radiology', 'technician'],
-            notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
-            text: 'تذكرة جهاز طبي ' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
-            time: 'الآن', createdAt: nowStr, read: false
-          });
           try {
             window.nazmPushNotify && window.nazmPushNotify({
               title: 'تذكرة جهاز طبي ' + newId,
@@ -6184,35 +6177,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         }
       } catch (e) { /* تجاهل */ }
 
-      /* إشعار مدير منشأة مقدّم البلاغ — قبل كده البلاغ كان بيدخل القايمة من غير ما حد يعرف */
-      try {
-        state.notifications.unshift({
-          id: 'N-' + Date.now() + '-FM',
-          userId: null,
-          targetRole: 'facility_manager',
-          targetRoles: ['facility_manager'],
-          notificationType: 'ticket_created',
-          targetType: 'ticket',
-          targetId: newId,
-          facilityId,
-          text: `${TRACK_LABELS[track]} ${newId} في ${getFacilityName(facilityId)} — ${summary}`,
-          time: 'الآن', createdAt: nowStr, read: false
-        });
-      } catch (eFM) { /* تجاهل */ }
 
-      state.notifications.unshift({
-        id: `N-${Date.now()}`,
-        userId: null,
-        targetRole: track === 'user_req' ? 'admin' : (track === 'sysacct_req' ? 'digital_transformation' : 'technician'),
-        notificationType: 'ticket_created',
-        targetType: 'ticket',
-        targetId: newId,
-        facilityId,
-        text: `${TRACK_LABELS[track]} ${newId} في ${getFacilityName(facilityId)} — ${summary}`,
-        time: 'الآن',
-        createdAt: nowStr,
-        read: false
-      });
       try {
         window.nazmPushNotify && window.nazmPushNotify({
           title: 'بلاغ جديد ' + newId,
@@ -6222,22 +6187,6 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           facility_id: facilityId,
           audience: { type: 'role', id: track === 'sysacct_req' ? 'digital_transformation' : 'technician' }
         });
-      } catch (e) { /* تجاهل */ }
-      /* .580 — إشعار إنشاء البلاغ لازم يوصل لمسؤول الدعم الفني في نفس المنشأة (جرس السيرفر) */
-      try {
-        if (window.nzServerNotify) {
-          window.nzServerNotify({
-            kind: 'ticket',
-            title: 'بلاغ جديد ' + newId,
-            body: `${TRACK_LABELS[track]} — ${getFacilityName(facilityId)}`,
-            requestId: 'TKT-' + newId,
-            targetType: 'ticket',
-            targetId: String(newId),
-            facilityId: facilityId,
-            senderName: (state.session && state.session.userName) || null,
-            audience: { type: 'role', id: track === 'sysacct_req' ? 'digital_transformation' : 'technician' }
-          });
-        }
       } catch (e) { /* تجاهل */ }
 
       document.getElementById('tkt-summary').value = '';
@@ -12322,13 +12271,6 @@ window.nzAbout = function () {
             ticket.isMedical = true;
             ticket.targetRoles = ['lab_radiology', 'technician'];
             ticket.assignedParty = 'lab_radiology+technician';
-            state.notifications.unshift({
-              id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
-            targetRoles: ['lab_radiology', 'technician'],
-              notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
-              text: 'تذكرة جهاز طبي ' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
-              time: 'الآن', createdAt: nowStr, read: false
-            });
             try {
               window.nazmPushNotify && window.nazmPushNotify({
                 title: 'تذكرة جهاز طبي ' + newId,
@@ -12340,19 +12282,6 @@ window.nzAbout = function () {
             } catch (e2) { /* تجاهل */ }
           }
         } catch (e) { /* تجاهل */ }
-        state.notifications.unshift({
-          id: 'N-' + Date.now(),
-          userId: null,
-          targetRole: 'technician',
-          notificationType: 'ticket_created',
-          targetType: 'ticket',
-          targetId: newId,
-          facilityId: s.facilityId,
-          text: ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ' ' + newId + ' في ' + getFacilityName(s.facilityId) + ' — ' + summary,
-          time: 'الآن',
-          createdAt: nowStr,
-          read: false
-        });
 
         /* .553 — الحفظ الحقيقي على السيرفر بدالة محمية. الشاشة متقولش «تم» غير لما السيرفر يرجّع الرقم. */
         let _srv = null;
