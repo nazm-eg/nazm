@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.552";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.554";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1082,7 +1082,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           </div>
           <div id="rq-track-grid" class="grid grid-cols-1 gap-3"></div>
           <button type="button" onclick="rqShowList()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
-            طلباتي <span id="rq-mine-count" class="text-slate-400 font-normal"></span>
+            متابعة طلب <span id="rq-mine-count" class="text-slate-400 font-normal"></span>
           </button>
         </div>
 
@@ -1098,6 +1098,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">وصف الطلب *</label>
               <textarea id="rq-summary" rows="3" required placeholder="اكتب التفاصيل بوضوح..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+              <input id="rq-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" />
             </div>
             <button type="submit" class="w-full px-6 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-extrabold shadow cursor-pointer">إرسال الطلب</button>
           </form>
@@ -1119,7 +1120,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         <!-- 4) طلباتي -->
         <div id="rq-list" class="hidden space-y-3">
           <button type="button" onclick="rqShowHome()" class="nz-back"><span class="nz-back-arrow">←</span>رجوع</button>
-          <h2 class="text-lg font-extrabold text-teal-950">طلباتي</h2>
+          <h2 class="text-lg font-extrabold text-teal-950">متابعة طلب</h2>
           <div id="rq-list-body" class="space-y-2"></div>
           <p class="text-[11px] text-slate-400 leading-5">تظهر هنا بلاغاتك المسجلة بحسابك، من أي جهاز، وحالتها كما وصلت آخر مرة.</p>
         </div>
@@ -11165,14 +11166,27 @@ window.nzAbout = function () {
       const rqVal = (id) => (rqEl(id)?.value || '').trim();
       /* كتالوج المخزن لخانات الاختيار: أصناف السيرفر (بدون أرصدة) أو المخزن المحلي */
       const rqCatalog = function () {
+        try { if (Array.isArray(window.__nzPublicItems) && window.__nzPublicItems.length) return window.__nzPublicItems; } catch (eP) { /* تجاهل */ }
         try { if (Array.isArray(window.__nzReqItems) && window.__nzReqItems.length) return window.__nzReqItems; } catch (e0) { /* تجاهل */ }
         try { if (typeof state !== 'undefined' && Array.isArray(state.inventory) && state.inventory.length) return state.inventory; } catch (e1) { /* تجاهل */ }
         try { if (typeof window.stItems === 'function') return window.stItems() || []; } catch (e2) { /* تجاهل */ }
         return [];
       };
+      /* .553 — كتالوج الأصناف للزائر من دالة محمية (من غير أي أرصدة) */
+      (function nzLoadPublicItems() {
+        try {
+          if (Array.isArray(window.__nzPublicItems) && window.__nzPublicItems.length) return;
+          if (!window.SB || !window.SB.db) { setTimeout(nzLoadPublicItems, 1500); return; }
+          window.SB.db.rpc('nz_public_items_catalog').then(function (r) {
+            if (!r.error && Array.isArray(r.data) && r.data.length) {
+              window.__nzPublicItems = r.data.map(function (x) { return { code: x.code, name: x.name, unit: x.unit, category: x.category }; });
+            } else { setTimeout(nzLoadPublicItems, 3000); }
+          }).catch(function () { setTimeout(nzLoadPublicItems, 3000); });
+        } catch (e) { /* تجاهل */ }
+      })();
       const rqItemOptionsHtml = function () {
         const list = rqCatalog().filter(function (it) { return it && it.code; });
-        if (!list.length) return '<option value="">مفيش أصناف في كتالوج المخزن</option>';
+        if (!list.length) return '<option value="">مفيش أصناف متاحة للطلب حاليًا</option>';
         return '<option value="">اختر الصنف</option>' + list.map(function (it) {
           return '<option value="' + String(it.code).replace(/"/g, '&quot;') + '">' + (it.name || it.code) + ' — ' + it.code + '</option>';
         }).join('');
@@ -11568,7 +11582,46 @@ window.nzAbout = function () {
                 '<button type="button" onclick="rqShowHome()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">افتح بلاغ</button>' +
               '</div>';
         }
+        /* .554 — مفيش قايمة طلبات بالرقم لوحده: متابعة برقم التذكرة + الهاتف مع بعض */
+        try { if (body) body.insertAdjacentHTML('afterbegin', window.nzTrackFormHtml()); } catch (eT) { /* تجاهل */ }
         rqShow('rq-list');
+      };
+      window.nzTrackFormHtml = function () {
+        return '<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">' +
+          '<div class="text-sm font-extrabold text-slate-800">متابعة طلب</div>' +
+          '<div class="text-[11px] text-slate-500 leading-5">اكتب رقم التذكرة ورقم الهاتف اللي قدمت بيه — لازم الاتنين يتطابقوا.</div>' +
+          '<input id="rq-track-id" dir="ltr" autocomplete="off" placeholder="TKT-2026-XXXXXXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />' +
+          '<input id="rq-track-phone" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="01XXXXXXXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+          '<button type="button" onclick="rqTrack()" class="w-full px-4 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold cursor-pointer">اعرض حالة الطلب</button>' +
+          '<div id="rq-track-out" class="text-xs text-slate-700"></div>' +
+        '</div>';
+      };
+      window.rqTrack = async function () {
+        const out = rqEl('rq-track-out');
+        const idv = String(rqVal('rq-track-id') || '').toUpperCase();
+        const ph = rqVal('rq-track-phone');
+        if (!idv || !ph) { if (out) out.innerHTML = '<div class="text-rose-700 font-bold">اكتب رقم التذكرة ورقم الهاتف.</div>'; return; }
+        if (out) out.innerHTML = '<div class="text-slate-500">بيدور…</div>';
+        let r = null;
+        try {
+          const x = await window.SB.db.rpc('nz_public_track_ticket', { p_ticket: idv, p_phone: ph });
+          if (x.error) throw new Error(x.error.message);
+          r = x.data;
+        } catch (e) {
+          if (out) out.innerHTML = '<div class="text-rose-700 font-bold">مقدرناش نقرا الطلب: ' + (e && e.message ? e.message : 'حاول تاني') + '</div>';
+          return;
+        }
+        if (!out) return;
+        if (!r || r.ok !== true) {
+          out.innerHTML = '<div class="text-rose-700 font-bold">' + ((r && r.error) ? r.error : 'مفيش تطابق بين رقم التذكرة ورقم الهاتف.') + '</div>';
+          return;
+        }
+        out.innerHTML = '<div class="rounded-xl bg-teal-50 border border-teal-200 p-3 space-y-1">' +
+          '<div dir="ltr" class="font-mono text-xs font-black text-teal-950">#' + r.id + '</div>' +
+          '<div class="font-bold text-slate-900">' + (r.summary || '') + '</div>' +
+          '<div class="text-slate-600">الحالة: ' + (r.status || '-') + '</div>' +
+          '<div class="text-slate-600">تاريخ التقديم: ' + (r.createdAt || '-') + '</div>' +
+        '</div>';
       };
 
       window.rqOpenStatus = function (id) {
@@ -11620,7 +11673,7 @@ window.nzAbout = function () {
         );
       };
 
-      window.rqSubmit = function (event) {
+      window.rqSubmit = async function (event) {
         event.preventDefault();
         const s = state.session || {};
         /* الموظف المسجّل مش بيملأ فورم البوابة: طلباته بتتعمل من شاشة المخزن.
@@ -11640,7 +11693,7 @@ window.nzAbout = function () {
         if (!departmentId) { showBanner('اختر القسم / الإدارة.', 'error'); return; }
 
         const nowStr = getCurrentFormattedDateTime();
-        const newId = 'TKT-' + new Date().getFullYear() + '-' + newRecordSuffix();
+        let newId = 'TKT-' + new Date().getFullYear() + '-' + newRecordSuffix();
         let status = 'مفتوحة - بانتظار الدعم الفني';
         let appInfo = null;
         let linkedOutageId = '';
@@ -11780,6 +11833,35 @@ window.nzAbout = function () {
           read: false
         });
 
+        /* .553 — الحفظ الحقيقي على السيرفر بدالة محمية. الشاشة متقولش «تم» غير لما السيرفر يرجّع الرقم. */
+        let _srv = null;
+        try {
+          const _pickItem = (track === 'consumable_req' || track === 'toner_req' || track === 'new_device_req') ? rqVal('rq-item') : null;
+          const _rpc = await window.SB.db.rpc('nz_public_ticket_submit', {
+            p_name: rqVal('guest-name') || (s && s.userName) || '',
+            p_phone: rqVal('guest-phone'),
+            p_facility: (s && s.facilityId) || rqVal('guest-facility'),
+            p_track: track,
+            p_summary: summary,
+            p_item: _pickItem,
+            p_qty: qty || 1,
+            p_app: (track === 'app_issue') ? rqVal('rq-app') : null,
+            p_reason: (track === 'app_issue') ? rqVal('rq-reason') : null,
+            p_hp: rqVal('rq-hp')
+          });
+          if (_rpc.error) throw new Error(_rpc.error.message);
+          _srv = _rpc.data;
+        } catch (eSave) {
+          showBanner('مقدرناش نحفظ الطلب: ' + ((eSave && eSave.message) ? eSave.message : 'حاول تاني'), 'error');
+          return;
+        }
+        if (!_srv || _srv.ok !== true) {
+          showBanner((_srv && _srv.error) ? _srv.error : 'مقدرناش نحفظ الطلب — حاول تاني.', 'error');
+          return;
+        }
+        newId = String(_srv.id || newId);
+        ticket.id = newId;
+        if (_srv.status) ticket.status = _srv.status;
         rqRemember(ticket);
         rqCurrentId = newId;
         rqCurrent = ticket;
@@ -15890,6 +15972,9 @@ window.nzFacItemsLoad = async function () {
         const stocktake = document.getElementById('inventory-stocktake-box');
         const dashPane = document.getElementById('nz-inv-pane-dash');
         [items, receipt, moves, reps, itemsAct, stocktake, dashPane].forEach(function (el) { if (el) el.classList.add('hidden'); });
+        /* .554 — على الموبايل البانل كان بيفتح تحت الفلاتر بـ١٨٠٠ بكسل، فزرار التصدير يبان كأنه مش موجود.
+           بنودّي البانل المفتوح لأول الشاشة بعد ما يظهر. */
+        var _nzPaneScroll = function (el) { try { if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { /* تجاهل */ } };
         if (id === 'dash' && dashPane) {
           dashPane.classList.remove('hidden');
           try { dashPane.innerHTML = (typeof srStoreDash === 'function') ? srStoreDash() : ''; } catch (eD1) { dashPane.innerHTML = ''; }
@@ -15899,8 +15984,8 @@ window.nzFacItemsLoad = async function () {
         if (id === 'items' && itemsAct) itemsAct.classList.remove('hidden');
         if (id === 'in' && receipt) { receipt.classList.remove('hidden'); if (window.nzInvRenderReceipts) window.nzInvRenderReceipts(); }
         if (id === 'reports' && stocktake) stocktake.classList.remove('hidden');
-        if (id === 'moves' && moves) { moves.classList.remove('hidden'); window.nzInvRenderMoves(); }
-        if (id === 'reports' && reps) { reps.classList.remove('hidden'); window.nzInvRenderReports(); }
+        if (id === 'moves' && moves) { moves.classList.remove('hidden'); _nzPaneScroll(moves); window.nzInvRenderMoves(); }
+        if (id === 'reports' && reps) { reps.classList.remove('hidden'); _nzPaneScroll(reps); window.nzInvRenderReports(); }
         window.scrollTo({ top: 0, behavior: 'auto' });
         Array.prototype.forEach.call(document.querySelectorAll('#nz-inv-tabs button'), function (b) {
           const on = b.getAttribute('data-inv') === id;
@@ -19360,14 +19445,18 @@ window.nzFacItemsLoad = async function () {
       function repStock() {
         const s = stockStats();
         if (!s.totalItems) return { title: 'تقرير المخزون والاستهلاك', sub: '', screen: wrap('المخزون', '<div class="text-[11px] text-slate-500">مفيش أصناف مسجلة لسه.</div>'), print: '' };
-        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('أصناف', s.totalItems) + kpi('تحت احتياج الشراء', s.low.length) + '</div>' +
+        /* .554 — مؤشر «أصناف منخفضة» من نفس دالة nzLowStock، جنب مؤشر «تحت احتياج الشراء» (معنيين مختلفين) */
+        const _nzLow = (typeof window.nzLowStock === 'function') ? window.nzLowStock().length : 0;
+        const screen = '<div class="grid grid-cols-3 gap-2">' + kpi('أصناف', s.totalItems) + kpi('أصناف منخفضة', _nzLow) + kpi('تحت احتياج الشراء', s.low.length) + '</div>' +
           wrap('خطط الشراء (تحت احتياج الشراء)', s.low.length ? s.low.map((x) => line(e(x.name), 'الرصيد ' + x.stock + ' • المطلوب ' + x.need + ' • استهلاك الشهر ' + x.monthly, (x.need - x.stock) + ' ' + e(x.unit || ''))).join('') : '<div class="text-[11px] text-slate-500">مفيش أصناف تحت حد الطلب.</div>') +
           wrap('رصيد كل منشأة (صرف للمنشأة — مش استهلاك)', (typeof window.stFacBalHtml === 'function' ? window.stFacBalHtml() : '<div class="text-[11px] text-slate-500">—</div>')) +
           wrap('الاستهلاك الشهري (آخر 30 يوم)', s.monthlyTop.length ? s.monthlyTop.map((x) => line(e(x.name), '', x.qty + ' ' + e(x.unit || ''))).join('') : '<div class="text-[11px] text-slate-500">مفيش حركة.</div>') +
           wrap('متوسط الاستهلاك لكل ماكينة', s.models.length ? s.models.map((m) => line(e(m.model), m.devices + ' ماكينة • إجمالي ' + m.qty, n1(m.avg))).join('') : '<div class="text-[11px] text-slate-500">مفيش تركيبات.</div>');
-        const print = ptable(['الصنف', 'الرصيد', 'المطلوب', 'استهلاك الشهر'], s.low.map((x) => trow([e(x.name), x.stock, x.need, x.monthly]))) +
-          '<h2>متوسط الاستهلاك لكل ماكينة</h2>' + ptable(['الموديل', 'عدد الماكينات', 'الإجمالي', 'المتوسط'], s.models.map((m) => trow([e(m.model), m.devices, m.qty, n1(m.avg)])));
-        return { title: 'تقرير المخزون والاستهلاك وخطط الشراء', sub: s.totalItems + ' صنف • ' + s.low.length + ' تحت احتياج الشراء', screen, print };
+        /* .554 — أي جدول فاضي مايتطبعش بترويسة */
+        const print = '<h2>أصناف منخفضة: ' + _nzLow + ' صنف • تحت احتياج الشراء: ' + s.low.length + ' صنف</h2>' +
+          (s.low.length ? ptable(['الصنف', 'الرصيد', 'المطلوب', 'استهلاك الشهر'], s.low.map((x) => trow([e(x.name), x.stock, x.need, x.monthly]))) : '') +
+          (s.models.length ? '<h2>متوسط الاستهلاك لكل ماكينة</h2>' + ptable(['الموديل', 'عدد الماكينات', 'الإجمالي', 'المتوسط'], s.models.map((m) => trow([e(m.model), m.devices, m.qty, n1(m.avg)]))) : '');
+        return { title: 'تقرير المخزون والاستهلاك وخطط الشراء', sub: s.totalItems + ' صنف • ' + _nzLow + ' صنف منخفض • ' + s.low.length + ' تحت احتياج الشراء', screen, print };
       }
 
       function repAsg() {
