@@ -197,6 +197,7 @@
     function mark(n) { try { performance.mark(n); } catch (e) { /* تجاهل */ } }
     function hideLoading() {
       try { if (window.__nzStopLoadingPaint) window.__nzStopLoadingPaint(); } catch (e0) { /* تجاهل */ }
+      try { data = true; } catch (e1) { /* تجاهل */ }
       try { var b = document.getElementById('nz-loading-bar'); if (b) { b.style.display = 'none'; } } catch (e) { /* تجاهل */ }
     }
     /* شريط صغير بيقول إن البيانات بتتحمّل — مفيش شاشة فاضية من غير تفسير */
@@ -269,16 +270,21 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { waitForShell(0); });
     else waitForShell(0);
+    var _nzT0 = Date.now();
     iv = setInterval(function () {
       if (!shell) {
         var g = document.getElementById('nav-groups');
         if (g && g.children.length) { shell = true; mark('nz:shell'); }
       }
       if (!data) {
-        try { if (window.state && Array.isArray(window.state.tickets)) { data = true; mark('nz:data'); hideLoading(); } } catch (e) { /* تجاهل */ }
+        try {
+          var _late = (Date.now() - _nzT0) > 20000;
+          if (window.state && Array.isArray(window.state.tickets)) { data = true; mark('nz:data'); hideLoading(); }
+          else if (_late) { data = true; mark('nz:data-timeout'); hideLoading(); }
+        } catch (e) { /* تجاهل */ }
       }
-      if (shell && data) clearInterval(iv);
-    }, 80);
+      if ((shell && data) || (Date.now() - _nzT0) > 25000) { try { clearInterval(iv); } catch (e3) { /* تجاهل */ } }
+    }, 120);
     window.__nzPerf = function () {
       var out = { build: window.NAZM_BUILD_HTML, marks: {} };
       try { performance.getEntriesByType('mark').forEach(function (m) { out.marks[m.name] = Math.round(m.startTime); }); } catch (e) { /* تجاهل */ }
@@ -7062,7 +7068,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         return;
       }
       const rows = [
-        ['رقم التذكرة', `#${t.id}`],
+        ['رقم التذكرة', `${t.id}`],
         ['المسار', TRACK_LABELS[t.track] || t.track || '-'],
         ['الحالة', t.status || '-'],
         ['المنشأة', getFacilityName(t.facilityId)],
@@ -7253,7 +7259,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         try { if (typeof window.refreshCloudData === 'function') window.refreshCloudData(); } catch (e) { /* تجاهل */ }
         return false;
       }
-      document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة #${t.id}`;
+      document.getElementById('modal-ticket-title').textContent = `تفاصيل التذكرة ${t.id}`;
       const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
       const manualPlace = String(t.deviceManualPlace || '').trim() ||
         (String(t.track || '').indexOf('toner') === 0 ? String(t.itemName || '').replace('حبر طابعة — ', '').replace('حبر طابعة', '').trim() : '');

@@ -362,7 +362,7 @@
         '</tbody></table>';
       window.NZPrintKit.open(Object.assign(base, {
         title: 'سجل التذكرة',
-        subtitle: '#' + t.id + ' • ' + statusTxt + (mins === null ? '' : ' • ' + durationText(mins)),
+        subtitle: t.id + ' • ' + statusTxt + (mins === null ? '' : ' • ' + durationText(mins)),
         body: body
       }));
       return;
@@ -1095,6 +1095,13 @@
         if (a) return a;
       }
     } catch (e) { /* تجاهل */ }
+    try {
+      const aid = String((t && (t.assetId || (t.assetInfo && (t.assetInfo.assetId || t.assetInfo.id)))) || '');
+      if (aid && Array.isArray(state.assets)) {
+        const b = state.assets.find(function (x) { return String(x.id) === aid || String(x.assetId) === aid; });
+        if (b) return b;
+      }
+    } catch (e2) { /* تجاهل */ }
     const info = (t && t.assetInfo) || {};
     return { barcode: (t && t.assetBarcode) || '', type: info.type || '', model: info.model || '', brand: info.brand || '' };
   }
