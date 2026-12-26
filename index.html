@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.537";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.538";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -7007,8 +7007,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const wo = t.workOrder || null;
       const infoRows = (typeof window.nzWoFields === 'function') ? window.nzWoFields(t) : [
         ['رقم أمر الشغل', wo ? wo.id : `WO-${t.id}`],
-        ['حالة أمر الشغل', wo ? (wo.status || 'جديد') : 'جديد'],
-        ['تاريخ إصدار الأمر', wo ? (wo.createdAt || '-') : getCurrentFormattedDateTime()],
+        ['حالة أمر الشغل', wo ? ({ draft: 'مسودة', pending: 'بانتظار الشركة', in_progress: 'قيد التنفيذ', done: 'منفّذ', closed: 'مقفول' }[String(wo.status || 'draft')] || String(wo.status || 'جديد')) : 'جديد'],
+        ['تاريخ إصدار الأمر', (wo && (wo.createdAt || wo.at)) ? (wo.createdAt || wo.at) : getCurrentFormattedDateTime()],
         ['الشركة المنفذة', (wo ? (wo.companyName || 'فريق الدعم الفني الداخلي') : 'فريق الدعم الفني الداخلي')
           + (wo && wo.companyContact ? ' — ' + wo.companyContact : '')
           + (wo && wo.companyPhone ? ' — تليفون: ' + wo.companyPhone : '')],
@@ -7074,7 +7074,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         '.sign-table { margin-top: 4px; }' +
         '.sign-table td { width: 33.33%; }';
       openPrintableReportWindow(
-        `أمر شغل رقم ${wo ? wo.id : 'WO-' + t.id}`,
+        `أمر شغل رقم ${(wo && (wo.id || wo.number || wo.no)) ? (wo.id || wo.number || wo.no) : ('WO-' + t.id)}`,
         infoHtml + deviceHtml + faultHtml + repairHtml + partsTableHtml + partsHtml + signHtml,
         woCss
       );
@@ -21307,8 +21307,8 @@ window.nzAbout = function () {
     const wo = t.workOrder || null;
     return [
       ['رقم أمر الشغل', wo ? wo.id : ('WO-' + t.id)],
-      ['حالة أمر الشغل', wo ? (wo.status || 'جديد') : 'جديد'],
-      ['تاريخ إصدار الأمر', wo ? (wo.createdAt || '-') : getCurrentFormattedDateTime()],
+      ['حالة أمر الشغل', wo ? ({ draft: 'مسودة', pending: 'بانتظار الشركة', in_progress: 'قيد التنفيذ', done: 'منفّذ', closed: 'مقفول' }[String(wo.status || 'draft')] || String(wo.status || 'جديد')) : 'جديد'],
+      ['تاريخ إصدار الأمر', (wo && (wo.createdAt || wo.at)) ? (wo.createdAt || wo.at) : getCurrentFormattedDateTime()],
       ['الشركة المنفذة', (wo ? (wo.companyName || 'فريق الدعم الفني الداخلي') : 'فريق الدعم الفني الداخلي')
         + (wo && wo.companyContact ? ' — ' + wo.companyContact : '')
         + (wo && wo.companyPhone ? ' — تليفون: ' + wo.companyPhone : '')],
