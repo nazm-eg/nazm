@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.629";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.631";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -2947,6 +2947,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       </div>
       <div id="qr-reader-container" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px]"></div>
       <p class="text-[11px] text-slate-500 text-center">وجّه كاميرا الهاتف نحو ملصق الباركود ليتم قراءته تلقائيًا</p>
+      <!-- .631 — إدخال يدوي واضح جوّه النافذة نفسها (قبل كده كان prompt بس لو المكتبة مش محمّلة) -->
+      <div class="space-y-1">
+        <label class="block text-[11px] font-bold text-slate-700" for="qr-manual-input">أو اكتب الرقم يدويًا</label>
+        <div class="flex gap-2">
+          <input id="qr-manual-input" type="text" dir="ltr" autocomplete="off" placeholder="TKT-2026-XXXXXXXX أو AST-…" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <button type="button" onclick="window.nzQrManualGo && window.nzQrManualGo()" class="shrink-0 rounded-xl bg-teal-900 text-white px-3 py-2 text-xs font-extrabold cursor-pointer">استخدم الرقم</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -8056,7 +8064,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
 
     function stopBarcodeScanner() {
-      try { clearTimeout(state.qrNoReadTimer); } catch (e) { /* تجاهل */ }
+      try { clearTimeout(state.qrNoReadTimer); clearTimeout(state.qrSoftTimer); } catch (e) { /* تجاهل */ }
       const modal = document.getElementById('qr-scanner-modal');
       modal?.classList.add('hidden');
       const scanner = state.qrScanner;
@@ -8070,6 +8078,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           .catch(() => {});
       }
     }
+
+    /* .631 — نفس مسار القراءة لكن من الخانة اليدوية */
+    window.nzQrManualGo = function () {
+      const el = document.getElementById('qr-manual-input');
+      const v = String((el && el.value) || '').trim();
+      if (!v) { showBanner('اكتب رقم الباركود الأول.', 'error'); return; }
+      const inp = state.qrTargetInputId ? document.getElementById(state.qrTargetInputId) : null;
+      try { stopBarcodeScanner(); } catch (e) { /* تجاهل */ }
+      if (!inp) { showBanner('الرقم (' + v + ') اتقرأ بس الشاشة اللي محتاجة الرقم مش مفتوحة.', 'error'); return; }
+      inp.value = v;
+      inp.dispatchEvent(new Event('input'));
+      inp.dispatchEvent(new Event('change'));
+      if (typeof inp.focus === 'function') inp.focus();
+      try { if (typeof window.nzBarcodeEnter === 'function') window.nzBarcodeEnter(); } catch (e2) { /* تجاهل */ }
+      showBanner('تم استخدام الرقم: ' + v);
+    };
 
     // مسح باركود للبحث: تذكرة → تفتح على طول، جهاز → شاشة الأصول مفلترة عليه، غير كده رسالة واضحة
     window.nzScanLookup = function () {
@@ -8155,24 +8179,29 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       }
 
       container.innerHTML = '';
-      const scannerInstance = new Html5Qrcode('qr-reader-container');
+      /* .631 — لو المتصفح فيه BarcodeDetector الأصلي (أندرويد) نستخدمه، وإلا المكتبة بتفك بنفسها */
+      const scannerInstance = new Html5Qrcode('qr-reader-container', { useBarCodeDetectorIfSupported: true });
       state.qrScanner = scannerInstance;
       state.qrScannerActive = false;
 
-      // إعدادات القارئ زي ما كانت بالظبط في .185 — أي تغيير هنا وقّف القراءة عند منير
-      try { clearTimeout(state.qrNoReadTimer); } catch (e) { /* تجاهل */ }
-      state.qrNoReadTimer = setTimeout(() => {
-        if (state.qrScanner === scannerInstance) {
-          showBanner('مفيش قراءة للباركود في ٥ ثواني — قرّب الكاميرا أو اكتب الرقم في خانة البحث.', 'error');
-          try { stopBarcodeScanner(); } catch (e9) { /* تجاهل */ }
-        }
-      }, 5000);
+      /* .631 — المؤقت بقى يبدأ بعد ما الكاميرا تفتح فعلًا (كان بيبدأ قبلها فيخلص قبل أول فريم)،
+         ومدته ٢٥ ثانية مع تنبيه لطيف عند ٨ ثواني — ومنقفلش الكاميرا على المستخدم */
+      try { clearTimeout(state.qrNoReadTimer); clearTimeout(state.qrSoftTimer); } catch (e) { /* تجاهل */ }
+      const _armNoRead = function () {
+        state.qrSoftTimer = setTimeout(function () {
+          if (state.qrScanner === scannerInstance) showBanner('قرّب الكاميرا من الباركود وخلي الموبايل ثابت…');
+        }, 8000);
+        state.qrNoReadTimer = setTimeout(function () {
+          if (state.qrScanner === scannerInstance) showBanner('لسه مفيش قراءة — قرّب الكاميرا أو اكتب الرقم في الخانة تحت.', 'error');
+        }, 25000);
+      };
       scannerInstance
         .start(
           { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
+          /* .631 — بدون qrbox: المربع 220×220 كان بيقص باركود Code128 العريض */
+          { fps: 10 },
           (decodedText) => {
-            try { clearTimeout(state.qrNoReadTimer); } catch (e) { /* تجاهل */ }
+            try { clearTimeout(state.qrNoReadTimer); clearTimeout(state.qrSoftTimer); } catch (e) { /* تجاهل */ }
             const value = String(decodedText || '').trim();
             const inp = state.qrTargetInputId ? document.getElementById(state.qrTargetInputId) : null;
             stopBarcodeScanner();
@@ -8193,18 +8222,37 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             try { if (typeof window.renderTicketsList === 'function') window.renderTicketsList(); } catch (e3) { /* تجاهل */ }
             if (typeof window.rqDeviceLookup === 'function') { try { window.rqDeviceLookup(); } catch (e4) { /* تجاهل */ } }
             if (typeof window.nzBarcodeEnter === 'function') { try { window.nzBarcodeEnter(); } catch (e5) { /* تجاهل */ } }
-            showBanner('تم مسح الباركود: ' + value);
+            /* .631 — فرق واضح بين «مقروء بس مش مسجل» و«مفيش قراءة» */
+            var _known = true;
+            try {
+              if (_up.indexOf('TKT-') === 0) {
+                _known = (typeof window.nzTkVisible === 'function')
+                  ? (state.tickets || []).some(function (t) { return String(t.id || '').toUpperCase() === _up; })
+                  : true;
+              } else if (_up.indexOf('AST-') === 0 && typeof window.assetIdentityOf === 'function') {
+                _known = !!window.assetIdentityOf(value);
+              }
+            } catch (eK) { _known = true; }
+            showBanner(_known ? ('تم مسح الباركود: ' + value) : ('الباركود مقروء (' + value + ') بس مش مسجل في النظام.'), _known ? 'ok' : 'error');
           },
           () => {}
         )
         .then(() => {
           if (state.qrScanner === scannerInstance) {
             state.qrScannerActive = true;
+            try { _armNoRead(); } catch (eA) { /* تجاهل */ }
           }
         })
-        .catch(() => {
-          showBanner('تعذر الوصول للكاميرا، يمكنك إدخال الباركود يدويًا.', 'error');
-          stopBarcodeScanner();
+        .catch((err) => {
+          /* .631 — رسالة حسب سبب الفشل الحقيقي بدل رسالة واحدة عامة */
+          var _n = String((err && err.name) || '');
+          var _m = /NotAllowed|Permission/i.test(_n) ? 'المتصفح رفض إذن الكاميرا — اسمح بالكاميرا من إعدادات الموقع، أو اكتب الرقم تحت.'
+            : /NotFound|DevicesNotFound/i.test(_n) ? 'مفيش كاميرا متاحة على الجهاز — اكتب الرقم تحت.'
+            : /NotReadable|TrackStart|AbortError/i.test(_n) ? 'الكاميرا مستخدمة في تطبيق تاني — اقفله وجرب، أو اكتب الرقم تحت.'
+            : 'تعذر تشغيل الكاميرا — اكتب الرقم تحت.';
+          try { console.warn('[nazm] scanner start failed:', _n, err && err.message); } catch (eW) { /* تجاهل */ }
+          showBanner(_m, 'error');
+          try { stopBarcodeScanner(); } catch (eS) { /* تجاهل */ }
         });
     }
 
