@@ -188,7 +188,18 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.617";</script>
+  <script>
+/* تطبيع رقم الهاتف — دالة واحدة على window عشان البوابة وشاشات التذاكر تستخدمها من أي سكوب */
+window.nzNormPhone = function (p) {
+  return String(p || '')
+    .replace(/[\u0660-\u0669]/g, function (d) { return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)); })
+    .replace(/[\u06F0-\u06F9]/g, function (d) { return String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(d)); })
+    .replace(/\D/g, '')
+    .replace(/^(?:00)?20(?=\d{10}$)/, '0');
+};
+window.nzNormPhonePub = window.nzNormPhone;
+</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.618";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11359,14 +11370,8 @@ window.nzAbout = function () {
         rqStoreWrite(list);
       }
       // تطبيع رقم الهاتف: 01xxxxxxxxx و +201xxxxxxxxx و 20xxxxxxxxx و 0020... كلها تتقارن كبعضها
-      try { window.nzNormPhonePub = nzNormPhone; } catch (e0) { /* تجاهل */ }
-      function nzNormPhone(p) {
-        return String(p || '')
-          .replace(/[\u0660-\u0669]/g, (d) => String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)))
-          .replace(/[\u06F0-\u06F9]/g, (d) => String('\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(d)))
-          .replace(/\D/g, '')
-          .replace(/^(?:00)?20(?=\d{10}$)/, '0');
-      }
+      try { window.nzNormPhonePub = window.nzNormPhone; } catch (e0) { /* تجاهل */ }
+      function nzNormPhone(p) { return window.nzNormPhone(p); }
       // بلاغاتي: كل تذاكر رقم هاتفي (من البيانات المحمّلة) + أي تذكرة محفوظة على الجهاز، بدون تكرار
       function rqMine() {
         const s = state.session || {};
