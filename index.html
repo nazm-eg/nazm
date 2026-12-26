@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.573";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.574";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -20870,6 +20870,21 @@ window.nzFacItemsLoad = async function () {
   window.nzServerNotify = async function (n) {
     try {
       if (!n || !window.SB || !window.SB.db) return null;
+      /* .574 — الجداول مقفولة على العميل (permission denied)، فالكتابة بقت من دالة security definer */
+      const _aud = n.audience || {};
+      const _rolesByAud = { storekeeper: ['storekeeper', 'facility_storekeeper'], branch_supervisor: ['branch_supervisor', 'general_supervisor'], it_manager: ['it_manager', 'digital_transformation_facility'], technician: ['technician', 'branch_technician'] };
+      const _reqNo = n.requestId ? String(n.requestId) : null;
+      const _meta = { localId: n.id || null, targetType: n.targetType || null, targetId: n.targetId || null, senderName: n.senderName || null, facilityId: n.facilityId || null };
+      if (_aud.type === 'user' && _aud.id) {
+        const _r = await window.SB.db.rpc('nz_push_notification', { p_recipient: String(_aud.id), p_type: n.kind || 'general', p_title: String(n.title || ''), p_message: String(n.body || n.text || ''), p_request_no: _reqNo, p_item_id: null, p_meta: _meta });
+        return _r.error ? ('ERR ' + _r.error.message) : ('user:' + _r.data);
+      }
+      if (_aud.type === 'role' && _aud.id) {
+        const _list = _rolesByAud[String(_aud.id)] || [String(_aud.id)];
+        const _r2 = await window.SB.db.rpc('nz_notify_role', { p_roles: _list, p_facility: n.facilityId ? String(n.facilityId) : null, p_type: n.kind || 'general', p_title: String(n.title || ''), p_message: String(n.body || n.text || ''), p_request_no: _reqNo, p_meta: _meta });
+        return _r2.error ? ('ERR ' + _r2.error.message) : ('role:' + _r2.data);
+      }
+      return null;
       const aud = n.audience || {};
       let rec = null;
       if (aud.type === 'user' && aud.id) rec = String(aud.id);
