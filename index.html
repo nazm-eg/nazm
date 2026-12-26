@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.548";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.549";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3170,7 +3170,23 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     };
     window.nzState = state;
 
-    /* .547 — مصدر واحد لكل عدّاد «أصناف منخفضة»: نفس القاعدة في كل الشاشات */
+    /* .549 — مصدر واحد لكل عدّاد «أصناف منخفضة» بنطاق واضح: 'facility' لمنشأة المستخدم، 'all' للكل */
+    window.nzLowStock = function (scope) {
+      try {
+        const s = (typeof state !== 'undefined' && state && state.session) ? state.session : {};
+        const role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(s.role) : String(s.role || '');
+        const items = ((typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : []);
+        const facScoped = (scope === 'facility') || (scope !== 'all' && (role === 'facility_storekeeper' || role === 'facility_manager'));
+        return items.filter(function (i) {
+          if (!i || i.unverified) return false;
+          const qty = Number(i.qty) || 0;
+          const minRaw = (i.minQty === undefined || i.minQty === null) ? 3 : Number(i.minQty);
+          const min = Number.isFinite(minRaw) ? minRaw : 3;
+          if (facScoped && qty === 0) return false;
+          return qty <= min;
+        });
+      } catch (e) { return []; }
+    };
     window.nzLowStockItems = function () {
       try {
         const items = ((typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : []);
@@ -5019,13 +5035,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         meddev: state.session.mode === 'staff' && (hasPermission('lab_radiology_manage') || hasPermission('assets_manage') || hasPermission('admin_panel')) && _sOk('meddev'),
         sysusers: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('sysacct_execute') || hasPermission('sysacct_request') || hasPermission('users_manage')) && _sOk('sysusers'),
         apps: state.session.mode === 'staff' && hasPermission('apps_manage') && _sOk('apps'),
-        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || window.nzIsStoreRole() || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _sOk('inventory'),
+        /* المخزن الرئيسي لأدوار المخزن الرئيسي بس — أمين مخزن المنشأة والموظف ومدير المنشأة مالهمش فيه */
+        inventory: state.session.mode === 'staff' && (hasPermission('admin_panel') || normalizeRoleKey(state.session.role) === 'storekeeper' || normalizeRoleKey(state.session.role) === 'branch_supervisor') && _sOk('inventory'),
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _sOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _sOk('admin')
       };
       if (state.session.mode !== 'gate' && !allowedMap[tabName]) {
         showBanner('ليست لديك صلاحية الدخول إلى هذا القسم.', 'error');
-        tabName = allowedMap.dashboard ? 'dashboard' : (allowedMap.inventory ? 'inventory' : 'tickets');
+        tabName = (tabName === 'inventory' && allowedMap.st) ? 'st'
+          : (allowedMap.dashboard ? 'dashboard' : (allowedMap.inventory ? 'inventory' : 'tickets'));
       }
 
       state.activeTab = tabName;
@@ -9144,9 +9162,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             (t.resolvedAt || '').startsWith(nowDateStr) &&
             (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'))
         ).length;
-        const lowStockItemsCount = nzCanSeeQty()
-          ? ((typeof window.nzLowStockItems === 'function') ? window.nzLowStockItems().length : 0)
-          : null;
+        /* الرقم بيظهر لكل دور — «غير معلن» كانت بتسيب شاشة إدارية من غير رقم */
+        const lowStockItemsCount = (typeof window.nzLowStock === 'function') ? window.nzLowStock().length : 0;
 
         if (dailyIconsEl) {
           dailyIconsEl.innerHTML = `
@@ -9194,7 +9211,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
               <div>
                 <div class="text-xs font-bold text-amber-900">أصناف منخفضة</div>
-                <div class="${lowStockItemsCount === null ? 'text-[11px] leading-tight' : 'text-lg'} font-black text-amber-950"><span class="text-[10px] font-bold text-amber-800">الرصيد: </span>${lowStockItemsCount === null ? 'غير معلن' : lowStockItemsCount}</div>
+                <div class="text-lg font-black text-amber-950"><span class="text-[10px] font-bold text-amber-800">الرصيد: </span>${lowStockItemsCount}</div>
               </div>
             </button>
           `;
@@ -10246,7 +10263,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
 
       const filtered = getFilteredInventoryForReport();
       const totalQty = filtered.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-      const lowCount = filtered.filter((item) => (Number(item.qty) || 0) <= (Number(item.minQty ?? 3))).length;
+      const lowCount = (typeof window.nzLowStock === 'function') ? window.nzLowStock().length : filtered.filter((item) => (Number(item.qty) || 0) <= (Number(item.minQty ?? 3))).length;
 
       kpisEl.innerHTML = `
         <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs">
@@ -19175,7 +19192,7 @@ window.nzFacItemsLoad = async function () {
         const closedCount = (t.closed || []).length;
         const rate = Number(t.rate || 0);
         const assetsCount = (state.assets || []).length;
-        const lowCount = (typeof window.nzLowStockItems === 'function') ? window.nzLowStockItems().length : (st.low || []).length;
+        const lowCount = (typeof window.nzLowStock === 'function') ? window.nzLowStock().length : (st.low || []).length;
         const outageOpen = Number(d.open || 0);
 
         const nzCards = [];
@@ -22616,7 +22633,8 @@ window.nzFacItemsLoad = async function () {
           '<span class="block text-[10px] text-slate-500">واقف عند: ' + esc(stageWho(r)) + (mins(r.createdAt) ? (' · ' + mins(r.createdAt)) : '') + '</span></span>' +
           '<span class="shrink-0 text-[10px] font-bold text-teal-800">تفاصيل</span></button>';
       }).join('');
-      const lowStock = ((typeof window.nzLowStockItems === 'function') ? window.nzLowStockItems() : []).slice(0, 6).map(function (i) {
+      const _lowAll = ((typeof window.nzLowStock === 'function') ? window.nzLowStock() : []);
+      const lowStock = _lowAll.slice(0, 6).map(function (i) {
         return '<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900 flex items-center justify-between gap-2">' +
           '<span class="truncate">' + esc(i.name || i.code) + '</span>' +
           '<span class="shrink-0">' + (i.unverified ? 'رصيد غير مؤكد' : ('باقي ' + (Number(i.qty) || 0))) + '</span></div>';
@@ -22631,7 +22649,7 @@ window.nzFacItemsLoad = async function () {
         (window.__nzDashSel
           ? nzDashListHtml(window.__nzDashSel)
           : (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '')) +
-        (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل</div>' + lowStock + '</div>' : '') +
+        (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل (' + _lowAll.length + ')'</div>' + lowStock + '</div>' : '') +
         '</div>';
     } catch (e) { return ''; }
   }
