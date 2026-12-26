@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.654";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.655";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -24119,7 +24119,34 @@ window.nzFacItemsLoad = async function () {
     return false;
   };
   // كارت الطلب يفتح شاشة تفاصيل — كل اللي اتطلب في مكان واحد
+  /* .655 — رصيد المنشأة لشاشة الاعتماد: رقم بس من دالة على السيرفر، محدودة بمنشآت المستخدم. */
+  window.nzApprovalStockLoad = function (facilityId, cb) {
+    try {
+      const db = window.SB && window.SB.db;
+      if (!db) { if (cb) cb(); return; }
+      db.rpc('nz_items_for_receipt', { p_facility: facilityId || null }).then(function (res) {
+        if (res && !res.error && Array.isArray(res.data)) window.__nzStockRows = res.data;
+        if (cb) cb();
+      }).catch(function () { if (cb) cb(); });
+    } catch (e) { if (cb) cb(); }
+  };
+  window.nzFacBalOf = function (r) {
+    try {
+      const rows = window.__nzStockRows || [];
+      const code = String((r && (r.itemId || r.itemCode)) || '');
+      const hit = rows.find(function (x) { return String(x.code) === code && x.fac_qty !== null && x.fac_qty !== undefined; });
+      return hit ? Number(hit.fac_qty) : null;
+    } catch (e) { return null; }
+  };
   window.srDetails = function (id) {
+    try {
+      const _r0 = (reqs() || []).find(function (x) { return String(x.id) === String(id); });
+      const _f0 = _r0 && _r0.facilityId;
+      if (_f0 && window.__nzStockFor !== _f0) {
+        window.__nzStockFor = _f0;
+        window.nzApprovalStockLoad(_f0, function () { try { window.srDetails(id); } catch (eR) { /* تجاهل */ } });
+      }
+    } catch (eS) { /* تجاهل */ }
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
     let m = document.getElementById('sr-details-modal');
@@ -24178,6 +24205,16 @@ window.nzFacItemsLoad = async function () {
         return row('الجهاز', esc(txt || '—') + (bc ? ' — <bdi dir="ltr">' + esc(bc) + '</bdi>' : ''));
       })() +
       row('الكمية المطلوبة', String(Number(r.qtyRequested) || 0) + ' ' + esc(unit)) +
+      (function () {
+        /* .655 — رصيد المنشأة جنب الصنف + تحذير قبل الاعتماد لو مش كافي */
+        const _bal = window.nzFacBalOf ? window.nzFacBalOf(r) : null;
+        if (_bal === null || _bal === undefined) return '';
+        const _need = Number(r.qtyRequested || 0);
+        const _short = _bal < _need;
+        return row('رصيد المنشأة', '<span style="' + (_short ? 'color:#b91c1c;' : '') + 'font-weight:800">' + _bal.toLocaleString('en-US') + ' ' + esc(unit) + '</span>' +
+          (_short ? '<div class="text-[11px] font-extrabold" style="color:#b91c1c">المنشأة مفيهاش رصيد كافي — محتاج توريد الأول</div>' : ''));
+      })() +
+
       (Number(r.qtyApproved) ? row('الكمية المعتمدة', String(Number(r.qtyApproved)) + ' ' + esc(unit)) : '') +
       row('الحالة', statusChip(r.status)) +
       row('مقدّم الطلب', esc(personName(r.createdByName || r.requestedByName || r.createdBy)) + (dept && dept !== '—' ? ' — ' + esc(dept) : '') + ' — <bdi dir="ltr">' + esc(r.createdAt || r.at || '') + '</bdi>') +
@@ -24598,12 +24635,8 @@ window.nzFacItemsLoad = async function () {
     }
     if (isOwnRequest(r) && approve) return showBanner('مش مسموح تعتمد طلب انت اللي عملته.', 'error');
     if (r.status !== 'pending' && approve) return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
-    /* .654 — مدير النظام لما يعتمد من خطوة المنشأة: نسجل التخطّي صريح عشان المسار مايفضلش «منتظر» */
-    if (atFacilityStage && isAdminPerm() && approve && !r.facilityApprovedAt) {
-      r.facilitySkippedBy = meName();
-      r.facilitySkippedAt = nowStr();
-      r.facilitySkippedRole = 'مدير النظام';
-    }
+    /* .655 — مفيش تخطّي صامت لأي حد: مدير النظام على خطوة المنشأة يمشي بـ«اعتماد بالنيابة» بسبب مكتوب،
+       زي المشرف العام بالظبط (الحماية تحت في نفس الدالة). */
     if (atFacilityStage && !isAdminPerm()) {
       r.stage = 'awaiting_general';
       r.facilityApprovedBy = meName();
@@ -24621,6 +24654,13 @@ window.nzFacItemsLoad = async function () {
       const q = Number(qtyEl && qtyEl.value ? qtyEl.value : r.qtyRequested);
       if (!Number.isFinite(q) || q < 1) return showBanner('كمية الاعتماد غير صحيحة.', 'error');
       r.qtyApproved = q;
+      /* .655 — تحذير الرصيد بيتكتب في سجل التذكرة وقت الاعتماد، مش عند الصرف */
+      try {
+        const _b = window.nzFacBalOf ? window.nzFacBalOf(r) : null;
+        if (_b !== null && Number.isFinite(q) && _b < q) {
+          nzSrTicketLogServer(r, 'تحذير: رصيد المنشأة ' + _b + ' أقل من الكمية المعتمدة ' + q + ' — محتاج توريد الأول');
+        }
+      } catch (eBal) { /* تجاهل */ }
       r.status = 'approved';
       r.stage = 'ready';
       nzSrTicketLog(r, 'اعتماد طلب الصرف ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + q + ' (المشرف العام)');
