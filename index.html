@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.558";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.559";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -22782,6 +22782,51 @@ window.nzFacItemsLoad = async function () {
           '<span class="truncate">' + esc(i.name || i.code) + '</span>' +
           '<span class="shrink-0">' + (i.unverified ? 'رصيد غير مؤكد' : ('باقي ' + (Number(i.qty) || 0))) + '</span></div>';
       }).join('');
+      /* .559 — «رصيد منشأتي»: صفوف facility_stock الحقيقية لمنشأة أمين المخزن. مفيش أي رقم مستنتج. */
+      const _nzRk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey((state.session || {}).role) : '';
+      const _nzFacStore = (_nzRk === 'facility_storekeeper');
+      const _nzFacId = String(((state.session || {}).facilityIds && state.session.facilityIds[0]) || (state.session || {}).facilityId || '');
+      const nzFacBalBoxHtml = function () {
+        if (!_nzFacStore) return '';
+        const rows = window.__nzFacRows;
+        let body;
+        if (rows === null || rows === undefined) {
+          body = '<div class="rounded-xl bg-white border border-slate-200 p-3 text-center text-[11px] text-slate-500">جاري تحميل رصيد منشأتك…</div>';
+        } else if (!rows.length) {
+          body = '<div class="rounded-xl bg-white border border-slate-200 p-3 text-center text-[11px] text-slate-500">مفيش أرصدة مسجلة لمنشأتك لحد الآن.</div>';
+        } else {
+          body = '<div class="overflow-x-auto"><table class="w-full text-[11px]"><thead><tr class="text-slate-500"><th class="text-right font-bold py-1">الصنف</th><th class="text-center font-bold py-1">الوحدة</th><th class="text-center font-bold py-1">الرصيد</th></tr></thead><tbody>' +
+            rows.map(function (r) {
+              return '<tr class="border-t border-slate-100"><td class="py-1.5 text-right font-bold text-teal-950">' + esc(r.name) + '</td><td class="py-1.5 text-center text-slate-600">' + esc(r.unit || '—') + '</td><td class="py-1.5 text-center font-extrabold ' + (Number(r.qty) > 0 ? 'text-teal-800' : 'text-rose-700') + '">' + (Number(r.qty) || 0) + '</td></tr>';
+            }).join('') + '</tbody></table></div>';
+        }
+        return '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5" id="nz-fac-bal"><div class="text-[11px] font-extrabold text-teal-950 px-1">رصيد منشأتي (' + ((rows && rows.length) ? rows.length : 0) + ')</div>' + body + '</div>';
+      };
+      if (_nzFacStore) {
+        window.nzFacBalLoad = async function () {
+          try {
+            if (!window.SB || !window.SB.db || !_nzFacId) { window.__nzFacRows = []; }
+            else {
+              const _r = await window.SB.db.from('facility_stock').select('item_id,qty').eq('facility_id', _nzFacId).limit(2000);
+              const _rows = (!_r.error && Array.isArray(_r.data)) ? _r.data : [];
+              window.__nzFacRows = _rows.map(function (x) {
+                const it = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(x.item_id); }) || {};
+                return { code: String(x.item_id), name: it.name || String(x.item_id), unit: it.unit || '', qty: Number(x.qty || 0) };
+              }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+            }
+          } catch (e) { window.__nzFacRows = []; }
+          try {
+            const box = document.getElementById('nz-fac-bal');
+            if (box) {
+              const w = document.createElement('div');
+              w.innerHTML = nzFacBalBoxHtml();
+              const nb = w.firstElementChild;
+              if (nb) box.replaceWith(nb);
+            }
+          } catch (e2) { }
+        };
+        setTimeout(function () { try { window.nzFacBalLoad(); } catch (e) { } }, 80);
+      }
       return '<div class="space-y-2 mb-2">' +
         '<div class="grid grid-cols-3 gap-2">' +
           card('في الطريق', inFlight.length, 'bg-sky-50 border-sky-300 text-sky-800', 'flight') +
@@ -22793,6 +22838,7 @@ window.nzFacItemsLoad = async function () {
           ? nzDashListHtml(window.__nzDashSel)
           : (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '')) +
         '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">أصناف منخفضة — محتاجة تدخل (' + _lowAll.length + ')</div>' + (lowStock || '<div class="rounded-xl bg-white border border-slate-200 p-3 text-center text-[11px] text-slate-500">مفيش أصناف تحت حد الطلب.</div>') + '</div>' +
+        (nzFacBalBoxHtml ? nzFacBalBoxHtml() : '') +
         '</div>';
     } catch (e) { return ''; }
   }
