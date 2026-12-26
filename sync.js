@@ -400,7 +400,9 @@
         try { const pd = window.nzSyncPending(); pendN = Object.keys(pd).reduce((a, k) => a + pd[k].up + pd[k].del, 0); } catch (e2) { pendN = 0; }
         setSync('blocked', 'تعذّر الحفظ على السيرفر — صلاحية الحساب مش كافية (' + (rawErr || 'permission denied') + '). ' + (pendN || 0) + ' تغيير لسه مش مرفوع، وهيتعاد تلقائيًا كل دقيقة.');
         /* رسالة نجاح الشاشة مش كفاية: لازم المستخدم يعرف إن الحفظ اترفض فعلاً */
-        if (!window.__nzSaveBlockedNotified) {
+        const _nzQuiet = (window.__nzQuietSyncOnce === true) || (Date.now() < (window.__nzQuietSyncUntil || 0));
+        if (window.__nzQuietSyncOnce === true) window.__nzQuietSyncOnce = false;
+        if (!window.__nzSaveBlockedNotified && !_nzQuiet) {
           window.__nzSaveBlockedNotified = true;
           try { showBanner('الحفظ على السيرفر اترفض — صلاحية الحساب مش كافية. التغيير محفوظ على الجهاز بس ومش هيتشاف عند حد تاني.', 'error'); } catch (e3) { /* تجاهل */ }
         }
