@@ -650,6 +650,21 @@
       render(t.id);
       return;
     }
+    /* .606 — التكهين من المودال الحالي، وبنفس اسم الحقل اللي الاعتماد بيقراه: writeoffRequest */
+    if (kind === 'writeoff') {
+      const dev = deviceOf(t) || {};
+      const bc = String(t.assetBarcode || dev.barcode || '');
+      if (!bc) { banner('التذكرة مش مربوطة بجهاز من الأصول — التكهين بيتعمل من تذكرة جهاز.'); return; }
+      if (t.writeoffRequest) { banner('في طلب تكهين مسجل على التذكرة بالفعل.'); return; }
+      const why = String((window.prompt ? window.prompt('سبب التكهين (إجباري):', '') : '') || '').trim();
+      if (why.length < 10) { banner('سبب التكهين إجباري — ١٠ حروف على الأقل.'); return; }
+      t.writeoffRequest = { status: 'pending', reason: why, at: nowStr(), by: myName(), byUserId: myId(), deviceBarcode: bc };
+      pushHistory(t, 'طلب تكهين الجهاز ' + bc + ' — السبب: ' + why);
+      saveTicket(t, 'اتسجل طلب تكهين — مستني اعتماد مدير التحول الرقمي بالمنشأة.');
+      try { if (window.nzNotifyStage) window.nzNotifyStage(t, 'awaiting_facility_it'); } catch (e2) { /* تجاهل */ }
+      render(t.id);
+      return;
+    }
     if (kind === 'company') {
       return window.nztPartModal(t.id);
     }
@@ -1492,6 +1507,7 @@
         cardTile(t.id, 'workorder', 'أمر شغل', 'يتنفذ ويتقفل') +
         cardTile(t.id, 'done', 'خلص / اتحين', 'تقفل التذكرة') +
         cardTile(t.id, 'company', 'محتاج قطعة غيار', 'تترفع للشركة') +
+        cardTile(t.id, 'writeoff', 'تكهين الجهاز', 'طلب إخراج من الخدمة') +
       '</div>' +
       '<div id="nzt-close-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
