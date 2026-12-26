@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.582";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.583";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -22747,9 +22747,20 @@ window.nzFacItemsLoad = async function () {
       return rows.length;
     } catch (e) { return 0; }
   };
+  /* .583 — الشرط الأساسي لأي انتقال مرحلة: صنف + كمية */
+  function nzReqHasItem(r) {
+    try {
+      const it = String((r && (r.itemId || r.itemName)) || '').trim();
+      const q = Number((r && (r.qtyRequested || r.qtyApproved || r.qtyDispensed)) || 0);
+      return !!it && q > 0;
+    } catch (e) { return false; }
+  }
+  try { window.nzReqHasItem = nzReqHasItem; } catch (e) { /* تجاهل */ }
   function stageOf(r) {
     if (r && r.status === 'dispensed') return 'dispensed';
     if (r && r.status === 'rejected') return 'rejected';
+    /* .583 — طلب من غير صنف أو كمية ميتصعّدش: واقف عند اللي أنشأه مهما كان stage المحفوظ */
+    if (r && !nzReqHasItem(r)) return 'awaiting_tech';
     if (r && r.stage) return String(r.stage);
     if (!r) return 'awaiting_general';
     if (r.status === 'pending') return 'awaiting_general';
@@ -23605,6 +23616,8 @@ window.nzFacItemsLoad = async function () {
     try {
       const roleByStage = { awaiting_tech: 'technician', awaiting_facility_it: 'it_manager', awaiting_general: 'branch_supervisor', ready: 'storekeeper', dispensed: null, rejected: null };
       const roleId = roleByStage[stage];
+      /* .583 — إشعار المخزن ميتصرفش إلا لطلب مكتمل البيانات وواصل مرحلة الاعتماد فعلاً */
+      if ((stage === 'ready' || stage === 'awaiting_general' || stage === 'awaiting_facility_it') && !nzReqHasItem(r)) return;
       /* إشعار لصاحب الطلب لما يتصرف أو يترفض (مع السبب) */
       if (r && (stage === 'dispensed' || stage === 'rejected') && r.createdBy) {
         try {
@@ -23671,6 +23684,8 @@ window.nzFacItemsLoad = async function () {
     if (!r) return;
     const st = stageOf(r);
     if (st !== 'awaiting_tech') return showBanner('الطلب ده مش في مرحلة رأي الفني.', 'error');
+    /* .583 — ممنوع أي تصعيد قبل ما الطلب يبقى فيه صنف وكمية */
+    if (!nzReqHasItem(r)) return showBanner('الطلب لسه من غير صنف أو كمية — اختار الصنف والكمية الأول، وبعدها ابعت للاعتماد.', 'error');
     if (!(isOwnRequest(r) || canManage() || isAdminPerm())) return showBanner('الإرسال للاعتماد متاح للفني اللي عمل الطلب أو مدير النظام.', 'error');
     const next = nzFacilityStage(r.facilityId);
     r.stage = next;
