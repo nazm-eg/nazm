@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.546";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.547";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3169,6 +3169,23 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       notifications: []
     };
     window.nzState = state;
+
+    /* .547 — مصدر واحد لكل عدّاد «أصناف منخفضة»: نفس القاعدة في كل الشاشات */
+    window.nzLowStockItems = function () {
+      try {
+        const items = ((typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : []);
+        const facMode = Array.isArray(window.__nzFacItems) && window.__nzFacItems.length > 0;
+        return items.filter(function (i) {
+          if (!i || i.unverified) return false;
+          const qty = Number(i.qty) || 0;
+          const minRaw = (i.minQty === undefined || i.minQty === null) ? 3 : Number(i.minQty);
+          const min = Number.isFinite(minRaw) ? minRaw : 3;
+          if (facMode && qty === 0) return false;
+          return qty <= min;
+        });
+      } catch (e) { return []; }
+    };
+
 
     /* .533 — تنضيف بقايا البيانات المزروعة من على أجهزة المستخدمين.
        مبنلمسش توكن الجلسة ولا nz_offline_auth_v1: التنضيف للصفوف المزروعة بس. */
@@ -9127,9 +9144,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             (t.resolvedAt || '').startsWith(nowDateStr) &&
             (t.status === 'مغلق' || t.status.includes('تمت استعادة السيستم'))
         ).length;
-        const lowStockItemsCount = nzCanSeeQty() ? state.inventory.filter(
-          (item) => !item.unverified && (Number(item.qty) || 0) <= (Number(item.minQty ?? 3))
-        ).length : null;
+        const lowStockItemsCount = nzCanSeeQty()
+          ? ((typeof window.nzLowStockItems === 'function') ? window.nzLowStockItems().length : 0)
+          : null;
 
         if (dailyIconsEl) {
           dailyIconsEl.innerHTML = `
@@ -19158,7 +19175,7 @@ window.nzFacItemsLoad = async function () {
         const closedCount = (t.closed || []).length;
         const rate = Number(t.rate || 0);
         const assetsCount = (state.assets || []).length;
-        const lowCount = (st.low || []).length;
+        const lowCount = (typeof window.nzLowStockItems === 'function') ? window.nzLowStockItems().length : (st.low || []).length;
         const outageOpen = Number(d.open || 0);
 
         const nzCards = [];
@@ -22599,10 +22616,7 @@ window.nzFacItemsLoad = async function () {
           '<span class="block text-[10px] text-slate-500">واقف عند: ' + esc(stageWho(r)) + (mins(r.createdAt) ? (' · ' + mins(r.createdAt)) : '') + '</span></span>' +
           '<span class="shrink-0 text-[10px] font-bold text-teal-800">تفاصيل</span></button>';
       }).join('');
-      const lowStock = (state.inventory || []).filter(function (i) {
-        const q = Number(i.qty);
-        return i.unverified || (Number.isFinite(q) && q <= Number(i.minQty ?? 3));
-      }).slice(0, 6).map(function (i) {
+      const lowStock = ((typeof window.nzLowStockItems === 'function') ? window.nzLowStockItems() : []).slice(0, 6).map(function (i) {
         return '<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900 flex items-center justify-between gap-2">' +
           '<span class="truncate">' + esc(i.name || i.code) + '</span>' +
           '<span class="shrink-0">' + (i.unverified ? 'رصيد غير مؤكد' : ('باقي ' + (Number(i.qty) || 0))) + '</span></div>';
