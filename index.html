@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.568";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.569";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -6599,6 +6599,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           if (kf === 'late' && (isClosed || !(typeof window.nzTkIsLate === 'function' && window.nzTkIsLate(t)))) return false;
           if (kf === 'closedToday' && !(isClosed && String(t.resolvedAt || '').slice(0, 10) === new Date().toISOString().slice(0, 10))) return false;
         }
+        if (window.nzTkHolderFilter) {
+          const wOn = (window.nzWaitingOn ? window.nzWaitingOn(t) : { holder: '' });
+          if (String(wOn.holder) !== String(window.nzTkHolderFilter)) return false;
+        }
         if (statusFilter === 'open' && isClosed) return false;
         if (statusFilter === 'closed' && !isClosed) return false;
         // فلتر التاريخ: للمقفولة على تاريخ القفل، وللمفتوحة على تاريخ الإنشاء
@@ -6660,6 +6664,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                   <span class="px-2 py-0.5 rounded-full ${chip} font-extrabold">${t.status || '-'}</span>
                   <span class="font-black text-teal-950" dir="ltr">#${t.id}</span>
                   <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${TRACK_LABELS[t.track] || ''}</span>
+                  ${(window.nzHolderChip ? window.nzHolderChip(t) : '')}
                 </div>
                 <div class="text-[13px] font-bold text-slate-900 leading-5 break-words">${t.summary || '-'}</div>
                 <div class="text-[11px] text-slate-500 leading-5 break-words">
@@ -24324,7 +24329,49 @@ window.nzActivatePendingProfile = async function (user) {
     var ts = Date.parse(String((t && (t.createdAt||t.created_at))||'').replace(' ','T'));
     return isFinite(ts) && ((now||Date.now()) - ts) > 48*3600*1000;
   };
-  window.nzTkIsWaiting = function(t){ return /بانتظار|مستني|معلّق|معلق/.test(String((t && t.status)||'')); };
+  /* .569 — «واقف عند مين»: تعريف واحد للسلسلة كلها. بلاغ → مسؤول الدعم الفني يقرر → لو محتاج صرف يتصعّد للمشرف العام لاعتماد الصرف بس. */
+  window.nzHolderLbl = { facility_support: 'عند مسؤول الدعم الفني بالمنشأة', general_supervisor: 'عند المشرف العام — اعتماد صرف', storekeeper: 'عند أمين المخزن — جاهز للصرف', technician: 'مع فني', facility_manager: 'عند مدير المنشأة', dt_manager: 'عند مدير التحول الرقمي', unknown: 'مش معروف واقف عند مين', none: 'مفتوح — مش مستني حد' };
+  window.nzWaitingOn = function (t) {
+    if (!t) return { holder: 'none', label: window.nzHolderLbl.none };
+    var closed = false;
+    try { closed = (typeof window.nzTicketIsClosed === 'function') ? window.nzTicketIsClosed(t) : /مغلق/.test(String(t.status || '')); } catch (e) { closed = false; }
+    if (closed) return { holder: 'none', label: window.nzHolderLbl.none };
+    var h = null;
+    try {
+      var rs = (Array.isArray(state.store_requests) ? state.store_requests : []).filter(function (r) { return r && String(r.ticketId || '') === String(t.id); })[0];
+      if (rs) { var s = String(rs.status || ''); if (s === 'direct_pending') h = 'general_supervisor'; else if (s === 'pending') h = 'facility_support'; else if (s === 'approved' || s === 'ready') h = 'storekeeper'; }
+    } catch (e) { /* تجاهل */ }
+    if (!h) { try { var wo = t.workOrder; if (wo && typeof wo === 'object' && wo.status && !/مغلق|closed|done/i.test(String(wo.status))) { if (!wo.sentAt || String(wo.status) === 'مسودة') h = 'facility_support'; else if (wo.receivedBy) h = 'technician'; } } catch (e) { /* تجاهل */ } }
+    if (!h && t.assigneeUserId) h = 'technician';
+    if (!h) { var stt = String(t.status || ''); h = /بانتظار|مفتوح|جديد|تم الاستلام|قيد التنفيذ|معلّق|معلق/.test(stt) ? 'facility_support' : 'unknown'; }
+    return { holder: h, label: window.nzHolderLbl[h] || window.nzHolderLbl.unknown };
+  };
+  window.nzWaitingForMe = function (t, role, myId) {
+    var w = window.nzWaitingOn(t), r = String(role || ''), m = String(myId || '');
+    if (w.holder === 'none') return false;
+    if (r === 'admin') return true;
+    if (r === 'general_supervisor') return w.holder === 'general_supervisor';
+    if (r === 'digital_transformation' || r === 'digital_transformation_facility') return w.holder === 'general_supervisor' || w.holder === 'dt_manager';
+    if (r === 'facility_manager') return w.holder === 'facility_manager';
+    if (r === 'technician' || r === 'branch_technician') return w.holder === 'facility_support' || (w.holder === 'technician' && String(t.assigneeUserId || '') === m);
+    if (r === 'storekeeper' || r === 'facility_storekeeper') return w.holder === 'storekeeper';
+    if (r === 'it_manager') return w.holder === 'general_supervisor' || w.holder === 'storekeeper';
+    return w.holder === 'facility_support';
+  };
+  window.nzTkRoleKey = function () { try { var r = (state.session || {}).role; return String((typeof normalizeRoleKey === 'function' ? normalizeRoleKey(r) : r) || ''); } catch (e) { return ''; } };
+  window.nzTkMyId = function () { try { var s = state.session || {}; return String(s.userId || s.id || s.profileId || s.uid || ''); } catch (e) { return ''; } };
+  window.nzTkIsWaiting = function (t) { return window.nzWaitingForMe(t, window.nzTkRoleKey(), window.nzTkMyId()); };
+  window.nzHolderChip = function (t) {
+    try {
+      var w = window.nzWaitingOn(t);
+      if (!w || w.holder === 'none') return '';
+      var on = (window.nzTkHolderFilter === w.holder) ? ' ring-2 ring-teal-700' : '';
+      var tone = (w.holder === 'unknown') ? 'bg-rose-50 text-rose-900 border-rose-300' : 'bg-indigo-50 text-indigo-900 border-indigo-200';
+      return '<button type="button" onclick="window.nzTkHolderToggle&&window.nzTkHolderToggle(\'' + w.holder + '\')" class="px-2 py-0.5 rounded-full border font-extrabold cursor-pointer ' + tone + on + '">' + w.label + '</button>';
+    } catch (e) { return ''; }
+  };
+  window.nzTkHolderFilter = '';
+  window.nzTkHolderToggle = function (h) { window.nzTkHolderFilter = (window.nzTkHolderFilter === h) ? '' : h; try { if (typeof renderTicketsList === 'function') renderTicketsList(); } catch (e) { /* تجاهل */ } };
   window.nzTkCounts = function(){
     var all = (typeof state !== 'undefined' && Array.isArray(state.tickets)) ? state.tickets.filter(window.nzTicketInScope) : [];
     var open = all.filter(function(t){ return !isClosed(t); });
