@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.543";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.544";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8121,6 +8121,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function renderInventory() {
       const tbody = document.getElementById('inventory-table-body');
       if (!tbody) return;
+      /* .544 — أمين مخزن المنشأة: أصنافه ورصيد منشأته تتحمّل قبل الرسم، وبعدها نعيد الرسم */
+      try {
+        const _s = state.session || {};
+        const _rk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(_s.role) : String(_s.role || '');
+        if (_rk === 'facility_storekeeper' && !(Array.isArray(window.__nzFacItems) && window.__nzFacItems.length) && typeof window.nzFacItemsLoad === 'function' && !window.__nzFacItemsLoading) {
+          window.nzFacItemsLoad().then(function (ok) { if (ok) { try { renderInventory(); } catch (eR) { /* تجاهل */ } } });
+        }
+      } catch (eFR) { /* تجاهل */ }
       /* الرصيد من الحركات لازم يتحسب قبل الرسم — كان بيتحسب في مسار التقارير بس،
          فالأصناف اللي ليها حركات كانت تفضل «غير مؤكد» على الجدول. */
       try { if (typeof window.nzRecomputeBalances === 'function') window.nzRecomputeBalances(); } catch (eRB) { /* تجاهل */ }
