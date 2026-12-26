@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.637";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.638";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -7208,7 +7208,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
          باقي خانات التوقيع زي الأصل بالحرف (اعتماد · التاريخ). */
       const _techTracks634 = ['hw_fault', 'toner_req', 'consumable_req', 'new_device_req', 'asset_move'];
       const _prepRole634 = (_techTracks634.indexOf(String(t.track || '')) > -1) ? 'مسؤول الدعم الفني' : 'مسؤول التحول الرقمي';
-      const _prepBy634 = String(t.createdByName || '').trim();
+      /* .638 — الاسم تحت «إعداد»: مش دايمًا في createdByName، فبندور في كل الحقول المعروفة
+         وبعدها في سجل المستخدمين بالـid، بدل ما الخانة تطلع بالمسمّى بس. */
+      const _prepBy634 = (function () {
+        try {
+          const direct = String(t.createdByName || t.requesterName || t.reportedByName || t.creatorName || '').trim();
+          if (direct) return direct;
+          const uid = String(t.createdBy || t.createdByUserId || t.userId || '').trim();
+          if (!uid) return '';
+          const users = Array.isArray(state.users) ? state.users : [];
+          const u = users.find(function (x) { return String(x.id) === uid || String(x.userId) === uid || String(x.username) === uid; });
+          return String((u && (u.name || u.fullName || u.username)) || '').trim();
+        } catch (e) { return ''; }
+      })();
       let _today634 = '';
       try { _today634 = (window.NZPrintKit && NZPrintKit.arDate) ? NZPrintKit.arDate(new Date()) : new Date().toLocaleDateString('ar-EG'); } catch (eD) { _today634 = ''; }
       const ticketSig = [
@@ -23178,6 +23190,25 @@ window.nzFacItemsLoad = async function () {
     } catch (e) { return false; }
   }
   try { window.nzReqHasItem = nzReqHasItem; } catch (e) { /* تجاهل */ }
+  /* .638 — طلب قديم اتصرف قبل ما الحالة تتحفظ: بنحسبها من وجود حركة صرف مربوطة برقم الطلب */
+  function nzReqHasDispenseMove(r) {
+    try {
+      if (!r) return false;
+      if (String(r.status || '') === 'dispensed' || String(r.stage || '') === 'dispensed') return true;
+      const id = String(r.id || '');
+      if (!id) return false;
+      if (r.dispenseMovementId) return true;
+      const mvs = Array.isArray(state.inventory_movements) ? state.inventory_movements : [];
+      for (let i = 0; i < mvs.length; i++) {
+        const m = mvs[i] || {};
+        if (String(m.requestId || '') === id) return true;
+        const txt = String(m.notes || '') + ' ' + String(m.note || '');
+        if (txt.indexOf(id) > -1) return true;
+      }
+      return false;
+    } catch (e) { return false; }
+  }
+  try { window.nzReqHasDispenseMove = nzReqHasDispenseMove; } catch (e) { /* تجاهل */ }
   function stageOf(r) {
     if (r && r.status === 'dispensed') return 'dispensed';
     if (r && r.status === 'rejected') return 'rejected';
@@ -23186,7 +23217,7 @@ window.nzFacItemsLoad = async function () {
     if (r && r.stage) return String(r.stage);
     if (!r) return 'awaiting_general';
     if (r.status === 'pending') return 'awaiting_general';
-    if (r.status === 'approved') return 'ready';
+    if (r.status === 'approved') return nzReqHasDispenseMove(r) ? 'dispensed' : 'ready';
     if (r.status === 'direct_pending') return 'ready';
     if (r.status === 'dispensed') return 'dispensed';
     if (r.status === 'rejected') return 'rejected';
@@ -24188,6 +24219,17 @@ window.nzFacItemsLoad = async function () {
       window.srDecide(id, false, why, note);
     };
   };
+  /* .638 — كل قرار على طلب صرف لازم يتسجل في الخط الزمني للتذكرة المرتبطة (اسم + دور + وقت)،
+     ويظهر في «سجل الإجراءات» في التذكرة المطبوعة (الطباعة بتقرا t.history). */
+  function nzSrTicketLog(r, action) {
+    try {
+      const tk = (state.tickets || []).find(function (t) { return String(t.id) === String(r && r.ticketId); });
+      if (!tk) return;
+      tk.history = Array.isArray(tk.history) ? tk.history : [];
+      tk.history.push({ at: nowStr(), actor: meName() + ' — ' + String(roleLabelOf() || ''), action: action });
+    } catch (e) { /* تجاهل */ }
+  }
+  try { window.nzSrTicketLog = nzSrTicketLog; } catch (e) { /* تجاهل */ }
   window.srDecide = function (id, approve, reason) {
     const r = reqs().find((x) => String(x.id) === String(id));
     if (!r) return;
@@ -24232,6 +24274,7 @@ window.nzFacItemsLoad = async function () {
       r.stage = 'awaiting_general';
       r.facilityApprovedBy = meName();
       r.facilityApprovedAt = nowStr();
+      nzSrTicketLog(r, 'اعتماد طلب الصرف ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + Number(r.qtyRequested || 0) + ' (مدير إدارة التحول الرقمي بالمنشأة)');
       activity('اعتماد مدير نظم المنشأة لطلب مخزن: ' + (r.itemName || r.itemId));
       nzNotifyStage(r, 'awaiting_general');
       syncNow();
@@ -24246,6 +24289,7 @@ window.nzFacItemsLoad = async function () {
       r.qtyApproved = q;
       r.status = 'approved';
       r.stage = 'ready';
+      nzSrTicketLog(r, 'اعتماد طلب الصرف ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + q + ' (المشرف العام)');
       nzNotifyStage(r, 'ready');
     } else {
       r.qtyApproved = 0;
@@ -24340,6 +24384,7 @@ window.nzFacItemsLoad = async function () {
         if (_up && _up.error) showBanner('اتصرف من المخزن، بس حالة الطلب ماتحفظتش على السيرفر — كلّم الدعم الفني.', 'error');
       }
     } catch (eUp) { /* تجاهل */ }
+    nzSrTicketLog(r, 'صرف من المخزن ' + String(r.id || '') + ' — ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — حركة ' + mvId);
     activity('صرف من المخزن: ' + r.itemName + ' × ' + qty);
     syncNow();
     showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
