@@ -8134,9 +8134,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       try { clearTimeout(state.qrNoReadTimer); } catch (e) { /* تجاهل */ }
       state.qrNoReadTimer = setTimeout(() => {
         if (state.qrScanner === scannerInstance) {
-          showBanner('مفيش قراءة للباركود — قرّب الكاميرا من الباركود أو استخدم الإدخال اليدوي.', 'error');
+          showBanner('مفيش قراءة للباركود في ٥ ثواني — قرّب الكاميرا أو اكتب الرقم في خانة البحث.', 'error');
+          try { stopBarcodeScanner(); } catch (e9) { /* تجاهل */ }
         }
-      }, 25000);
+      }, 5000);
       scannerInstance
         .start(
           { facingMode: 'environment' },
@@ -8150,9 +8151,19 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               showBanner('الباركود اتقرأ (' + value + ') بس الشاشة اللي محتاجة الرقم مش مفتوحة — افتح شاشة البحث وجرب تاني.', 'error');
               return;
             }
+            /* .609 — الباركود لازم يعمل حاجة: TKT يفتح التذكرة، AST يفتح الجهاز/يعبّي البحث، وأي حاجة تانية تتكتب في الخانة */
+            var _up = value.toUpperCase();
+            if (_up.indexOf('TKT-') === 0) {
+              if (window.tqOpenTicket) { try { window.tqOpenTicket(value); showBanner('اتفتحت التذكرة ' + value); return; } catch (e1) { /* تجاهل */ } }
+              if (window.openTicketDetailsModal) { try { window.openTicketDetailsModal(value); showBanner('اتفتحت التذكرة ' + value); return; } catch (e2) { /* تجاهل */ } }
+            }
             inp.value = value;
             inp.dispatchEvent(new Event('input'));
+            inp.dispatchEvent(new Event('change'));
             if (typeof inp.focus === 'function') inp.focus();
+            try { if (typeof window.renderTicketsList === 'function') window.renderTicketsList(); } catch (e3) { /* تجاهل */ }
+            if (typeof window.rqDeviceLookup === 'function') { try { window.rqDeviceLookup(); } catch (e4) { /* تجاهل */ } }
+            if (typeof window.nzBarcodeEnter === 'function') { try { window.nzBarcodeEnter(); } catch (e5) { /* تجاهل */ } }
             showBanner('تم مسح الباركود: ' + value);
           },
           () => {}
