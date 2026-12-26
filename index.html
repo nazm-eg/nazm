@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.533";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.534";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -19698,8 +19698,11 @@ window.nzAbout = function () {
           const it = (Array.isArray(state.inventory) ? state.inventory : []).find((x) => String(x.code) === String(r.itemId));
           return !!(it && (Number(it.qty) || 0) <= 0);
         });
-        const facs = {}; waiting.forEach((r) => { facs[r.facilityId || '—'] = 1; });
-        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('مستني التوفر', waiting.length) + kpi('منشآت', Object.keys(facs).length) + '</div>' +
+        /* مصدر واحد للعدّاد والقايمة: العدّاد = عدد الصفوف المعروضة بالظبط.
+           قبل كده العدّاد كان بيعدّ قايمة تانية (tpRowsAll) فكان بيطلع صفر والقايمة فيها صفوف. */
+        const demandRows = shortages.concat(waiting.filter((w) => !shortages.some((s) => String(s.id) === String(w.id))));
+        const facs = {}; demandRows.forEach((r) => { facs[r.facilityId || '—'] = 1; });
+        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('مستني التوفر', demandRows.length) + kpi('منشآت', Object.keys(facs).length) + '</div>' +
           wrap('تقرير الاحتياج', waiting.length ? waiting.slice().reverse().map((r) => line(tpItemName(r.itemCode) + ' × ' + r.qty, e(r.requestedByName || '—') + ' • ' + e(facName(r.facilityId)) + ' • ' + fmtAt(r.at) + ' • بلاغ #' + e(r.ticketId || '—'), r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني')).join('') : '<div class="text-[11px] text-slate-500">مفيش طلبات مستنية التوفر.</div>') +
           wrap('نواقص من طلبات الصرف — محتاج توفير (' + shortages.length + ')', shortages.length
             ? shortages.slice().reverse().map((r) => line(e(r.itemName || r.itemId || 'صنف') + ' × ' + (Number(r.qtyRequested || r.qtyApproved) || 0), e((r.deviceType ? r.deviceType + ' ' : '') + (r.deviceModel || r.deviceLabel || '')) + ' • ' + e(facName(r.facilityId)) + ' • بلاغ #' + e(r.ticketId || '—') + ' • ' + e(r.createdAt || r.at || ''), 'غير متوفر — محتاج توفير')).join('')
@@ -19709,7 +19712,7 @@ window.nzAbout = function () {
           waiting.map((r) => trow([e(tpItemName(r.itemCode)), r.qty, e(r.requestedByName || '—'), e(facName(r.facilityId)), fmtAt(r.at), e(r.ticketId || '—'), r.techConfirmed ? 'مؤكد — مستني التوفر' : 'مستني تأكيد الدعم الفني'])));
         const printSh = ptable(['الصنف', 'الكمية', 'الجهاز', 'المنشأة', 'البلاغ', 'التاريخ'],
           shortages.map((r) => trow([e(r.itemName || r.itemId || ''), Number(r.qtyRequested || r.qtyApproved) || 0, e((r.deviceType ? r.deviceType + ' ' : '') + (r.deviceModel || r.deviceLabel || '')), e(facName(r.facilityId)), e(r.ticketId || '—'), e(r.createdAt || r.at || '')])));
-        return { title: 'تقرير الاحتياج', sub: waiting.length + ' طلب مستني التوفر • ' + shortages.length + ' نقص من طلبات الصرف', screen, print: print + '<h2>نواقص من طلبات الصرف</h2>' + printSh };
+        return { title: 'تقرير الاحتياج', sub: demandRows.length + ' طلب محتاج توفير • ' + shortages.length + ' نقص من طلبات الصرف', screen, print: print + '<h2>نواقص من طلبات الصرف</h2>' + printSh };
       }
 
       function repSysacct() {
