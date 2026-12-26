@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.627";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.628";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11509,6 +11509,24 @@ window.nzAbout = function () {
         if (sum && !sum.value.trim()) { try { sum.focus(); } catch (e) { /* تجاهل */ } }
       };
 
+      /* .628 — رسايل الحالة واضحة ومختلفة: «مفيش أجهزة/طابعات في القسم» (حمرا) ≠ «تعذر تحميل القايمة» (أبيض + إعادة محاولة) */
+      function rqEmptyStateHtml(kind) {
+        var what = (kind === 'printer') ? 'طابعات' : 'أجهزة';
+        return '<div class="rounded-xl border-2 border-rose-300 bg-rose-50 px-3 py-3 text-center" dir="rtl">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6 mx-auto text-rose-600" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>' +
+          '<div class="text-[13px] font-extrabold text-rose-800 mt-1">مفيش ' + what + ' مسجلة في القسم ده</div>' +
+          '<div class="text-[11px] font-bold text-rose-700 mt-1">اختار قسم تاني من فوق.</div>' +
+        '</div>';
+      }
+      function rqLoadFailHtml(kind) {
+        var msg = (kind === 'printer') ? 'تعذر تحميل قايمة الطابعات' : 'مقدرناش نحمّل الأجهزة';
+        return '<div class="rounded-xl border-2 border-rose-400 bg-white px-3 py-3" dir="rtl">' +
+          '<div class="text-[12px] font-extrabold text-rose-700">' + msg + '</div>' +
+          '<div class="text-[11px] text-slate-600 mt-1">حدّث الصفحة أو اختار القسم تاني.</div>' +
+          '<button type="button" onclick="window.rqRenderDeptDevices && window.rqRenderDeptDevices()" class="mt-2 px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">حاول تاني</button>' +
+        '</div>';
+      }
+      function rqSelWord() { return (typeof rqTrack !== 'undefined' && rqTrack === 'toner_req') ? 'الطابعة المختارة' : 'الجهاز المختار'; }
       window.rqRenderDeptDevices = function () {
         const box = rqEl('rq-dev-list');
         if (!box) return;
@@ -11531,15 +11549,15 @@ window.nzAbout = function () {
                 var _msg = String((_err.code || '') + ' ' + (_err.message || '') + ' ' + (_err.details || ''));
                 if (_kind === 'printer' && /PGRST202|404|Could not find the function|does not exist/i.test(_msg)) {
                   try { console.warn('[nazm] nz_public_devices_family not deployed'); } catch (e0) { /* تجاهل */ }
-                  box.innerHTML = '<p class="text-[11px] text-rose-700">تعذر تحميل قايمة الطابعات — حدّث الصفحة أو اختار القسم تاني.</p>' +
+                  box.innerHTML = rqLoadFailHtml('printer') +
                     '<button type="button" onclick="rqUnregisteredDevice()" class="mt-2 w-full text-right px-3 py-2 rounded-xl bg-white border border-teal-300 text-teal-900 text-[12px] font-extrabold cursor-pointer">سجّل طابعة مش موجودة في القايمة</button>';
                   return;
                 }
-                box.innerHTML = '<p class="text-[11px] text-rose-700">' + (_kind === 'printer' ? 'تعذر تحميل قايمة الطابعات — حدّث الصفحة أو اختار القسم تاني.' : 'مقدرناش نحمّل الأجهزة — حاول تاني.') + '</p>';
+                box.innerHTML = rqLoadFailHtml(_kind);
                 return;
               }
               const rows = (res && res.data) || [];
-              if (!rows.length) { box.innerHTML = '<p class="text-[11px] text-slate-500">' + (_kind === 'printer' ? 'مفيش طابعات مسجلة في القسم ده — اختار قسم تاني.' : 'مفيش أجهزة مسجلة في القسم ده — اختار قسم تاني.') + '</p>'; return; }
+              if (!rows.length) { box.innerHTML = rqEmptyStateHtml(_kind); return; }
               box.innerHTML = rows.map(function (rw) {
                 const code = String(rw.code || '');
                 return '<button type="button" data-barcode="' + code + '" data-label="' + String(rw.label || code).replace(/"/g, '&quot;') + '" onclick="' + _pick + '(\'' + code + '\')" class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer">' +
@@ -11547,14 +11565,14 @@ window.nzAbout = function () {
                   (String(rw.label || '').indexOf(code) > -1 ? '' : '<span class="block text-[11px] text-slate-500 mt-0.5 nz-sub" dir="ltr">' + code + '</span>') +
                 '</button>';
               }).join('');
-            }).catch(function () { box.innerHTML = '<p class="text-[11px] text-rose-700">' + (_kind === 'printer' ? 'تعذر تحميل قايمة الطابعات — حدّث الصفحة أو اختار القسم تاني.' : 'مقدرناش نحمّل الأجهزة — حاول تاني.') + '</p>'; });
+            }).catch(function () { box.innerHTML = rqLoadFailHtml(_kind); });
             return;
           }
         } catch (e) { /* تجاهل */ }
         const kind = rqTrack === 'toner_req' ? 'printer' : 'device';
         const assets = rqDeptAssets(kind);
         const pickFn = kind === 'printer' ? 'rqPickPrinter' : 'rqPickDevice';
-        const emptyMsg = kind === 'printer' ? 'لا توجد طابعات مسجلة في هذا القسم.' : 'لا توجد أجهزة مسجلة في هذا القسم.';
+        /* .628 — الرسالة بقت كارت أحمر من rqEmptyStateHtml */
         box.innerHTML = (assets.length
           ? assets.slice().sort(function (x, y) {
               const lx = String(assetLocationText(assetIdentityOf(x.barcode, x)) || '').trim();
@@ -11577,7 +11595,7 @@ window.nzAbout = function () {
                 '<span class="block text-[11px] text-slate-500 mt-0.5">' + subTxt + '</span>' +
               '</button>';
             }).join('')
-          : '<p class="text-[11px] text-slate-500">' + emptyMsg + '</p>') +
+          : rqEmptyStateHtml(kind)) +
           (kind === 'printer'
             ? ''
             : '<button type="button" onclick="rqUnregisteredDevice()" class="text-right text-[11px] font-bold text-teal-800 underline underline-offset-2 cursor-pointer">الجهاز مش في القائمة؟ اكتبه هنا</button>');
@@ -11602,7 +11620,7 @@ window.nzAbout = function () {
           const lbl = String(window.__rqPickedLabel || '').trim() || String(barcode);
           box.innerHTML = '<div class="rounded-xl bg-teal-50 border border-teal-300 px-3 py-2">' +
             '<div class="flex items-center justify-between gap-2 mb-1">' +
-              '<span class="text-[12px] font-extrabold text-teal-900">✓ الجهاز المختار</span>' +
+              '<span class="text-[12px] font-extrabold text-teal-900">✓ ' + rqSelWord() + '</span>' +
               '<button type="button" onclick="window.rqChangeDevice&&window.rqChangeDevice()" class="px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-900 text-[11px] font-extrabold cursor-pointer">تغيير الجهاز</button>' +
             '</div>' +
             '<div class="text-[13px] font-extrabold text-slate-900">' + lbl + '</div>' +
@@ -11614,7 +11632,7 @@ window.nzAbout = function () {
         /* .571 — كارت الجهاز المختار: علامة ✓ وزرار «تغيير الجهاز»، والبيانات للقراءة بس */
         box.innerHTML = '<div class="rounded-xl bg-teal-50 border border-teal-300 px-3 py-2">' +
           '<div class="flex items-center justify-between gap-2 mb-1">' +
-            '<span class="text-[12px] font-extrabold text-teal-900">✓ الجهاز المختار</span>' +
+            '<span class="text-[12px] font-extrabold text-teal-900">✓ ' + rqSelWord() + '</span>' +
             '<button type="button" onclick="window.rqChangeDevice&&window.rqChangeDevice()" class="px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-900 text-[11px] font-extrabold cursor-pointer">تغيير الجهاز</button>' +
           '</div>' + assetDeviceBlockHtml(assetIdentityOf(a.barcode, a)) + '</div>';
         try { window.rqPreview && window.rqPreview(); } catch (e) { /* تجاهل */ }
@@ -11661,7 +11679,15 @@ window.nzAbout = function () {
         const input = rqEl('rq-item');
         /* الاختيار من القايمة مش كتابة بالإيد: الخانة النصية بتفضل فاضية */
         if (input) input.value = '';
+        /* .628 — الاسم اللي القايمة عرفته بيتحفظ، والكارت والملخص بيتحدّثوا فورًا */
+        try {
+          const _b = document.querySelector('#rq-dev-list button[data-barcode="' + String(barcode) + '"]');
+          window.__rqPickedLabel = _b ? String(_b.getAttribute('data-label') || '') : '';
+        } catch (eL) { window.__rqPickedLabel = ''; }
+        const _openT = !!nzOpenTicketFor(barcode);
         nzShowOpenTicketNotice(barcode);
+        if (!_openT) { try { rqRenderDeviceCard(barcode); } catch (eC) { /* تجاهل */ } }
+        try { window.rqPreview && window.rqPreview(); } catch (eP) { /* تجاهل */ }
         const box = rqEl('rq-dev-list');
         if (box) {
           [].slice.call(box.querySelectorAll('button[data-barcode]')).forEach((b) => {
@@ -11948,6 +11974,10 @@ window.nzAbout = function () {
         if (fac) rows.push(['المنشأة', fac]);
         if (dep) rows.push(['القسم', dep]);
         if (bc) rows.push(['الجهاز', devTxt]);
+        /* .628 — الكمية كانت بتتبعت ومش بتظهر في الملخص */
+        const _qtyEl = rqEl('rq-qty');
+        const _qtyNum = _qtyEl ? (Number(_qtyEl.value) || 0) : 0;
+        if (_qtyEl && _qtyNum > 0) rows.push(['الكمية', String(_qtyNum)]);
         if (title) rows.push(['نوع الطلب', title]);
         if (desc) rows.push(['الوصف', desc]);
         if (rows.length < 2) { box.innerHTML = ''; return; }
@@ -11998,10 +12028,17 @@ window.nzAbout = function () {
           /* لو الطابعة اتاختارت من القايمة، بنربط التذكرة بالأصل نفسه */
           if (window.__rqPickedBarcode) {
             barcode = window.__rqPickedBarcode;
-            const pa = assetIdentityOf(barcode);
-            const plabel = [pa.type || 'طابعة', pa.model || '', barcode ? '(' + barcode + ')' : ''].filter(Boolean).join(' ');
+            let pa = null;
+            try { pa = assetIdentityOf(barcode); } catch (eId) { pa = null; }
+            const _lbl = String(window.__rqPickedLabel || '').trim();
+            const plabel = (pa && (pa.type || pa.model))
+              ? [pa.type || 'طابعة', pa.model || '', '(' + barcode + ')'].filter(Boolean).join(' ')
+              : (_lbl ? (_lbl + ' (' + barcode + ')') : ('(' + barcode + ')'));
             itemName = 'حبر طابعة — ' + plabel;
           }
+          /* .628 — السيرفر بيرفض p_item فاضي في مسار الحبر («اختر الصنف المطلوب.»)،
+             والاختيار من القايمة كان بيفضّي الخانة النصية = الطلب كان مش بيتسجل */
+          if (!printer && !barcode) { showBanner('اختار الطابعة من القايمة الأول — أو اكتب اسمها في الخانة.', 'error'); return; }
         }
         if (track === 'consumable_req') {
           const pickedItem = rqVal('rq-item');
@@ -12122,7 +12159,11 @@ window.nzAbout = function () {
         /* .553 — الحفظ الحقيقي على السيرفر بدالة محمية. الشاشة متقولش «تم» غير لما السيرفر يرجّع الرقم. */
         let _srv = null;
         try {
-          const _pickItem = (track === 'consumable_req' || track === 'toner_req' || track === 'new_device_req') ? rqVal('rq-item') : null;
+          /* .628 — مسار الحبر: p_item لازم يبقى فيه قيمة، فلو الطابعة اتاختارت من القايمة
+             بنبعت اسمها بدل الخانة النصية اللي بتتفضّي */
+          const _pickItem = (track === 'consumable_req' || track === 'toner_req' || track === 'new_device_req')
+            ? (rqVal('rq-item') || ((track === 'toner_req' && itemName) ? itemName : '') || null)
+            : null;
           const _rpc = await window.SB.db.rpc('nz_public_ticket_submit', {
             p_name: rqVal('guest-name') || (s && s.userName) || '',
             p_phone: (window.nzNormPhone ? window.nzNormPhone(rqVal('guest-phone') || (s && s.phone) || '') : (rqVal('guest-phone') || (s && s.phone) || '')),
@@ -19104,7 +19145,7 @@ window.nzFacItemsLoad = async function () {
         if (!f) return NZ_SCALE[a];
         const hx = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
         const A = hx(NZ_SCALE[a]), B = hx(NZ_SCALE[b]);
-        return return '#' + A.map((x, k) => Math.round(x + (B[k] - x) * f).toString(16).padStart(2, '0')).join('');
+        return '#' + A.map((x, k) => Math.round(x + (B[k] - x) * f).toString(16).padStart(2, '0')).join('');
       }
       function svgBars(rows) {
         if (!rows.length) return '<div class="text-[11px] text-slate-500">مفيش بيانات.</div>';
