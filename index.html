@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.639";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.640";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -24051,7 +24051,9 @@ window.nzFacItemsLoad = async function () {
                   '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';window.srReject(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl border border-teal-300 bg-white text-rose-800 text-[11px] font-extrabold cursor-pointer">رفض</button>';
         }
         if (canIssue() && (r.status === 'approved' || r.status === 'direct_pending') && !isOwnRequest(r)) {
-          btns += '<button type="button" onclick="document.getElementById(\'sr-details-modal\').style.display=\'none\';srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
+          /* .640 — الكمية بتبدأ بالمعتمد، والحقل اختياري لو حب يصرف أقل. والبانل مبيتقفلش قبل النتيجة. */
+          btns += '<label class="flex items-center gap-1 text-[11px] font-bold text-slate-700">الكمية للصرف (المعتمد ' + Number(r.qtyApproved || r.qtyRequested || 0) + ')<input id="sr-disp-qty-' + esc(r.id) + '" type="number" min="1" step="1" value="' + Number(r.qtyApproved || r.qtyRequested || 0) + '" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs" /></label>' +
+                  '<button type="button" onclick="srDispense(\'' + esc(r.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">صرف</button>';
         }
         document.getElementById('sr-details-foot').innerHTML = btns;
         return '';
@@ -24354,9 +24356,14 @@ window.nzFacItemsLoad = async function () {
     if (!window.nzReadyToDispense(r)) return showBanner('الطلب لسه مستني اعتماد — مفيش صرف قبل ما سلسلة الاعتماد تكتمل.', 'error');
     const it = itemOf(r.itemId);
     if (!it) return showBanner('الصنف مش موجود في المخزن دلوقتي.', 'error');
-    const qty = Number(r.qtyApproved || r.qtyRequested || 0);
+    /* .640 — الكمية الافتراضية = المعتمد. الحقل اختياري، ومينفعش يزيد عن المعتمد. */
+    const approved = Number(r.qtyApproved || r.qtyRequested || 0);
+    const _qEl = document.getElementById('sr-disp-qty-' + id);
+    let qty = Number(_qEl && String(_qEl.value || '').trim() !== '' ? _qEl.value : approved);
+    if (!Number.isFinite(qty) || qty < 1) qty = approved;
+    if (qty > approved) return showBanner('الكمية المطلوب صرفها (' + qty + ') أكبر من المعتمد (' + approved + ').', 'error');
     const stock = Number(it.qty || 0);
-    if (qty > stock) return showBanner('الرصيد مش كافي — المتاح ' + stock + ' والمطلوب ' + qty + '.', 'error');
+    if (qty > stock) return showBanner('الرصيد مش كافي — المتاح ' + stock + ' والمطلوب ' + qty + '. صرف المتاح أو وفّر الصنف الأول.', 'error');
     // الرصيد والحركة على السيرفر — نفس نمط شاشة الصرف، مفيش «تم» غير بعد نجاح الكتابة
     const updatedItem = Object.assign({}, it, { qty: stock - qty });
     const mvId = 'OUT-' + Date.now();
@@ -24391,7 +24398,11 @@ window.nzFacItemsLoad = async function () {
       if (_sr.error) throw _sr.error;
       _srResp = _sr.data || {};
     } catch (err) {
-      return showBanner((err && err.message) ? err.message : 'الصرف اترفض من السيرفر — الرصيد ماتغيرش.', 'error');
+      /* .640 — رسالة السيرفر بتتعرض زي ما هي، ومعاها السياق عشان الدعم يعرف الصنف والكمية */
+      const _msg = (err && err.message) ? err.message : 'الصرف اترفض من السيرفر — الرصيد ماتغيرش.';
+      try { console.error('[srDispense]', { request: r.id, item: r.itemId, qty: qty, facility: r.facilityId, message: _msg }); } catch (eC) { /* تجاهل */ }
+      try { window.srRender(); } catch (eR) { /* تجاهل */ }
+      return showBanner('مقدرتش أصرف ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — ' + _msg, 'error');
     }
     const _afterQ = (_srResp.quantity_after === null || _srResp.quantity_after === undefined) ? (stock - qty) : Number(_srResp.quantity_after);
     const _facQ = (_srResp.facility_qty === null || _srResp.facility_qty === undefined) ? null : Number(_srResp.facility_qty);
@@ -24420,6 +24431,8 @@ window.nzFacItemsLoad = async function () {
     showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
     try { if (window.nzLoadLastMoves) await window.nzLoadLastMoves(true); } catch (e) { /* تجاهل */ }
     try { if (window.nzInvRenderIssued) window.nzInvRenderIssued(); } catch (e) { /* تجاهل */ }
+    /* .640 — البانل بيتقفل بعد نجاح الصرف بس */
+    try { const _md = document.getElementById('sr-details-modal'); if (_md) _md.style.display = 'none'; } catch (eD) { /* تجاهل */ }
     window.srRender();
   };
 
