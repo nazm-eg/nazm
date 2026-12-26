@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.615";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.616";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -16783,6 +16783,7 @@ window.nzFacItemsLoad = async function () {
       const box = document.getElementById('nz-receipt-log');
       if (!box) return;
       let src = [];
+      let _rcErr = '';
       try {
         const r = await window.SB.db.from('inventory_stock_movements')
           .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at')
@@ -16793,7 +16794,8 @@ window.nzFacItemsLoad = async function () {
                    performedBy: m.performed_by, movementType: m.movement_type,
                    quantityBefore: m.quantity_before, quantityAfter: m.quantity_after };
         });
-      } catch (e) {}
+        if (r.error) { try { _rcErr = String(r.error.message || r.error.code || r.error); } catch (eR1) { /* تجاهل */ } }
+      } catch (e) { try { _rcErr = String((e && (e.message || e)) || ''); } catch (eR2) { /* تجاهل */ } }
       if (!src.length) {
         if (!(state.inventory_movements || []).length) { await window.nzInvRepLoad(); }
         src = (state.inventory_movements || []).filter(function (m) {
@@ -16832,6 +16834,13 @@ window.nzFacItemsLoad = async function () {
         if (r) refCount[r] = (refCount[r] || 0) + 1;
       });
       if (!list.length) {
+        if (_rcErr) {
+          const _perm = /42501|permission denied|row-level security|violates row-level/i.test(_rcErr);
+          box.innerHTML = '<div class="rounded-xl border ' + (_perm ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-rose-300 bg-rose-50 text-rose-900') + ' p-4 text-center text-[11px] font-bold leading-5">' +
+            (_perm ? 'مش مسموح لدورك تشوف سجل الوارد — كلّم مدير النظام لو المفروض تكون شايفه.' : 'تعذر تحميل سجل الوارد — اضغط تحديث البيانات أو حاول تاني.') +
+            '</div>';
+          return;
+        }
         box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">مفيش وارد مسجل في الفترة دي.</div>';
         return;
       }
