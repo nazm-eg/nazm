@@ -703,13 +703,14 @@
       if (!ok) return;
     }
     try { sessionStorage.removeItem('nazm_demo_user'); } catch (e) { /* تجاهل */ }
-    try { if (typeof window.nzPresenceMarkOffline === 'function') await window.nzPresenceMarkOffline(); } catch (e) { /* تجاهل */ }
+    var _t3 = function (pr) { return Promise.race([pr, new Promise(function (res) { setTimeout(res, 3000); })]); };
+    try { if (typeof window.nzPresenceMarkOffline === 'function') await _t3(window.nzPresenceMarkOffline()); } catch (e) { /* تجاهل */ }
     /* جهاز مشترك: نشيل اشتراك التنبيهات بتاع الجهاز قبل الخروج */
-    try { if (typeof window.nazmPushUnsubscribe === 'function') await window.nazmPushUnsubscribe(); } catch (e) { /* تجاهل */ }
+    try { if (typeof window.nazmPushUnsubscribe === 'function') await _t3(window.nazmPushUnsubscribe()); } catch (e) { /* تجاهل */ }
     state.session = gateSession();
     if (wasDemo) { applySessionPermissions(); return; }
     if (SB.ch) { db.removeChannel(SB.ch); SB.ch = null; }
-    try { await db.auth.signOut(); } catch (e) { /* تجاهل */ }
+    try { await _t3(db.auth.signOut()); } catch (e) { /* تجاهل */ }
     // نضّف الكاش المحلي: مفيش بيانات ولا شاشات مستخدم تفضل لمستخدم تاني على نفس الجهاز
     try {
       ['st_local_v1', 'sc_local_v1', 'asg_local_v1', 'att_local_v1', 'dt_local_v2', 'nz_offline_data_v1', 'nz_notif_v1', 'nz_notif_reads_v1', 'nz_tq_seen_v1'].forEach(function (k) { localStorage.removeItem(k); });

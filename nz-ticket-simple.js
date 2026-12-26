@@ -78,9 +78,9 @@
       if (!uid) return;
       const st = String(t.status || '');
       let text = '';
-      if (st.indexOf('قيد التنفيذ') > -1 || st.indexOf('تم الاستلام') > -1) text = 'تم استلام بلاغك #' + t.id + ' — جاري التنفيذ.';
-      else if (st.indexOf('مغلق') > -1 || st.indexOf('مستعادة') > -1) text = 'تم إغلاق بلاغك #' + t.id + ' بعد المعالجة.';
-      else if (st.indexOf('مرفوض') > -1) text = 'تم رفض بلاغك #' + t.id + (t.rejectReason ? ' — السبب: ' + t.rejectReason : '.');
+      if (st.indexOf('قيد التنفيذ') > -1 || st.indexOf('تم الاستلام') > -1) text = 'تم استلام بلاغك ' + t.id + ' — جاري التنفيذ.';
+      else if (st.indexOf('مغلق') > -1 || st.indexOf('مستعادة') > -1) text = 'تم إغلاق بلاغك ' + t.id + ' بعد المعالجة.';
+      else if (st.indexOf('مرفوض') > -1) text = 'تم رفض بلاغك ' + t.id + (t.rejectReason ? ' — السبب: ' + t.rejectReason : '.');
       if (!text) return;
       const nid = 'NTF-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
       const iso = new Date().toISOString();
@@ -450,7 +450,7 @@
         const file = new File([blob], 'ticket-' + t.id + '.pdf', { type: 'application/pdf' });
         bShare.disabled = false; bShare.textContent = oldTxt;
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: 'سجل التذكرة #' + t.id, text: 'سجل التذكرة #' + t.id }).catch(function () { /* المستخدم قفل الشيت */ });
+          navigator.share({ files: [file], title: 'سجل التذكرة ' + t.id, text: 'سجل التذكرة ' + t.id }).catch(function () { /* المستخدم قفل الشيت */ });
         } else {
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
@@ -518,7 +518,7 @@
   /* مشاركة التقرير: Web Share، ولو المتصفح مش داعم ننزل/نطبع ونقول للمستخدم يبعته */
   function reportText(t, statusTxt) {
     const lines = [
-      'سجل التذكرة #' + t.id + ' — ' + statusTxt,
+      'سجل التذكرة ' + t.id + ' — ' + statusTxt,
       'مقدم الطلب: ' + (t.requesterName || '-') + (t.requesterPhone ? (' — ' + t.requesterPhone) : ''),
       'المنشأة: ' + facName(t.facilityId) + ' · ' + depName(t.departmentId),
       'الجهاز: ' + deviceLine(t),
@@ -533,7 +533,7 @@
     const txt = reportText(t, statusTxt);
     try {
       if (navigator.share) {
-        navigator.share({ title: 'سجل التذكرة #' + t.id, text: txt }).catch(function () { /* المستخدم قفل الشيت */ });
+        navigator.share({ title: 'سجل التذكرة ' + t.id, text: txt }).catch(function () { /* المستخدم قفل الشيت */ });
         return;
       }
     } catch (e) { /* تجاهل */ }
@@ -624,7 +624,7 @@
       if (typeof window.nzWoPrint === 'function') { try { window.nzWoPrint(t.id); } catch (e) { /* تجاهل */ } }
       t.waitingOn = { type: 'workorder', at: nowStr(), detail: 'أمر شغل — قيد التنفيذ' };
       pushHistory(t, 'أمر شغل — اترفع للتنفيذ');
-      persist('أمر شغل للتذكرة #' + t.id);
+      persist('أمر شغل للتذكرة ' + t.id);
       saveTicket(t, 'أمر الشغل اترفع — التذكرة واقفة على التنفيذ.');
       render(t.id);
       return;
@@ -636,7 +636,7 @@
         const t2 = ticketOf(ticketId);
         t2.storeDraft = true;
         pushHistory(t2, 'طلب صرف من المخزن — اختار الصنف والكمية');
-        persist('طلب صرف للتذكرة #' + t2.id + ' — اختار البنود');
+        persist('طلب صرف للتذكرة ' + t2.id + ' — اختار البنود');
         if (typeof nztBanner === 'function') { try { nztBanner('اختار الصنف والكمية الأول — مفيش طلب بيتعمل قبل البنود.'); } catch (e) { /* تجاهل */ } }
         render(t2.id);
         setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
@@ -660,7 +660,7 @@
       if (!t.storeRequestId) { const r0 = linkedRequests(t); if (r0.length) t.storeRequestId = r0[0].id; }
       t.waitingOn = { type: 'store', at: nowStr(), detail: 'راحت المخزن ' + shortStamp(nowStr()) };
       pushHistory(t, 'طلب صرف من المخزن' + (t.storeRequestId ? (' — رقم ' + t.storeRequestId) : ''));
-      persist('طلب صرف من المخزن للتذكرة #' + t.id);
+      persist('طلب صرف من المخزن للتذكرة ' + t.id);
       saveTicket(t, 'اتعمل طلب صرف ورايح للمخزن.');
       render(t.id);
       return;
@@ -792,7 +792,7 @@
  t.workOrder = { companyName: company, invoiceNo: invoiceNo, itemName: itemName, qty: qty, at: nowStr(), by: myName(), status: 'pending' };
  t.waitingOn = { type: 'company', at: nowStr(), companyName: company, invoiceNo: invoiceNo, detail: 'قطعة غيار — ' + itemName + ' × ' + qty + ' — ' + shortStamp(nowStr()) };
  pushHistory(t, 'محتاج قطعة غيار: ' + itemName + ' × ' + qty + ' — الشركة: ' + company + (invoiceNo ? (' (فاتورة ' + invoiceNo + ')') : '') + ' — طلب مخزن ' + rowId);
- persist('قطعة غيار للتذكرة #' + t.id);
+ persist('قطعة غيار للتذكرة ' + t.id);
  saveTicket(t, 'اتسجلت قطعة الغيار واترفعت للشركة ' + company + ' — طلب مخزن ' + rowId);
  const m = document.getElementById('nzt-part-modal'); if (m) m.remove();
  render(t.id);
@@ -821,8 +821,8 @@
     t.solution = String(note).trim();
     t.waitingOn = { type: 'done', at: nowS };
     pushHistory(t, 'قفل التذكرة: ' + t.solution);
-    persist('إغلاق التذكرة #' + t.id);
-    saveTicket(t, 'اتقفلت التذكرة والشكوى #' + t.id + '.');
+    persist('إغلاق التذكرة ' + t.id);
+    saveTicket(t, 'اتقفلت التذكرة والشكوى ' + t.id + '.');
     render(t.id);
   };
 
@@ -869,8 +869,8 @@
     t.assignee = myName();
     t.status = 'تم الاستلام';
     pushHistory(t, 'تم الاستلام — ' + myName());
-    persist('استلام التذكرة #' + t.id);
-    saveTicket(t, 'استلمت التذكرة #' + t.id);
+    persist('استلام التذكرة ' + t.id);
+    saveTicket(t, 'استلمت التذكرة ' + t.id);
     render(t.id);
   };
   window.nztWaitOn = function (ticketId, kind) {
@@ -882,8 +882,8 @@
     t.waitingOn = { type: wtype, at: nowS, detail: labels[kind] || kind, kind: kind };
     t.status = 'متوقفة على حاجة — ' + (labels[kind] || kind);
     pushHistory(t, 'متوقفة على ' + (labels[kind] || kind));
-    persist('توقف التذكرة #' + t.id + ' على ' + (labels[kind] || kind));
-    saveTicket(t, 'التذكرة #' + t.id + ' متوقفة على ' + (labels[kind] || kind));
+    persist('توقف التذكرة ' + t.id + ' على ' + (labels[kind] || kind));
+    saveTicket(t, 'التذكرة ' + t.id + ' متوقفة على ' + (labels[kind] || kind));
     render(t.id);
   };
   /* .601 — التصعيد التلقائي: أي تذكرة مفتوحة عدّت ٢٤ ساعة من غير إغلاق تتصعّد للمشرف العام مرة واحدة */
@@ -964,8 +964,8 @@
     t.partsUsed = parts;
     t.waitingOn = { type: 'done', at: nowS };
     pushHistory(t, 'خلصت واتقفلت — ' + reason + ': ' + fixTxt + (parts ? (' · قطع الغيار: ' + parts) : '') + (note ? (' · ملاحظة: ' + note) : ''));
-    persist('إغلاق التذكرة #' + t.id + ' — ' + reason);
-    saveTicket(t, 'اتقفلت التذكرة #' + t.id + ' — ' + reason);
+    persist('إغلاق التذكرة ' + t.id + ' — ' + reason);
+    saveTicket(t, 'اتقفلت التذكرة ' + t.id + ' — ' + reason);
     render(t.id);
   };
 
@@ -1345,7 +1345,7 @@
     t.itemId = code; t.itemName = name; t.qty = qty;
     t.waitingOn = { type: 'store', at: nowS, detail: 'راحت المخزن ' + shortStamp(nowS) };
     pushHistory(t, 'بنود طلب الصرف: ' + name + ' × ' + qty + (r.id ? (' — ' + r.id) : '') + (needSupply ? ' — غير متاح، محتاج توفير' : ''));
-    persist('بنود طلب الصرف للتذكرة #' + t.id);
+    persist('بنود طلب الصرف للتذكرة ' + t.id);
     cloudSave('store_requests', r.id, r, null);
     /* .593 — الطلب كان بيتحفظ من غير أي إشعار، فجرس اللي واقف عنده يفضل صفر */
     try {
@@ -1420,19 +1420,19 @@
     try { t.cancelledByUserId = (state.session && state.session.userId) || ''; } catch (e) { /* تجاهل */ }
     t.status = 'ملغاة — ' + reason;
     try { pushHistory(t, 'إلغاء التذكرة: ' + reason); } catch (e) { /* تجاهل */ }
-    saveTicket(t, 'اتلغت التذكرة #' + t.id + ' — السبب: ' + reason);
+    saveTicket(t, 'اتلغت التذكرة ' + t.id + ' — السبب: ' + reason);
     render(id);
   };
   window.nztDelete = function (id) {
     if (!nzIsAdmin()) { banner('الحذف لمدير النظام بس.', 'error'); return; }
-    if (!window.confirm('حذف التذكرة #' + id + ' نهائيا؟ مش هينفع الرجوع.')) return;
+    if (!window.confirm('حذف التذكرة ' + id + ' نهائيا؟ مش هينفع الرجوع.')) return;
     let db = null;
     try { db = window.SB && window.SB.db; } catch (e) { db = null; }
     if (!db) { banner('مفيش اتصال بقاعدة البيانات.', 'error'); return; }
     db.from('hd_records').delete().eq('collection', 'tickets').eq('id', String(id)).then(function (r) {
       if (r && r.error) { banner('السيرفر رفض الحذف: ' + r.error.message, 'error'); return; }
       try { state.tickets = (state.tickets || []).filter(function (x) { return String(x.id) !== String(id); }); } catch (e) { /* تجاهل */ }
-      banner('اتشالت التذكرة #' + id);
+      banner('اتشالت التذكرة ' + id);
       try { if (window.tqShowQueue) window.tqShowQueue(); } catch (e) { /* تجاهل */ }
     }).catch(function (e) { banner('مش قادر أحذف: ' + ((e && e.message) || e), 'error'); });
   };
@@ -1607,7 +1607,7 @@
       if (r.error) return fail('تعذر التحويل: ' + r.error.message);
       try { window.markCloudSyncPendingAndSync && window.markCloudSyncPendingAndSync(); } catch (e) { }
       if (typeof window.refreshCloudData === 'function') { try { window.refreshCloudData(); } catch (e) { } }
-      try { recordProgramActivity('تحويل التذكرة #' + t.id + ' إلى ' + (team === 'support' ? 'الدعم الفني' : team === 'lab' ? 'المعمل' : 'الأشعة')); } catch (e) { }
+      try { recordProgramActivity('تحويل التذكرة ' + t.id + ' إلى ' + (team === 'support' ? 'الدعم الفني' : team === 'lab' ? 'المعمل' : 'الأشعة')); } catch (e) { }
       setTimeout(function () { try { render(t.id); } catch (e) { } }, 600);
     }).catch(function (e) { fail('تعذر التحويل: ' + ((e && e.message) || e)); });
   };
@@ -1704,13 +1704,13 @@
         id: 'N-' + Date.now() + '-SUP', userId: toType === 'user' ? to : null,
         targetRole: toType === 'role' ? to : null, notificationType: 'support_request',
         targetType: 'ticket', targetId: t.id, subTarget: rec.id, facilityId: t.facilityId,
-        text: myName() + ' طلب دعم في التذكرة #' + t.id + ' — ' + note,
+        text: myName() + ' طلب دعم في التذكرة ' + t.id + ' — ' + note,
         time: 'الآن', createdAt: nowStr(), read: false
       });
     } catch (e) { /* تجاهل */ }
     try {
       window.nazmPushNotify && window.nazmPushNotify({
-        title: 'طلب دعم — تذكرة #' + t.id,
+        title: 'طلب دعم — تذكرة ' + t.id,
         body: myName() + ': ' + note,
         url: './?notif=' + encodeURIComponent('N-' + t.id) + '&support=' + encodeURIComponent(rec.id),
         tag: 'sup-' + rec.id, facility_id: t.facilityId,
@@ -1734,7 +1734,7 @@
       _s2.notifications.unshift({
         id: 'N-' + Date.now() + '-SUPD', userId: s.byUserId || null, notificationType: 'support_decision',
         targetType: 'ticket', targetId: t.id, subTarget: s.id, facilityId: t.facilityId,
-        text: myName() + (decision === 'accepted' ? ' قبل' : ' رفض') + ' طلب الدعم في التذكرة #' + t.id,
+        text: myName() + (decision === 'accepted' ? ' قبل' : ' رفض') + ' طلب الدعم في التذكرة ' + t.id,
         time: 'الآن', createdAt: nowStr(), read: false
       });
     } catch (e) { /* تجاهل */ }
