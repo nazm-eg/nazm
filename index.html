@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.585";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.586";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11425,7 +11425,7 @@ window.nzAbout = function () {
         return (state.assets || []).filter((a) => {
           if (facId && String(a.facilityId || '') !== String(facId)) return false;
           if (deptId && String(a.departmentId || '') !== String(deptId)) return false;
-          if (kind === 'printer' && String(a.type || '').indexOf('طابعة') === -1) return false;
+          if (kind === 'printer' && (window.nzDeviceFamily ? window.nzDeviceFamily(a.type) !== 'printer' : String(a.type || '').indexOf('طابعة') === -1)) return false;
           return true;
         });
       }
@@ -22748,6 +22748,32 @@ window.nzFacItemsLoad = async function () {
       try { syncNow(); } catch (e2) { /* تجاهل */ }
       return rows.length;
     } catch (e) { return 0; }
+  };
+  /* .586 — عائلة نوع الجهاز: مكان واحد يحدد «دي طابعة ولا لأ» */
+  window.nzDeviceFamily = function (type) {
+    const t = String(type || '').trim();
+    if (!t) return 'other';
+    if (/طابع|طباع|ماكين.*تصوير|تصوير مستند|ملتي|متعدد الوظائف|ليزر|إنك ?جت|انك ?جت|فاكس|بلوتر|plotter|printer|copier|multifunction|mfp|laserjet/i.test(t)) return 'printer';
+    if (/حاسب|كمبيوتر|لابتوب|لابتوب|desktop|laptop|pc\b|computer/i.test(t)) return 'computer';
+    if (/سكانر|ماسح|مسح ضوئي|scanner/i.test(t)) return 'scanner';
+    if (/شاشة|monitor|display/i.test(t)) return 'screen';
+    if (/راوتر|شبك|سويتش|switch|router|access point/i.test(t)) return 'network';
+    if (/تابلت|لوحي|tablet|ipad/i.test(t)) return 'tablet';
+    if (/سيرفر|server/i.test(t)) return 'server';
+    return 'other';
+  };
+  /* تشخيص: اطبع أنواع الأجهزة اللي لسه مش متطابقة مع أي عائلة */
+  window.nzDeviceFamilyReport = function () {
+    try {
+      const byType = new Map();
+      (state.assets || []).forEach(function (a) {
+        const t = String((a && a.type) || '').trim() || '(فاضي)';
+        const rec = byType.get(t) || { n: 0, fam: window.nzDeviceFamily(t) };
+        rec.n++; byType.set(t, rec);
+      });
+      return [...byType.entries()].sort(function (x, y) { return y[1].n - x[1].n; })
+        .map(function (e) { return e[0] + ' · ' + e[1].n + ' · ' + e[1].fam; });
+    } catch (e) { return ['ERR ' + e.message]; }
   };
   /* .584 — صفوف الاختبار: دالة واحدة تعرّفها، وكل شاشة/عدّاد يستخدمها */
   window.nzIsQa = function (r) {
