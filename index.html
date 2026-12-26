@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.631";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.632";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1182,6 +1182,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <span class="text-sm font-extrabold text-teal-950">أجهزة منشأتي</span>
             <span id="tq-devices-count" class="text-xs font-bold text-teal-800"></span>
           </button>
+          <div id="tq-fac-filter" class="hidden gap-1.5 overflow-x-auto pb-1" style="display:flex"></div>
           <div id="tq-list" class="space-y-2"></div>
         </div>
 
@@ -12364,15 +12365,105 @@ window.nzAbout = function () {
         return (TRACK_LABELS && TRACK_LABELS[t.track]) || t.track || 'طلب';
       }
 
+      /* .632 — لون ثابت لكل منشأة (مشتق من كودها) بعيد عن ألوان الحالة:
+         عسلي = جديد · رمادي = مفتوحة · نيلي = قيد التنفيذ · أحمر = متأخرة */
+      const NZ_FAC_TONES = [
+        { bg: '#eff6ff', bd: '#bfdbfe', tx: '#1d4ed8', dot: '#2563eb' },
+        { bg: '#f5f3ff', bd: '#ddd6fe', tx: '#6d28d9', dot: '#7c3aed' },
+        { bg: '#f0fdfa', bd: '#99f6e4', tx: '#0f766e', dot: '#0d9488' },
+        { bg: '#ecfdf5', bd: '#a7f3d0', tx: '#047857', dot: '#059669' },
+        { bg: '#fff7ed', bd: '#fed7aa', tx: '#c2410c', dot: '#ea580c' },
+        { bg: '#fdf4ff', bd: '#f5d0fe', tx: '#a21caf', dot: '#c026d3' }
+      ];
+      function nzFacHash(fid) {
+        const s = String(fid || '');
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        return h >>> 0;
+      }
+      /* خريطة ألوان لمنشآت المستخدم: نفس المنشأة = نفس اللون دايمًا، ومنشآت نفس الفني
+         مابيتكررش فيها اللون (لو حصل تصادم بناخد أقرب خانة فاضية بالترتيب) */
+      let __nzFacToneCache = { key: '', map: {} };
+      function nzFacToneMap(ids) {
+        const key = (ids || []).slice().sort().join('|');
+        if (__nzFacToneCache.key === key) return __nzFacToneCache.map;
+        const map = {};
+        const used = {};
+        (ids || []).slice().sort().forEach(function (fid) {
+          if (!fid || map[fid]) return;
+          let i = nzFacHash(fid) % NZ_FAC_TONES.length;
+          let guard = 0;
+          while (used[i] && guard < NZ_FAC_TONES.length) { i = (i + 1) % NZ_FAC_TONES.length; guard++; }
+          used[i] = true;
+          map[fid] = NZ_FAC_TONES[i];
+        });
+        __nzFacToneCache = { key: key, map: map };
+        return map;
+      }
+      function nzFacTone(fid) {
+        if (!fid) return NZ_FAC_TONES[0];
+        const map = nzFacToneMap(nzMyFacIds());
+        return map[fid] || NZ_FAC_TONES[nzFacHash(fid) % NZ_FAC_TONES.length];
+      }
+      function nzMyFacIds() {
+        try {
+          const s = state.session || {};
+          const ids = Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds.slice() : (s.facilityId ? [s.facilityId] : []);
+          return ids.filter(Boolean);
+        } catch (e) { return []; }
+      }
+      function nzFacChipHtml(fid) {
+        if (!fid) return '';
+        const tone = nzFacTone(fid);
+        const name = (typeof getFacilityName === 'function') ? getFacilityName(fid) : fid;
+        return '<div style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-top:6px;background:' + tone.bg + ';border:1px solid ' + tone.bd + ';border-radius:10px;padding:3px 8px">' +
+          '<span style="width:8px;height:8px;border-radius:99px;background:' + tone.dot + ';flex:none"></span>' +
+          '<span style="font-size:11px;font-weight:800;color:' + tone.tx + '">' + name + '</span>' +
+          '<span dir="ltr" style="font-family:ui-monospace,monospace;font-size:10px;color:' + tone.tx + ';opacity:.85">' + fid + '</span>' +
+        '</div>';
+      }
+      function nzSetFacFilter(fid) {
+        try { sessionStorage.setItem('tq_fac_filter', String(fid || '')); } catch (e) { }
+        try { tqRenderQueue(); } catch (e2) { }
+      }
+      window.nzSetFacFilter = nzSetFacFilter;
+      function nzRenderFacFilter(ids, cur, all) {
+        const box = document.getElementById('tq-fac-filter');
+        if (!box) return;
+        if (!ids || ids.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        box.classList.remove('hidden');
+        const cnt = (fid) => (all || []).filter((t) => !tqIsClosed(t) && (!fid || String(t.facilityId || '') === fid)).length;
+        const pill = (fid, label) => {
+          const on = String(cur || '') === String(fid || '');
+          const tone = fid ? nzFacTone(fid) : null;
+          const st = on
+            ? (tone ? ('background:' + tone.dot + ';color:#fff;border:1px solid ' + tone.dot) : 'background:#0f172a;color:#fff;border:1px solid #0f172a')
+            : (tone ? ('background:' + tone.bg + ';color:' + tone.tx + ';border:1px solid ' + tone.bd) : 'background:#fff;color:#334155;border:1px solid #e2e8f0');
+          return '<button type="button" onclick="window.nzSetFacFilter(\'' + String(fid || '') + '\')" style="' + st + ';border-radius:12px;padding:6px 10px;font-size:11px;font-weight:800;white-space:nowrap;flex:none;cursor:pointer">' + label + '</button>';
+        };
+        box.innerHTML = pill('', 'كل منشآتي (' + cnt('') + ')') + ids.map((fid) => {
+          const nm = (typeof getFacilityName === 'function') ? getFacilityName(fid) : fid;
+          return pill(fid, nm + ' (' + cnt(fid) + ')');
+        }).join('');
+      }
+
       function tqRenderQueue() {
         const list = tqEl('tq-list');
         const sub = tqEl('tq-queue-sub');
         if (!list) return;
         const all = tqMineScope();
-        const open = all.filter((t) => !tqIsClosed(t));
+        /* .632 — فلتر المنشأة (للفني اللي على أكتر من منشأة بس) */
+        const _facIds = nzMyFacIds();
+        const _multi = _facIds.length > 1;
+        let _facFilter = '';
+        try { _facFilter = sessionStorage.getItem('tq_fac_filter') || ''; } catch (eF) { /* تجاهل */ }
+        if (_facFilter && _facIds.indexOf(_facFilter) < 0) _facFilter = '';
+        const scoped = (_multi && _facFilter) ? all.filter((t) => String(t.facilityId || '') === _facFilter) : all;
+        try { nzRenderFacFilter(_facIds, _facFilter, all); } catch (eR) { /* تجاهل */ }
+        const open = scoped.filter((t) => !tqIsClosed(t));
         const inProgress = open.filter(tqIsInProgress);
         const today = getCurrentFormattedDateTime().slice(0, 10);
-        const doneToday = all.filter((t) => tqIsClosed(t) && String(t.resolvedAt || '').slice(0, 10) === today);
+        const doneToday = scoped.filter((t) => tqIsClosed(t) && String(t.resolvedAt || '').slice(0, 10) === today);
         const unseenCount = open.filter((t) => tqIsUnseen(t)).length;
         if (sub) {
           sub.textContent = 'مفتوحة: ' + open.length + ' (منها ' + unseenCount + ' جديد) • قيد التنفيذ: ' + inProgress.length + ' • أُنجزت اليوم: ' + doneToday.length;
@@ -12399,10 +12490,11 @@ window.nzAbout = function () {
                 (assetShortLine(tqAsset(t)) ? '<span class="block text-[11px] text-slate-600 mt-0.5">' + assetShortLine(tqAsset(t)) + '</span>' : '') +
                 '<span class="block text-sm font-bold text-slate-900 mt-0.5">' + (t.summary || '') + '</span>' +
                 '<span class="block text-[11px] text-slate-500 mt-1">من: ' + (t.requesterName || '-') + ' • ' + getDepartmentName(t.departmentId) + '</span>' +
+                (_multi ? '<span class="block">' + nzFacChipHtml(t.facilityId) + '</span>' : '') +
                 '<span class="block text-[11px] text-slate-400 mt-0.5">' + tqWaiting(t.createdAt) + '</span>' +
               '</button>';
             }).join('')
-          : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">لا توجد طلبات مفتوحة في منشأتك الآن.</div>';
+          : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">' + (_multi ? 'لا توجد طلبات مفتوحة في منشآتك الآن.' : 'لا توجد طلبات مفتوحة في منشأتك الآن.') + '</div>';
       }
 
       function tqShow(view) {
@@ -12432,7 +12524,7 @@ window.nzAbout = function () {
           ['مقدم الطلب', t.requesterName || '-'],
           ['الهاتف', t.requesterPhone || '-'],
           ['القسم', getDepartmentName(t.departmentId)],
-          ['المنشأة', getFacilityName(t.facilityId)],
+          ['المنشأة', getFacilityName(t.facilityId) + (t.facilityId ? ' (' + t.facilityId + ')' : '')],
           ['تاريخ التسجيل', t.createdAt || '-'],
           ['المكلف', t.assignee || 'فريق الدعم الفني']
         ];
@@ -12441,7 +12533,9 @@ window.nzAbout = function () {
         if (closed && t.resolver) rows.push(['منفذ الإغلاق', t.resolver]);
         const body = tqEl('tq-ticket-body');
         if (body) {
-          body.innerHTML = tqNextStepHtml(t) + rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' || r[0] === 'الهاتف' || r[0] === 'الجهاز' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
+          /* .632 — شيب المنشأة بلونها فوق في شاشة البلاغ (للفني اللي على أكتر من منشأة) */
+          const _facChip = (nzMyFacIds().length > 1) ? ('<div class="mb-1">' + nzFacChipHtml(t.facilityId) + '</div>') : '';
+          body.innerHTML = _facChip + tqNextStepHtml(t) + rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'رقم الطلب' || r[0] === 'الهاتف' || r[0] === 'الجهاز' ? 'dir="ltr"' : '') + '>' + r[1] + '</span></div>').join('') +
             assetDeviceBlockHtml(tqAsset(t)) +
             '<div class="pt-2 mt-1 border-t border-slate-100 text-xs text-slate-700"><span class="text-slate-500">العطل: </span>' + (t.summary || '-') + '</div>' +
             (String(t.solution || '').trim() ? '<div class="text-xs text-slate-700"><span class="text-slate-500">وصف الإصلاح: </span>' + t.solution + (t.resolver ? ' — ' + t.resolver : '') + '</div>' : '');
