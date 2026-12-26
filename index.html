@@ -11509,7 +11509,7 @@ window.nzAbout = function () {
                 var _msg = String((_err.code || '') + ' ' + (_err.message || '') + ' ' + (_err.details || ''));
                 if (_kind === 'printer' && /PGRST202|404|Could not find the function|does not exist/i.test(_msg)) {
                   try { console.warn('[nazm] nz_public_devices_family not deployed'); } catch (e0) { /* تجاهل */ }
-                  box.innerHTML = '<p class="text-[11px] text-slate-500">مفيش طابعات مسجلة في القسم ده — اختار قسم تاني.</p>' +
+                  box.innerHTML = '<p class="text-[11px] text-rose-700">تعذر تحميل قايمة الطابعات — حدّث الصفحة أو اختار القسم تاني.</p>' +
                     '<button type="button" onclick="rqUnregisteredDevice()" class="mt-2 w-full text-right px-3 py-2 rounded-xl bg-white border border-teal-300 text-teal-900 text-[12px] font-extrabold cursor-pointer">سجّل طابعة مش موجودة في القايمة</button>';
                   return;
                 }
@@ -11517,7 +11517,7 @@ window.nzAbout = function () {
                 return;
               }
               const rows = (res && res.data) || [];
-              if (!rows.length) { box.innerHTML = '<p class="text-[11px] text-slate-500">مفيش أجهزة مسجلة في القسم ده — اختار قسم تاني.</p>'; return; }
+              if (!rows.length) { box.innerHTML = '<p class="text-[11px] text-slate-500">' + (_kind === 'printer' ? 'مفيش طابعات مسجلة في القسم ده — اختار قسم تاني.' : 'مفيش أجهزة مسجلة في القسم ده — اختار قسم تاني.') + '</p>'; return; }
               box.innerHTML = rows.map(function (rw) {
                 const code = String(rw.code || '');
                 return '<button type="button" data-barcode="' + code + '" data-label="' + String(rw.label || code).replace(/"/g, '&quot;') + '" onclick="' + _pick + '(\'' + code + '\')" class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer">' +

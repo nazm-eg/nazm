@@ -7,11 +7,11 @@ const FORCE_NAVIGATE_BUILD = '';
 self.__NAZM_CACHE = V;
 const SHELL = [
   './index.html', './version.js', './config.js',
-  './sync.js?v=611.6', './pwa.js?v=611.7', './offline-auth.js',
-  './nz-report.js?v=611.7', './nz-print-kit.js?v=611.1', './nz-employee-report.js?v=611.7',
+  './sync.js?v=612.6', './pwa.js?v=612.7', './offline-auth.js',
+  './nz-report.js?v=612.7', './nz-print-kit.js?v=612.1', './nz-employee-report.js?v=612.7',
   './nazm_score_config.json',
   './vendor-supabase.js', './vendor-chart.js', './vendor-html5-qrcode.js', './vendor-jsbarcode.js',
-  './nz-ticket-simple.js?v=611',
+  './nz-ticket-simple.js?v=612',
   './manifest.webmanifest',
   './vendor-cairo.css', './vendor-cairo-1.woff2', './vendor-cairo-2.woff2', './vendor-cairo-3.woff2',
   './nazm-icon-192.png', './nazm-icon-512.png', './nazm-shield-alpha-72.png', './nazm-shield-alpha-512.png'
