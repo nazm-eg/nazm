@@ -406,7 +406,7 @@
         '</div>' +
         '<div class="nzt-rep-top">' +
           '<span class="nzt-rep-chip">' + esc(statusTxt) + '</span>' +
-          '<span class="nzt-rep-id" dir="ltr">#' + esc(t.id) + '</span>' +
+          '<span class="nzt-rep-id" dir="ltr">' + esc(t.id) + '</span>' +
         '</div>' +
         '<div class="nzt-rep-dur">' +
           '<div><span>فتحت</span><b>' + esc(shortStamp(t.createdAt)) + '</b></div>' +
@@ -733,7 +733,7 @@
  wrap.innerHTML = '<div style="width:100%;max-width:32rem;background:#fff;border-radius:18px;padding:18px;font-family:Cairo,system-ui;box-shadow:0 25px 50px -12px rgba(0,0,0,.3)">'
    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:800;color:#134e4a;font-size:15px">محتاج قطعة غيار</div>'
    + '<button type="button" onclick="document.getElementById(&quot;nzt-part-modal&quot;).remove()" style="border:0;background:#f1f5f9;border-radius:10px;width:32px;height:32px;cursor:pointer">✕</button></div>'
-   + '<div style="font-size:11px;color:#64748b;margin-bottom:10px">التذكرة #' + String(t.id) + '</div>'
+   + '<div style="font-size:11px;color:#64748b;margin-bottom:10px">التذكرة ' + String(t.id) + '</div>'
    + '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">القطعة</label>'
    + '<select id="nzt-part-item" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">'
    + '<option value="">— اختار من المخزن —</option>'
@@ -1240,7 +1240,7 @@
     let unit = '';
     try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); unit = (it && it.unit) ? (' ' + it.unit) : ''; } catch (e) { unit = ''; }
     return '<div class="nzt-sr">' +
-      '<div class="nzt-sr-h"><span>طلب الصرف</span>' + (hasItems && r.id ? '<span class="nzt-sr-id" dir="ltr">#' + esc(r.id) + '</span>' : '') + '</div>' +
+      '<div class="nzt-sr-h"><span>طلب الصرف</span>' + (hasItems && r.id ? '<span class="nzt-sr-id" dir="ltr">' + esc(r.id) + '</span>' : '') + '</div>' +
       '<div class="nzt-card-rows">' +
         (hasItems
           ? ('<div class="nzt-row"><i>الصنف</i><b>' + esc(r.itemName || r.itemId) + '</b></div>' +
@@ -1794,7 +1794,7 @@
       if (tg.b.parentNode !== body) { body.innerHTML = ''; body.appendChild(tg.b); }
       if (tg.a && tg.a.parentNode !== body) body.appendChild(tg.a);
       const title = document.getElementById('modal-ticket-title');
-      if (title && window.__nztCurrent) title.innerHTML = '\u062A\u0630\u0643\u0631\u0629 <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">#' + String(window.__nztCurrent).replace(/[<>&]/g, '') + '</span>';
+      if (title && window.__nztCurrent) title.innerHTML = '\u062A\u0630\u0643\u0631\u0629 <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">' + String(window.__nztCurrent).replace(/[<>&]/g, '') + '</span>';
       return true;
     } catch (e) { return false; }
   }

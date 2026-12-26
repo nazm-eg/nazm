@@ -199,7 +199,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.625";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.626";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -22371,7 +22371,7 @@ window.nzFacItemsLoad = async function () {
           '<div class="flex flex-wrap items-center gap-2">' +
             '<span class="font-mono text-xs font-black text-teal-950" dir="ltr">' + esc(wo.id) + '</span>' +
             '<span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ' + (STATUS_CLS[wo.status] || STATUS_CLS['جديد']) + '">' + esc(wo.status || 'جديد') + '</span>' +
-            '<span class="text-[11px] text-slate-500">تذكرة <b dir="ltr">#' + esc(t.id) + '</b> • ' + esc(typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : '') + '</span>' +
+            '<span class="text-[11px] text-slate-500">تذكرة <b dir="ltr">' + esc(t.id) + '</b> • ' + esc(typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : '') + '</span>' +
           '</div>' +
           '<div class="text-[11px] text-slate-500"><bdi dir="ltr">' + esc(wo.createdAt || '') + '</bdi></div>' +
         '</div>' +
@@ -22455,7 +22455,7 @@ window.nzFacItemsLoad = async function () {
       const title = document.getElementById('modal-ticket-title');
       const body = document.getElementById('modal-ticket-body');
       if (title && body && body.innerHTML && String(title.textContent || '').indexOf('تفاصيل التذكرة') > -1) {
-        const m = String(title.textContent).match(/#(\S+)/);
+        const m = String(title.textContent).match(/(TKT-[A-Za-z0-9-]+)/) || String(title.textContent).match(/#(\S+)/);
         if (m && typeof openTicketDetailsModal === 'function') openTicketDetailsModal(m[1]);
       }
     } catch (e) { /* تجاهل */ }
