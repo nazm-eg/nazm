@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.583";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.584";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -16378,7 +16378,7 @@ window.nzFacItemsLoad = async function () {
         if (!inv.error && Array.isArray(inv.data)) state.inventory = inv.data.map(function (x) { return x.data; }).filter(Boolean);
         try { if (window.nzFacItemsLoad) await window.nzFacItemsLoad(); } catch (eFac) { /* تجاهل */ }
         if (!mv.error && Array.isArray(mv.data)) state.inventory_movements = mv.data.map(function (x) { return x.data; }).filter(Boolean);
-        if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean);
+        if (!rq.error && Array.isArray(rq.data)) state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean).filter(function (r) { return !(window.nzIsQa && window.nzIsQa(r)); });
         window.__nzBoot('inv:load:fetched');
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         window.__nzBoot('inv:load:done');
@@ -22746,6 +22746,19 @@ window.nzFacItemsLoad = async function () {
       try { syncNow(); } catch (e2) { /* تجاهل */ }
       return rows.length;
     } catch (e) { return 0; }
+  };
+  /* .584 — صفوف الاختبار: دالة واحدة تعرّفها، وكل شاشة/عدّاد يستخدمها */
+  window.nzIsQa = function (r) {
+    try {
+      if (!r) return false;
+      if (r.is_qa === true || r.is_qa === 'true' || r.isQA === true) return true;
+      const fac = String(r.facilityId || '');
+      if (fac === 'FAC-QA' || /-QA$/i.test(fac)) return true;
+      if (/^qa_/i.test(String(r.createdBy || ''))) return true;
+      const nm = String(r.itemName || '') + ' ' + String(r.requesterName || '') + ' ' + String(r.createdByName || '');
+      if (/\bQA\b|اختبار QA/i.test(nm)) return true;
+      return false;
+    } catch (e) { return false; }
   };
   /* .583 — الشرط الأساسي لأي انتقال مرحلة: صنف + كمية */
   function nzReqHasItem(r) {
