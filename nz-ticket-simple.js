@@ -865,6 +865,9 @@
     const fail = function (msg) { if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); } };
     if (!reason) return fail('اختار سبب الإغلاق من القايمة.');
     if (isGenericNote(note)) return fail('اكتب ملاحظة قصيرة توضح عملت إيه بالظبط (مش كلام عام).');
+    /* .595 — قطع الغيار المستخدمة حقل إجباري عند الإغلاق (اكتب «لا يوجد» لو مفيش) */
+    const parts = String((el('nzt-close-parts') && el('nzt-close-parts').value) || '').trim();
+    if (parts.length < 2) return fail('اكتب قطع الغيار المستخدمة — أو «لا يوجد» لو ماستخدمتش حاجة.');
     if (errEl) errEl.classList.add('hidden');
     const nowS = nowStr();
     t.status = t.track === 'app_issue' ? 'تمت استعادة السيستم - مغلق' : 'مغلق';
@@ -873,6 +876,7 @@
     t.resolvedAt = nowS;
     t.closeReason = reason;
     t.solution = reason + ' — ' + note;
+    t.partsUsed = parts;
     t.waitingOn = { type: 'done', at: nowS };
     pushHistory(t, 'خلصت واتقفلت — ' + reason + ': ' + note);
     persist('إغلاق التذكرة #' + t.id + ' — ' + reason);
@@ -1388,6 +1392,7 @@
       h += '<div class="mt-3">' + waitingChip(w) + '</div>';
       body.innerHTML = h;
       actions.innerHTML = '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-teal-700 text-teal-800 text-sm font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة الخط الزمني</button>' +
+        '<button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-slate-400 bg-white text-slate-800 text-sm font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة البلاغ</button>' +
         '<button type="button" onclick="tqShowQueue && tqShowQueue()" class="w-full mt-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>' +
         cancelDeleteBlock(t);
       return;
@@ -1433,6 +1438,8 @@
         '<select id="nzt-close-reason" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm bg-white">' + closeReasonOptions() + '</select>' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">ملاحظة قصيرة (إجبارية)</div>' +
         '<textarea id="nzt-close-note" rows="2" maxlength="300" placeholder="مثال: غيّرت كابل الشبكة وظبطت الفيشة وجربت الطباعة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
+        '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">قطع الغيار المستخدمة (اكتب «لا يوجد» لو مفيش)</div>' +
+        '<input id="nzt-close-parts" type="text" maxlength="160" placeholder="مثال: حبر HP 107A × 1 — أو: لا يوجد" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm" />' +
         '<div id="nzt-close-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
         '<button type="button" onclick="window.nztFinish(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">تأكيد الإغلاق</button>' +
       '</div>' +
