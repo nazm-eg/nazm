@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.574";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.575";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -20938,13 +20938,13 @@ window.nzFacItemsLoad = async function () {
         const meta = row.metadata || {};
         const item = {
           id: id,
-          kind: row.notification_type || 'general',
+          kind: row.request_no ? 'request' : (row.notification_type || 'general'),
           title: row.title || '',
           body: row.message || '',
           text: (row.title || '') + ' — ' + (row.message || ''),
           priority: 'important',
-          targetType: meta.targetType || null,
-          targetId: meta.targetId || null,
+          targetType: row.request_no ? 'request' : (meta.targetType || null),
+          targetId: row.request_no ? String(row.request_no) : (meta.targetId || null),
           requestId: row.request_no || null,
           senderName: meta.senderName || null,
           facilityId: meta.facilityId || null,
