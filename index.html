@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.578";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.579";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -513,7 +513,13 @@ window.NZ_ROLE_LABEL = function (key, fallback) {
     #brand-splash .splash-name{color:#fff;font-family:'Cairo','IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-size:40px;font-weight:900;line-height:1}
     #brand-splash .splash-sub{color:#e9c46a;font-family:'Cairo','IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-size:13px;font-weight:700}
     @media(max-width:640px){#brand-splash .splash-badge{width:200px;height:200px}#brand-splash .splash-name{font-size:30px}}
-  </style>
+  
+/* .579 — الاختيار لازم يبان من مسافة: لون مليان + نص أبيض + ✓ (مش تفتيح خفيف) */
+.nz-sel,.nz-sel:hover,.nz-sel:focus{background:#0f766e!important;border-color:#0f766e!important;box-shadow:0 0 0 3px rgba(15,118,110,.30)!important}
+.nz-sel span,.nz-sel span *,.nz-sel div,.nz-sel div *{color:#ffffff!important}
+.nz-sel .nz-sub{color:#ccfbf1!important}
+.nz-sel .nz-dev-badge{background:#ffffff!important;color:#0f766e!important;border-color:#ffffff!important}
+</style>
   <style id="login-v2">
     #auth-gate-screen.authv2{display:flex;align-items:stretch;justify-content:center;min-height:100vh;padding:16px;
       background:radial-gradient(1200px 620px at 82% -12%,#123049 0%,#0b2239 58%,#081a2c 100%);
@@ -3650,8 +3656,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function assetDeviceBlockHtml(idn) {
       if (!idn) return '';
       const NA = '<span class="text-slate-400">غير مسجل</span>';
-      const val = (v, ltr) => '<span class="font-bold text-slate-900 text-xs text-left" ' + (ltr ? 'dir="ltr"' : '') + '>' + (String(v || '').trim() || NA) + '</span>';
-      const row = (label, html) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + label + '</span>' + html + '</div>';
+      const val = (v, ltr) => '<div class="font-bold text-slate-900 text-[13px] leading-snug break-words" ' + (ltr ? 'dir="ltr"' : '') + '>' + (String(v || '').trim() || NA) + '</div>';
+      const row = (label, html) => '<div class="py-1 border-b border-slate-100 last:border-0"><div class="text-[10px] text-slate-500 leading-tight">' + label + '</div>' + html + '</div>';
       const recA = (state.assets || []).find((x) => String(x.barcode || '') === String(idn.barcode || ''));
       const deptName = (function () {
         const did = String((recA && recA.departmentId) || idn.departmentId || '');
@@ -11434,7 +11440,7 @@ window.nzAbout = function () {
                 const code = String(rw.code || '');
                 return '<button type="button" data-barcode="' + code + '" data-label="' + String(rw.label || code).replace(/"/g, '&quot;') + '" onclick="' + _pick + '(\'' + code + '\')" class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer">' +
                   '<span class="block text-[13px] font-extrabold text-slate-900">' + String(rw.label || code) + '</span>' +
-                  '<span class="block text-[11px] text-slate-500 mt-0.5" dir="ltr">' + code + '</span>' +
+                  (String(rw.label || '').indexOf(code) > -1 ? '' : '<span class="block text-[11px] text-slate-500 mt-0.5 nz-sub" dir="ltr">' + code + '</span>') +
                 '</button>';
               }).join('');
             }).catch(function () { box.innerHTML = '<p class="text-[11px] text-rose-700">مقدرناش نحمّل الأجهزة — حاول تاني.</p>'; });
@@ -11556,8 +11562,13 @@ window.nzAbout = function () {
         if (box) {
           [].slice.call(box.querySelectorAll('button[data-barcode]')).forEach((b) => {
             const on = b.getAttribute('data-barcode') === String(barcode);
-            b.classList.toggle('bg-teal-50', on);
-            b.classList.toggle('border-teal-400', on);
+            b.classList.toggle('nz-sel', on);
+            const f = b.querySelector('span');
+            if (f) {
+              const t = f.textContent || '';
+              if (on && t.indexOf('\u2713 ') !== 0) f.textContent = '\u2713 ' + t;
+              else if (!on && t.indexOf('\u2713 ') === 0) f.textContent = t.slice(2);
+            }
           });
         }
       };
@@ -11583,10 +11594,7 @@ window.nzAbout = function () {
           if (box) {
             [].slice.call(box.querySelectorAll('button[data-barcode]')).forEach(function (b) {
               const on = b.getAttribute('data-barcode') === String(barcode);
-              b.classList.toggle('bg-teal-50', on);
-              b.classList.toggle('border-teal-400', on);
-              b.classList.toggle('ring-2', on);
-              b.classList.toggle('ring-teal-600', on);
+              b.classList.toggle('nz-sel', on);
               const first = b.querySelector('span');
               if (first) {
                 const t = first.textContent || '';
