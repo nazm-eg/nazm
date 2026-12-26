@@ -650,20 +650,6 @@
       render(t.id);
       return;
     }
-    /* .602 — تكهين الجهاز: إجراء من التذكرة، بسبب إجباري، واعتماد من التحول الرقمي أو المشرف العام أو مدير النظام */
-    if (kind === 'decom') {
-      const why = String((window.prompt ? window.prompt('سبب التكهين (إجباري — ١٠ حروف على الأقل):', '') : '') || '').trim();
-      if (why.length < 10) { banner('سبب التكهين إجباري — ١٠ حروف على الأقل.'); return; }
-      const dev = deviceOf(t) || {};
-      if (!dev.barcode) { banner('التذكرة مش مربوطة بجهاز — التكهين بيتعمل من تذكرة جهاز.'); return; }
-      t.decommission = { reason: why, at: nowStr(), by: myName(), byId: myId(), status: 'pending', barcode: dev.barcode, stage: 'awaiting_general' };
-      t.waitingOn = { type: 'decom', at: nowStr(), detail: 'مستني اعتماد التكهين' };
-      pushHistory(t, 'طلب تكهين الجهاز — السبب: ' + why);
-      saveTicket(t, 'اتسجل طلب تكهين — مستني الاعتماد.');
-      try { if (window.nzNotifyStage) window.nzNotifyStage(t, 'awaiting_general'); } catch (e2) { /* تجاهل */ }
-      render(t.id);
-      return;
-    }
     if (kind === 'company') {
       return window.nztPartModal(t.id);
     }
@@ -1496,19 +1482,6 @@
       return;
     }
 
-    /* .603 — زرار اعتماد التكهين ظاهر لصاحب الصلاحية جوه التذكرة */
-    if (t.decommission && t.decommission.status === 'pending') {
-      const _rk = String((typeof myRoleKey === 'function' ? myRoleKey() : '') || '');
-      const _adm = (typeof window.hasPermission === 'function' && window.hasPermission('admin_panel'));
-      const _ok = _adm || /branch_supervisor|general_supervisor|it_manager|digital_transformation_facility/.test(_rk);
-      h += '<div class="mt-3 rounded-2xl border border-rose-300 bg-rose-50 px-3 py-2.5">' +
-        '<div class="text-[12px] font-extrabold text-rose-900">طلب تكهين — ' + esc(t.decommission.reason || '') + '</div>' +
-        '<div class="text-[10.5px] text-rose-800 mt-0.5">الجهاز ' + esc(t.decommission.barcode || '') + ' — مقدم الطلب: ' + esc(t.decommission.by || '') + '</div>' +
-        (_ok
-          ? '<button type="button" onclick="window.nztApproveDecom && window.nztApproveDecom(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-rose-700 text-white text-[12px] font-extrabold py-2.5 cursor-pointer">اعتماد التكهين وإخراج الجهاز من الخدمة</button>'
-          : '<div class="text-[10.5px] font-bold text-rose-800 mt-1">الاعتماد لمدير التحول الرقمي بالمنشأة أو المشرف العام أو مدير النظام.</div>') +
-        '</div>';
-    }
     /* .597 — الطباعة متاحة والتذكرة مفتوحة، مش بعد الإغلاق بس */
     h += '<div class="mt-3"><button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-2.5 rounded-2xl border border-slate-400 bg-white text-slate-800 text-[13px] font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة البلاغ</button></div>';
     h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">أنت واقف على إيه؟</div>';
@@ -1519,7 +1492,6 @@
         cardTile(t.id, 'workorder', 'أمر شغل', 'يتنفذ ويتقفل') +
         cardTile(t.id, 'done', 'خلص / اتحين', 'تقفل التذكرة') +
         cardTile(t.id, 'company', 'محتاج قطعة غيار', 'تترفع للشركة') +
-        cardTile(t.id, 'decom', 'تكهين الجهاز', 'يخرج من الخدمة') +
       '</div>' +
       '<div id="nzt-close-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
