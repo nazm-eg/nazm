@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.561";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.562";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -21148,7 +21148,7 @@ window.nzFacItemsLoad = async function () {
       if (role === 'digital_transformation' || role === 'digital_transformation_facility') return ['dashboard', 'tickets', 'dt', 'att', 'asg', 'reports', 'stats', 'db', 'st', 'ntf'];
       if (role === 'employee') return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
       /* .561 — دور مش معروف = أقل صلاحيات (شاشات الموظف) + رسالة واضحة. ممنوع fail-open. */
-      try { window.__nzUnknownRole = String(role || ''); } catch (eU) { }
+      try { window.__nzUnknownRole = String(role || '') || 'unknown'; } catch (eU) { }
       return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
     } catch (e) { try { window.__nzUnknownRole = 'exception'; } catch (eU2) { } return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf']; }
   };
