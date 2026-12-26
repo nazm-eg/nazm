@@ -864,7 +864,9 @@
     const note = String((noteEl && noteEl.value) || '').trim();
     const fail = function (msg) { if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); } };
     if (!reason) return fail('اختار سبب الإغلاق من القايمة.');
-    if (isGenericNote(note)) return fail('اكتب ملاحظة قصيرة توضح عملت إيه بالظبط (مش كلام عام).');
+    /* .596 — «وصف الإصلاح المنفذ» حقل مستقل وإجباري بحد أدنى للحروف؛ الملاحظة القصيرة اختيارية */
+    const fixTxt = String((el('nzt-close-fix') && el('nzt-close-fix').value) || '').trim();
+    if (fixTxt.length < 15 || isGenericNote(fixTxt)) return fail('اكتب وصف الإصلاح المنفذ — ١٥ حرف على الأقل، ومش كلام عام زي «تم».');
     /* .595 — قطع الغيار المستخدمة حقل إجباري عند الإغلاق (اكتب «لا يوجد» لو مفيش) */
     const parts = String((el('nzt-close-parts') && el('nzt-close-parts').value) || '').trim();
     if (parts.length < 2) return fail('اكتب قطع الغيار المستخدمة — أو «لا يوجد» لو ماستخدمتش حاجة.');
@@ -875,7 +877,8 @@
     t.resolverUserId = myId();
     t.resolvedAt = nowS;
     t.closeReason = reason;
-    t.solution = reason + ' — ' + note;
+    t.fixDescription = fixTxt;
+    t.solution = reason + ' — ' + fixTxt + (note ? (' — ' + note) : '');
     t.partsUsed = parts;
     t.waitingOn = { type: 'done', at: nowS };
     pushHistory(t, 'خلصت واتقفلت — ' + reason + ': ' + note);
@@ -1087,8 +1090,11 @@
       const cat = String(i.category || '');
       const isPart = cat === 'قطع غيار';
       const avail = qty > 0;
+      /* .596 — الكميات مش شغل الفني: بيشوف متاح/غير متاح بس. الأرقام لأمين المخزن ومدير النظام */
+      const _rk = String((typeof myRoleKey === 'function' ? myRoleKey() : '') || '');
+      const _seeQty = !/technician|branch_technician/i.test(_rk);
       const label = (unlinked ? '⚠ ' : '') + (i.name || 'صنف') + (i.brand ? (' — ' + i.brand) : '') + ' (' + code + ')' +
-        (avail ? (' — متاح ' + qty + unit) : (isPart ? ' — غير متاح' : ' — غير متاح · محتاج توفير'));
+        (avail ? (' — متاح' + (_seeQty ? (' ' + qty + unit) : '')) : (isPart ? ' — غير متاح' : ' — غير متاح · محتاج توفير'));
       const dis = (!avail && isPart) ? ' disabled' : '';
       return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + dis + '>' + esc(label) + '</option>';
     });
@@ -1436,7 +1442,9 @@
       '<div id="nzt-close-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
         '<select id="nzt-close-reason" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm bg-white">' + closeReasonOptions() + '</select>' +
-        '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">ملاحظة قصيرة (إجبارية)</div>' +
+        '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">وصف الإصلاح المنفذ (إجباري)</div>' +
+        '<textarea id="nzt-close-fix" rows="3" maxlength="600" placeholder="اكتب عملت إيه بالظبط: غيّرت إيه، اختبرت إيه، والنتيجة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
+        '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">ملاحظة قصيرة (اختيارية)</div>' +
         '<textarea id="nzt-close-note" rows="2" maxlength="300" placeholder="مثال: غيّرت كابل الشبكة وظبطت الفيشة وجربت الطباعة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">قطع الغيار المستخدمة (اكتب «لا يوجد» لو مفيش)</div>' +
         '<input id="nzt-close-parts" type="text" maxlength="160" placeholder="مثال: حبر HP 107A × 1 — أو: لا يوجد" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm" />' +
