@@ -1141,10 +1141,12 @@
     let unit = '';
     try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); unit = (it && it.unit) ? (' ' + it.unit) : ''; } catch (e) { unit = ''; }
     return '<div class="nzt-sr">' +
-      '<div class="nzt-sr-h"><span>طلب الصرف</span><span class="nzt-sr-id" dir="ltr">#' + esc(r.id || '') + '</span></div>' +
+      '<div class="nzt-sr-h"><span>طلب الصرف</span>' + (hasItems && r.id ? '<span class="nzt-sr-id" dir="ltr">#' + esc(r.id) + '</span>' : '') + '</div>' +
       '<div class="nzt-card-rows">' +
-        '<div class="nzt-row"><i>الصنف</i><b>' + (hasItems ? esc(r.itemName || r.itemId) : '<span style="color:#b45309">مفيش بنود لسه</span>') + '</b></div>' +
-        '<div class="nzt-row"><i>الكمية</i><b>' + (hasItems ? (esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit)) : '—') + '</b></div>' +
+        (hasItems
+          ? ('<div class="nzt-row"><i>الصنف</i><b>' + esc(r.itemName || r.itemId) + '</b></div>' +
+             '<div class="nzt-row"><i>الكمية</i><b>' + esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit) + '</b></div>')
+          : '<div class="nzt-row"><i>الحالة</i><b style="color:#0f766e">مفيش طلب صرف لسه — اختار الصنف والكمية</b></div>') +
         '<div class="nzt-row"><i>الجهاز</i><b>' + esc(deviceLabel(t)) + '</b></div>' +
         '<div class="nzt-row"><i>الحالة</i><b' + (rejected ? ' style="color:#b91c1c"' : '') + '>' + esc(srStatusText(r.status)) + '</b></div>' +
         (rejected
