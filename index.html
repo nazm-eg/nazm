@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.551";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.552";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -4853,6 +4853,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       if (!tabPermissions[state.activeTab]) {
         state.activeTab = tabPermissions.dashboard ? 'dashboard' : (tabPermissions.inventory ? 'inventory' : (tabPermissions.st ? 'st' : 'tickets'));
+      }
+      /* .552 — «طلبات المخزن» (st) شاشة فرعية: لو هي التاب النشط وقت استعادة الجلسة لازم تفتح، وإلا الصفحة تطلع بيضا */
+      if (state.activeTab === 'st') {
+        setTimeout(function () {
+          try {
+            const _sh = document.getElementById('sr-shell');
+            if (typeof window.srOpen === 'function' && (!_sh || _sh.classList.contains('hidden'))) window.srOpen();
+          } catch (e) { /* تجاهل */ }
+        }, 500);
       }
 
       const canManageUsers = state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage'));
@@ -10198,9 +10207,23 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       if (!canvas) return '';
       const parentBox = canvas.parentElement;
       const fallbackEl = parentBox?.querySelector('.fallback-chart-visual');
-      if (fallbackEl && !fallbackEl.classList.contains('hidden')) {
+      if (fallbackEl && !fallbackEl.classList.contains('hidden') && String(fallbackEl.innerHTML || '').trim()) {
         return `<div style="text-align:right;">${fallbackEl.innerHTML}</div>`;
       }
+      /* .552 — كان بيرجّع صورة فاضية فالطباعة تطلع صندوق بعنوانه ومن غير رسم. بنفحص إن فيه حبر فعلاً */
+      try {
+        const _cw = canvas.width || 0, _ch = canvas.height || 0;
+        if (!_cw || !_ch) return '';
+        const _ctx = canvas.getContext('2d');
+        if (_ctx) {
+          const _d = _ctx.getImageData(0, 0, _cw, _ch).data;
+          let _ink = false;
+          for (let _i = 0; _i < _d.length; _i += 4) {
+            if (_d[_i + 3] > 8 && !(_d[_i] > 250 && _d[_i + 1] > 250 && _d[_i + 2] > 250)) { _ink = true; break; }
+          }
+          if (!_ink) return '';
+        }
+      } catch (eInk) { /* تجاهل */ }
       try {
         const dataUrl = canvas.toDataURL('image/png');
         if (dataUrl && dataUrl.startsWith('data:image/png')) {
@@ -19078,8 +19101,8 @@ window.nzFacItemsLoad = async function () {
         const monthRows = s.monthlyTop.slice(0, 6).map((x) => ({ label: x.name, value: x.qty, sub: x.qty + ' ' + (x.unit || '') }));
         const modelRows = s.models.slice(0, 6).map((m) => ({ label: m.model, value: Math.round(m.avg * 10) / 10, sub: n1(m.avg) + '/ماكينة' }));
         return card('المخزون', 'أصناف: ' + s.totalItems,
-          '<div class="grid grid-cols-2 gap-2">' + kpi('أصناف تحت حد الطلب', s.low.length) + kpi('حركة الشهر', s.monthlyTop.reduce((a, x) => a + x.qty, 0)) + '</div>' +
-          mini('أصناف تحت حد الطلب (الرصيد / المطلوب)') + svgBars(lowRows) +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('تحت احتياج الشراء', s.low.length) + kpi('حركة الشهر', s.monthlyTop.reduce((a, x) => a + x.qty, 0)) + '</div>' +
+          mini('أصناف تحت احتياج الشراء (الرصيد / المطلوب)') + svgBars(lowRows) +
           mini('الاستهلاك الشهري (آخر 30 يوم)') + svgBars(monthRows) +
           mini('متوسط الاستهلاك لكل ماكينة') + svgBars(modelRows));
       }
@@ -19116,7 +19139,7 @@ window.nzFacItemsLoad = async function () {
         const r = roleKey();
         const t = ticketsStats(), a = asgStats(), st = stockStats(), d = dtStats();
         const mine = a.all.filter((x) => x.assignee === meName());
-        if (r === 'storekeeper') return [kpi('تحت حد الطلب', st.low.length), kpi('حركة الشهر', st.monthlyTop.reduce((s, x) => s + x.qty, 0)), kpi('تكليفاتي', mine.length)];
+        if (r === 'storekeeper') return [kpi('تحت احتياج الشراء', st.low.length), kpi('حركة الشهر', st.monthlyTop.reduce((s, x) => s + x.qty, 0)), kpi('تكليفاتي', mine.length)];
         if (r === 'digital_transformation') return [kpi('توقفات مفتوحة', d.open), kpi('بلاغات مفتوحة', t.open.length), kpi('تكليفات متأخرة', a.overdue)];
         if (r === 'facility_manager') return [kpi('بلاغات مفتوحة', t.open.length), kpi('توقفات مفتوحة', d.open), kpi('تكليفات مستنية', a.pending)];
         if (r === 'it_manager') return [kpi('بلاغات مفتوحة', t.open.length), kpi('معدل الحل', t.rate + '%'), kpi('تكليفات متأخرة', a.overdue)];
@@ -19337,14 +19360,14 @@ window.nzFacItemsLoad = async function () {
       function repStock() {
         const s = stockStats();
         if (!s.totalItems) return { title: 'تقرير المخزون والاستهلاك', sub: '', screen: wrap('المخزون', '<div class="text-[11px] text-slate-500">مفيش أصناف مسجلة لسه.</div>'), print: '' };
-        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('أصناف', s.totalItems) + kpi('تحت حد الطلب', s.low.length) + '</div>' +
-          wrap('خطط الشراء (تحت حد الطلب)', s.low.length ? s.low.map((x) => line(e(x.name), 'الرصيد ' + x.stock + ' • المطلوب ' + x.need + ' • استهلاك الشهر ' + x.monthly, (x.need - x.stock) + ' ' + e(x.unit || ''))).join('') : '<div class="text-[11px] text-slate-500">مفيش أصناف تحت حد الطلب.</div>') +
+        const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('أصناف', s.totalItems) + kpi('تحت احتياج الشراء', s.low.length) + '</div>' +
+          wrap('خطط الشراء (تحت احتياج الشراء)', s.low.length ? s.low.map((x) => line(e(x.name), 'الرصيد ' + x.stock + ' • المطلوب ' + x.need + ' • استهلاك الشهر ' + x.monthly, (x.need - x.stock) + ' ' + e(x.unit || ''))).join('') : '<div class="text-[11px] text-slate-500">مفيش أصناف تحت حد الطلب.</div>') +
           wrap('رصيد كل منشأة (صرف للمنشأة — مش استهلاك)', (typeof window.stFacBalHtml === 'function' ? window.stFacBalHtml() : '<div class="text-[11px] text-slate-500">—</div>')) +
           wrap('الاستهلاك الشهري (آخر 30 يوم)', s.monthlyTop.length ? s.monthlyTop.map((x) => line(e(x.name), '', x.qty + ' ' + e(x.unit || ''))).join('') : '<div class="text-[11px] text-slate-500">مفيش حركة.</div>') +
           wrap('متوسط الاستهلاك لكل ماكينة', s.models.length ? s.models.map((m) => line(e(m.model), m.devices + ' ماكينة • إجمالي ' + m.qty, n1(m.avg))).join('') : '<div class="text-[11px] text-slate-500">مفيش تركيبات.</div>');
         const print = ptable(['الصنف', 'الرصيد', 'المطلوب', 'استهلاك الشهر'], s.low.map((x) => trow([e(x.name), x.stock, x.need, x.monthly]))) +
           '<h2>متوسط الاستهلاك لكل ماكينة</h2>' + ptable(['الموديل', 'عدد الماكينات', 'الإجمالي', 'المتوسط'], s.models.map((m) => trow([e(m.model), m.devices, m.qty, n1(m.avg)])));
-        return { title: 'تقرير المخزون والاستهلاك وخطط الشراء', sub: s.totalItems + ' صنف • ' + s.low.length + ' تحت حد الطلب', screen, print };
+        return { title: 'تقرير المخزون والاستهلاك وخطط الشراء', sub: s.totalItems + ' صنف • ' + s.low.length + ' تحت احتياج الشراء', screen, print };
       }
 
       function repAsg() {
@@ -21090,7 +21113,8 @@ window.nzFacItemsLoad = async function () {
       const first = g.subs.find(subAllowed);
       sel = { group: g.id, sub: first ? first.id : null };
       render();
-      if (first && first.id !== state.activeTab) {
+      /* .552 — الضغط على جروب لازم يفتح شاشته دايمًا. قبل كده لو الشاشة هي نفس التاب النشط مكنش بيحصل حاجة = صفحة بيضا */
+      if (first) {
         try { window.__nzRun ? window.__nzRun('nav:' + first.id, function () { first.run(); }) : first.run(); } catch (e) { /* تجاهل */ }
       }
     }));
@@ -22663,7 +22687,7 @@ window.nzFacItemsLoad = async function () {
         (window.__nzDashSel
           ? nzDashListHtml(window.__nzDashSel)
           : (rowsFlight ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">طلبات في الطريق</div>' + rowsFlight + '</div>' : '')) +
-        (lowStock ? '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">مخزون محتاج تدخل (' + _lowAll.length + ')</div>' + lowStock + '</div>' : '') +
+        '<div class="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1.5"><div class="text-[11px] font-extrabold text-teal-950 px-1">أصناف منخفضة — محتاجة تدخل (' + _lowAll.length + ')</div>' + (lowStock || '<div class="rounded-xl bg-white border border-slate-200 p-3 text-center text-[11px] text-slate-500">مفيش أصناف تحت حد الطلب.</div>') + '</div>' +
         '</div>';
     } catch (e) { return ''; }
   }
