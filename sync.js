@@ -257,7 +257,9 @@
     let pendingBefore = 0;
     try { const pd0 = window.nzSyncPending(); pendingBefore = Object.keys(pd0).reduce((a, k) => a + pd0[k].up + pd0[k].del, 0); } catch (e0) { pendingBefore = 0; }
     try {
+      let _nzPass = 0;
       do {
+        _nzPass++;
         SB.dirty = false;
         const guest = state.session.mode !== 'staff';
         let firstErr = null;
@@ -367,7 +369,8 @@
           }
         }
         if (firstErr) throw firstErr;
-      } while (SB.dirty);
+      } while (SB.dirty && _nzPass < 6);
+      if (SB.dirty) { try { console.warn('[nazm] push loop capped after ' + _nzPass + ' passes'); } catch (eCp) { /* تجاهل */ } }
       SB.fails = 0;
       window.__nzSaveBlockedNotified = false;
       setSync('synced');
