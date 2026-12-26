@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.591";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.598";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -828,7 +828,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <p class="authv2-hint">بدون كلمة مرور — افتح بلاغًا أو تابع استعادة نظام.</p>
             <div class="authv2-grid">
               <label class="fld">
-                <span class="fld-lbl">اسم الموظف المُبلّغ</span>
+                <span class="fld-lbl">اسم الموظف مقدم الطلب</span>
                 <span class="fld-box">
                   <svg class="fld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20.5c0-3.9 3.6-6 7.5-6s7.5 2.1 7.5 6" /></svg>
                   <input id="guest-name" type="text" placeholder="مثال: د. أحمد محمود" />
@@ -1877,7 +1877,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <form onsubmit="submitNewTicket(event)" class="nz-wide space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">اسم المُبلّغ</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">اسم مقدم الطلب</label>
                 <input id="tkt-requester-name" type="text" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </div>
               <div>
@@ -7052,7 +7052,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         ['الحالة', t.status || '-'],
         ['المنشأة', getFacilityName(t.facilityId)],
         ['القسم', getDepartmentName(t.departmentId)],
-        ['المُبلّغ', `${t.requesterName || '-'}${t.requesterPhone ? ' (' + t.requesterPhone + ')' : ''}`],
+        ['مقدم الطلب', `${t.requesterName || '-'}${t.requesterPhone ? ' (' + t.requesterPhone + ')' : ''}`],
         ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
         ['منفذ الإغلاق', (function () {
           const closed = String(t.status || '').indexOf('مغلق') > -1 || String(t.status || '').indexOf('تمت استعادة') > -1 || String(t.status || '').indexOf('مرفوض') > -1;
@@ -7154,7 +7154,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         ['المنشأة', getFacilityName(t.facilityId)],
         ['القسم / الإدارة', getDepartmentName(t.departmentId)],
         ['مُقدّم الطلب', t.requesterName || '-'],
-        ['هاتف المُبلّغ', t.requesterPhone || '-'],
+        ['هاتف مقدم الطلب', t.requesterPhone || '-'],
+        ['وصف الإصلاح المنفذ', t.fixDescription || '-'],
+        ['قطع الغيار المستخدمة', t.partsUsed || '-'],
         ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
         ['الفني الذي نفّذ الإصلاح', (wo && wo.closedBy) ? String(wo.closedBy) : (t.resolver || 'لم يُسجل')],
         ['وقت الإغلاق', (wo && wo.closedAt) ? String(wo.closedAt) : (t.resolvedAt || 'لم يُسجل')],
