@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.569";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.570";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -24339,7 +24339,7 @@ window.nzActivatePendingProfile = async function (user) {
     var h = null;
     try {
       var rs = (Array.isArray(state.store_requests) ? state.store_requests : []).filter(function (r) { return r && String(r.ticketId || '') === String(t.id); })[0];
-      if (rs) { var s = String(rs.status || ''); if (s === 'direct_pending') h = 'general_supervisor'; else if (s === 'pending') h = 'facility_support'; else if (s === 'approved' || s === 'ready') h = 'storekeeper'; }
+      if (rs) { var s = String(rs.status || ''); if (s === 'pending' || s === 'direct_pending') h = 'general_supervisor'; else if (s === 'approved' || s === 'ready' || s === 'waiting_stock') h = 'storekeeper'; }
     } catch (e) { /* تجاهل */ }
     if (!h) { try { var wo = t.workOrder; if (wo && typeof wo === 'object' && wo.status && !/مغلق|closed|done/i.test(String(wo.status))) { if (!wo.sentAt || String(wo.status) === 'مسودة') h = 'facility_support'; else if (wo.receivedBy) h = 'technician'; } } catch (e) { /* تجاهل */ } }
     if (!h && t.assigneeUserId) h = 'technician';
@@ -24350,7 +24350,7 @@ window.nzActivatePendingProfile = async function (user) {
     var w = window.nzWaitingOn(t), r = String(role || ''), m = String(myId || '');
     if (w.holder === 'none') return false;
     if (r === 'admin') return true;
-    if (r === 'general_supervisor') return w.holder === 'general_supervisor';
+    if (r === 'general_supervisor' || r === 'branch_supervisor') return w.holder === 'general_supervisor';
     if (r === 'digital_transformation' || r === 'digital_transformation_facility') return w.holder === 'general_supervisor' || w.holder === 'dt_manager';
     if (r === 'facility_manager') return w.holder === 'facility_manager';
     if (r === 'technician' || r === 'branch_technician') return w.holder === 'facility_support' || (w.holder === 'technician' && String(t.assigneeUserId || '') === m);
