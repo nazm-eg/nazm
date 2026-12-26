@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.538";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.539";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -7006,7 +7006,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const hasDevice = Boolean(String(idn.barcode || idn.type || idn.serial || idn.model || '').trim());
       const wo = t.workOrder || null;
       const infoRows = (typeof window.nzWoFields === 'function') ? window.nzWoFields(t) : [
-        ['رقم أمر الشغل', wo ? wo.id : `WO-${t.id}`],
+        ['رقم أمر الشغل', (wo && (wo.id || wo.number || wo.no)) ? (wo.id || wo.number || wo.no) : `WO-${t.id}`],
         ['حالة أمر الشغل', wo ? ({ draft: 'مسودة', pending: 'بانتظار الشركة', in_progress: 'قيد التنفيذ', done: 'منفّذ', closed: 'مقفول' }[String(wo.status || 'draft')] || String(wo.status || 'جديد')) : 'جديد'],
         ['تاريخ إصدار الأمر', (wo && (wo.createdAt || wo.at)) ? (wo.createdAt || wo.at) : getCurrentFormattedDateTime()],
         ['الشركة المنفذة', (wo ? (wo.companyName || 'فريق الدعم الفني الداخلي') : 'فريق الدعم الفني الداخلي')
@@ -21306,7 +21306,7 @@ window.nzAbout = function () {
     const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
     const wo = t.workOrder || null;
     return [
-      ['رقم أمر الشغل', wo ? wo.id : ('WO-' + t.id)],
+      ['رقم أمر الشغل', (wo && (wo.id || wo.number || wo.no)) ? (wo.id || wo.number || wo.no) : ('WO-' + t.id)],
       ['حالة أمر الشغل', wo ? ({ draft: 'مسودة', pending: 'بانتظار الشركة', in_progress: 'قيد التنفيذ', done: 'منفّذ', closed: 'مقفول' }[String(wo.status || 'draft')] || String(wo.status || 'جديد')) : 'جديد'],
       ['تاريخ إصدار الأمر', (wo && (wo.createdAt || wo.at)) ? (wo.createdAt || wo.at) : getCurrentFormattedDateTime()],
       ['الشركة المنفذة', (wo ? (wo.companyName || 'فريق الدعم الفني الداخلي') : 'فريق الدعم الفني الداخلي')
