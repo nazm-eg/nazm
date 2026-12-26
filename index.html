@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.557";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.558";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11084,6 +11084,18 @@ window.nzAbout = function () {
     function ensure(shell) {
       if (!shell) return;
       let host = shell.querySelector(':scope > .nz-shell-nav');
+      var sig = '';
+      try {
+        var navSrc = document.getElementById('main-top-nav');
+        if (navSrc) {
+          var sigParts = [];
+          navSrc.querySelectorAll('[data-nav-group],[data-nav-sub]').forEach(function (b) {
+            sigParts.push((b.getAttribute('data-nav-group') || b.getAttribute('data-nav-sub') || '') + ':' + (b.className || ''));
+          });
+          sig = sigParts.join('|');
+        }
+      } catch (eSig) { sig = ''; }
+      if (host && host.getAttribute('data-sig') === sig && host.firstElementChild) return;
       const fresh = cloneNav();
       if (!fresh) return;
       if (!host) {
@@ -11094,6 +11106,7 @@ window.nzAbout = function () {
       }
       host.innerHTML = '';
       host.appendChild(fresh);
+      try { host.setAttribute('data-sig', sig); } catch (eSig2) { }
     }
     function sweep() {
       const open = [];
@@ -24679,9 +24692,16 @@ window.nzActivatePendingProfile = async function (user) {
       var navH = (nav && getComputedStyle(nav).display !== 'none') ? nav.getBoundingClientRect().height : 0;
       var back = document.getElementById('nz-back-bar');
       var backH = (back && !back.classList.contains('hidden')) ? back.getBoundingClientRect().height : 0;
-      root.setProperty('--nz-bar-h', px(barH));
-      root.setProperty('--nz-hdr-h', px(hdrH));
-      root.setProperty('--nz-sticky-h', px(barH + hdrH + navH + backH + 10));
+      function setVar(k, v) {
+        var cur = '';
+        try { cur = String(root.getPropertyValue(k) || '').trim(); } catch (eS) { cur = ''; }
+        if (cur === v) return;
+        if (cur && isFinite(parseFloat(cur)) && isFinite(parseFloat(v)) && Math.abs(parseFloat(cur) - parseFloat(v)) <= 0.5) return;
+        root.setProperty(k, v);
+      }
+      setVar('--nz-bar-h', px(barH));
+      setVar('--nz-hdr-h', px(hdrH));
+      setVar('--nz-sticky-h', px(barH + hdrH + navH + backH + 10));
     } catch (e) { /* تجاهل */ }
   }
   function setEntity() { /* النص بيتغيّر بـCSS — مفيش إعادة كتابة أثناء السكرول */ }
@@ -24716,7 +24736,11 @@ window.nzActivatePendingProfile = async function (user) {
   try {
     if (window.ResizeObserver) {
       var hdrEl = document.querySelector('#main-app-shell > header');
-      if (hdrEl) new ResizeObserver(function () { measure(); }).observe(hdrEl);
+      var _mRaf = 0;
+      if (hdrEl) new ResizeObserver(function () {
+        if (_mRaf) return;
+        _mRaf = requestAnimationFrame(function () { _mRaf = 0; measure(); });
+      }).observe(hdrEl);
     }
   } catch (e) { /* تجاهل */ }
   setInterval(function () { apply(); measure(); }, 4000);
@@ -26434,7 +26458,7 @@ window.nzRefreshFacilities = async function () {
     }
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       window.__nzQuiet = true;
-      tryReload(6);
+      void 0; /* .558: auto reload disabled */
       setTimeout(function () { window.__nzQuiet = false; }, 30000);
     });
   } catch (e) { /* تجاهل */ }
