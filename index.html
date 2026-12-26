@@ -199,7 +199,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.624";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.625";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3796,12 +3796,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         t = (state.tickets || []).find((x) => x.workOrder && String(x.workOrder.id) === String(tg.id)) || null;
         if (t) {
           const fac = facName(t.facilityId);
-          return { title: fac || (n.title || ''), sub: 'أمر شغل ' + tg.id + ' · تذكرة #' + t.id, target: tg };
+          return { title: fac || (n.title || ''), sub: 'أمر شغل ' + tg.id + ' · تذكرة ' + t.id, target: tg };
         }
       }
       if (t) {
         const fac = facName(t.facilityId);
-        return { title: fac || (n.title || ''), sub: 'تذكرة #' + t.id + (t.summary ? ' · ' + t.summary : ''), target: tg };
+        return { title: fac || (n.title || ''), sub: 'تذكرة ' + t.id + (t.summary ? ' · ' + t.summary : ''), target: tg };
       }
       if (tg && tg.type === 'outage') {
         const o = (state.outages || []).find((x) => String(x.id) === String(tg.id) || String(x.outageId) === String(tg.id));
@@ -3837,7 +3837,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         const canClose = perm('tickets_manage') || perm('admin_panel');
         let btns = '<button type="button" onclick="window.closeNotifDetailsModal&&window.closeNotifDetailsModal();window.openTicketFromNotif&&window.openTicketFromNotif(\'' + notifEsc(t.id) + '\')" class="px-3 py-2 rounded-xl bg-teal-800 text-white text-[11px] font-extrabold cursor-pointer">افتح التذكرة</button>';
         if (canClose) btns += '<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold">الإغلاق من داخل التذكرة</span>';
-        return '<div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-1">' + head('تفاصيل التذكرة #' + t.id) +
+        return '<div class="rounded-xl border border-teal-200 bg-teal-50/50 p-3 space-y-1">' + head('تفاصيل التذكرة ' + t.id) +
           row('المشكلة', t.summary || '') +
           row('المنشأة', (typeof getFacilityName === 'function' ? getFacilityName(t.facilityId) : t.facilityId) || '') +
           row('القسم', t.department || '') +
@@ -3951,7 +3951,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           let opened = false;
           try { opened = openTicketDetailsModal(tg.id) !== false; } catch (e) { opened = false; }
           // رسالة النجاح تظهر بس لو التفاصيل فتحت فعلاً
-          if (opened) showBanner('تم فتح التذكرة #' + tg.id);
+          if (opened) showBanner('تم فتح التذكرة ' + tg.id);
         }, 150);
         return;
       }
@@ -5271,15 +5271,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const ev = [];
       const tk = (state.tickets || []).filter((t) => String(t.assetBarcode || (t.assetInfo && t.assetInfo.barcode) || '').trim() === bc);
       tk.forEach((t) => {
-        ev.push({ at: t.createdAt || '', kind: 'ticket', title: 'تذكرة #' + t.id + ' — ' + (TRACK_LABELS[t.track] || 'بلاغ'), text: t.summary || '', by: t.requesterName || '' });
+        ev.push({ at: t.createdAt || '', kind: 'ticket', title: 'تذكرة ' + t.id + ' — ' + (TRACK_LABELS[t.track] || 'بلاغ'), text: t.summary || '', by: t.requesterName || '' });
         if (String(t.solution || '').trim()) {
-          ev.push({ at: t.resolvedAt || '', kind: 'fix', title: 'إصلاح منفذ — تذكرة #' + t.id, text: t.solution, by: t.resolver || '' });
+          ev.push({ at: t.resolvedAt || '', kind: 'fix', title: 'إصلاح منفذ — تذكرة ' + t.id, text: t.solution, by: t.resolver || '' });
         }
         (Array.isArray(t.partsUsed) ? t.partsUsed : []).forEach((pp) => {
-          ev.push({ at: t.resolvedAt || '', kind: 'part', title: 'قطعة مستبدلة: ' + (pp.name || pp.code), text: (pp.code || '') + ' × ' + (pp.qty || 0) + ' — تذكرة #' + t.id, by: t.resolver || '' });
+          ev.push({ at: t.resolvedAt || '', kind: 'part', title: 'قطعة مستبدلة: ' + (pp.name || pp.code), text: (pp.code || '') + ' × ' + (pp.qty || 0) + ' — تذكرة ' + t.id, by: t.resolver || '' });
         });
         if (t.restoredAt || String(t.status || '').indexOf('استعادة') > -1) {
-          ev.push({ at: t.restoredAt || t.resolvedAt || '', kind: 'restore', title: 'استعادة النظام', text: (t.appInfo && t.appInfo.appName ? t.appInfo.appName : 'نظام') + ' — تذكرة #' + t.id, by: t.resolver || '' });
+          ev.push({ at: t.restoredAt || t.resolvedAt || '', kind: 'restore', title: 'استعادة النظام', text: (t.appInfo && t.appInfo.appName ? t.appInfo.appName : 'نظام') + ' — تذكرة ' + t.id, by: t.resolver || '' });
         }
       });
       (Array.isArray(asset && asset.moves) ? asset.moves : []).forEach((m) => {
@@ -6086,12 +6086,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
             targetRoles: ['lab_radiology', 'technician'],
             notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
-            text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
+            text: 'تذكرة جهاز طبي ' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
             time: 'الآن', createdAt: nowStr, read: false
           });
           try {
             window.nazmPushNotify && window.nazmPushNotify({
-              title: 'تذكرة جهاز طبي #' + newId,
+              title: 'تذكرة جهاز طبي ' + newId,
               body: getFacilityName(facilityId) + ' — ' + summary,
               url: './?notif=' + encodeURIComponent('N-' + newId),
               tag: 'tkt-' + newId + '-lr', facility_id: facilityId,
@@ -6132,7 +6132,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       });
       try {
         window.nazmPushNotify && window.nazmPushNotify({
-          title: 'بلاغ جديد #' + newId,
+          title: 'بلاغ جديد ' + newId,
           body: `${TRACK_LABELS[track]} — ${getFacilityName(facilityId)}`,
           url: './?notif=' + encodeURIComponent('N-' + newId),
           tag: 'tkt-' + newId,
@@ -6145,7 +6145,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if (window.nzServerNotify) {
           window.nzServerNotify({
             kind: 'ticket',
-            title: 'بلاغ جديد #' + newId,
+            title: 'بلاغ جديد ' + newId,
             body: `${TRACK_LABELS[track]} — ${getFacilityName(facilityId)}`,
             requestId: 'TKT-' + newId,
             targetType: 'ticket',
@@ -6270,7 +6270,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       });
       try {
         window.nazmPushNotify && window.nazmPushNotify({
-          title: 'تم إغلاق التذكرة #' + t.id,
+          title: 'تم إغلاق التذكرة ' + t.id,
           body: `تمت استعادة ${t.appInfo?.appName || 'التطبيق'} بواسطة ${actorName}`,
           url: './?notif=' + encodeURIComponent('N-' + t.id),
           tag: 'tkt-' + t.id,
@@ -6478,7 +6478,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           performedByName: state.session.userName,
           facilityId: t.facilityId || null,
           ticketId: t.id,
-          notes: 'قطع مستبدلة عند إغلاق التذكرة #' + t.id
+          notes: 'قطع مستبدلة عند إغلاق التذكرة ' + t.id
         };
         let mvOk = false;
         try { mvOk = await window.nzSaveMovement(mv); } catch (e) { mvOk = false; }
@@ -6508,7 +6508,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           targetType: 'ticket',
           targetId: t.id,
           facilityId: t.facilityId,
-          text: 'تم إغلاق بلاغك #' + t.id + ' — ' + (sol || '').slice(0, 80),
+          text: 'تم إغلاق بلاغك ' + t.id + ' — ' + (sol || '').slice(0, 80),
           time: 'الآن',
           createdAt: nowStr,
           read: false
@@ -6516,7 +6516,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       } catch (e) { /* تجاهل */ }
       try {
         window.nazmPushNotify && window.nazmPushNotify({
-          title: 'تم إغلاق بلاغك #' + t.id,
+          title: 'تم إغلاق بلاغك ' + t.id,
           body: (sol || '').slice(0, 90),
           url: '?ticket=' + t.id,
           tag: 'closed-' + t.id
@@ -6569,7 +6569,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         m.querySelector('#nz-close-cancel').addEventListener('click', () => m.classList.add('hidden'));
       }
       const ttl = m.querySelector('#nz-close-title');
-      if (ttl) ttl.textContent = 'إغلاق التذكرة #' + t.id;
+      if (ttl) ttl.textContent = 'إغلاق التذكرة ' + t.id;
       const ta = m.querySelector('#nz-close-solution');
       if (ta) ta.value = t.solution || '';
       const partsBox = m.querySelector('#nz-close-parts');
@@ -6825,7 +6825,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         wo.decidedAt = nowStr;
         wo.decidedNote = note;
         t.history.push({ at: nowStr, actor: s.userName || '', action: 'رفض طلب تكهين الجهاز' + (note ? ' — ' + note : '') });
-        recordProgramActivity('رفض طلب تكهين الجهاز على التذكرة #' + t.id);
+        recordProgramActivity('رفض طلب تكهين الجهاز على التذكرة ' + t.id);
         showBanner('تم رفض طلب التكهين.');
         openTicketDetailsModal(t.id);
         return;
@@ -6838,7 +6838,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         wo.managerApprovedAt = nowStr;
         wo.managerNote = note;
         t.history.push({ at: nowStr, actor: s.userName || '', action: 'اعتماد مدير نظم المعلومات بالمنشأة لطلب التكهين — رايح للمشرف العام' + (note ? ' — ' + note : '') });
-        recordProgramActivity('اعتماد مدير المنشأة لتكهين الجهاز على التذكرة #' + t.id);
+        recordProgramActivity('اعتماد مدير المنشأة لتكهين الجهاز على التذكرة ' + t.id);
         showBanner('تم اعتمادك — الطلب رايح للمشرف العام.');
         openTicketDetailsModal(t.id);
         return;
@@ -6860,7 +6860,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       t.resolvedAt = nowStr;
       t.solution = 'تكهين الجهاز' + (wo.reason ? ' — ' + wo.reason : '') + (note ? ' — ' + note : '');
       t.history.push({ at: nowStr, actor: s.userName || '', action: 'اعتماد تكهين الجهاز ' + bc + ' وإغلاق التذكرة' + (note ? ' — ' + note : '') });
-      recordProgramActivity('اعتماد تكهين الجهاز ' + bc + ' على التذكرة #' + t.id);
+      recordProgramActivity('اعتماد تكهين الجهاز ' + bc + ' على التذكرة ' + t.id);
       showBanner('تم اعتماد التكهين — الجهاز بقى «مشطوب» والتذكرة اتقفلت.');
       openTicketDetailsModal(t.id);
     };
@@ -11639,7 +11639,7 @@ window.nzAbout = function () {
         const t = nzOpenTicketFor(barcode);
         if (!t) { box.innerHTML = '<p class="text-[11px] text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 font-bold">تم اختيار الجهاز — البيانات هتتسجل في الطلب.</p>'; return; }
         box.innerHTML = '<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 space-y-2">' +
-          '<div class="text-[12px] font-extrabold text-amber-900">على الجهاز ده طلب مفتوح رقم #' + String(t.id || '') + ' بتاريخ ' + String(t.createdAt || '') + '</div>' +
+          '<div class="text-[12px] font-extrabold text-amber-900">على الجهاز ده طلب مفتوح رقم ' + String(t.id || '') + ' بتاريخ ' + String(t.createdAt || '') + '</div>' +
           '<div class="text-[11px] text-amber-800">' + (String(t.summary || '').slice(0, 80)) + '</div>' +
           '<div class="flex flex-wrap gap-2">' +
             '<button type="button" onclick="window.nzOpenExistingTicket(\'' + String(t.id || '') + '\')" class="px-3 py-2 rounded-xl bg-amber-700 text-white text-[11px] font-extrabold">افتح الطلب القديم</button>' +
@@ -11808,7 +11808,7 @@ window.nzAbout = function () {
                 const closed = String(t.status || '').indexOf('مغلق') > -1 || String(t.status || '').indexOf('استعادة') > -1;
                 return '<button type="button" onclick="rqOpenStatus(\'' + t.id + '\')" class="w-full text-right px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 cursor-pointer">' +
                   '<span class="flex items-center justify-between gap-2">' +
-                    '<span dir="ltr" class="font-mono text-xs font-black text-teal-950 shrink-0">#' + t.id + '</span>' +
+                    '<span dir="ltr" class="font-mono text-xs font-black text-teal-950 shrink-0">' + t.id + '</span>' +
                     '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ' + (closed ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900') + '">' + (closed ? 'مغلقة' : 'مفتوحة') + '</span>' +
                   '</span>' +
                   '<span class="block text-sm font-bold text-slate-900 mt-1">' + (t.summary || '') + '</span>' +
@@ -11908,7 +11908,7 @@ window.nzAbout = function () {
           ['تاريخ التسجيل', row.createdAt || '-']
         ];
         openPrintableReportWindow(
-          'تذكرة #' + row.id,
+          'تذكرة ' + row.id,
           '<table><tbody>' + rows.map((r) => '<tr><th style="width:32%">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>').join('') + '</tbody></table>' +
           '<div class="card"><b>الوصف:</b><br/>' + esc(row.summary || '-') + '</div>'
         );
@@ -12090,12 +12090,12 @@ window.nzAbout = function () {
               id: 'N-' + Date.now() + '-LR', userId: null, targetRole: 'lab_radiology',
             targetRoles: ['lab_radiology', 'technician'],
               notificationType: 'ticket_created', targetType: 'ticket', targetId: newId, facilityId: facilityId,
-              text: 'تذكرة جهاز طبي #' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
+              text: 'تذكرة جهاز طبي ' + newId + ' في ' + getFacilityName(facilityId) + ' — ' + summary,
               time: 'الآن', createdAt: nowStr, read: false
             });
             try {
               window.nazmPushNotify && window.nazmPushNotify({
-                title: 'تذكرة جهاز طبي #' + newId,
+                title: 'تذكرة جهاز طبي ' + newId,
                 body: getFacilityName(facilityId) + ' — ' + summary,
                 url: './?notif=' + encodeURIComponent('N-' + newId),
                 tag: 'tkt-' + newId + '-lr', facility_id: facilityId,
@@ -12112,7 +12112,7 @@ window.nzAbout = function () {
           targetType: 'ticket',
           targetId: newId,
           facilityId: s.facilityId,
-          text: ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ' #' + newId + ' في ' + getFacilityName(s.facilityId) + ' — ' + summary,
+          text: ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ' ' + newId + ' في ' + getFacilityName(s.facilityId) + ' — ' + summary,
           time: 'الآن',
           createdAt: nowStr,
           read: false
@@ -12157,8 +12157,8 @@ window.nzAbout = function () {
         try { updateOutageEmergencyBanner(); } catch (e) { /* تجاهل */ }
         try { renderNotifications(); } catch (e) { /* تجاهل */ }
         try { renderDashboard(); } catch (e) { /* تجاهل */ }
-        recordProgramActivity('تسجيل تذكرة #' + newId + ' (' + ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ') في ' + getFacilityName(s.facilityId));
-        showBanner('تم تسجيل التذكرة #' + newId + ' بنجاح.');
+        recordProgramActivity('تسجيل تذكرة ' + newId + ' (' + ((TRACK_LABELS && TRACK_LABELS[track]) || track) + ') في ' + getFacilityName(s.facilityId));
+        showBanner('تم تسجيل التذكرة ' + newId + ' بنجاح.');
 
         const idEl = rqEl('rq-done-id');
         const noteEl = rqEl('rq-done-note');
@@ -12293,7 +12293,7 @@ window.nzAbout = function () {
                 : 'w-full text-right px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 cursor-pointer';
               return '<button type="button" onclick="tqOpenTicket(\'' + t.id + '\')" class="' + cardCls + '">' +
                 '<span class="flex items-center justify-between gap-2">' +
-                  '<span dir="ltr" class="font-mono text-xs font-black text-teal-950 shrink-0">#' + t.id + '</span>' +
+                  '<span dir="ltr" class="font-mono text-xs font-black text-teal-950 shrink-0">' + t.id + '</span>' +
                   chip +
                 '</span>' +
                 '<span class="block text-[11px] text-teal-800 font-bold mt-1">' + tqTrackLabel(t) + (urgent ? ' • عاجل' : '') + '</span>' +
@@ -12399,8 +12399,8 @@ window.nzAbout = function () {
         t.assigneeUserId = s.userId || '';
         if (!Array.isArray(t.history)) t.history = [];
         t.history.push({ at: nowStr, actor: s.userName || 'الدعم الفني', action: 'استلام الطلب وبدء التنفيذ' });
-        recordProgramActivity('استلام التذكرة #' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
-        showBanner('تم استلام الطلب #' + t.id + ' وأصبح قيد التنفيذ.');
+        recordProgramActivity('استلام التذكرة ' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
+        showBanner('تم استلام الطلب ' + t.id + ' وأصبح قيد التنفيذ.');
         window.tqOpenTicket(t.id);
       };
 
@@ -12502,7 +12502,7 @@ window.nzAbout = function () {
           t.history.push({ at: nowStr, actor: s.userName || '', action: 'تسجيل الكشف — ' + label + ': ' + note });
           showBanner('تم تسجيل الكشف: ' + label);
         }
-        recordProgramActivity('كشف على التذكرة #' + t.id + ': ' + label);
+        recordProgramActivity('كشف على التذكرة ' + t.id + ': ' + label);
         window.tqOpenTicket(t.id);
       };
 
@@ -12538,7 +12538,7 @@ window.nzAbout = function () {
         };
         if (!Array.isArray(t.history)) t.history = [];
         t.history.push({ at: nowStr, actor: s.userName || 'الدعم الفني', action: 'طلب تكهين الجهاز ' + t.assetBarcode + ' — السبب: ' + reason });
-        recordProgramActivity('طلب تكهين الجهاز ' + t.assetBarcode + ' على التذكرة #' + t.id);
+        recordProgramActivity('طلب تكهين الجهاز ' + t.assetBarcode + ' على التذكرة ' + t.id);
         showBanner('تم إرسال طلب التكهين لاعتماد مدير نظم المعلومات بالمنشأة.');
         window.tqOpenTicket(t.id);
       };
@@ -12574,8 +12574,8 @@ window.nzAbout = function () {
           });
         }
         try { updateOutageEmergencyBanner(); } catch (e) { /* تجاهل */ }
-        recordProgramActivity('إغلاق التذكرة #' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
-        showBanner('تم إغلاق الطلب #' + t.id + '.');
+        recordProgramActivity('إغلاق التذكرة ' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
+        showBanner('تم إغلاق الطلب ' + t.id + '.');
         const idEl = tqEl('tq-done-id');
         if (idEl) idEl.textContent = t.id;
         tqShow('tq-done');
@@ -14520,7 +14520,7 @@ window.nzAbout = function () {
             p_item_id: String(r.itemCode),
             p_quantity: qty,
             p_facility_id: fac || null,
-            p_notes: 'صرف على الطلب ' + r.id + (r.ticketId ? (' · بلاغ #' + r.ticketId) : ''),
+            p_notes: 'صرف على الطلب ' + r.id + (r.ticketId ? (' · بلاغ ' + r.ticketId) : ''),
             p_idempotency_key: _dspKey
           });
           if (_dsp.error) throw _dsp.error;
@@ -21905,7 +21905,7 @@ window.nzFacItemsLoad = async function () {
       createdBy: meName(),
       receivedBy: '', receivedAt: '',
       assignedAt: '',
-      history: [{ at: nowStr(), actor: meName(), action: 'إنشاء أمر الشغل من التذكرة #' + t.id }]
+      history: [{ at: nowStr(), actor: meName(), action: 'إنشاء أمر الشغل من التذكرة ' + t.id }]
     };
     // أمر الشغل بيتعمل «مسودة» الأول: مفيش توجيه ولا إشعار لحد ما المستخدم يدوس «إرسال» من المعاينة
     wo.status = 'مسودة';
@@ -21919,7 +21919,7 @@ window.nzFacItemsLoad = async function () {
     t.history.push({ at: nowStr(), actor: meName(), action: 'إنشاء مسودة أمر الشغل ' + wo.id + ' (لسه مااتبعتش)' });
     if (!Array.isArray(wo.history)) wo.history = [];
     wo.history.push({ at: nowStr(), actor: meName(), action: 'إنشاء مسودة — في انتظار المراجعة والإرسال' });
-    activity('إنشاء أمر شغل ' + wo.id + ' للتذكرة #' + t.id);
+    activity('إنشاء أمر شغل ' + wo.id + ' للتذكرة ' + t.id);
     syncNow();
     return wo;
   };
@@ -22130,7 +22130,7 @@ window.nzFacItemsLoad = async function () {
       state.notifications.unshift(n);
       try { window.renderNotifications && window.renderNotifications(); } catch (e) { /* تجاهل */ }
     } catch (e) { /* تجاهل */ }
-    activity('إرسال أمر شغل ' + wo.id + ' للتذكرة #' + t.id);
+    activity('إرسال أمر شغل ' + wo.id + ' للتذكرة ' + t.id);
     syncNow();
     woPreviewClose();
     showBanner(wo.notice, wo.routed ? 'success' : 'error');
@@ -23893,7 +23893,7 @@ window.nzFacItemsLoad = async function () {
       document.body.appendChild(m);
     }
     m.style.display = 'flex';
-    document.getElementById('sr-reject-sub').textContent = (r.itemName || r.itemId || '') + ' × ' + (Number(r.qtyRequested) || 0) + (r.ticketId ? (' · بلاغ #' + r.ticketId) : '');
+    document.getElementById('sr-reject-sub').textContent = (r.itemName || r.itemId || '') + ' × ' + (Number(r.qtyRequested) || 0) + (r.ticketId ? (' · بلاغ ' + r.ticketId) : '');
     const sel = document.getElementById('sr-reject-reason');
     sel.innerHTML = SR_REJECT_REASONS.map((x) => '<option value="' + x.replace(/"/g, '&quot;') + '">' + x + '</option>').join('');
     document.getElementById('sr-reject-note').value = '';
@@ -25043,7 +25043,7 @@ window.nzActivatePendingProfile = async function (user) {
     } catch (e) { /* تجاهل */ }
     try {
       window.nazmPushNotify && window.nazmPushNotify({
-        title: 'تم تنفيذ طلب حساب #' + t.id,
+        title: 'تم تنفيذ طلب حساب ' + t.id,
         body: ((t.sysAcct && t.sysAcct.systemName) || '') + ' — ' + facName(t.facilityId),
         url: '?ticket=' + t.id,
         tag: 'sysacct-' + t.id,
