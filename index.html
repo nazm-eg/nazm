@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.641";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.642";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -16777,7 +16777,7 @@ window.nzFacItemsLoad = async function () {
            (ده سبب إن مدير التحول الرقمي شاف صفر طلبات). دلوقتي: حساب QA يشوف صفوف QA،
            وباقي الحسابات زي ما هي. */
         if (!rq.error && Array.isArray(rq.data)) {
-          var _qaSession = /^qa_/i.test(String((state.session && (state.session.username || state.session.userId)) || ''));
+          var _qaSession = (typeof window.nzIsQaViewer === 'function') ? window.nzIsQaViewer() : /^qa_/i.test(String((state.session && (state.session.username || state.session.userId)) || ''));
           state.store_requests = rq.data.map(function (x) { return x.data; }).filter(Boolean)
             .filter(function (r) { return _qaSession ? true : !(window.nzIsQa && window.nzIsQa(r)); });
         }
@@ -25211,9 +25211,22 @@ window.nzActivatePendingProfile = async function (user) {
   window.nzTkHolderFilter = '';
   window.nzTkHolderToggle = function (h) { window.nzTkHolderFilter = (window.nzTkHolderFilter === h) ? '' : h; try { if (typeof renderTicketsList === 'function') renderTicketsList(); } catch (e) { /* تجاهل */ } };
   /* .621 — تعريف واحد لـ«التذكرة اللي تتحسب وتتعرض»: مفيش QA + داخل النطاق */
+  /* .642 — «هل اللي فاتح الشاشة حساب QA أو من منشأة QA؟»
+     صفوف الاختبار كانت بتتشال من العرض على الكل — حتى على حساب QA نفسه — فالفني كان
+     بيعمل تذكرة على FAC-QA ومايشوفهاش. القاعدة: حساب QA/منشأة QA يشوف صفوف QA،
+     وباقي الحسابات زي ما هي بالحرف. */
+  window.nzIsQaViewer = function () {
+    try {
+      const s = (typeof state !== 'undefined' && state && state.session) ? state.session : {};
+      const ids = [s.username, s.user, s.userName, s.userId].filter(Boolean).map(String);
+      if (ids.some(function (v) { return /^qa_/i.test(v); })) return true;
+      const facs = (Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds : [s.facilityId]).filter(Boolean).map(String);
+      return facs.some(function (f) { return f === 'FAC-QA' || /-QA$/i.test(f); });
+    } catch (e) { return false; }
+  };
   window.nzTkVisible = function (t) {
     if (!t) return false;
-    if (window.nzIsQa && window.nzIsQa(t)) return false;
+    if (!(window.nzIsQaViewer && window.nzIsQaViewer()) && window.nzIsQa && window.nzIsQa(t)) return false;
     return (typeof window.nzTicketInScope === 'function') ? !!window.nzTicketInScope(t) : true;
   };
   window.nzTkCounts = function(){
