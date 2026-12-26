@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.545";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.546";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3491,7 +3491,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         const retryEl = document.getElementById('cloud-sync-retry');
         const pend = (typeof window.nzSyncPending === 'function') ? window.nzSyncPending() : null;
         // الحضور بيتكتب للسيرفر مباشرة، فمايتحسبش ضمن «التغييرات المعلقة» ومايتعرضش للمستخدم بالاسم التقني
-        const keys = (pend ? Object.keys(pend) : []).filter((k) => k !== 'presence');
+        /* أمين مخزن المنشأة مش قادر يقرا جدول المخزن بـRLS (بالقصد) — فمقارنة الأصناف كانت تطلع «٣٥ تغيير مش مرفوع» وهي مش تغييرات */
+        const keys = (pend ? Object.keys(pend) : []).filter((k) => k !== 'presence')
+          .filter((k) => !(k === 'inventory' && Array.isArray(window.__nzFacItems) && window.__nzFacItems.length));
         const total = keys.reduce((a2, k) => a2 + pend[k].up + pend[k].del, 0);
         if (pendEl) {
           pendEl.classList.toggle('hidden', !total);
