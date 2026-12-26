@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.642";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.643";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -23091,7 +23091,11 @@ window.nzFacItemsLoad = async function () {
       const hit = users.some(function (u) {
         const k = (typeof normalizeRoleKey === 'function' ? normalizeRoleKey(u.role) : String(u.role || ''));
         const lbl = String(u.roleLabel || '');
-        const isIT = k === 'it_manager' || k === 'digital_transformation_facility' || lbl.indexOf('نظم المعلومات') >= 0;
+        /* .643 — نفس قاعدة .637: الدور بيتعرف من المفتاح أو من المسمّى («التحول الرقمي» + «بالمنشأة»)،
+           وإلا الطلب بيتخطى مدير التحول الرقمي ويطلع على المشرف العام مباشرة. */
+        const isIT = k === 'it_manager' || k === 'digital_transformation_facility' || k === 'facility_it'
+          || lbl.indexOf('نظم المعلومات') >= 0
+          || (/التحول الرقمي/.test(lbl) && /بالمنشأ/.test(lbl));
         const facs = (Array.isArray(u.facilityIds) && u.facilityIds.length ? u.facilityIds : (u.facilityId ? [u.facilityId] : [])).map(nzNormFac);
         return isIT && facs.indexOf(fid) > -1;
       });
@@ -23660,6 +23664,11 @@ window.nzFacItemsLoad = async function () {
         tabs = [{ id: 'mine', label: 'طلباتي' }, { id: 'mine_issued', label: 'اللي اتصرف من طلباتي' }];
       }
       if ((canApprove() || isFacilityIT()) && !canIssue()) tabs = [{ id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
+      /* .643 — أمين مخزن المنشأة بيستلم وارد: مدخل صريح من شاشة المخزن لتاب «الوارد» في شاشة المخزون */
+      try {
+        const _rk643 = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(S().role) : String(S().role || '');
+        if (_rk643 === 'facility_storekeeper') tabs = tabs.concat([{ id: 'receipt', label: 'الوارد' }]);
+      } catch (eT643) { /* تجاهل */ }
       if (isAdminPerm()) tabs = [{ id: 'incoming', label: 'طلبات محتاجة إجراء' }, { id: 'issued', label: 'سجل الصرف' }, { id: 'awaiting_approval', label: 'مستنية اعتماد' }, { id: 'all', label: 'كل الطلبات' }];
       if (tabs.every((t) => t.id !== tab)) tab = tabs[0].id;
       tabsEl.innerHTML = tabs.map((t) => {
@@ -23824,7 +23833,17 @@ window.nzFacItemsLoad = async function () {
   try { window.srStoreDash = srStoreDash; } catch (e) { /* تجاهل */ }
   try { window.__srRenderCore = srRenderCore; } catch (e) { /* تجاهل */ }
 
-  window.srSetTab = function (t) { tab = t; window.srRender(); };
+  window.srSetTab = function (t) {
+    /* .643 — تاب «الوارد» بيفتح شاشة المخزون على فورم الاستلام بدل ما يغيّر تاب داخلي */
+    if (t === 'receipt') {
+      try {
+        if (typeof switchTab === 'function') switchTab('inventory');
+        setTimeout(function () { try { if (window.nzInvTab) window.nzInvTab('in'); } catch (eI) { /* تجاهل */ } }, 350);
+      } catch (eS) { /* تجاهل */ }
+      return;
+    }
+    tab = t; window.srRender();
+  };
   window.srShowAllDecisions = function () { decisionsLimit = 1000; window.srRender(); };
   window.srOpen = function (ticketId) {
     const el = shell();
@@ -24269,7 +24288,11 @@ window.nzFacItemsLoad = async function () {
       const tk = (state.tickets || []).find(function (t) { return String(t.id) === String(r && r.ticketId); });
       if (!tk) return;
       tk.history = Array.isArray(tk.history) ? tk.history : [];
-      tk.history.push({ at: nowStr(), actor: meName() + ' — ' + String(roleLabelOf() || ''), action: action });
+      /* .643 — roleLabelOf مش موجودة في الصفحة، فالدالة كانت بترمي وتفشل بصمت وماكانش فيه أي سطر
+         بيتسجل في الخط الزمني. بنقرا المسمّى من الجلسة مباشرة. */
+      let _lbl = '';
+      try { _lbl = String((S() && (S().roleLabel || S().role)) || '').trim(); } catch (eL) { _lbl = ''; }
+      tk.history.push({ at: nowStr(), actor: meName() + (_lbl ? (' — ' + _lbl) : ''), action: action });
     } catch (e) { /* تجاهل */ }
   }
   try { window.nzSrTicketLog = nzSrTicketLog; } catch (e) { /* تجاهل */ }
