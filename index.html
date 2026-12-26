@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.652";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.653";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -9056,7 +9056,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         try { if (typeof window.nzLoadLastMoves === 'function') await window.nzLoadLastMoves(true); } catch (eL) { /* تجاهل */ }
         try { window.nzRecomputeBalances && window.nzRecomputeBalances(); } catch (e2) { /* تجاهل */ }
         const afterItem=(state.inventory||[]).find(x=>String(x.code||x.id)===String(code))||{};
-        const afterQty=Number(afterItem.qty!=null?afterItem.qty:beforeQty+qty);
+        /* .653 — الأرقام من ردّ السيرفر نفسه، مش من حساب محلي: أمين المنشأة مش قادر يقرا
+           مجموعة المخزن (RLS) فكان بيعرض «الرصيد كان 0 وأصبح 2» والصح 1 → 3. */
+        const _srvAfter = (data && data.quantity_after !== undefined && data.quantity_after !== null) ? Number(data.quantity_after) : null;
+        const _hasSrv = Number.isFinite(_srvAfter);
+        const afterQty = _hasSrv ? _srvAfter : Number(afterItem.qty!=null?afterItem.qty:beforeQty+qty);
+        const beforeQtyShown = _hasSrv ? (_srvAfter - qty) : beforeQty;
         const unit=afterItem.unit||beforeItem.unit||'';
         document.getElementById('inventory-receipt-form')?.reset();
         const box=document.getElementById('nz-receipt-done');
@@ -9064,7 +9069,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           box.classList.remove('hidden');
           box.innerHTML = '<div class="text-xs font-extrabold text-emerald-800">'+(data?.replayed?'الحركة دي مسجلة قبل كده — مفيش تكرار.':'تم تسجيل الوارد بنجاح')+'</div>'+
             '<div class="text-[13px] font-bold text-slate-900">تم إضافة '+qty.toLocaleString('en-US')+' '+unit+' — '+(beforeName||code)+' <bdi dir="ltr" class="text-slate-600">('+code+')</bdi></div>'+
-            '<div class="text-[12px] text-slate-700">الرصيد كان '+beforeQty.toLocaleString('en-US')+' وأصبح <b>'+afterQty.toLocaleString('en-US')+'</b> '+unit+'</div>'+
+            '<div class="text-[12px] text-slate-700">الرصيد كان '+beforeQtyShown.toLocaleString('en-US')+' وأصبح <b>'+afterQty.toLocaleString('en-US')+'</b> '+unit+'</div>'+
             '<div class="text-[11px] text-slate-500">التاريخ: <bdi dir="ltr">'+new Date().toLocaleString('en-GB')+'</bdi></div>';
         }
         window.__rcNewAt = Date.now();
