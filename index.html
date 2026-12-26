@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.598";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.599";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3648,7 +3648,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const parts = [];
       if (idn.type) parts.push(idn.type);
       if (idn.serial) parts.push('S/N ' + idn.serial);
-      // جهاز غير مسجل في الأصول: نعرض الباركود الذي كتبه المُبلّغ بدل سطر فاضي
+      // جهاز غير مسجل في الأصول: نعرض الباركود الذي كتبه مقدم الطلب بدل سطر فاضي
       if (!parts.length && idn.barcode) parts.push(idn.barcode);
       return parts.join(' • ');
     }
@@ -7350,8 +7350,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           ${woPanel}
         ${sec('بيانات البلاغ', `
             <div class="grid grid-cols-2 gap-2 text-xs">
-              <div><span class="text-slate-500 font-bold">المُبلّغ:</span> ${escapeEquipmentHtml(t.requesterName || '-')}</div>
-              <div><span class="text-slate-500 font-bold">هاتف المُبلّغ:</span> <span dir="ltr">${escapeEquipmentHtml(t.requesterPhone || '-')}</span></div>
+              <div><span class="text-slate-500 font-bold">مقدم الطلب:</span> ${escapeEquipmentHtml(t.requesterName || '-')}</div>
+              <div><span class="text-slate-500 font-bold">هاتف مقدم الطلب:</span> <span dir="ltr">${escapeEquipmentHtml(t.requesterPhone || '-')}</span></div>
               <div><span class="text-slate-500 font-bold">المنشأة:</span> ${escapeEquipmentHtml(getFacilityName(t.facilityId))}</div>
               <div><span class="text-slate-500 font-bold">القسم:</span> ${escapeEquipmentHtml(getDepartmentName(t.departmentId))}</div>
               <div><span class="text-slate-500 font-bold">المسار:</span> ${TRACK_LABELS[t.track] || t.track || '-'}</div>
@@ -11841,7 +11841,7 @@ window.nzAbout = function () {
           ['الحالة', row.status || '-'],
           ['المنشأة', getFacilityName(row.facilityId)],
           ['القسم', getDepartmentName(row.departmentId)],
-          ['المُبلّغ', (state.session && state.session.userName) || '-'],
+          ['مقدم الطلب', (state.session && state.session.userName) || '-'],
           ['تاريخ التسجيل', row.createdAt || '-']
         ];
         openPrintableReportWindow(
@@ -12264,7 +12264,7 @@ window.nzAbout = function () {
           ['رقم الطلب', '#' + t.id],
           ['النوع', tqTrackLabel(t)],
           ['الحالة', t.status || '-'],
-          ['المُبلّغ', t.requesterName || '-'],
+          ['مقدم الطلب', t.requesterName || '-'],
           ['الهاتف', t.requesterPhone || '-'],
           ['القسم', getDepartmentName(t.departmentId)],
           ['المنشأة', getFacilityName(t.facilityId)],
@@ -12298,13 +12298,13 @@ window.nzAbout = function () {
         if (!tqIsInProgress(t) || !mine) {
           box.innerHTML = woBtn + '<button type="button" onclick="tqAccept()" class="w-full px-6 py-3 rounded-2xl bg-teal-700 text-white text-sm font-extrabold shadow cursor-pointer">استلام الطلب</button>' +
             '<p class="text-[11px] text-slate-500 text-center">سيصبح الطلب «قيد التنفيذ» باسمك.</p>' +
-            (t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '');
+            (t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بمقدم الطلب</a>' : '');
           return;
         }
         const ins = t.inspection || null;
         const res = String((ins || {}).result || '');
         const isAdmin = hasPermission('admin_panel');
-        const phone = t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بالمُبلّغ</a>' : '';
+        const phone = t.requesterPhone ? '<a href="tel:' + t.requesterPhone + '" class="block text-center w-full px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700">اتصال بمقدم الطلب</a>' : '';
         if (!ins && !isAdmin) {
           box.innerHTML = tqInspectionBox(t) + phone;
           return;
@@ -21871,7 +21871,7 @@ window.nzFacItemsLoad = async function () {
       ['المنشأة', getFacilityName(t.facilityId)],
       ['القسم / الإدارة', getDepartmentName(t.departmentId)],
       ['مُقدّم الطلب', t.requesterName || '-'],
-      ['هاتف المُبلّغ', t.requesterPhone || '-'],
+      ['هاتف مقدم الطلب', t.requesterPhone || '-'],
       ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
       ['مُستلِم أمر الشغل', wo && wo.receivedBy ? (wo.receivedBy + (wo.receivedAt ? ' • ' + wo.receivedAt : '')) : 'لم يُستلَم بعد'],
       ['أُرسل إلى', wo && Array.isArray(wo.sentTo) && wo.sentTo.length ? (wo.sentTo.join('، ') + (wo.sentAt ? ' — ' + wo.sentAt : '')) : 'مش موجّه لحد'],
