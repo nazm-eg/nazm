@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.614";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.615";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -16349,6 +16349,7 @@ window.nzFacItemsLoad = async function () {
             });
           }
         } catch (e1) { /* تجاهل */ }
+        try { window.__nzMvErr = ''; } catch (eMr) { /* تجاهل */ }
         try {
           const r = await window.SB.db.from('inventory_stock_movements')
             .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at,idempotency_key')
@@ -16361,7 +16362,8 @@ window.nzFacItemsLoad = async function () {
                      performedByName: (lg && (lg.performedByName || '')) || '',
                      performedAt: m.created_at, after: m.quantity_after });
           });
-        } catch (e2) { /* تجاهل */ }
+          if (r.error) { try { window.__nzMvErr = String(r.error.message || r.error.code || r.error); } catch (eMv) { /* تجاهل */ } }
+        } catch (e2) { try { window.__nzMvErr = String((e2 && (e2.message || e2)) || ''); } catch (eMv2) { /* تجاهل */ } }
         rows.sort(function (a, b) { return String(b.performedAt || '').localeCompare(String(a.performedAt || '')); });
       } catch (e) {}
       if (!(state.inventory || []).length && window.nzInvRepLoad) { try { await window.nzInvRepLoad(true); } catch (e0) {} }
@@ -16385,7 +16387,17 @@ window.nzFacItemsLoad = async function () {
         return true;
       });
       const LBL = { receipt: 'وارد', in: 'وارد', issue: 'صرف', transfer: 'تحويل', install: 'تركيب', adjust: 'تسوية', adjustment_approved: 'تسوية معتمدة', stocktake: 'جرد' };
-      if (!list.length) { box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">مفيش حركة في الفترة دي.</div>'; return; }
+      if (!list.length) {
+        const _mvE = String(window.__nzMvErr || '');
+        if (_mvE) {
+          const _perm = /42501|permission denied|row-level security|violates row-level/i.test(_mvE);
+          box.innerHTML = '<div class="rounded-xl border ' + (_perm ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-rose-300 bg-rose-50 text-rose-900') + ' p-4 text-center text-[11px] font-bold leading-5">' +
+            (_perm ? 'مش مسموح لدورك تشوف حركة المخزن — كلّم مدير النظام لو المفروض تكون شايفها.' : 'تعذر تحميل حركة المخزن — اضغط تحديث البيانات أو حاول تاني بعد شوية.') +
+            '</div>';
+          return;
+        }
+        box.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-[11px] text-slate-500">مفيش حركة في الفترة دي.</div>'; return;
+      }
       const inQty = list.filter(function (m) { return ['receipt', 'in'].indexOf(String(m.type)) >= 0; }).reduce(function (a, m) { return a + Number(m.quantity || 0); }, 0);
       const outQty = list.filter(function (m) { return ['receipt', 'in'].indexOf(String(m.type)) < 0; }).reduce(function (a, m) { return a + Number(m.quantity || 0); }, 0);
       const CAP = '<div class="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-[11px] font-bold text-sky-900 leading-5">كل سطر هنا حركة واحدة على المخزن: <b>وارد</b> بيزوّد الرصيد، <b>صرف</b> بيقلله، <b>تحويل</b> بينقل بين المخازن، <b>تركيب</b> معناه القطعة ركبت على جهاز، و<b>تسوية</b> تصحيح رصيد بعد الجرد.</div>';
