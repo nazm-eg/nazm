@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.575";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.576";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -11422,17 +11422,25 @@ window.nzAbout = function () {
         const pickFn = kind === 'printer' ? 'rqPickPrinter' : 'rqPickDevice';
         const emptyMsg = kind === 'printer' ? 'لا توجد طابعات مسجلة في هذا القسم.' : 'لا توجد أجهزة مسجلة في هذا القسم.';
         box.innerHTML = (assets.length
-          ? assets.map((a) => {
+          ? assets.slice().sort(function (x, y) {
+              const lx = String(assetLocationText(assetIdentityOf(x.barcode, x)) || '').trim();
+              const ly = String(assetLocationText(assetIdentityOf(y.barcode, y)) || '').trim();
+              return lx.localeCompare(ly, 'ar') || String(x.type || '').localeCompare(String(y.type || ''), 'ar');
+            }).map((a) => {
               const idn = assetIdentityOf(a.barcode, a);
               const down = isDeviceDown(a);
               const blockDown = false; // مفيش جهاز ممنوع من الاختيار — بنوضّح حالته بس
               const openT = nzOpenTicketFor(a.barcode);
               const badge = (down ? '<span class="nz-dev-badge">معطل</span>' : '') +
                 (openT ? '<span class="nz-dev-badge" style="background:#fef3c7;color:#92400e;border-color:#fcd34d">عليه طلب مفتوح</span>' : '');
+              /* .576 — السطر الكبير = اللي بيفرّق فعلًا (المكان/الوحدة + الكود)، والنوع والموديل والمسلسل تحت بالرمادي */
+              const locTxt = String(assetLocationText(idn) || '').trim();
+              const headTxt = locTxt || (a.barcode ? String(a.barcode) : 'جهاز بدون مكان');
+              const codeTxt = (locTxt && a.barcode) ? (' — ' + a.barcode) : '';
+              const subTxt = [a.type || 'جهاز', a.model || '', a.serialNumber || ''].filter(Boolean).join(' — ');
               return '<button type="button" data-barcode="' + a.barcode + '"' + (blockDown ? ' disabled aria-disabled="true"' : ' onclick="' + pickFn + '(\'' + a.barcode + '\')"') + ' class="w-full text-right px-3 py-2 rounded-xl bg-white border border-slate-200 cursor-pointer' + (blockDown ? ' nz-dev-down' : '') + '">' +
-                '<span class="block text-xs font-extrabold text-slate-900">' + (a.type || 'جهاز') + (a.model ? ' — ' + a.model : '') + badge + '</span>' +
-                '<span class="block text-[11px] text-slate-500 mt-0.5" dir="ltr">' + (a.serialNumber || '') + '</span>' +
-                '<span class="block text-[11px] text-slate-400 mt-0.5">' + (assetLocationText(idn) || '') + '</span>' +
+                '<span class="block text-[13px] font-extrabold text-slate-900">' + headTxt + codeTxt + badge + '</span>' +
+                '<span class="block text-[11px] text-slate-500 mt-0.5">' + subTxt + '</span>' +
               '</button>';
             }).join('')
           : '<p class="text-[11px] text-slate-500">' + emptyMsg + '</p>') +
