@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.565";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.566";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3928,7 +3928,30 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           // رسالة النجاح تظهر بس لو التفاصيل فتحت فعلاً
           if (opened) showBanner('تم فتح التذكرة #' + tg.id);
         }, 150);
+        return;
       }
+      /* .566 — أي إشعار تاني يفتح اللي هو عنه: طلب مخزن / أمر شغل / توقف / أصل */
+      if (tg.type === 'request') {
+        if (typeof window.srDetails === 'function') { try { window.srDetails(tg.id); return; } catch (eR1) { } }
+        if (typeof window.srOpen === 'function') { try { window.srOpen(); showBanner('تم فتح طلبات المخزن — الطلب ' + tg.id); return; } catch (eR2) { } }
+      }
+      if (tg.type === 'workorder') {
+        const own = (state.tickets || []).find(function (x) { return x.workOrder && String(x.workOrder.id) === String(tg.id); });
+        if (own) {
+          switchTab('tickets');
+          try { renderTicketsList(); } catch (eW1) { }
+          setTimeout(function () { try { openTicketDetailsModal(own.id); showBanner('تم فتح أمر الشغل ' + tg.id); } catch (eW2) { } }, 150);
+          return;
+        }
+      }
+      if (tg.type === 'outage') {
+        if (typeof window.dtOpen === 'function') { try { window.dtOpen(); showBanner('تم فتح شاشة التوقفات — ' + tg.id); return; } catch (eO) { } }
+      }
+      if (tg.type === 'asset') {
+        if (typeof switchTab === 'function') { try { switchTab('assets'); showBanner('تم فتح الأصول — ' + tg.id); return; } catch (eA) { } }
+      }
+      /* لو مفيش فاتح للعنصر، منسيبش الضغطة من غير أي نتيجة: نفتح نافذة قراءة الإشعار */
+      if (window.openNotifDetailsModal) window.openNotifDetailsModal(n.id);
     };
 
     // ===== نافذة قراءة الإشعار: العنوان + النص كامل + المرسل + الوقت + الأولوية =====
