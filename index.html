@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.560";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.561";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -21147,8 +21147,24 @@ window.nzFacItemsLoad = async function () {
       if (role === 'it_manager') return ['dashboard', 'tickets', 'dt', 'att', 'rst', 'attd', 'asg', 'assets', 'reports', 'stats', 'st', 'ntf'];
       if (role === 'digital_transformation' || role === 'digital_transformation_facility') return ['dashboard', 'tickets', 'dt', 'att', 'asg', 'reports', 'stats', 'db', 'st', 'ntf'];
       if (role === 'employee') return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
-      return null;
-    } catch (e) { return null; }
+      /* .561 — دور مش معروف = أقل صلاحيات (شاشات الموظف) + رسالة واضحة. ممنوع fail-open. */
+      try { window.__nzUnknownRole = String(role || ''); } catch (eU) { }
+      return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf'];
+    } catch (e) { try { window.__nzUnknownRole = 'exception'; } catch (eU2) { } return ['dashboard', 'att', 'asg', 'tickets', 'dt', 'st', 'ntf']; }
+  };
+  window.nzUnknownRoleBar = function () {
+    try {
+      if (!window.__nzUnknownRole) return;
+      if (document.getElementById('nz-unknown-role-bar')) return;
+      var d = document.createElement('div');
+      d.id = 'nz-unknown-role-bar';
+      d.setAttribute('dir', 'rtl');
+      d.className = 'no-print';
+      d.style.cssText = 'position:relative;z-index:60;margin:8px;padding:10px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-family:Cairo,system-ui,sans-serif;font-weight:800;font-size:12px;text-align:center';
+      d.textContent = 'دور حسابك مش مسجّل في النظام — الصلاحيات محدودة للمتابعة وبلاغاتك. كلّم مسؤول النظام.';
+      var host = document.getElementById('main-app-shell') || document.body;
+      host.insertBefore(d, host.firstChild);
+    } catch (e) { }
   };
   window.nzScreenOk = function (id) {
     if (id === 'meddev' || id === 'sysusers') { try { return !!permMap()[id]; } catch (e) { return false; } }
@@ -25312,7 +25328,19 @@ window.nzRefreshFacilities = async function () {
   }
 
   window.rstOpen = function () {
-    if (!canEdit()) { banner('الروستر لمدير المنشأة أو مسؤول النظم أو المشرف العام.', 'error'); return; }
+    if (!canEdit()) {
+      banner('الروستر لمدير المنشأة أو مسؤول النظم أو المشرف العام.', 'error');
+      /* .561 — ممنوع return قبل الرسم: نرسم رسالة واضحة بدل شاشة بيضا */
+      try {
+        document.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.classList.add('hidden'); });
+        var _h = document.getElementById('rst-shell');
+        if (!_h) { _h = document.createElement('div'); _h.id = 'rst-shell'; document.body.appendChild(_h); }
+        _h.className = '';
+        _h.setAttribute('dir', 'rtl');
+        _h.innerHTML = '<div style="padding:28px 16px;text-align:center;font-family:Cairo,system-ui,sans-serif;color:#0f172a;font-weight:800">الورديات والروستر متاحة لمدير المنشأة أو مسؤول النظم أو المشرف العام بس.<div style="margin-top:8px;font-weight:600;color:#475569;font-size:12px">لو محتاجها في شغلك، كلّم مسؤول النظام.</div></div>';
+      } catch (eR) { }
+      return;
+    }
     try { document.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.classList.add('hidden'); }); } catch (e) { }
     shell();
     window.scrollTo(0, 0);
