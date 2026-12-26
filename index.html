@@ -188,7 +188,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
     })();
   </script>
-  <script>window.NAZM_BUILD_HTML="2026-12-24.563";</script>
+  <script>window.NAZM_BUILD_HTML="2026-12-24.564";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -21134,7 +21134,8 @@ window.nzFacItemsLoad = async function () {
   window.nzRoleScreens = function () {
     try {
       if (typeof state === 'undefined' || !state || !state.session) return null;
-      if (state.session.mode !== 'staff') return null;
+      /* .564 — الزائر (اسم + تليفون من البوابة) مالوش شاشات الموظفين: بلاغاته وبس. ممنوع allow-all. */
+      if (state.session.mode !== 'staff') return ['tickets'];
       var p = function (k) { return typeof hasPermission === 'function' && hasPermission(k); };
       var role = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session.role) : state.session.role;
       if (p('admin_panel')) return null;
@@ -21178,6 +21179,8 @@ window.nzFacItemsLoad = async function () {
     try {
       var p = function (k) { return typeof hasPermission === 'function' && hasPermission(k); };
       var role = (typeof normalizeRoleKey === 'function' && state.session) ? normalizeRoleKey(state.session.role) : '';
+      /* .564 — جلسة الزائر: تاب البلاغات بس (كانت بتاخد كل الشاشات) */
+      if (state && state.session && state.session.mode && state.session.mode !== 'staff') return id === 'tickets';
       var lead = p('admin_panel') || p('users_manage');
       if (typeof window.nzScreenOk === 'function' && !window.nzScreenOk(id)) return false;
       if (id === 'att') return lead || p('assignments_manage') || p('support_team_manage') || p('work_orders_receive') || role === 'branch_supervisor' || role === 'facility_manager' || (role === 'technician' || role === 'branch_technician') || role === 'digital_transformation_facility' || role === 'digital_transformation' || role === 'employee';
