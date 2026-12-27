@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.656";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.657";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -23956,6 +23956,11 @@ window.nzFacItemsLoad = async function () {
     const ticketId = g('sr-ticket');
     if (!itemId) return showBanner('اختار صنف الأول.', 'error');
     if (!Number.isFinite(qty) || qty < 1) return showBanner('الكمية لازم تكون 1 أو أكتر.', 'error');
+    /* .657 — طلب المخزن من شاشة التذكرة بعد الاستلام بس */
+    try {
+      const _tk0 = ticketId ? ((typeof state !== 'undefined' && state.tickets) || []).find((t) => String(t.id) === String(ticketId)) : null;
+      if (_tk0 && !_tk0.acceptedAt) return showBanner('استلم التذكرة ' + _tk0.id + ' الأول — مفيش طلب من المخزن قبل الاستلام.', 'error');
+    } catch (_e0) { /* تجاهل */ }
     // حماية من التكرار: دوسة واحدة بس، ونفس الصنف مش مرتين في نفس الدقيقة
     if (window.__srSending) return showBanner('الطلب ده اتبعت خلاص، استنى شوية.', 'error');
     const sameMinute = reqs().some((r) => String(r.createdBy) === meId() && String(r.itemId) === String(itemId) && String(r.createdAt || '') === nowStr());

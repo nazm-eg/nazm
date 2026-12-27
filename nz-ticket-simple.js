@@ -630,6 +630,8 @@
       return;
     }
     if (kind === 'store') {
+      /* .657 — مفيش طلب من المخزن قبل استلام التذكرة (حارس حقيقي مش بصري) */
+      if (!t.acceptedAt) { if (typeof nztBanner === 'function') { try { nztBanner('استلم التذكرة الأول عشان تقدر تطلب من المخزن.'); } catch (e) { /* تجاهل */ } } return; }
       const reqs = linkedRequests(t);
       if (!reqs.length && !t.itemId && !t.itemName) {
         /* .592 — ممنوع «طلب» قبل بنود: التذكرة ماتتحركش من مكانها، والفورم يتفتح بس */
@@ -1227,7 +1229,7 @@
     const ms = (end || Date.now()) - start;
     return { start: startRaw, end: rejAt || (r && r.suppliedAt ? r.suppliedAt : (t.resolvedAt || '')), ms: ms, live: live };
   }
-  function storeCard(t) {
+  function storeCard(t, locked) {
     let r = srOf(t);
     /* .637 — الكارت بيظهر دايمًا: لو مفيش طلب، لازم يفضل مدخل «طلب من المخزن» ظاهر في التذكرة
        (قبل كده كان بيختفي خالص لو مفيش طلب ولا مسودة، فماكانش فيه طريقة يرجع يطلب). */
@@ -1237,9 +1239,13 @@
     const canEdit = String(r.status || '').toLowerCase() === 'pending' || rejected || !hasItems;
     let unit = '';
     try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); unit = (it && it.unit) ? (' ' + it.unit) : ''; } catch (e) { unit = ''; }
-    return '<div class="nzt-sr">' +
+    /* .657 — الكارت مقفول قبل الاستلام: أي زرار جواه disabled */
+    const LOCKED = !!locked;
+    const LK = LOCKED ? ' disabled' : '';
+    return '<div class="nzt-sr' + (LOCKED ? ' nzt-sr-locked' : '') + '"' + (LOCKED ? ' style="opacity:.6"' : '') + '>' +
       '<div class="nzt-sr-h"><span>طلب الصرف</span>' + (hasItems && r.id ? '<span class="nzt-sr-id" dir="ltr">' + esc(r.id) + '</span>' : '') + '</div>' +
       '<div class="nzt-card-rows">' +
+        (LOCKED ? '<div class="nzt-row"><i>مقفول</i><b style="color:#b45309">استلم التذكرة الأول عشان تقدر تطلب من المخزن</b></div>' : '') +
         (hasItems
           ? ('<div class="nzt-row"><i>الصنف</i><b>' + esc(r.itemName || r.itemId) + '</b></div>' +
              '<div class="nzt-row"><i>الكمية</i><b>' + esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit) + '</b></div>')
@@ -1280,9 +1286,9 @@
             (dt.end ? '<div class="nzt-row"><i>اتوفر/اتقفل</i><b class="nzt-nowrap">' + esc(shortStamp(dt.end)) + '</b></div>' : '');
         })() +
       '</div>' +
-      '<button type="button" onclick="try{window.srOpen&&window.srOpen(\'' + esc(t.id) + '\')}catch(e){}" class="nzt-sr-btn" style="background:#0f766e;color:#ffffff;border-color:#0f766e">اطلب من المخزن الرئيسي</button>' +
+      '<button type="button"' + LK + ' onclick="try{window.srOpen&&window.srOpen(\'' + esc(t.id) + '\')}catch(e){}" class="nzt-sr-btn" style="background:#0f766e;color:#ffffff;border-color:#0f766e' + (LOCKED ? ';opacity:.5' : '') + '">اطلب من المخزن الرئيسي</button>' +
       (canEdit
-        ? '<button type="button" onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (rejected ? 'اطلب تاني من المخزن' : (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية')) + '</button>' +
+        ? '<button type="button"' + LK + ' onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (rejected ? 'اطلب تاني من المخزن' : (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية')) + '</button>' +
           '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
             srUnlinkedNote(t) +
             '<div class="nzt-sr-lbl">الصنف</div>' +
@@ -1290,7 +1296,7 @@
             '<div class="nzt-sr-lbl">الكمية</div>' +
             '<input id="nzt-sr-qty" type="number" min="1" step="1" value="' + esc(String(r.qtyRequested || 1)) + '" class="nzt-sr-input" />' +
             '<div id="nzt-sr-err" class="hidden nzt-sr-err"></div>' +
-            '<button type="button" onclick="window.nztSaveStore(\'' + esc(t.id) + '\')" class="nzt-sr-save">حفظ البنود</button>' +
+            '<button type="button"' + LK + ' onclick="window.nztSaveStore(\'' + esc(t.id) + '\')" class="nzt-sr-save">حفظ البنود</button>' +
           '</div>'
         : '') +
       '</div>';
@@ -1302,6 +1308,7 @@
   window.nztSaveStore = function (tid) {
     const t = ticketOf(tid);
     if (!t) return;
+    if (!t.acceptedAt) { const e0 = el('nzt-sr-err'); if (e0) { e0.textContent = 'استلم التذكرة الأول عشان تقدر تطلب من المخزن.'; e0.classList.remove('hidden'); } return; }
     const sel = el('nzt-sr-item'), qtyEl = el('nzt-sr-qty'), err = el('nzt-sr-err');
     const code = String((sel && sel.value) || '').trim();
     const qty = Math.max(1, Math.round(Number((qtyEl && qtyEl.value) || 0) || 0));
@@ -1473,7 +1480,7 @@
       '</div>';
 
     h += woBlock(t);
-    h += storeCard(t);
+    if (t.acceptedAt) h += storeCard(t);
 
     h += '<button type="button" onclick="window.nztToggleTimeline(\'' + esc(t.id) + '\')" class="w-full mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer">' +
       '<span class="text-[11.5px] font-extrabold text-teal-950">الخط الزمني \u00B7 ' + timelineSteps(t).length + ' خطوات</span>' +
@@ -1509,6 +1516,7 @@
       actions.innerHTML =
         '<button type="button" onclick="window.nztAccept(\'' + esc(t.id) + '\')" class="w-full rounded-2xl bg-teal-800 text-white text-[15px] font-black py-3.5 cursor-pointer shadow">استلام التذكرة</button>' +
         '<div class="mt-2 text-center text-[10px] font-bold text-slate-500">أول ما تستلمها بتتحول لـ«تم الاستلام» وتخرج من التذاكر النشطة.</div>' +
+        '<div class="mt-3">' + storeCard(t, true) + '</div>' +
         waitingChip(w) +
         /* التحويل متاح من أول لحظة — مش مستني حد يستلم */
         (function(){ try { return transferBlock(t); } catch (e) { try { console.error('[nzt] transferBlock failed:', e && e.message); } catch (x) { } return ''; } })() +
