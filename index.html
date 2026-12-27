@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.662";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.663";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -14791,14 +14791,27 @@ window.nzAbout = function () {
             ? 'الصرف من رصيد المنشأة لأمين مخزنها بعد اعتماد مدير نظم المعلومات بالمنشأة — إنت تحوّل الكمية للمنشأة من شاشة الرصيد، أو تصرف من الرئيسي لو المنشأة مفيهاش أمين مخزن.'
             : 'الصرف من رصيد المنشأة متاح لأمين مخزن المنشأة بس، وبعد اعتماد مدير نظم المعلومات بالمنشأة.', 'error');
         }
-        const fromFacility = facBal >= qty;
-        if (facStore && !fromFacility && rk() !== 'admin') {
-          const seeBal = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
-          return showBanner('رصيد المنشأة مش كافي — المطلوب ' + qty + ' ' + ((it && it.unit) || '') + (seeBal ? ' والمتاح ' + facBal : '') + '. مطلوب تحويل من المخزن الرئيسي.', 'error');
-        }
-        const avail = fromFacility ? facBal : _srvQty;
-        if (qty > avail) {
-          return showBanner('رصيد المنشأة ' + facBal + ' ' + ((it && it.unit) || '') + ' والرئيسي ' + _srvQty + ' — أقل من الكمية المطلوبة.', 'error');
+        /* .663 — الطلب اللي مصدره المخزن الرئيسي بيتصرف من الرئيسي مباشرة:
+           الكمية تنقص من الرئيسي، ورصيد المنشأة مايتلمسش (الصنف ما دخلش مخزنها أصلًا). */
+        const _wantMain = String(r.source || '') === 'main'
+          || String(r.stockState || '') === 'unavailable'
+          || r.needsSupply === true
+          || String(r.status || '') === 'waiting_stock';
+        const _unit663 = (it && it.unit) ? (' ' + it.unit) : '';
+        const fromFacility = !_wantMain && facBal >= qty;
+        if (_wantMain) {
+          if (qty > _srvQty) {
+            return showBanner('رصيد المخزن الرئيسي ' + _srvQty + _unit663 + ' — أقل من المطلوب ' + qty + '.', 'error');
+          }
+        } else {
+          if (facStore && !fromFacility && rk() !== 'admin') {
+            const seeBal = (typeof nzCanSeeQty === 'function') ? nzCanSeeQty() : false;
+            return showBanner('رصيد المنشأة مش كافي — المطلوب ' + qty + _unit663 + (seeBal ? ' والمتاح ' + facBal : '') + '. مطلوب تحويل من المخزن الرئيسي.', 'error');
+          }
+          const avail = fromFacility ? facBal : _srvQty;
+          if (qty > avail) {
+            return showBanner('رصيد المنشأة ' + facBal + _unit663 + ' والرئيسي ' + _srvQty + ' — أقل من الكمية المطلوبة.', 'error');
+          }
         }
         /* الخصم بقى معاملة واحدة على السيرفر: الصنف + الحركة + رصيد المنشأة */
         const _dspKey = 'DSP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
@@ -14807,7 +14820,7 @@ window.nzAbout = function () {
           const _dsp = await window.SB.db.rpc('issue_inventory_stock', {
             p_item_id: String(r.itemCode),
             p_quantity: qty,
-            p_facility_id: fac || null,
+            p_facility_id: fromFacility ? (fac || null) : null,
             p_notes: 'صرف على الطلب ' + r.id + (r.ticketId ? (' · بلاغ ' + r.ticketId) : ''),
             p_idempotency_key: _dspKey
           });
@@ -14843,7 +14856,7 @@ window.nzAbout = function () {
         if (r.ticketId) tpLog(r.ticketId, r.dispBy, 'صرف من المخزن على البلاغ: ' + it.name + ' × ' + qty + ' — التكلفة ' + tpMoney(qty * tpPrice(it)));
         if (typeof window.scOnDispense === 'function') window.scOnDispense(r, qty);
         stStore(); stMine();
-        if (typeof showBanner === 'function') showBanner(_stLogOk === false ? 'اتصرف من المخزن — بس سطر الصرف ماتسجلش على التذكرة، بلّغ الدعم الفني.' : 'تم الصرف وتسجيله على الطلب.', _stLogOk === false ? 'error' : 'success');
+        if (typeof showBanner === 'function') showBanner(_stLogOk === false ? 'اتصرف من المخزن — بس سطر الصرف ماتسجلش على التذكرة، بلّغ الدعم الفني.' : (fromFacility ? 'تم الصرف من رصيد المنشأة وتسجيله على الطلب.' : 'تم الصرف من المخزن الرئيسي وتسجيله على الطلب.'), _stLogOk === false ? 'error' : 'success');
       };
 
       setTimeout(function () { if (typeof window.stPaintBranchLimit === 'function') { try { window.stPaintBranchLimit(); } catch (e) { /* تجاهل */ } } }, 0);
@@ -24019,6 +24032,8 @@ window.nzFacItemsLoad = async function () {
       qtyRequested: qty,
       qtyApproved: 0,
       status: nzCanDirectRequest() ? 'direct_pending' : 'pending',
+      /* .663 — مصدر الطلب: الرئيسي لو المنشأة مفيهاش رصيد من الصنف */
+      source: (function () { try { const _b = (window.__nzFacBal || {})[String(facilityId) + '|' + String(itemId)]; return (_b === undefined || _b === null || Number(_b) <= 0) ? 'main' : 'facility'; } catch (e) { return 'main'; } })(),
       stage: nzCanDirectRequest() ? 'ready' : nzFacilityStage(facilityId),
       directBy: nzCanDirectRequest() ? ((typeof normalizeRoleKey === 'function' ? normalizeRoleKey(S().role) : '') || 'admin') : '',
       decidedBy: '',
