@@ -631,7 +631,8 @@
     }
     if (kind === 'store') {
       /* .657 — مفيش طلب من المخزن قبل استلام التذكرة (حارس حقيقي مش بصري) */
-      if (!t.acceptedAt) { if (typeof nztBanner === 'function') { try { nztBanner('استلم التذكرة الأول عشان تقدر تطلب من المخزن.'); } catch (e) { /* تجاهل */ } } return; }
+      /* .659 — nztBanner مش موجودة أصلًا في الصفحة، فالرسالة كانت بتضيع والحارس بيرجع بصمت */
+      if (!t.acceptedAt) { banner('استلم التذكرة الأول عشان تقدر تطلب من المخزن.', 'error'); return; }
       const reqs = linkedRequests(t);
       if (!reqs.length && !t.itemId && !t.itemName) {
         /* .592 — ممنوع «طلب» قبل بنود: التذكرة ماتتحركش من مكانها، والفورم يتفتح بس */
@@ -639,7 +640,7 @@
         t2.storeDraft = true;
         pushHistory(t2, 'طلب صرف من المخزن — اختار الصنف والكمية');
         persist('طلب صرف للتذكرة ' + t2.id + ' — اختار البنود');
-        if (typeof nztBanner === 'function') { try { nztBanner('اختار الصنف والكمية الأول — مفيش طلب بيتعمل قبل البنود.'); } catch (e) { /* تجاهل */ } }
+        banner('اختار الصنف والكمية الأول — مفيش طلب بيتعمل قبل البنود.');
         render(t2.id);
         setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
         return;
@@ -651,7 +652,7 @@
         t3.storeDraft = true;
         pushHistory(t3, 'طلب صرف من المخزن — راجع الصنف والكمية واحفظ');
         persist('طلب صرف للتذكرة ' + t3.id + ' — فورم البنود');
-        if (typeof nztBanner === 'function') { try { nztBanner('راجع الصنف والكمية واضغط «حفظ البنود» — مفيش طلب بيتعمل لوحده.'); } catch (e) { /* تجاهل */ } }
+        banner('راجع الصنف والكمية واضغط «حفظ البنود» — مفيش طلب بيتعمل لوحده.');
         render(t3.id);
         setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
         return;
