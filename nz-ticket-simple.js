@@ -782,7 +782,7 @@
  const rowId = 'SR-' + Date.now().toString(36).toUpperCase();
  const row = { id: rowId, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '',
    itemId: code || ('PART-' + Date.now().toString(36).toUpperCase()), itemCode: code || '', itemName: itemName,
-   qty: qty, qtyRequested: qty, status: 'waiting_stock', stockState: 'unavailable', needsSupply: true,
+   qty: qty, qtyRequested: qty, status: 'waiting_stock', stage: 'awaiting_tech', stockState: 'unavailable', needsSupply: true,
    note: 'قطعة غيار — شركة: ' + company + (invoiceNo ? (' — فاتورة ' + invoiceNo) : ''),
    at: nowStr(), createdAt: nowStr(), requestedByName: myName(), requestedByUserId: myId(), source: 'ticket-part',
    createdBy: myId(), createdByName: myName(), deviceBarcode: (deviceOf(t).barcode || ''), deviceModel: (deviceOf(t).model || deviceOf(t).brand || ''), deviceType: (deviceOf(t).type || ''), deviceLabel: deviceLabel(t) };
@@ -1326,7 +1326,7 @@
     const nowS = nowStr();
     if (!r) {
       const _srRef = 'SR-' + String(Date.now()).slice(-6);
-      r = { id: _srRef, referenceNumber: _srRef, reference_number: _srRef, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket', createdBy: myId(), createdByName: myName(), createdAt: nowS };
+      r = { id: _srRef, referenceNumber: _srRef, reference_number: _srRef, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', stage: (typeof nzFacilityStage === 'function' ? nzFacilityStage(t.facilityId || '') : 'awaiting_facility_it'), at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket', createdBy: myId(), createdByName: myName(), createdAt: nowS };
       try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(r); } catch (e) { /* تجاهل */ }
     }
     const dev = deviceOf(t);
