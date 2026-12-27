@@ -1319,7 +1319,18 @@
     const it = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.find(function (x) { return String(x.code) === code; }) : null;
     const cat = it ? String(it.category || '') : '';
     const isPart = cat === 'قطع غيار';
-    const qtyNow = it ? (Number(it.qty) || 0) : 0;
+    /* .666 — رصيد المنشأة هو المرجع، مش رصيد الرئيسي: الطلب اللي المنشأة مفيهاش منه بيتصرف من الرئيسي */
+    const _facQty666 = (function () {
+      try {
+        const fid = String((t && t.facilityId) || '');
+        const b = (window.__nzFacBal || {})[fid + '|' + String(code)];
+        if (b !== undefined && b !== null) return Number(b);
+        const row = (window.__nzReceiptItems || []).find(function (x) { return String(x.code) === String(code); });
+        if (row && row.qty !== undefined && row.qty !== null) return Number(row.qty);
+      } catch (e) { /* تجاهل */ }
+      return null;
+    })();
+    const qtyNow = (_facQty666 !== null && Number.isFinite(_facQty666)) ? _facQty666 : (it ? (Number(it.qty) || 0) : 0);
     if (it && qtyNow <= 0 && isPart) return fail('قطعة الغيار دي رصيدها صفر — اختار صنف متاح من المخزن.');
     const name = it ? (it.name || code) : code;
     let r = linkedRequests(t).slice(-1)[0] || null;
