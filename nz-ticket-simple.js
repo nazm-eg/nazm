@@ -630,39 +630,14 @@
       return;
     }
     if (kind === 'store') {
-      /* .657 — مفيش طلب من المخزن قبل استلام التذكرة (حارس حقيقي مش بصري) */
-      /* .659 — nztBanner مش موجودة أصلًا في الصفحة، فالرسالة كانت بتضيع والحارس بيرجع بصمت */
+      /* .671 — الطلب من المخزن = فورم بثلاث خانات وبس. مفيش مسار اعتماد على شاشة الفني. */
       if (!t.acceptedAt) { banner('استلم التذكرة الأول عشان تقدر تطلب من المخزن.', 'error'); return; }
       const reqs = linkedRequests(t);
-      if (!reqs.length && !t.itemId && !t.itemName) {
-        /* .592 — ممنوع «طلب» قبل بنود: التذكرة ماتتحركش من مكانها، والفورم يتفتح بس */
-        const t2 = ticketOf(ticketId);
-        t2.storeDraft = true;
-        pushHistory(t2, 'طلب صرف من المخزن — اختار الصنف والكمية');
-        persist('طلب صرف للتذكرة ' + t2.id + ' — اختار البنود');
-        banner('اختار الصنف والكمية الأول — مفيش طلب بيتعمل قبل البنود.');
-        render(t2.id);
-        setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
-        return;
-      }
-      /* .635 — الزرار بيفتح الفورم دايمًا (الصنف والكمية متعبّيين مسبقًا)، والحفظ بضغطة.
-         قبل كده كان بيعمل الطلب على طول من غير ما يسأل عن الصنف والكمية. */
-      if (!reqs.length) {
-        const t3 = ticketOf(ticketId);
-        t3.storeDraft = true;
-        pushHistory(t3, 'طلب صرف من المخزن — راجع الصنف والكمية واحفظ');
-        persist('طلب صرف للتذكرة ' + t3.id + ' — فورم البنود');
-        banner('راجع الصنف والكمية واضغط «حفظ البنود» — مفيش طلب بيتعمل لوحده.');
-        render(t3.id);
-        setTimeout(function () { const f = el('nzt-sr-form'); if (f) f.classList.remove('hidden'); }, 60);
-        return;
-      }
-      if (!t.storeRequestId) { const r0 = linkedRequests(t); if (r0.length) t.storeRequestId = r0[0].id; }
-      t.waitingOn = { type: 'store', at: nowStr(), detail: 'راحت المخزن ' + shortStamp(nowStr()) };
-      pushHistory(t, 'طلب صرف من المخزن' + (t.storeRequestId ? (' — رقم ' + t.storeRequestId) : ''));
-      persist('طلب صرف من المخزن للتذكرة ' + t.id);
-      saveTicket(t, 'اتعمل طلب صرف ورايح للمخزن.');
+      if (reqs.length) { banner('فيه طلب مسجل على التذكرة بالفعل — رقم ' + reqs.slice(-1)[0].id); return; }
+      t.storeDraft = true;
+      persist('طلب من المخزن للتذكرة ' + t.id + ' — اختار الصنف والكمية');
       render(t.id);
+      setTimeout(function () { const f = el('nzt-sr-form'); if (f) { f.classList.remove('hidden'); try { f.scrollIntoView({ block: 'center' }); } catch (eS) { } } }, 60);
       return;
     }
     /* .606 — التكهين من المودال الحالي، وبنفس اسم الحقل اللي الاعتماد بيقراه: writeoffRequest */
@@ -1119,18 +1094,17 @@
     if (/تابلت|لوحي/.test(x)) return 'تابلت';
     return x;
   }
+  /* .671 — الربط بموديل المكنة بس (compatibleModels). النوع/العائلة مش ربط:
+     كان الجهاز B235 بيعرض أصناف LaserJet Pro M12A وXerox B235 اللي مش بتتركب عليه. */
   function fitsDevice(it, asset) {
-    const models = Array.isArray(it.compatibleModels) ? it.compatibleModels : [];
-    const types = Array.isArray(it.compatibleTypes) ? it.compatibleTypes : [];
-    // الجهاز مش محدد → نعرض الكل
     if (!asset) return true;
+    const models = Array.isArray(it.compatibleModels) ? it.compatibleModels : [];
+    if (!models.length) return false;
     const model = String(asset.model || '').trim();
-    const fam = deviceFamily(asset.type);
-    // الجهاز محدد: لازم توافق حقيقي (موديل أو نوع)، مفيش «كل حاجة» لما التوافق مش مسجل
-    if (!models.length && !types.length) return false;
-    if (model && models.indexOf(model) >= 0) return true;
-    if (fam && types.indexOf(fam) >= 0) return true;
-    return false;
+    if (!model) return false;
+    const norm = function (v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' '); };
+    const m = norm(model);
+    return models.some(function (x) { return norm(x) === m; });
   }
   function deviceLabel(t) {
     const a = deviceOf(t);
@@ -1149,7 +1123,7 @@
       if (!list.length && Array.isArray(window.__srCatalog)) list = window.__srCatalog;
       const any = list.some(function (i) { return i && (i.code || i.id) && fitsDevice(i, asset); });
       if (any) return '';
-      return '<div class="nzt-sr-warn">⚠ مفيش صنف مربوط بموديل الجهاز ده — دي كل أصناف الطلب المتاحة، راجعها مع المخزن.</div>';
+      return '<div class="nzt-sr-warn">الصنف مش مربوط بالمكنة، كلّم أمين المخزن.</div>';
     } catch (e) { return ''; }
   }
   function invOptions(selected, asset) {
@@ -1172,12 +1146,15 @@
     // أحبار + مستهلكات + قطع غيار بس (لو التصنيف مسجل)
     const catOk = list.filter(function (i) { return !i.category || SR_CATS.indexOf(String(i.category)) > -1; });
     if (catOk.length) list = catOk;
-    // المتوافق مع موديل الجهاز (زي قاعدة الاستهلاك)
-    const fitted = list.filter(function (i) { return fitsDevice(i, asset); });
+    /* .671 — القايمة من ربط أمين المخزن (compatibleModels) بس. مفيش رجوع للنوع ولا للكتالوج كله:
+       لو مفيش صنف مربوط بالمكنة، بنقولها بصراحة بدل ما نعرض أصناف مش بتتركب عليها. */
     const hasDevice = !!(asset && (asset.model || asset.type));
-    /* مفيش صنف مربوط بموديل الجهاز؟ مانقفلش الطريق: نعرض كل أصناف الطلب مع تحذير واضح */
-    const unlinked = hasDevice && !fitted.length;
-    list = (hasDevice && !unlinked) ? fitted : list;
+    const unlinked = false;
+    if (hasDevice) {
+      const fitted = list.filter(function (i) { return fitsDevice(i, asset); });
+      if (!fitted.length) return '<option value="">الصنف مش مربوط بالمكنة، كلّم أمين المخزن</option>';
+      list = fitted;
+    }
     const opts = list.map(function (i) {
       const code = String(i.code || i.id);
       const qty = Number(i.qty) || 0;
@@ -1194,17 +1171,8 @@
       return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + dis + '>' + esc(label) + '</option>';
     });
     if (!opts.length) {
-      /* مفيش أصناف محمله أو مفيش رصيد في مخزن المنشأة: نقول السبب بوضوح
-         ونسيب للفني طريق يطلب من المخزن الرئيسي، بدل رسالة فاضية. */
-      const cat = (typeof window !== 'undefined' && Array.isArray(window.__srCatalog)) ? window.__srCatalog : [];
-      if (cat.length) {
-        const catOpts = cat.filter(function (i) { return i && (i.code || i.id); }).map(function (i) {
-          const code = String(i.code || i.id);
-          return '<option value="' + esc(code) + '"' + (String(selected || '') === code ? ' selected' : '') + '>' + esc((i.name || 'صنف') + ' (' + code + ') — مش في مخزن منشأتك') + '</option>';
-        });
-        if (catOpts.length) return '<option value="">اختار الصنف… (مفيش رصيد في مخزن منشأتك)</option>' + catOpts.join('');
-      }
-      return '<option value="">— مفيش رصيد في مخزن منشأتك — اطلب من المخزن الرئيسي —</option>';
+      /* .671 — مفيش رجوع للكتالوج كله: يا أصناف مربوطة بالمكنة، يا رسالة واضحة. */
+      return '<option value="">الصنف مش مربوط بالمكنة، كلّم أمين المخزن</option>';
     }
     return '<option value="">اختار الصنف…</option>' + opts.join('');
   }
@@ -1236,155 +1204,84 @@
     const ms = (end || Date.now()) - start;
     return { start: startRaw, end: rejAt || (r && r.suppliedAt ? r.suppliedAt : (t.resolvedAt || '')), ms: ms, live: live };
   }
+  /* .671 — شاشة الفني المبسطة: مفيش مسار اعتماد ولا مراحل ولا أرصدة.
+     يا إما زرار واحد «محتاج طلب من المخزن» بثلاث خانات (صنف مربوط بالمكنة + كمية + ملاحظات اختيارية)،
+     يا إما سطر تأكيد واحد لطلب اترسل فعلًا. مسار الاعتماد لمدير التحول والمشرف العام وأمين المخزن. */
   function storeCard(t, locked) {
-    let r = srOf(t);
-    /* .637 — الكارت بيظهر دايمًا: لو مفيش طلب، لازم يفضل مدخل «طلب من المخزن» ظاهر في التذكرة
-       (قبل كده كان بيختفي خالص لو مفيش طلب ولا مسودة، فماكانش فيه طريقة يرجع يطلب). */
-    if (!r) r = { id: '', status: 'pending', itemId: t.itemId || '', itemName: t.itemName || '', qtyRequested: Number(t.qty || 0) || 0, _draft: true };
-    const hasItems = !!(r.itemId || r.itemName);
-    const rejected = String(r.status || '').toLowerCase() === 'rejected';
-    const canEdit = String(r.status || '').toLowerCase() === 'pending' || rejected || !hasItems;
-    let unit = '';
-    try { const it = (state.inventory || []).find(function (x) { return String(x.code) === String(r.itemId); }); unit = (it && it.unit) ? (' ' + it.unit) : ''; } catch (e) { unit = ''; }
-    /* .657 — الكارت مقفول قبل الاستلام: أي زرار جواه disabled */
+    const r = srOf(t);
+    const saved = !!(r && r.id && (r.createdAt || r.at) && !r._draft && !r._local);
+    const rejected = !!(r && String(r.status || '').toLowerCase() === 'rejected');
     const LOCKED = !!locked;
     const LK = LOCKED ? ' disabled' : '';
-    return '<div class="nzt-sr' + (LOCKED ? ' nzt-sr-locked' : '') + '"' + (LOCKED ? ' style="opacity:.6"' : '') + '>' +
-      /* .670 — ممنوع يظهر رقم طلب لطلب لسه مسودة محلية مش محفوظة على السيرفر:
-         كان بيعرض SR-… وحالة «مستني اعتماد» وملوش أي صف في store_requests. */
-      (function () {
-        var _saved = !!r.id && !r._draft && !r._local && (!!r.createdAt || !!r.at);
-        var _badge = _saved ? ('<span class="nzt-sr-id" dir="ltr">' + esc(r.id) + '</span>')
-          : (hasItems ? '<span class="nzt-sr-draft">مسودة — لسه ماتحفظتش على السيرفر</span>' : '');
-        return '<div class="nzt-sr-h"><span>طلب الصرف</span>' + _badge + '</div>';
-      })() +
-      '<div class="nzt-card-rows">' +
-        (LOCKED ? '<div class="nzt-row"><i>مقفول</i><b style="color:#b45309">استلم التذكرة الأول عشان تقدر تطلب من المخزن</b></div>' : '') +
-        (hasItems
-          ? ('<div class="nzt-row"><i>الصنف</i><b>' + esc(r.itemName || r.itemId) + '</b></div>' +
-             '<div class="nzt-row"><i>الكمية</i><b>' + esc(String(r.qtyRequested || r.qtyApproved || 1)) + esc(unit) + '</b></div>')
-          : '<div class="nzt-row"><i>الحالة</i><b style="color:#0f766e">مفيش طلب صرف لسه — اختار الصنف والكمية</b></div>') +
-        '<div class="nzt-row"><i>الجهاز</i><b>' + esc(deviceLabel(t)) + '</b></div>' +
-        '<div class="nzt-row"><i>الحالة</i><b' + (rejected ? ' style="color:#b91c1c"' : '') + '>' + esc(srStatusText(r.status)) + '</b></div>' +
-        (rejected
-          ? '<div class="nzt-row"><i>سبب الرفض</i><b style="color:#b91c1c;text-align:left">' + esc(r.rejectReason || 'مش مسجل') + (r.rejectNote ? (' — ' + esc(r.rejectNote)) : '') + (r.decidedBy ? (' · ' + esc(r.decidedBy)) : '') + '</b></div>'
-          : '') +
-        '<div class="nzt-row"><i>رصيد المنشأة</i><b>' + (function () {
-          try {
-            const code = String(r.itemId || r.itemCode || '');
-            const fid = String(r.facilityId || (t && t.facilityId) || '');
-            const v = (window.__nzFacBal || {})[fid + '|' + code];
-            if (v === undefined || v === null) return '<span style="color:#64748b">مفيش حركة على المنشأة دي</span>';
-            return (Number(v) > 0 ? 'متاح ' : '<span style="color:#b45309">خلص — ') + Number(v) + (Number(v) > 0 ? '' : '</span>');
-          } catch (e) { return '—'; }
-        })() + '</b></div>' +
-        '<div class="nzt-row"><i>الرصيد</i><b>' + (function () {
-          if (r.stockState === 'unavailable') return '<span style="color:#b45309">غير متاح — محتاج توفير</span>';
-          try {
-            const code = String(r.itemId || r.itemCode || '');
-            const it = (state.inventory || []).find(function (x) { return String(x.code) === code || String(x.id) === code; });
-            let q = it ? Number(it.qty) : NaN;
-            const bal = (typeof window !== 'undefined' && window.__nzBalMap) ? window.__nzBalMap[code] : undefined;
-            if ((!Number.isFinite(q) || (it && it.unverified)) && bal !== undefined && bal !== null) q = Number(bal);
-            const unit = (it && it.unit) ? (' ' + it.unit) : '';
-            if (Number.isFinite(q) && q > 0) return 'متاح ' + q + unit;
-            if (Number.isFinite(q)) return '<span style="color:#b45309">مفيش رصيد في مخزن منشأتك — اطلب من المخزن الرئيسي</span>';
-            return '<span style="color:#64748b">الصنف مش في مخزن منشأتك — اطلب من المخزن الرئيسي</span>';
-          } catch (e) { return '<span style="color:#64748b">الرصيد غير مقروء دلوقتي</span>'; }
-        })() + '</b></div>' +
-        (function () {
-          const dt = downtimeInfo(t, r);
-          if (!dt) return '';
-          return '<div class="nzt-row"><i>مدة التوقف</i><b>' + esc(hoursText(dt.ms)) + (dt.live ? ' (شغالة)' : '') + '</b></div>' +
-            '<div class="nzt-row"><i>بدأ التوقف</i><b class="nzt-nowrap">' + esc(shortStamp(dt.start)) + '</b></div>' +
-            (dt.end ? '<div class="nzt-row"><i>اتوفر/اتقفل</i><b class="nzt-nowrap">' + esc(shortStamp(dt.end)) + '</b></div>' : '');
-        })() +
-      '</div>' +
-      '<button type="button"' + LK + ' onclick="try{window.srOpen&&window.srOpen(\'' + esc(t.id) + '\')}catch(e){}" class="nzt-sr-btn" style="background:#0f766e;color:#ffffff;border-color:#0f766e' + (LOCKED ? ';opacity:.5' : '') + '">اطلب من المخزن الرئيسي</button>' +
-      (canEdit
-        ? '<button type="button"' + LK + ' onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn">' + (rejected ? 'اطلب تاني من المخزن' : (hasItems ? 'تعديل البنود' : 'أضف الصنف والكمية')) + '</button>' +
-          '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
-            srUnlinkedNote(t) +
-            '<div class="nzt-sr-lbl">الصنف</div>' +
-            '<select id="nzt-sr-item" class="nzt-sr-input">' + invOptions(r.itemId, deviceOf(t)) + '</select>' +
-            '<div class="nzt-sr-lbl">الكمية</div>' +
-            '<input id="nzt-sr-qty" type="number" min="1" step="1" value="' + esc(String(r.qtyRequested || 1)) + '" class="nzt-sr-input" />' +
-            '<div id="nzt-sr-err" class="hidden nzt-sr-err"></div>' +
-            '<button type="button"' + LK + ' onclick="window.nztSaveStore(\'' + esc(t.id) + '\')" class="nzt-sr-save">حفظ البنود</button>' +
-          '</div>'
-        : '') +
-      '</div>';
+    const head = '<div class="nzt-sr-h"><span>طلب من المخزن</span>' +
+      (saved ? '<span class="nzt-sr-id" dir="ltr">' + esc(r.id) + '</span>' : '') + '</div>';
+    if (saved) {
+      return '<div class="nzt-sr">' + head +
+        '<div class="nzt-card-rows">' +
+          '<div class="nzt-row"><i>الصنف</i><b>' + esc(r.itemName || r.itemId || '—') + '</b></div>' +
+          '<div class="nzt-row"><i>الكمية</i><b>' + esc(String(r.qtyRequested || r.qtyApproved || 1)) + '</b></div>' +
+          '<div class="nzt-row"><i>الحالة</i><b' + (rejected ? ' style="color:#b91c1c"' : '') + '>' + esc(srStatusText(r.status)) + '</b></div>' +
+          (rejected ? '<div class="nzt-row"><i>سبب الرفض</i><b style="color:#b91c1c;text-align:left">' + esc(r.rejectReason || 'مش مسجل') + '</b></div>' : '') +
+          (r.note ? '<div class="nzt-row"><i>ملاحظتك</i><b style="text-align:left">' + esc(r.note) + '</b></div>' : '') +
+        '</div></div>';
+    }
+    return '<div class="nzt-sr' + (LOCKED ? ' nzt-sr-locked' : '') + '"' + (LOCKED ? ' style="opacity:.6"' : '') + '>' + head +
+      (LOCKED ? '<div class="nzt-card-rows"><div class="nzt-row"><i>مقفول</i><b style="color:#b45309">استلم التذكرة الأول عشان تقدر تطلب من المخزن</b></div></div>' : '') +
+      '<button type="button"' + LK + ' onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn" style="background:#0f766e;color:#ffffff;border-color:#0f766e' + (LOCKED ? ';opacity:.5' : '') + '">محتاج طلب من المخزن</button>' +
+      '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
+        srUnlinkedNote(t) +
+        '<div class="nzt-sr-lbl">الصنف</div>' +
+        '<select id="nzt-sr-item" class="nzt-sr-input">' + invOptions(r && r.itemId, deviceOf(t)) + '</select>' +
+        '<div class="nzt-sr-lbl">الكمية</div>' +
+        '<input id="nzt-sr-qty" type="number" min="1" step="1" value="1" class="nzt-sr-input" />' +
+        '<div class="nzt-sr-lbl">ملاحظات (اختياري)</div>' +
+        '<textarea id="nzt-sr-note" rows="2" maxlength="300" class="nzt-sr-input" placeholder="أي تفاصيل تفيد أمين المخزن"></textarea>' +
+        '<button type="button"' + LK + ' onclick="window.nztSaveStore(\'' + esc(t.id) + '\')" class="nzt-sr-save">إرسال طلب لأمين المخزن</button>' +
+      '</div></div>';
   }
   window.nztEditStore = function (tid) {
     const f = el('nzt-sr-form');
     if (f) f.classList.toggle('hidden');
   };
+  /* .671 — حفظ الطلب: خانة صنف + كمية + ملاحظات، والكتابة على store_requests فعلًا.
+     أي فشل بيظهر كرسالة على الشاشة (كان بيضيع في سطر مخفي جوه الفورم). */
   window.nztSaveStore = function (tid) {
     const t = ticketOf(tid);
     if (!t) return;
-    if (!t.acceptedAt) { const e0 = el('nzt-sr-err'); if (e0) { e0.textContent = 'استلم التذكرة الأول عشان تقدر تطلب من المخزن.'; e0.classList.remove('hidden'); } return; }
-    const sel = el('nzt-sr-item'), qtyEl = el('nzt-sr-qty'), err = el('nzt-sr-err');
+    if (!t.acceptedAt) return banner('استلم التذكرة الأول عشان تقدر تطلب من المخزن.', 'error');
+    const sel = el('nzt-sr-item'), qtyEl = el('nzt-sr-qty'), noteEl = el('nzt-sr-note');
     const code = String((sel && sel.value) || '').trim();
     const qty = Math.max(1, Math.round(Number((qtyEl && qtyEl.value) || 0) || 0));
-    const fail = function (m) { if (err) { err.textContent = m; err.classList.remove('hidden'); } };
-    if (!code) return fail('اختار الصنف من القايمة.');
-    if (!qty) return fail('اكتب كمية أكبر من صفر.');
+    if (!code) return banner('اختار الصنف الأول.', 'error');
+    if (!qty) return banner('اكتب كمية أكبر من صفر.', 'error');
     const it = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory.find(function (x) { return String(x.code) === code; }) : null;
-    const cat = it ? String(it.category || '') : '';
-    const isPart = cat === 'قطع غيار';
-    /* .666 — رصيد المنشأة هو المرجع، مش رصيد الرئيسي: الطلب اللي المنشأة مفيهاش منه بيتصرف من الرئيسي */
-    const _facQty666 = (function () {
-      try {
-        const fid = String((t && t.facilityId) || '');
-        const b = (window.__nzFacBal || {})[fid + '|' + String(code)];
-        if (b !== undefined && b !== null) return Number(b);
-        const row = (window.__nzReceiptItems || []).find(function (x) { return String(x.code) === String(code); });
-        if (row && row.qty !== undefined && row.qty !== null) return Number(row.qty);
-      } catch (e) { /* تجاهل */ }
-      return null;
-    })();
-    const qtyNow = (_facQty666 !== null && Number.isFinite(_facQty666)) ? _facQty666 : (it ? (Number(it.qty) || 0) : 0);
-    if (it && qtyNow <= 0 && isPart) return fail('قطعة الغيار دي رصيدها صفر — اختار صنف متاح من المخزن.');
     const name = it ? (it.name || code) : code;
-    let r = linkedRequests(t).slice(-1)[0] || null;
+    const note = String((noteEl && noteEl.value) || '').trim();
     const nowS = nowStr();
+    let r = linkedRequests(t).slice(-1)[0] || null;
     if (!r) {
       const _srRef = 'SR-' + String(Date.now()).slice(-6);
-      r = { id: _srRef, referenceNumber: _srRef, reference_number: _srRef, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', stage: (typeof nzFacilityStage === 'function' ? nzFacilityStage(t.facilityId || '') : 'awaiting_facility_it'), at: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket', createdBy: myId(), createdByName: myName(), createdAt: nowS };
+      r = { id: _srRef, referenceNumber: _srRef, reference_number: _srRef, ticketId: t.id, facilityId: t.facilityId || '', departmentId: t.departmentId || '', status: 'pending', at: nowS, createdAt: nowS, requestedByName: myName(), requestedByUserId: myId(), source: 'ticket', createdBy: myId(), createdByName: myName() };
       try { state.store_requests = Array.isArray(state.store_requests) ? state.store_requests : []; state.store_requests.unshift(r); } catch (e) { /* تجاهل */ }
     }
     const dev = deviceOf(t);
-    r.itemId = code; r.itemName = name; r.qtyRequested = qty; r.at = r.at || nowS;
+    r.itemId = code; r.itemName = name; r.qtyRequested = qty;
+    r.at = r.at || nowS; r.createdAt = r.createdAt || nowS;
+    if (note) r.note = note;
     if (!r.referenceNumber) { r.referenceNumber = r.id; r.reference_number = r.id; }
     r.deviceBarcode = dev.barcode || ''; r.deviceModel = dev.model || dev.brand || ''; r.deviceType = dev.type || '';
     r.deviceLabel = deviceLabel(t);
-    const needSupply = !!(it && qtyNow <= 0);
-    r.stockState = needSupply ? 'unavailable' : 'available';
-    /* مدير النظام: الطلب بيروح مباشرة لأمين المخزن (صرف مباشر) — مسار واضح للاختبار والطوارئ */
-    if (String(myRoleKey() || '') === 'admin' && !needSupply) {
-      r.direct = true;
-      r.status = 'direct_pending';
-      r.stage = 'ready';
-    }
-    /* suppliedAt بيتختم وقت الصرف الفعلي بس — مش وقت اختيار الصنف */
+    if (!r.status || String(r.status).toLowerCase() === 'rejected') r.status = 'pending';
     if (!r.waitStartedAt) r.waitStartedAt = (t.waitingOn && t.waitingOn.at) || nowS;
-    r.needsSupply = needSupply;
-    r.itemCategory = cat || '';
     t.storeRequestId = r.id;
     t.storeDraft = false;
     t.itemId = code; t.itemName = name; t.qty = qty;
     t.waitingOn = { type: 'store', at: nowS, detail: 'راحت المخزن ' + shortStamp(nowS) };
-    pushHistory(t, 'بنود طلب الصرف: ' + name + ' × ' + qty + (r.id ? (' — ' + r.id) : '') + (needSupply ? ' — غير متاح، محتاج توفير' : ''));
-    persist('بنود طلب الصرف للتذكرة ' + t.id);
+    pushHistory(t, 'طلب من المخزن: ' + name + ' × ' + qty + ' — ' + r.id + (note ? (' — ملاحظة: ' + note) : ''));
+    persist('طلب من المخزن للتذكرة ' + t.id + ' — ' + r.id);
+    saveTicket(t, 'طلبك اترسل لأمين المخزن — ' + r.id);
     cloudSave('store_requests', r.id, r, null);
-    /* .593 — الطلب كان بيتحفظ من غير أي إشعار، فجرس اللي واقف عنده يفضل صفر */
-    try {
-      if (window.nzNotifyStage) {
-        const _stg = r.stage || (typeof stageOf === 'function' ? stageOf(r) : 'awaiting_general');
-        window.nzNotifyStage(r, _stg);
-      }
-    } catch (e) { /* تجاهل */ }
-    saveTicket(t, 'اتحفظت بنود طلب الصرف — ' + name + ' × ' + qty);
+    try { if (window.nzNotifyStage) window.nzNotifyStage(r, r.stage || (typeof stageOf === 'function' ? stageOf(r) : 'awaiting_general')); } catch (e2) { /* تجاهل */ }
     render(t.id);
   };
 
@@ -1552,15 +1449,18 @@
 
     /* .597 — الطباعة متاحة والتذكرة مفتوحة، مش بعد الإغلاق بس */
     h += '<div class="mt-3"><button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-2.5 rounded-2xl border border-slate-400 bg-white text-slate-800 text-[13px] font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة البلاغ</button></div>';
-    h += '<div class="text-[14px] font-black text-teal-950 text-center mt-4 mb-2.5">أنت واقف على إيه؟</div>';
-    body.innerHTML = h;
-    actions.innerHTML =
+    /* .671 — الاختيارات الأربعة فوق الشاشة تحت الحالة مباشرة (كانت تحت خالص والفني بينزل يدور عليها)،
+       وأول واحد بقى «محتاج طلب من المخزن» — «صرف من المخزن» لفظ أمين المخزن بس. */
+    const nzChoices = '<div class="text-[12px] font-black text-teal-950 text-right mt-1 mb-1.5">أنت واقف على إيه؟</div>' +
       '<div class="grid grid-cols-2 gap-3">' +
-        cardTile(t.id, 'store', 'صرف من المخزن', 'يروح للمخزن') +
+        cardTile(t.id, 'store', 'محتاج طلب من المخزن', 'يوصل لأمين المخزن') +
         cardTile(t.id, 'workorder', 'أمر شغل', 'يتنفذ ويتقفل') +
         cardTile(t.id, 'done', 'خلص / اتحين', 'تقفل التذكرة') +
         cardTile(t.id, 'company', 'محتاج قطعة غيار', 'تترفع للشركة') +
-      '</div>' +
+      '</div>';
+    h = nzChoices + h;
+    body.innerHTML = h;
+    actions.innerHTML =
       '<div id="nzt-close-box" class="hidden mt-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3">' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mb-1">سبب الإغلاق (إجباري)</div>' +
         '<select id="nzt-close-reason" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm bg-white">' + closeReasonOptions() + '</select>' +
