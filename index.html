@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.675";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.676";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8209,7 +8209,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const longLoc = !!(loc && loc.length > 30 && H >= 26);
       const longFac = !!(fac && fac.length > 26 && H >= 26);
       /* السيريال بيفضل لو المساحة تسمح (٦٠×٣٥ بتستوعب المكان بسطرين + السيريال)، وبيتشال بس على ٥٠×٣٠ */
-      const showSerial = !((longLoc || longFac) && H < 33);
+      const showSerial = true; /* .676 — السيريال ما بيتشالش من الأول: الملاءمة بتصغّر الكود والمكان الأول */
       const nText = (longFac ? 2 : 1) + 1 + (loc ? (longLoc ? 2 : 1) : 0) + 1 + (showSerial ? 1 : 0);
       const avail = H - pad * 2;
       const bcH = Math.max(5, Math.min(14, avail * 0.30));
@@ -8222,21 +8222,21 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const fsLoc = Math.min(fsSmall2, Math.max(1.5, fsFit * 0.92));
       const fsBig2 = Math.min(fsBig, Math.max(2.2, fsFit * 1.15));
       const dev = (a.type || 'جهاز') + (a.model ? (' — ' + a.model) : '');
-      const line = function (txt, fs, extra) {
-        return '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fs.toFixed(2) + 'mm;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (extra || '') + '">' + txt + '</div>';
+      const line = function (txt, fs, extra, fit) {
+        return '<div data-nzfit="' + (fit || '') + '" style="flex:0 0 auto;width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fs.toFixed(2) + 'mm;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (extra || '') + '">' + txt + '</div>';
       };
       return '<div class="nz-lbl" data-paper="' + (paperKey || '') + '" data-module-mm="' + bc.moduleMm.toFixed(3) + '" data-modules="' + bc.modules + '" ' +
-        'style="width:' + W + 'mm;height:' + H + 'mm;padding:' + pad.toFixed(2) + 'mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#fff;color:#0f172a;font-family:Cairo,Arial,sans-serif;max-width:100%">' +
+        'style="width:' + W + 'mm;height:' + H + 'mm;padding:' + pad.toFixed(2) + 'mm ' + pad.toFixed(2) + 'mm ' + (pad + 1.1).toFixed(2) + 'mm ' + pad.toFixed(2) + 'mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#fff;color:#0f172a;font-family:Cairo,Arial,sans-serif;max-width:100%">' +
         (longFac
-          ? '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fsSmall2.toFixed(2) + 'mm;line-height:1.12;max-height:' + (fsSmall2 * 2.3).toFixed(2) + 'mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700">' + fac + '</div>'
-          : line(fac, fsSmall2, 'font-weight:700;')) +
-        line(dev, fsSmall2, 'font-weight:700;') +
+          ? '<div data-nzfit="fac" style="flex:0 0 auto;width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fsSmall2.toFixed(2) + 'mm;line-height:1.12;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700">' + fac + '</div>'
+          : line(fac, fsSmall2, 'font-weight:700;', 'fac')) +
+        line(dev, fsSmall2, 'font-weight:700;', 'dev') +
         (loc ? (longLoc
-          ? '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fsLoc.toFixed(2) + 'mm;line-height:1.12;max-height:' + (fsLoc * 2.3).toFixed(2) + 'mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700;color:#334155">' + loc + '</div>'
-          : line(loc, fsLoc, 'font-weight:700;color:#334155;')) : '') +
-        '<div style="width:100%;max-width:100%;display:flex;justify-content:center;overflow:hidden">' + bc.svg + '</div>' +
-        line(a.barcode || '', fsBig2, 'font-weight:900;font-family:monospace;direction:ltr;') +
-        (showSerial ? line(a.serialNumber || '', fsSmall2, 'font-family:monospace;direction:ltr;') : '') +
+          ? '<div data-nzfit="loc" style="flex:0 0 auto;width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fsLoc.toFixed(2) + 'mm;line-height:1.12;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700;color:#334155">' + loc + '</div>'
+          : line(loc, fsLoc, 'font-weight:700;color:#334155;', 'loc')) : '') +
+        '<div style="flex:0 0 auto;width:100%;max-width:100%;display:flex;justify-content:center;overflow:hidden">' + bc.svg + '</div>' +
+        line(a.barcode || '', fsBig2, 'font-weight:900;font-family:monospace;direction:ltr;', 'code') +
+        (showSerial ? line(a.serialNumber || '', fsSmall2, 'font-family:monospace;direction:ltr;', 'serial') : '') +
         '</div>';
     }
     window.nzLabelHtml = nzLabelHtml;
@@ -8356,6 +8356,67 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
     window.nzRenderPaperChoice = nzRenderPaperChoice;
 
+    /* .676 — ملاءمة تلقائية بعد تحميل الخطوط: لو المحتوى طلع أطول من الملصق،
+       بنصغّر خط الكود الأول، بعده المكان، وآخر حل بس نشيل السيريال. */
+    function nzLabelFitScript() {
+      return [
+        'var MM = 96 / 25.4;',
+        'function _sum(lbl){ var t = 0; for (var i = 0; i < lbl.children.length; i++) { var c = lbl.children[i]; if (c.style.display === "none") continue; t += c.getBoundingClientRect().height; } return t; }',
+        'function _inner(lbl){ var cs = getComputedStyle(lbl); return lbl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); }',
+        'function _shrink(el, f){ if (!el) return false; var cur = parseFloat(getComputedStyle(el).fontSize); if (!cur) return false; el.style.fontSize = (cur * f) + "px"; return true; }',
+        'function _px(mm){ return mm * MM; }',
+        'function nzFit(){',
+        '  var info = [];',
+        '  var labels = document.querySelectorAll(".nz-lbl");',
+        '  for (var i = 0; i < labels.length; i++) {',
+        '    var lbl = labels[i];',
+        '    var inner = _inner(lbl);',
+        '    var before = _sum(lbl);',
+        '    var code = lbl.querySelector("[data-nzfit=code]");',
+        '    var loc = lbl.querySelector("[data-nzfit=loc]");',
+        '    var serial = lbl.querySelector("[data-nzfit=serial]");',
+        '    var guard = 0;',
+        '    var codeMin = _px(1.7), locMin = _px(1.3);',
+        '    while (_sum(lbl) > inner + 0.5 && guard++ < 200) {',
+        '      if (code && parseFloat(getComputedStyle(code).fontSize) > codeMin) { _shrink(code, 0.94); continue; }',
+        '      if (loc && parseFloat(getComputedStyle(loc).fontSize) > locMin) { _shrink(loc, 0.94); continue; }',
+        '      if (serial && serial.style.display !== "none") { serial.style.display = "none"; continue; }',
+        '      if (code && parseFloat(getComputedStyle(code).fontSize) > _px(1.3)) { _shrink(code, 0.9); continue; }',
+        '      break;',
+        '    }',
+        '    var after = _sum(lbl);',
+        '    var last = lbl.children[lbl.children.length - 1];',
+        '    var lb = lbl.getBoundingClientRect();',
+        '    var lbLast = last ? last.getBoundingClientRect() : null;',
+        '    var cs2 = getComputedStyle(lbl);',
+        '    info.push({',
+        '      w: +(lb.width / MM).toFixed(2), h: +(lb.height / MM).toFixed(2),',
+        '      innerMm: +(inner / MM).toFixed(2),',
+        '      beforeMm: +(before / MM).toFixed(2), afterMm: +(after / MM).toFixed(2),',
+        '      overflowBefore: +(before - inner).toFixed(2), overflowAfter: +(after - inner).toFixed(2),',
+        '      serialHidden: !!(serial && serial.style.display === "none"),',
+        '      serialPresent: !!serial,',
+        '      lastBottomGapMm: lbLast ? +((lb.bottom - parseFloat(cs2.paddingBottom) - lbLast.bottom) / MM).toFixed(2) : null,',
+        '      codeMm: code ? +(parseFloat(getComputedStyle(code).fontSize) / MM).toFixed(2) : null,',
+        '      locMm: loc ? +(parseFloat(getComputedStyle(loc).fontSize) / MM).toFixed(2) : null,',
+        '      fontOk: (document.fonts && document.fonts.check) ? document.fonts.check("700 12px Cairo") : null',
+        '    });',
+        '  }',
+        '  window.__nzFitInfo = info;',
+        '  var pre = document.createElement("pre"); pre.id = "nz-fit-info"; pre.style.display = "none";',
+        '  pre.textContent = JSON.stringify(info);',
+        '  document.body.appendChild(pre);',
+        '}',
+        'window.onload = function () {',
+        '  var done = false;',
+        '  var run = function () { if (done) return; done = true; try { nzFit(); } catch (e) {} setTimeout(function () { try { window.print(); } catch (e2) {} setTimeout(function () { try { window.close(); } catch (e3) {} }, 400); }, 80); };',
+        '  try {',
+        '    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(run); setTimeout(run, 1500); } else { run(); }',
+        '  } catch (e4) { run(); }',
+        '};'
+      ].join('\n');
+    }
+
     function nzLabelPrintDoc(list, paper) {
       const P = nzPaperSpec(paper);
       const nzPB = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
@@ -8384,8 +8445,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           '.nz-lbl{max-width:none!important;width:' + P.w + 'mm;height:' + P.h + 'mm;overflow:hidden}';
         body = list.map(function (a) { return nzLabelHtml(a, paper); }).join('');
       }
-      return nzPB('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>طباعة ملصقات الباركود</title><style>' + css + '</style></head><body>' + body +
-        '<script>window.onload=function(){window.print();setTimeout(function(){window.close();},400);};<\/script></body></html>');
+      /* .676 — نفس خط البرنامج في مستند الطباعة: النافذة الجديدة مفيهاش الـCSS بتاع الموقع،
+         فكان النص بيقع على Arial (أعرض) وبيطول ويكسر السطر الأخير. */
+      let fontHref = '';
+      try { fontHref = new URL('vendor-cairo.css', location.href).href; } catch (eF) { fontHref = ''; }
+      const fontLink = fontHref ? '<link rel="stylesheet" href="' + fontHref + '" />' : '';
+      return nzPB('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>طباعة ملصقات الباركود</title>' + fontLink + '<style>' + css + '</style></head><body>' + body +
+        '<script>' + nzLabelFitScript() + '<\/script></body></html>');
     }
     window.nzLabelPrintDoc = nzLabelPrintDoc;
 
