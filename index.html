@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.679";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.680";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -2463,6 +2463,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <button type="button" data-report-subtab-btn="staff" onclick="switchReportSubTab('staff')" class="rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
                 تقرير الموظفين ونسب الإنجاز
               </button>
+              <button type="button" data-report-subtab-btn="recurring" onclick="switchReportSubTab('recurring')" class="rep-subtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
+                أجهزة بتتكرر فيها الأعطال
+              </button>
             </div>
           </div>
 
@@ -2781,6 +2784,42 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 <th class="p-3">نسبة الإنجاز</th><th class="p-3">متوسط زمن الإغلاق</th><th class="p-3">منها غير مربوط بحساب</th>
               </tr></thead>
               <tbody id="rep-staff-body"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <div data-report-subtab-panel="recurring" class="hidden rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-teal-950">أجهزة بتتكرر فيها الأعطال</h3>
+              <p class="text-xs text-slate-500">كل جهاز + نوع العطل اتكرر عليه بلاغ في المدة — العتبة والمدة تتعدل من هنا من غير كود.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="renderRecurringFaultReport()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">تحديث</button>
+              <button type="button" onclick="printRecurringFaultReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button>
+              <button type="button" onclick="window.nzRecurNotifyOpen && window.nzRecurNotifyOpen()" class="px-3 py-2 rounded-xl bg-amber-700 text-white text-xs font-bold">تنبيه المديرين عن الحالات المفتوحة</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border">
+            <label class="text-xs font-bold">عدد المرات اللي تفعّل العلامة
+              <input id="rep-recur-th" type="number" min="1" max="20" step="1" class="mt-1 w-full rounded-lg border p-2 bg-white" value="2" />
+            </label>
+            <label class="text-xs font-bold">خلال كام يوم
+              <input id="rep-recur-days" type="number" min="1" max="365" step="1" class="mt-1 w-full rounded-lg border p-2 bg-white" value="60" />
+            </label>
+            <div class="self-end">
+              <button type="button" onclick="window.nzRecurCfgSaveFromUi()" class="w-full px-3 py-2 rounded-xl bg-teal-900 text-white text-xs font-extrabold">حفظ الإعدادات</button>
+            </div>
+          </div>
+          <div id="rep-recur-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="rounded-xl border overflow-hidden">
+            <div class="p-3 bg-slate-50 font-extrabold text-sm">الأجهزة اللي اتكرر عليها العطل</div>
+            <div class="overflow-x-auto"><table class="w-full text-right text-xs">
+              <thead><tr class="bg-slate-100">
+                <th class="p-3">الجهاز</th><th class="p-3">الكود</th><th class="p-3">المنشأة</th><th class="p-3">نوع العطل</th>
+                <th class="p-3">عدد المرات</th><th class="p-3">آخر تاريخ</th><th class="p-3">الحالة</th><th class="p-3">إجراء</th>
+              </tr></thead>
+              <tbody id="rep-recur-body"></tbody>
             </table></div>
           </div>
         </div>
@@ -6367,7 +6406,14 @@ var qrcode = function() {
         if (typeof window.dtOpen === 'function') { try { window.dtOpen(); showBanner('تم فتح شاشة التوقفات — ' + tg.id); return; } catch (eO) { } }
       }
       if (tg.type === 'asset') {
-        if (typeof switchTab === 'function') { try { switchTab('assets'); showBanner('تم فتح الأصول — ' + tg.id); return; } catch (eA) { } }
+        if (typeof switchTab === 'function') {
+          try {
+            switchTab('assets');
+            if (window.nzAssetTimelineModal) { try { window.nzAssetTimelineModal(tg.id); } catch (eTl) { /* تجاهل */ } }
+            showBanner('تم فتح سجل الجهاز ' + tg.id);
+            return;
+          } catch (eA) { /* تجاهل */ }
+        }
       }
       /* لو مفيش فاتح للعنصر، منسيبش الضغطة من غير أي نتيجة: نفتح نافذة قراءة الإشعار */
       if (window.openNotifDetailsModal) window.openNotifDetailsModal(n.id);
@@ -7683,6 +7729,225 @@ var qrcode = function() {
     }
     window.nzTicketIsClosed = nzTicketIsClosed;
 
+    /* ===== .680 — رصد العطل المتكرر: عتبة (٢) خلال مدة (٦٠ يوم) — قابلة للتعديل من مركز التقارير ===== */
+    const NZ_RECUR_DEFAULT = { threshold: 2, days: 60 };
+    let __nzRecurRev = 0;
+    let __nzRecurCache = { sig: '', list: [] };
+    function nzRecurCfg() {
+      const c = (state.settings && state.settings.recurFault) || {};
+      const th = Number(c.threshold), dy = Number(c.days);
+      return {
+        threshold: (isFinite(th) && th >= 1) ? Math.round(th) : NZ_RECUR_DEFAULT.threshold,
+        days: (isFinite(dy) && dy >= 1) ? Math.round(dy) : NZ_RECUR_DEFAULT.days
+      };
+    }
+    window.nzRecurCfg = nzRecurCfg;
+    function nzRecurMs(v) {
+      const t = String(v == null ? '' : v).trim();
+      if (!t) return 0;
+      const ms = Date.parse(t.replace(' ', 'T'));
+      return isFinite(ms) ? ms : 0;
+    }
+    function nzRecurFaultLabel(track) {
+      try { if (typeof TRACK_LABELS !== 'undefined' && TRACK_LABELS[track]) return TRACK_LABELS[track]; } catch (e) { /* تجاهل */ }
+      return String(track || 'بلاغ');
+    }
+    function nzRecurAssetOf(barcode) {
+      const bc = String(barcode || '').trim();
+      return (state.assets || []).find(function (a) { return String(a.barcode) === bc; }) || null;
+    }
+    function nzRecurDeviceName(a) {
+      if (!a) return 'جهاز';
+      return String(a.type || 'جهاز') + (a.model ? ' — ' + a.model : '');
+    }
+    function nzRecurSig() {
+      const list = state.tickets || [];
+      const f = list[0] || {};
+      return [list.length, f.id || '', f.status || '', __nzRecurRev, JSON.stringify(nzRecurCfg())].join('~');
+    }
+    function nzRecurCases() {
+      const sig = nzRecurSig();
+      if (__nzRecurCache.sig === sig) return __nzRecurCache.list;
+      const cfg = nzRecurCfg();
+      const since = Date.now() - cfg.days * 86400000;
+      const map = new Map();
+      (state.tickets || []).forEach(function (t) {
+        if (!t || typeof nzTicketIsClosed !== 'function' || !nzTicketIsClosed(t)) return;
+        /* بلاغ لسه مفتوح مايتحسبش حتى لو فيه تاريخ قديم — الحساب للمغلق بس */
+        const _st = String(t.status || '');
+        if (/مفتوح|بانتظار|معلّق|معلق|جاري/.test(_st) && !/مغلق|مستعادة/.test(_st)) return;
+        const bc = String(t.assetBarcode || (t.assetInfo && t.assetInfo.barcode) || '').trim();
+        if (!bc) return;
+        const ms = nzRecurMs(t.resolvedAt || t.closedAt || t.createdAt);
+        if (!ms || ms < since) return;
+        const track = String(t.track || 'other');
+        const key = bc + '|' + track;
+        let c = map.get(key);
+        if (!c) { c = { key: key, barcode: bc, track: track, count: 0, lastMs: 0, lastAt: '', tickets: [], review: null, reviewed: false, active: false }; map.set(key, c); }
+        c.count++;
+        c.tickets.push(t);
+        if (ms >= c.lastMs) { c.lastMs = ms; c.lastAt = String(t.resolvedAt || t.closedAt || t.createdAt || ''); }
+      });
+      map.forEach(function (c) {
+        let rev = null;
+        c.tickets.forEach(function (t) {
+          const r = t.recurReview;
+          if (!r || !r.at) return;
+          const ms = nzRecurMs(r.at);
+          if (!rev || ms >= rev.ms) rev = { ms: ms, at: r.at, by: r.by || '', byUserId: r.byUserId || '' };
+        });
+        c.review = rev;
+        /* المراجعة بتخفي العلامة لحد ما يجي بلاغ جديد بعدها */
+        c.reviewed = !!(rev && rev.ms >= c.lastMs);
+        c.active = c.count >= cfg.threshold;
+      });
+      const out = Array.from(map.values());
+      __nzRecurCache = { sig: sig, list: out };
+      return out;
+    }
+    function nzRecurAssetCases(barcode) {
+      const bc = String(barcode || '').trim();
+      return nzRecurCases().filter(function (c) { return c.barcode === bc && c.active; });
+    }
+    function nzRecurBadgeHtml(barcode) {
+      const list = nzRecurAssetCases(barcode).filter(function (c) { return !c.reviewed; });
+      if (!list.length) return '';
+      const total = list.reduce(function (a, c) { return a + c.count; }, 0);
+      return '<div class="nz-recur-badge" style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;background:#fee2e2;border:1px solid #ef4444;color:#991b1b;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:900;white-space:nowrap">⚠ عطل متكرر (' + total + ' مرات) — يحتاج مراجعة/استبدال</div>';
+    }
+    function nzRecurBadgeInline(barcode) {
+      const list = nzRecurAssetCases(barcode).filter(function (c) { return !c.reviewed; });
+      if (!list.length) return '';
+      const total = list.reduce(function (a, c) { return a + c.count; }, 0);
+      return '<span class="block mt-1 text-[10px] font-black" style="color:#b91c1c">⚠ عطل متكرر (' + total + ' مرات) — يحتاج مراجعة/استبدال</span>';
+    }
+    window.nzRecurReview = function (barcode, track) {
+      const bc = String(barcode || '').trim();
+      const cases = nzRecurCases().filter(function (c) { return c.barcode === bc && (!track || c.track === track); });
+      if (!cases.length) { showBanner('مفيش عطل متكرر مسجل على الجهاز ده.', 'error'); return; }
+      const ss = state.session || {};
+      const nowStr = getCurrentFormattedDateTime();
+      let done = 0;
+      cases.forEach(function (c) {
+        const newest = c.tickets.slice().sort(function (a, b) {
+          return nzRecurMs(b.resolvedAt || b.closedAt || b.createdAt) - nzRecurMs(a.resolvedAt || a.closedAt || a.createdAt);
+        })[0];
+        if (!newest) return;
+        newest.recurReview = { at: nowStr, by: ss.userName || '', byUserId: ss.userId || '', count: c.count, track: c.track };
+        if (!Array.isArray(newest.history)) newest.history = [];
+        newest.history.push({ at: nowStr, actor: ss.userName || '', action: 'تمت مراجعة العطل المتكرر (' + c.count + ' مرات) — العلامة اتشالت' });
+        done++;
+      });
+      __nzRecurRev++;
+      try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
+      try { renderAssets(); } catch (e) { /* تجاهل */ }
+      try { renderTicketsList(); } catch (e) { /* تجاهل */ }
+      try { if (window.renderRecurringFaultReport) window.renderRecurringFaultReport(); } catch (e) { /* تجاهل */ }
+      showBanner('تم تسجيل المراجعة على ' + bc + ' — العلامة اتشالت والسجل اتحفظ باسم ' + (ss.userName || 'المستخدم') + '.');
+    };
+    /* تنبيه حالة واحدة: مرة واحدة بس لكل «حالة» (نفس الجهاز + نفس نوع العطل + نفس عدد المرات) */
+    function nzRecurNotifyCase(c, t) {
+      if (!c) return false;
+      const cfg = nzRecurCfg();
+      if (c.count < cfg.threshold) return false;
+      const asset = nzRecurAssetOf(c.barcode);
+      const devName = nzRecurDeviceName(asset);
+      const facId = (t && t.facilityId) || (asset && asset.facilityId) || null;
+      let facName = '';
+      try { facName = (typeof getFacilityName === 'function' && getFacilityName(facId)) || ''; } catch (e) { /* تجاهل */ }
+      const base = 'RF-' + c.barcode + '-' + c.track + '-' + c.count;
+      state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+      const have = new Set(state.notifications.map(function (x) { return String(x.id); }));
+      if (have.has(base + '-IT') && have.has(base + '-AD')) return false;
+      const nowStr = getCurrentFormattedDateTime();
+      const title = 'عطل متكرر: ' + devName + ' (' + c.count + ' مرات في ' + cfg.days + ' يوم)';
+      const body = devName + ' — كود ' + c.barcode + ' — ' + nzRecurFaultLabel(c.track) + ' — ' + c.count + ' بلاغات مغلقة في ' + cfg.days + ' يوم' + (facName ? ' — ' + facName : '') + '. يحتاج مراجعة أو استبدال.';
+      const mk = function (suffix, role, fac) {
+        return {
+          id: base + '-' + suffix,
+          kind: 'recurring_fault',
+          notificationType: 'recurring_fault',
+          title: title,
+          body: body,
+          text: title + ' — ' + body,
+          priority: 'urgent',
+          targetType: 'asset',
+          targetId: c.barcode,
+          targetRole: role,
+          targetRoles: [role],
+          audience: { type: 'role', id: role },
+          facilityId: fac || null,
+          createdAt: nowStr,
+          time: 'الآن',
+          read: false
+        };
+      };
+      const list = [mk('IT', 'it_manager', facId), mk('AD', 'admin', null)];
+      list.forEach(function (n) {
+        state.notifications.unshift(n);
+        try {
+          if (window.nzServerNotify) { const _p = window.nzServerNotify(n); if (_p && _p.catch) _p.catch(function () { /* تجاهل */ }); }
+        } catch (e) { /* تجاهل */ }
+      });
+      try { if (window.renderNotifications) window.renderNotifications(); } catch (e) { /* تجاهل */ }
+      try {
+        if (window.nazmPushNotify) window.nazmPushNotify({
+          title: title,
+          body: body,
+          url: './?notif=' + encodeURIComponent(list[0].id),
+          tag: base,
+          facility_id: facId,
+          audience: { type: 'role', id: 'it_manager' }
+        });
+      } catch (e) { /* تجاهل */ }
+      return true;
+    }
+    /* زرار من مركز التقارير: يبعت تنبيه للمديرين عن كل الحالات المفتوحة (مرة واحدة لكل حالة) */
+    window.nzRecurNotifyOpen = function () {
+      const cases = nzRecurCases().filter(function (c) { return c.active && !c.reviewed; });
+      if (!cases.length) { showBanner('مفيش حالات عطل متكرر محتاجة تنبيه دلوقتي.', 'error'); return; }
+      let sent = 0;
+      cases.forEach(function (c) {
+        const last = c.tickets.slice().sort(function (a, b) {
+          return nzRecurMs(b.resolvedAt || b.closedAt || b.createdAt) - nzRecurMs(a.resolvedAt || a.closedAt || a.createdAt);
+        })[0];
+        if (nzRecurNotifyCase(c, last)) sent++;
+      });
+      showBanner(sent ? ('تم إرسال تنبيه لـ ' + sent + ' حالة عطل متكرر (مدير التحول الرقمي بالمنشأة + مدير النظام).') : 'كل الحالات دي اتنبهت قبل كده — مفيش تنبيه مكرر.');
+    };
+    /* بعد إغلاق أي بلاغ: لو العتبة اتعدّت ومفيش تنبيه اتبعت لنفس الحالة، بنبعت لمدير التحول الرقمي بالمنشأة + مدير النظام */
+    window.nzRecurAfterClose = function (t) {
+      try {
+        if (!t) return;
+        const bc = String(t.assetBarcode || (t.assetInfo && t.assetInfo.barcode) || '').trim();
+        if (!bc) return;
+        const track = String(t.track || 'other');
+        const c = nzRecurCases().find(function (x) { return x.barcode === bc && x.track === track; });
+        nzRecurNotifyCase(c, t);
+      } catch (e) { /* تجاهل */ }
+    };
+    /* حفظ عتبة/مدة الرصد في إعدادات التطبيق (settings/app) — مش كود */
+    window.nzRecurCfgSaveFromUi = async function () {
+      const thEl = document.getElementById('rep-recur-th');
+      const dyEl = document.getElementById('rep-recur-days');
+      const th = Math.max(1, Math.min(20, Math.round(Number(thEl && thEl.value) || NZ_RECUR_DEFAULT.threshold)));
+      const dy = Math.max(1, Math.min(365, Math.round(Number(dyEl && dyEl.value) || NZ_RECUR_DEFAULT.days)));
+      state.settings = Object.assign({}, state.settings || {}, { recurFault: { threshold: th, days: dy } });
+      __nzRecurRev++;
+      try { if (typeof cacheWrite === 'function') cacheWrite(state.settings); } catch (e) { /* تجاهل */ }
+      try {
+        const db = window.SB && window.SB.db;
+        if (db) {
+          const r = await db.from('hd_records').upsert([{ collection: 'settings', id: 'app', data: state.settings }], { onConflict: 'collection,id' });
+          if (r && r.error) showBanner('الإعداد اتحفظ على الجهاز بس — السيرفر رفضه: ' + r.error.message, 'error');
+        }
+      } catch (e) { /* تجاهل */ }
+      try { renderAssets(); } catch (e) { /* تجاهل */ }
+      try { if (window.renderRecurringFaultReport) window.renderRecurringFaultReport(); } catch (e) { /* تجاهل */ }
+      showBanner('تم حفظ إعدادات العطل المتكرر: ' + th + ' مرات خلال ' + dy + ' يوم.');
+    };
+
+
     // ===== قصة حياة الجهاز: كل الأحداث المرتبطة بالأصل مرتبة من الأحدث =====
     const NZ_TL_LABELS = { ticket: 'تذكرة', fix: 'إصلاح', part: 'قطعة', restore: 'استعادة نظام', move: 'نقل' };
     function nzAssetTimeline(asset) {
@@ -8948,6 +9213,8 @@ var qrcode = function() {
       recordProgramActivity(`إغلاق البلاغ ${t.id}`);
       try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
       showBanner(`تم إغلاق التذكرة ${t.id} — الحل: ${sol}` + (doneMoves.length ? ` • تم خصم ${doneMoves.length} صنف من المخزن` : ''));
+      try { if (window.nzRecurAfterClose) window.nzRecurAfterClose(t); } catch (e) { /* تجاهل */ }
+      try { renderAssets(); } catch (e) { /* تجاهل */ }
       return true;
     }
     window.closeNormalTicket = closeNormalTicket;
@@ -10359,7 +10626,7 @@ var qrcode = function() {
          وبيبان كأن الشاشة بترعش مع كل تحديث بيانات. */
       try {
         const sig = JSON.stringify(filtered.map(function (a) {
-          return [a.barcode, a.type, a.brand, a.facilityId, a.departmentId, a.status, getAssetLocationText(a), selectedAssetBarcodes.has(a.barcode) ? 1 : 0];
+          return [a.barcode, a.type, a.brand, a.facilityId, a.departmentId, a.status, getAssetLocationText(a), selectedAssetBarcodes.has(a.barcode) ? 1 : 0, nzRecurBadgeHtml(a.barcode) ? 1 : 0];
         }));
         if (tbody.__nzSig === sig) { updateSelectedAssetsCounter(); return; }
         tbody.__nzSig = sig;
@@ -10373,7 +10640,7 @@ var qrcode = function() {
                 <td class="p-3 text-center">
                   <input type="checkbox" ${selectedAssetBarcodes.has(a.barcode) ? 'checked' : ''} onchange="toggleAssetSelection('${a.barcode}', this.checked)" class="rounded text-teal-700 cursor-pointer" />
                 </td>
-                <td class="p-3 font-mono font-bold text-teal-900">${a.barcode}</td>
+                <td class="p-3 font-mono font-bold text-teal-900">${a.barcode}${nzRecurBadgeHtml(a.barcode)}</td>
                 <td class="p-3 font-bold">${a.type}</td>
                 <td class="p-3">${a.brand}</td>
                 <td class="p-3">${getFacilityName(a.facilityId)}</td>
@@ -12650,7 +12917,7 @@ var qrcode = function() {
     function switchReportSubTab(subTabName, quiet) {
       // منع أي رابط مباشر لتقرير مش مسموح بالدور الحالي
       try {
-        var nzMap = { overview: 'tickets', outages: 'downtime', inventory: 'stock', equipment: 'demand', staff: 'eval' };
+        var nzMap = { overview: 'tickets', outages: 'downtime', inventory: 'stock', equipment: 'demand', staff: 'eval', recurring: 'tickets' };
         var nzK = nzMap[subTabName || 'overview'];
         if (nzK && typeof window.nzCanSeeReport === 'function' && !window.nzCanSeeReport(nzK)) {
           if (!quiet && typeof showBanner === 'function') showBanner('مالكش صلاحية على التقرير ده بالدور الحالي.', 'error');
@@ -12673,6 +12940,7 @@ var qrcode = function() {
         if (state.activeReportSubTab === 'inventory') renderInventoryReport();
         if (state.activeReportSubTab === 'equipment') renderEquipmentDemandReport();
         if (state.activeReportSubTab === 'staff') renderStaffReport();
+        if (state.activeReportSubTab === 'recurring' && typeof renderRecurringFaultReport === 'function') renderRecurringFaultReport();
       });
     }
 
@@ -13168,6 +13436,98 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       const html=rows.map(r=>'<tr><td>'+escapeEquipmentHtml(r.id)+'</td><td>'+escapeEquipmentHtml(r.facility)+'</td><td>'+escapeEquipmentHtml(r.item)+'</td><td>'+r.requested+'</td><td>'+r.approved+'</td><td>'+r.issued+'</td><td>'+r.remaining+'</td><td>'+escapeEquipmentHtml(r.statusLabel)+'</td><td>'+escapeEquipmentHtml(r.stock.label)+'</td></tr>').join('');
       nzReportOpen('تقرير طلبات الأجهزة','<div class="grid"><div class="card"><b>عدد الطلبات:</b> '+rows.length+'</div><div class="card"><b>المطلوب:</b> '+totals.requested+'</div><div class="card"><b>المعتمد / المصروف:</b> '+totals.approved+' / '+totals.issued+'</div><div class="card"><b>المتبقي:</b> '+totals.remaining+'</div></div><table><thead><tr><th>رقم الطلب</th><th>المنشأة</th><th>الصنف</th><th>المطلوب</th><th>المعتمد</th><th>المصروف</th><th>المتبقي</th><th>الحالة</th><th>المخزون</th></tr></thead><tbody>'+(html? html+'<tr class="tot"><td class="t" colspan="3">الإجمالي</td><td>'+totals.requested+'</td><td>'+totals.approved+'</td><td>'+totals.issued+'</td><td>'+totals.remaining+'</td><td>—</td><td>—</td></tr>' : '<tr><td colspan="9">لا توجد بيانات</td></tr>')+'</tbody></table>', getReportDateRangeText());
     }
+
+
+    /* ===== .680 — تقرير «أجهزة بتتكرر فيها الأعطال» ===== */
+    function nzRecurRows() {
+      return nzRecurCases()
+        .filter(function (c) { return c.active; })
+        .sort(function (a, b) { return (b.count - a.count) || (b.lastMs - a.lastMs); });
+    }
+    function nzRecurStatusText(c) {
+      if (c.reviewed) return 'تمت المراجعة' + (c.review && c.review.by ? ' — ' + c.review.by : '') + (c.review && c.review.at ? ' (' + c.review.at + ')' : '');
+      return 'تحتاج مراجعة';
+    }
+    function renderRecurringFaultReport() {
+      const cfg = nzRecurCfg();
+      const thEl = document.getElementById('rep-recur-th');
+      const dyEl = document.getElementById('rep-recur-days');
+      if (thEl && document.activeElement !== thEl) thEl.value = String(cfg.threshold);
+      if (dyEl && document.activeElement !== dyEl) dyEl.value = String(cfg.days);
+      const rows = nzRecurRows();
+      const kpi = document.getElementById('rep-recur-kpis');
+      if (kpi) {
+        const needReview = rows.filter(function (c) { return !c.reviewed; });
+        const devices = new Set(rows.map(function (c) { return c.barcode; }));
+        const totalTickets = rows.reduce(function (a, c) { return a + c.count; }, 0);
+        const box = function (label, val) {
+          return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 min-h-[80px] flex flex-col justify-center">' +
+            '<div class="text-[11px] font-bold text-slate-500 leading-tight">' + label + '</div>' +
+            '<div class="text-[22px] font-extrabold text-teal-950 leading-7 mt-1">' + val + '</div></div>';
+        };
+        kpi.innerHTML = box('أجهزة فيها عطل متكرر', devices.size + ' <span class="text-[12px] font-bold text-slate-600">جهاز</span>') +
+          box('حالات تحتاج مراجعة', needReview.length) +
+          box('إجمالي البلاغات المكررة', totalTickets) +
+          box('العتبة الحالية', cfg.threshold + ' خلال ' + cfg.days + ' يوم');
+      }
+      const tb = document.getElementById('rep-recur-body');
+      if (!tb) return;
+      const esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+      tb.innerHTML = rows.length
+        ? rows.map(function (c) {
+            const a = nzRecurAssetOf(c.barcode);
+            const fac = (typeof getFacilityName === 'function' && getFacilityName((a && a.facilityId) || '')) || '—';
+            return '<tr class="hover:bg-slate-50">' +
+              '<td class="p-3 font-bold">' + esc(nzRecurDeviceName(a)) + '</td>' +
+              '<td class="p-3 font-mono font-bold text-teal-900" dir="ltr">' + esc(c.barcode) + '</td>' +
+              '<td class="p-3">' + esc(fac) + '</td>' +
+              '<td class="p-3">' + esc(nzRecurFaultLabel(c.track)) + '</td>' +
+              '<td class="p-3 font-extrabold" style="color:#b91c1c">' + c.count + '</td>' +
+              '<td class="p-3">' + esc(c.lastAt) + '</td>' +
+              '<td class="p-3">' + esc(nzRecurStatusText(c)) + '</td>' +
+              '<td class="p-3">' + (c.reviewed ? '<span class="text-[11px] font-bold text-emerald-700">تمت</span>'
+                : '<button type="button" onclick="window.nzRecurReview(\'' + esc(c.barcode) + '\',\'' + esc(c.track) + '\')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-300 font-bold cursor-pointer text-[11px]">تمت المراجعة</button>') +
+              '</td></tr>';
+          }).join('')
+        : '<tr><td colspan="8" class="p-4 text-center text-slate-500">مفيش أجهزة وصلت للعتبة في الفترة الحالية.</td></tr>';
+    }
+    window.renderRecurringFaultReport = renderRecurringFaultReport;
+    function printRecurringFaultReportPDF() {
+      const esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+      const cfg = nzRecurCfg();
+      const rows = nzRecurRows();
+      const needReview = rows.filter(function (c) { return !c.reviewed; });
+      const devices = new Set(rows.map(function (c) { return c.barcode; }));
+      const totalTickets = rows.reduce(function (a, c) { return a + c.count; }, 0);
+      const body = rows.map(function (c) {
+        const a = nzRecurAssetOf(c.barcode);
+        const fac = (typeof getFacilityName === 'function' && getFacilityName((a && a.facilityId) || '')) || '—';
+        return '<tr><td>' + esc(nzRecurDeviceName(a)) + '</td><td dir="ltr">' + esc(c.barcode) + '</td><td>' + esc(fac) + '</td>' +
+          '<td>' + esc(nzRecurFaultLabel(c.track)) + '</td><td>' + c.count + '</td><td>' + esc(c.lastAt) + '</td>' +
+          '<td>' + esc(nzRecurStatusText(c)) + '</td></tr>';
+      }).join('');
+      /* تجميع بالموديل — بيوريك أي موديل بيلعب في السلسلة */
+      const byModel = new Map();
+      rows.forEach(function (c) {
+        const a = nzRecurAssetOf(c.barcode);
+        const key = a ? ((a.type || 'جهاز') + (a.model ? ' — ' + a.model : '')) : 'غير مسجل في الأصول';
+        const cur = byModel.get(key) || { model: key, devices: new Set(), count: 0 };
+        cur.devices.add(c.barcode); cur.count += c.count;
+        byModel.set(key, cur);
+      });
+      const modelRows = Array.from(byModel.values()).sort(function (a, b) { return b.count - a.count; })
+        .map(function (m) { return '<tr><td>' + esc(m.model) + '</td><td>' + m.devices.size + '</td><td>' + m.count + '</td></tr>'; }).join('');
+      const html =
+        '<div class="grid"><div class="card"><b>أجهزة فيها عطل متكرر:</b> ' + devices.size + '</div>' +
+        '<div class="card"><b>حالات تحتاج مراجعة:</b> ' + needReview.length + '</div>' +
+        '<div class="card"><b>إجمالي البلاغات:</b> ' + totalTickets + '</div>' +
+        '<div class="card"><b>العتبة:</b> ' + cfg.threshold + ' مرات خلال ' + cfg.days + ' يوم</div></div>' +
+        '<table><thead><tr><th>الجهاز</th><th>الكود</th><th>المنشأة</th><th>نوع العطل</th><th>عدد المرات</th><th>آخر تاريخ</th><th>الحالة</th></tr></thead>' +
+        '<tbody>' + (body || '<tr><td colspan="7">مفيش أجهزة وصلت للعتبة في الفترة الحالية.</td></tr>') + '</tbody></table>' +
+        (modelRows ? '<h3>التجميع بالموديل</h3><table><thead><tr><th>الموديل</th><th>عدد الأجهزة</th><th>إجمالي الأعطال</th></tr></thead><tbody>' + modelRows + '</tbody></table>' : '');
+      nzReportOpen('تقرير الأجهزة اللي بتتكرر فيها الأعطال', html, 'العتبة ' + cfg.threshold + ' خلال ' + cfg.days + ' يوم');
+    }
+    window.printRecurringFaultReportPDF = printRecurringFaultReportPDF;
 
     function renderReports() {
       const summaryGrid = document.getElementById('reports-summary-grid');
@@ -15835,6 +16195,8 @@ window.nzAbout = function () {
         try { updateOutageEmergencyBanner(); } catch (e) { /* تجاهل */ }
         recordProgramActivity('إغلاق التذكرة ' + t.id + ' بواسطة ' + (s.userName || 'الدعم الفني'));
         showBanner('تم إغلاق الطلب ' + t.id + '.');
+        try { if (window.nzRecurAfterClose) window.nzRecurAfterClose(t); } catch (e) { /* تجاهل */ }
+        try { if (window.markCloudSyncPendingAndSync) window.markCloudSyncPendingAndSync(); } catch (e) { /* تجاهل */ }
         const idEl = tqEl('tq-done-id');
         if (idEl) idEl.textContent = t.id;
         tqShow('tq-done');
@@ -15891,6 +16253,7 @@ window.nzAbout = function () {
                   '</span>' +
                   '<span class="block text-[11px] text-slate-500 mt-1">' + (assetLocationText(idn) || 'الموقع غير محدد') + '</span>' +
                   '<span dir="ltr" class="block text-[11px] text-slate-400 mt-0.5 font-mono">' + a.barcode + '</span>' +
+                  nzRecurBadgeInline(a.barcode) +
                 '</button>';
               }).join('')
             : '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">سجّل أول جهاز بزر «تسجيل جهاز جديد».</div>';
@@ -15914,7 +16277,14 @@ window.nzAbout = function () {
         ];
         const body = tqEl('tq-device-body');
         if (body) {
-          body.innerHTML = rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'الرقم المسلسل' || r[0] === 'الباركود' ? 'dir="ltr"' : '') + '>' + (r[1] || '<span class="text-slate-400">غير مسجل</span>') + '</span></div>').join('') +
+          const _rb = nzRecurAssetCases(a.barcode).filter(function (c) { return !c.reviewed; });
+          body.innerHTML = (_rb.length
+            ? '<div style="background:#fee2e2;border:1px solid #ef4444;border-radius:12px;padding:8px 10px;margin-bottom:8px;text-align:right">' +
+              '<div style="font-size:12px;font-weight:900;color:#991b1b">⚠ عطل متكرر (' + _rb.reduce(function (x, c) { return x + c.count; }, 0) + ' مرات) — يحتاج مراجعة/استبدال</div>' +
+              '<div style="font-size:10.5px;color:#7f1d1d;margin-top:2px">' + _rb.map(function (c) { return nzRecurFaultLabel(c.track) + ' × ' + c.count; }).join(' • ') + '</div>' +
+              '<button type="button" onclick="window.nzRecurReview(\'' + a.barcode + '\')" style="margin-top:6px;padding:4px 10px;border-radius:10px;background:#991b1b;color:#fff;border:0;font:800 11px Cairo,Arial">تمت المراجعة</button>' +
+              '</div>'
+            : '') + rows.map((r) => '<div class="flex items-start justify-between gap-3"><span class="text-slate-500 text-xs">' + r[0] + '</span><span class="font-bold text-slate-900 text-xs text-left" ' + (r[0] === 'الرقم المسلسل' || r[0] === 'الباركود' ? 'dir="ltr"' : '') + '>' + (r[1] || '<span class="text-slate-400">غير مسجل</span>') + '</span></div>').join('') +
             '<div class="pt-3 mt-1 border-t border-slate-100" dir="ltr">' + code128Svg(a.barcode, { height: 46, maxWidth: 240 }) + '</div>';
         }
         tqShow('tq-device');
