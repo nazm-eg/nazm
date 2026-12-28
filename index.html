@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.672";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.673";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8117,22 +8117,57 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const W = o.w || P.w, H = o.h || P.h;
       const pad = Math.max(0.8, Math.min(2.5, W * 0.04));
       const innerW = W - pad * 2;
-      const fsBig = Math.max(2.4, Math.min(4.2, H * 0.11));
-      const fsSmall = Math.max(1.9, Math.min(3.4, H * 0.09));
-      const bcH = Math.max(5, Math.min(14, H * 0.32));
+      let fac = (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : '') || '';
+      /* .673 — على الملصق اسم المنشأة بس: بادئة «الهيئة العامة للرعاية الصحية — فرع السويس» معروفة ومش محتاجة مساحة */
+      if (fac) {
+        /* بنشيل البادئة المعروفة بس، ولا نقص اسم المنشأة نفسها لو فيه شرطات */
+        const _origFac = fac;
+        fac = fac.replace(/^\s*الهيئة\s+العامة\s+للرعاية\s+الصحية\s*[—–-]?\s*/, '').trim();
+        fac = fac.replace(/^فرع\s+/, '').trim();
+        if (!fac) fac = _origFac;
+      }
+      /* .673 — مكان الجهاز: القسم • المكان داخل المنشأة، سطر واحد ومن غير تكرار اسم المنشأة */
+      let dept = '';
+      try { dept = (typeof getDepartmentName === 'function' && a.departmentId) ? getDepartmentName(a.departmentId) : ''; } catch (e) { dept = ''; }
+      if (dept === a.departmentId) dept = '';
+      let place = '';
+      try { place = (typeof getAssetLocationText === 'function') ? getAssetLocationText(a) : ''; } catch (e) { place = ''; }
+      if (place === 'غير محدد') place = '';
+      let loc = [dept, place].filter(Boolean).join(' • ');
+      if (loc && fac && loc.indexOf(fac) > -1) loc = loc.split(fac).join('').replace(/^\s*[•—-]\s*/, '').trim();
+      /* ميزانية الارتفاع: الباركود بياخد حصته الأول، والباقي بيتقسم على السطور النصية */
+      /* المكان الطويل بيتكتب على سطرين بدل ما يتقصّ، والمساحة بتتظبط من غير ما الباركود يصغر */
+      const longLoc = !!(loc && loc.length > 30 && H >= 26);
+      const longFac = !!(fac && fac.length > 26 && H >= 26);
+      /* السيريال بيفضل لو المساحة تسمح (٦٠×٣٥ بتستوعب المكان بسطرين + السيريال)، وبيتشال بس على ٥٠×٣٠ */
+      const showSerial = !((longLoc || longFac) && H < 33);
+      const nText = (longFac ? 2 : 1) + 1 + (loc ? (longLoc ? 2 : 1) : 0) + 1 + (showSerial ? 1 : 0);
+      const avail = H - pad * 2;
+      const bcH = Math.max(5, Math.min(14, avail * 0.30));
       const bc = nzBarcodeSvgMm(a.barcode, innerW, bcH);
-      const fac = (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : '') || '';
+      const textRoom = Math.max(4, avail - bcH);
+      const fsFit = Math.max(1.5, textRoom / (nText * 1.22));
+      const fsSmall = Math.max(1.9, Math.min(3.4, H * 0.09));
+      const fsSmall2 = Math.min(fsSmall, fsFit);
+      const fsBig = Math.max(2.4, Math.min(4.2, H * 0.11));
+      const fsLoc = Math.min(fsSmall2, Math.max(1.5, fsFit * 0.92));
+      const fsBig2 = Math.min(fsBig, Math.max(2.2, fsFit * 1.15));
       const dev = (a.type || 'جهاز') + (a.model ? (' — ' + a.model) : '');
       const line = function (txt, fs, extra) {
-        return '<div style="width:100%;max-width:100%;font-size:' + fs.toFixed(2) + 'mm;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (extra || '') + '">' + txt + '</div>';
+        return '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fs.toFixed(2) + 'mm;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (extra || '') + '">' + txt + '</div>';
       };
       return '<div class="nz-lbl" data-paper="' + (paperKey || '') + '" data-module-mm="' + bc.moduleMm.toFixed(3) + '" data-modules="' + bc.modules + '" ' +
         'style="width:' + W + 'mm;height:' + H + 'mm;padding:' + pad.toFixed(2) + 'mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#fff;color:#0f172a;font-family:Cairo,Arial,sans-serif;max-width:100%">' +
-        line(fac, fsSmall, 'font-weight:700;') +
-        line(dev, fsSmall, 'font-weight:700;') +
+        (longFac
+          ? '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fsSmall2.toFixed(2) + 'mm;line-height:1.12;max-height:' + (fsSmall2 * 2.3).toFixed(2) + 'mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700">' + fac + '</div>'
+          : line(fac, fsSmall2, 'font-weight:700;')) +
+        line(dev, fsSmall2, 'font-weight:700;') +
+        (loc ? (longLoc
+          ? '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:0 1.5mm;font-size:' + fsLoc.toFixed(2) + 'mm;line-height:1.12;max-height:' + (fsLoc * 2.3).toFixed(2) + 'mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700;color:#334155">' + loc + '</div>'
+          : line(loc, fsLoc, 'font-weight:700;color:#334155;')) : '') +
         '<div style="width:100%;max-width:100%;display:flex;justify-content:center;overflow:hidden">' + bc.svg + '</div>' +
-        line(a.barcode || '', fsBig, 'font-weight:900;font-family:monospace;direction:ltr;') +
-        line(a.serialNumber || '', fsSmall, 'font-family:monospace;direction:ltr;') +
+        line(a.barcode || '', fsBig2, 'font-weight:900;font-family:monospace;direction:ltr;') +
+        (showSerial ? line(a.serialNumber || '', fsSmall2, 'font-family:monospace;direction:ltr;') : '') +
         '</div>';
     }
     window.nzLabelHtml = nzLabelHtml;
