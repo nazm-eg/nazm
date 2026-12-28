@@ -221,6 +221,29 @@
       SB.snap[k] = new Map(state[k].map((o) => [String(o[KEYS[k]]), JSON.stringify(o)]));
     });
     if (staff && hasPermission('admin_panel')) await usersPromise; else state.users = [];
+    /* .671 — الفني/مدير المنشأة مش مسموح لهم يقرأوا assets من hd_records، فكانت state.assets
+       بتفضل فاضية والأصول مش بتظهر في شاشاتهم. بنحمّلها من دالة السيرفر المحصورة بمنشأة المستخدم،
+       وبنكتبها في الـsnapshot كمان عشان ما تتحسبش «صفوف جديدة» وقت الرفع. */
+    if (staff && !hasPermission('admin_panel') && !(state.assets || []).length) {
+      try {
+        const facs = (Array.isArray(state.session.facilityIds) && state.session.facilityIds.length)
+          ? state.session.facilityIds.slice()
+          : (state.session.facilityId ? [state.session.facilityId] : (state.facilities || []).map(function (f) { return f.id; }));
+        const seenA = {}; const rowsA = [];
+        for (const fid of facs.slice(0, 25)) {
+          const res = await db.rpc('hd_assets_for_facility', { p_facility: fid });
+          if (!res || res.error || !Array.isArray(res.data)) continue;
+          res.data.forEach(function (a) {
+            if (!a || !a.barcode || seenA[a.barcode]) return;
+            seenA[a.barcode] = 1; rowsA.push(a);
+          });
+        }
+        if (rowsA.length) {
+          state.assets = rowsA;
+          SB.snap.assets = new Map(rowsA.map(function (a) { return [String(a.barcode), JSON.stringify(a)]; }));
+        }
+      } catch (eA) { console.warn('[nz] assets via RPC failed', (eA && eA.message) || eA); }
+    }
     populateSelectOptions();
     generateAutoInventoryCode();
     refreshViews();
@@ -479,9 +502,26 @@
 
   /* ---------- التحديث اللحظي من الأجهزة الأخرى ---------- */
   function refreshViews() {
+    /* .671 — أي شاشة/مودال مفتوح بيفضل مفتوح بعد الرسم. قبل كده إعادة الرسم كانت بتقفل
+       «عرض» الأصل وملصق الباركود، والمستخدم كان شايفه بيفتح ويقفل لوحده. */
+    const _keepOpen = [];
+    try {
+      ['tq-device', 'tq-device-form', 'tq-ticket', 'tq-devices', 'barcode-print-modal', 'nz-asset-timeline-modal'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden') && el.style.display !== 'none') _keepOpen.push(id);
+      });
+    } catch (eK) { /* تجاهل */ }
     ['updateOutageEmergencyBanner', 'renderFacilityAppOutageBoxes', 'renderNotifications', 'renderTicketsList',
       'renderAssets', 'renderAppsAndOutages', 'renderInventory', 'renderAdminUsersTable'].forEach((f) => { try { window[f](); } catch (e) { /* تجاهل */ } });
     try { if (state.activeTab === 'dashboard') renderDashboard(); if (state.activeTab === 'reports') renderReports(); } catch (e) { /* تجاهل */ }
+    try {
+      _keepOpen.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        if (id === 'nz-asset-timeline-modal') el.style.display = 'flex';
+      });
+    } catch (eK2) { /* تجاهل */ }
   }
 
   function notifyNew(n) {
