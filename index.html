@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.673";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.674";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -454,7 +454,8 @@ window.NZ_ROLE_LABEL = function (key, fallback) {
       table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
       button, [role="button"] { min-height: 40px; }
     }
-  </style>
+    .nz-row-new{background:#ecfdf5 !important;box-shadow:inset 0 0 0 2px #0f766e;transition:background .4s}
+</style>
   <style id="brand-tokens">
     :root{
       --brand-navy:#0b2239; --brand-navy-2:#123049; --brand-navy-3:#1b4059;
@@ -7766,6 +7767,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     window.nzShowAssetAdded = function (asset, againFn) {
       if (!asset) return;
       const box = nzAssetAddedModal();
+      window.__nzNewAssetBarcode = String(asset.barcode || '');
       const row = (k, v) => (v ? '<div class="flex items-start justify-between gap-3 py-2"><span class="font-bold text-slate-500 shrink-0">' + k + '</span><span class="font-extrabold text-slate-900 text-left" dir="auto">' + v + '</span></div>' : '');
       const code = document.getElementById('nz-aa-code');
       if (code) code.textContent = asset.barcode || '—';
@@ -7795,7 +7797,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     window.nzAssetAddedShowList = function () {
       window.nzCloseAssetAdded();
       try { window.switchTab('assets'); } catch (e) { /* تجاهل */ }
-      setTimeout(() => { try { document.getElementById('asset-add-form')?.classList.add('hidden'); document.querySelector('[data-tab-panel="assets"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 150);
+      setTimeout(() => {
+        try { document.getElementById('asset-add-form')?.classList.add('hidden'); document.querySelector('[data-tab-panel="assets"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+        try { if (typeof window.nzFocusNewAsset === 'function') window.nzFocusNewAsset(window.__nzNewAssetBarcode || ''); } catch (e2) { /* تجاهل */ }
+      }, 150);
     };
 
     function toggleAssetAddForm(forceOpen) {
@@ -7877,6 +7882,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         recordProgramActivity(`إضافة أصل تقني ${data?.barcode || ''} إلى ${getFacilityName(facilityId)} — ${payload.type} ${payload.brand} ${payload.model}`);
         showBanner(`تم تسجيل الجهاز بنجاح. كود الأصل: ${data?.barcode || 'تم إنشاؤه'}`);
         window.nzShowAssetAdded(Object.assign({}, payload, { barcode: (data && data.barcode) || '' }), () => toggleAssetAddForm(true));
+        try { window.nzFocusNewAsset((data && data.barcode) || ''); } catch (eF) { /* تجاهل */ }
       } catch (error) {
         console.error('add asset:', error);
         if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(error)) { window.nzRpcWarn(error, 'تسجيل الأصل'); }
@@ -7884,13 +7890,58 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       } finally { if (submit) submit.disabled = false; }
     }
 
+    /* .674 — الأحدث الأول في جدول الأصول: الأصل الجديد ينزل أول القايمة.
+       ترتيب عرض بس — مفيش أي تغيير في البيانات أو في ترتيبها المخزّن. */
+    function nzAssetCreatedMs(a) {
+      if (!a) return 0;
+      const v = a.createdAt || a.created_at || a.created || a.addedAt || a.createdOn || a.createdDate || '';
+      const t = Date.parse(String(v).replace(' ', 'T'));
+      return isNaN(t) ? 0 : t;
+    }
+    function nzSortAssetsNewestFirst(list) {
+      const arr = (Array.isArray(list) ? list : []).map((a, i) => ({ a: a, i: i, t: nzAssetCreatedMs(a) }));
+      arr.sort((x, y) => (y.t !== x.t) ? (y.t - x.t) : (x.i - y.i));
+      return arr.map((x) => x.a);
+    }
+    /* .674 — بعد تسجيل أصل: نرجّع القايمة لأولها ونوريه. لو فلتر المستخدم بيخفيه بنفكّه عشان يشوفه. */
+    window.nzFocusNewAsset = function (barcode) {
+      const bc = String(barcode || '').trim();
+      try {
+        const scan = document.getElementById('asset-scan-input');
+        if (scan && scan.value) scan.value = '';
+        if (bc) {
+          const a = (state.assets || []).find((x) => String(x.barcode) === bc);
+          let hidden = false;
+          try { hidden = !getFilteredAssetsList().some((x) => String(x.barcode) === bc); } catch (eH) { hidden = false; }
+          if (a && hidden) {
+            const setSel = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            setSel('asset-filter-facility', 'ALL');
+            try { if (typeof onAssetFilterFacilityChanged === 'function') onAssetFilterFacilityChanged(); } catch (eF) { /* تجاهل */ }
+            setSel('asset-filter-department', 'ALL');
+            setSel('asset-filter-status', 'ALL');
+          }
+        }
+      } catch (e) { /* تجاهل */ }
+      try { renderAssets(); } catch (e2) { /* تجاهل */ }
+      if (!bc) return;
+      setTimeout(() => {
+        try {
+          const tr = document.querySelector('#assets-table-body tr[data-barcode="' + bc + '"]');
+          if (!tr) return;
+          tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          tr.classList.add('nz-row-new');
+          setTimeout(() => { tr.classList.remove('nz-row-new'); }, 4000);
+        } catch (e3) { /* تجاهل */ }
+      }, 140);
+    };
+
     function getFilteredAssetsList() {
       const facFilter = document.getElementById('asset-filter-facility')?.value || 'ALL';
       const deptFilter = document.getElementById('asset-filter-department')?.value || 'ALL';
       const statusFilter = document.getElementById('asset-filter-status')?.value || 'ALL';
       const scanQuery = (document.getElementById('asset-scan-input')?.value || '').trim().toLowerCase();
 
-      return state.assets.filter((a) => {
+      return nzSortAssetsNewestFirst(state.assets.filter((a) => {
         if (!inSessionFacilities(a.facilityId)) return false;
         if (facFilter !== 'ALL' && a.facilityId !== facFilter) return false;
         if (deptFilter !== 'ALL' && a.departmentId !== deptFilter) return false;
@@ -7905,7 +7956,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           return false;
         }
         return true;
-      });
+      }));
     }
 
     function updateSelectedAssetsCounter() {
@@ -7990,7 +8041,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         ? filtered
             .map(
               (a) => `
-              <tr class="hover:bg-slate-50">
+              <tr class="hover:bg-slate-50" data-barcode="${a.barcode}">
                 <td class="p-3 text-center">
                   <input type="checkbox" ${selectedAssetBarcodes.has(a.barcode) ? 'checked' : ''} onchange="toggleAssetSelection('${a.barcode}', this.checked)" class="rounded text-teal-700 cursor-pointer" />
                 </td>
@@ -8133,6 +8184,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       let place = '';
       try { place = (typeof getAssetLocationText === 'function') ? getAssetLocationText(a) : ''; } catch (e) { place = ''; }
       if (place === 'غير محدد') place = '';
+      /* .674 — على الملصق بس: نشيل كلمة «غرفة/عيادة» من سطر المكان (بيانات المكان نفسها في البرنامج ما بتتلمسش) */
+      if (place) {
+        place = place.replace(/غرفة\s*\/\s*عيادة\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+        place = place.replace(/\s*—\s*$/, '').replace(/\s*—\s*—\s*/g, ' — ').trim();
+        if (place === '—' || place === '') place = '';
+        /* لو الغرفة رقم لوحدها، السطر يبقى «غرفة 5» — رقم سايح مش مفهوم على الملصق */
+        if (/^[0-9\u0660-\u0669]+$/.test(place)) place = 'غرفة ' + place;
+      }
       let loc = [dept, place].filter(Boolean).join(' • ');
       if (loc && fac && loc.indexOf(fac) > -1) loc = loc.split(fac).join('').replace(/^\s*[•—-]\s*/, '').trim();
       /* ميزانية الارتفاع: الباركود بياخد حصته الأول، والباقي بيتقسم على السطور النصية */
@@ -8250,21 +8309,29 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function nzLabelPrintDoc(list, paper) {
       const P = nzPaperSpec(paper);
       const nzPB = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
+      /* .674 — الطباعة الجماعية: كل ملصق صفحة لوحده.
+         قبل كده كان الجسم مقفول على ارتفاع ملصق واحد (عشان الملصق الفردي)، فالمجموعة كانت بتتقص
+         وبيطلع ملصق واحد بس. دلوقتي في المجموعة الجسم بيطول والكسر بين الملصقات. */
+      const multi = (Array.isArray(list) ? list.length : 0) > 1;
       const cssBase = "html,body{margin:0;padding:0;font-family:'Cairo',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-        '.nz-lbl{page-break-after:always;break-after:page;margin:0}' +
-        '.nz-lbl:last-child{page-break-after:auto;break-after:auto}';
+        '.nz-lbl{margin:0;break-inside:avoid;page-break-inside:avoid}' +
+        (multi ? '.nz-lbl{page-break-after:always;break-after:page}.nz-lbl:last-child{page-break-after:auto;break-after:auto}' : '');
       let css, body;
       if (paper === 'a4') {
+        /* A4 = ورقة ملصقات: أكتر من ملصق في الصفحة (شبكة ٣ أعمدة × ٦٠ مم)، والكسر بين الصفوف */
         css = cssBase + '@page{size:A4 portrait;margin:6mm}' +
-          '.nz-grid{display:grid;grid-template-columns:repeat(3,60mm);gap:4mm;justify-content:center}' +
+          'html,body{width:auto;height:auto;overflow:visible}' +
+          '.nz-grid{display:grid;grid-template-columns:repeat(3,60mm);grid-auto-rows:35mm;gap:4mm;justify-content:center;align-content:start}' +
           '.nz-grid .nz-lbl{page-break-after:auto;break-after:auto}';
         body = '<div class="nz-grid">' + list.map(function (a) { return nzLabelHtml(a, '60x35'); }).join('') + '</div>';
       } else {
-        /* صفحة الرول بمقاس الورقة بالظبط: عرض الجسم = عرض الورقة، والملصق مالوش max-width
-           عشان ما يتصغّرش لو المتصفح حسب حاجة تانية */
+        /* صفحة الرول بمقاس الورقة بالظبط: العرض = عرض الورقة.
+           ملصق واحد = ورقة واحدة مقفولة؛ مجموعة = ارتفاع تلقائي وكسر صفحة بين الملصقات */
         css = cssBase + '@page{size:' + P.w + 'mm ' + P.h + 'mm;margin:0}' +
-          'html,body{width:' + P.w + 'mm;height:' + P.h + 'mm;overflow:hidden}' +
-          '.nz-lbl{max-width:none!important}';
+          (multi
+            ? 'html,body{width:' + P.w + 'mm;height:auto;overflow:visible}'
+            : 'html,body{width:' + P.w + 'mm;height:' + P.h + 'mm;overflow:hidden}') +
+          '.nz-lbl{max-width:none!important;width:' + P.w + 'mm;height:' + P.h + 'mm;overflow:hidden}';
         body = list.map(function (a) { return nzLabelHtml(a, paper); }).join('');
       }
       return nzPB('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>طباعة ملصقات الباركود</title><style>' + css + '</style></head><body>' + body +
@@ -13305,6 +13372,7 @@ window.nzAbout = function () {
             recordProgramActivity('تسجيل جهاز جديد: ' + payload.type + ' — ' + payload.serialNumber);
             showBanner('تم تسجيل الجهاز وتوليد الباركود.');
             window.nzShowAssetAdded(Object.assign({}, payload, { barcode: (res.data && res.data.barcode) || '', status: 'يعمل' }), () => window.tqDeviceForm(''));
+            try { window.nzFocusNewAsset((res.data && res.data.barcode) || ''); } catch (eF) { /* تجاهل */ }
           }
           window.tqShowDevices();
         } catch (e) {
