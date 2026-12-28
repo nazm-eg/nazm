@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.671";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.672";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8074,33 +8074,72 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       return svg;
     }
 
-    function buildDeviceLabelHtml(a) {
-      return '<div class="lbl">' +
-        '<div class="top">' + getFacilityName(a.facilityId) + (a.departmentId ? ' — ' + getDepartmentName(a.departmentId) : '') + '</div>' +
-        '<div class="top">' + ((a.type || 'جهاز') + (a.model ? (' — ' + a.model) : '')) + '</div>' +
-        code128Svg(a.barcode, { height: 34 }) +
-        '<div class="bc" dir="ltr">' + a.barcode + '</div>' +
-        '<div class="ser" dir="ltr">' + (a.serialNumber || '') + '</div>' +
+    /* ===== .672 — محرّك الملصق بالمليمتر: مصدر واحد للمعاينة والطباعة =====
+       كل المقاسات من مقاس الورقة بالمللي، وعرض الباركود = المساحة المتاحة ÷ عدد الموديولات. */
+    const NZ_LABEL_PAPERS = {
+      '60x35': { w: 60, h: 35, label: 'رول ٦٠×٣٥ مم — عرضي' },
+      '50x30': { w: 50, h: 30, label: 'رول ٥٠×٣٠ مم — عرضي' },
+      '35x60': { w: 35, h: 60, label: 'رول ٣٥×٦٠ مم — طولي' },
+      'a4':    { w: 210, h: 297, label: 'ورقة A4 — شبكة ملصقات ٦٠×٣٥' }
+    };
+    function nzPaperKey() { try { return localStorage.getItem('nz_label_paper_v1') || '60x35'; } catch (e) { return '60x35'; } }
+    function nzPaperSpec(key) { return NZ_LABEL_PAPERS[key] || NZ_LABEL_PAPERS['60x35']; }
+    window.nzLabelPapers = NZ_LABEL_PAPERS;
+
+    /* باركود Code128 بعرض مليمتر محسوب: وحدة العرض = العرض المتاح ÷ (الموديولات + المنطقة الهادية) */
+    function nzBarcodeSvgMm(text, widthMm, heightMm) {
+      const widths = [];
+      code128Values(String(text || '')).forEach(function (v) {
+        String(C128_PATTERNS[v]).split('').forEach(function (ch) {
+          widths.push([('ABCD'.indexOf(ch.toUpperCase()) + 1), ch === ch.toUpperCase()]);
+        });
+      });
+      const data = widths.reduce(function (a, w) { return a + w[0]; }, 0);
+      const QZ = 10;                       /* منطقة هادية ١٠ موديول على كل جانب */
+      const total = data + QZ * 2;
+      const moduleMm = widthMm / total;    /* مفيش رقم ثابت: العرض المتاح ÷ عدد الموديولات */
+      let x = 0, rects = '';
+      widths.forEach(function (w) {
+        if (w[1]) rects += '<rect x="' + x + '" y="0" width="' + w[0] + '" height="100"/>';
+        x += w[0];
+      });
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' 100" preserveAspectRatio="none" ' +
+        'width="' + widthMm.toFixed(2) + 'mm" height="' + heightMm.toFixed(2) + 'mm" ' +
+        'style="display:block;width:' + widthMm.toFixed(2) + 'mm;max-width:100%;height:' + heightMm.toFixed(2) + 'mm" ' +
+        'role="img" aria-label="' + text + '"><g transform="translate(' + QZ + ',0)">' + rects + '</g></svg>';
+      return { moduleMm: moduleMm, modules: total, svg: svg };
+    }
+
+    /* ملصق واحد: مقاس الورقة بالمليمتر، padding داخلي، وكل عنصر max-width 100% ومفيش overflow */
+    function nzLabelHtml(a, paperKey, opts) {
+      const P = nzPaperSpec(paperKey);
+      const o = opts || {};
+      const W = o.w || P.w, H = o.h || P.h;
+      const pad = Math.max(0.8, Math.min(2.5, W * 0.04));
+      const innerW = W - pad * 2;
+      const fsBig = Math.max(2.4, Math.min(4.2, H * 0.11));
+      const fsSmall = Math.max(1.9, Math.min(3.4, H * 0.09));
+      const bcH = Math.max(5, Math.min(14, H * 0.32));
+      const bc = nzBarcodeSvgMm(a.barcode, innerW, bcH);
+      const fac = (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : '') || '';
+      const dev = (a.type || 'جهاز') + (a.model ? (' — ' + a.model) : '');
+      const line = function (txt, fs, extra) {
+        return '<div style="width:100%;max-width:100%;font-size:' + fs.toFixed(2) + 'mm;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (extra || '') + '">' + txt + '</div>';
+      };
+      return '<div class="nz-lbl" data-paper="' + (paperKey || '') + '" data-module-mm="' + bc.moduleMm.toFixed(3) + '" data-modules="' + bc.modules + '" ' +
+        'style="width:' + W + 'mm;height:' + H + 'mm;padding:' + pad.toFixed(2) + 'mm;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#fff;color:#0f172a;font-family:Cairo,Arial,sans-serif;max-width:100%">' +
+        line(fac, fsSmall, 'font-weight:700;') +
+        line(dev, fsSmall, 'font-weight:700;') +
+        '<div style="width:100%;max-width:100%;display:flex;justify-content:center;overflow:hidden">' + bc.svg + '</div>' +
+        line(a.barcode || '', fsBig, 'font-weight:900;font-family:monospace;direction:ltr;') +
+        line(a.serialNumber || '', fsSmall, 'font-family:monospace;direction:ltr;') +
         '</div>';
     }
+    window.nzLabelHtml = nzLabelHtml;
+    window.nzBarcodeSvgMm = nzBarcodeSvgMm;
 
-    function buildSingleBarcodeLabelHtml(asset) {
-
-      return `
-        <div class="barcode-label-item border border-slate-400 rounded-xl p-3 bg-white text-center space-y-1.5">
-          <div class="flex items-center justify-between text-[10px] font-bold text-slate-600 border-b border-slate-200 pb-1">
-            <span>الرعاية الصحية — السويس</span>
-            <span>${getFacilityName(asset.facilityId)}</span>
-          </div>
-          <div class="text-xs font-extrabold text-slate-900">${asset.type} — ${asset.brand}</div>
-          <div class="text-[10px] text-slate-600">القسم: ${getDepartmentName(asset.departmentId)} • ${getAssetLocationText(asset)}</div>
-          <div class="text-[10px] text-slate-600">${asset.status}</div>
-          <div class="py-1 overflow-hidden" dir="ltr">${code128Svg(asset.barcode, { height: 42 })}</div>
-          <div class="font-mono text-xs font-black tracking-widest text-teal-950">${asset.barcode}</div>
-        </div>
-      `;
-    }
-
+    function buildDeviceLabelHtml(a, paperKey) { return nzLabelHtml(a, paperKey || nzPaperKey()); }
+    function buildSingleBarcodeLabelHtml(a) { return nzLabelHtml(a, '60x35'); }
     function openBarcodePrintModal(barcode) {
       const asset = state.assets.find((x) => x.barcode === barcode);
       if (!asset) return;
@@ -8112,17 +8151,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       const modal = document.getElementById('barcode-print-modal');
       const heading = modal?.querySelector('h3');
       if (!card || !modal || !assetsList.length) return;
-
-      if (heading) heading.textContent = titleText || `طباعة باركود (${assetsList.length} ملصق)`;
-      card.className =
-        assetsList.length > 1
-          ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[60vh] overflow-y-auto p-2 bg-slate-50 rounded-2xl border border-slate-300'
-          : 'border-2 border-dashed border-slate-400 rounded-2xl p-3 bg-white text-center space-y-2';
-
-      card.innerHTML = assetsList.map((asset) => buildSingleBarcodeLabelHtml(asset)).join('');
-      /* .671 — نفس القايمة اللي في المعاينة هي اللي بتتطبع، + اختيار الورقة والاتجاه */
+      if (heading) heading.textContent = titleText || ('طباعة باركود (' + assetsList.length + ' ملصق)');
       window.__nzPrintList = assetsList.slice();
       nzRenderPaperChoice();
+      const paper = nzPaperKey();
+      /* .672 — المعاينة بمقاس الطباعة نفسه بالمللي، فالشاشة بتوري اللي هيطلع فعلًا */
+      card.className = 'border-2 border-dashed border-slate-400 rounded-2xl p-2 bg-slate-50 max-h-[60vh] overflow-auto';
+      card.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:8px">' +
+        assetsList.map(function (a) { return '<div style="box-shadow:0 0 0 1px #94a3b8">' + nzLabelHtml(a, paper) + '</div>'; }).join('') +
+        '</div>';
       modal.classList.remove('hidden');
     }
 
@@ -8152,52 +8189,61 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     /* .671 — اختيار الورقة والاتجاه: ملصق رول ٦٠×35 عرضي، رول ٣٥×60 طولي، أو ورقة A4.
        الاتجاه لازم يطابق شكل الملصق على الورقة اللي بيطبع عليها فعلًا. */
     const NZ_PAPER_KEY = 'nz_label_paper_v1';
-    function nzPaperOpt() { try { return localStorage.getItem(NZ_PAPER_KEY) || 'roll60x35'; } catch (e) { return 'roll60x35'; } }
+    function nzPaperOpt() { return nzPaperKey(); }
     function nzRenderPaperChoice() {
       const host = document.getElementById('nz-print-paper-wrap');
       if (!host) return;
-      const cur = nzPaperOpt();
-      const opts = [
-        ['roll60x35', 'رول ٦٠×35 مم — عرضي (ملصق في الصفحة)'],
-        ['roll35x60', 'رول ٣٥×60 مم — طولي (ملصق في الصفحة)'],
-        ['a4', 'ورقة ملصقات A4 — شبكة']
-      ];
+      const cur = nzPaperKey();
       host.innerHTML = '<label class="block text-[11px] font-bold text-slate-700 mb-1">الورقة والاتجاه</label>' +
         '<select id="nz-print-paper" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">' +
-        opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-        '</select>';
+        Object.keys(NZ_LABEL_PAPERS).map(function (k) {
+          return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + NZ_LABEL_PAPERS[k].label + '</option>';
+        }).join('') + '</select>';
       const sel = document.getElementById('nz-print-paper');
-      if (sel) sel.onchange = function () { try { localStorage.setItem(NZ_PAPER_KEY, sel.value); } catch (e) { } };
+      if (sel) sel.onchange = function () {
+        try { localStorage.setItem(NZ_PAPER_KEY, sel.value); } catch (e) { /* تجاهل */ }
+        const list = Array.isArray(window.__nzPrintList) ? window.__nzPrintList : [];
+        const card = document.getElementById('barcode-print-card');
+        if (card && list.length) {
+          card.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:8px">' +
+            list.map(function (a) { return '<div style="box-shadow:0 0 0 1px #94a3b8">' + nzLabelHtml(a, sel.value) + '</div>'; }).join('') + '</div>';
+        }
+      };
     }
     window.nzRenderPaperChoice = nzRenderPaperChoice;
 
-    function executeBarcodePrint() {
-      /* .671 — الطباعة بقت بنفس قالب المعاينة (باركود بعرض الملصق، اسم المنشأة والجهاز والكود تحته)،
-         وبمقاس الورقة والاتجاه اللي المستخدم اختارهم — بدل A4 بعمودين اللي كان بيصغّر الباركود. */
-      const list = Array.isArray(window.__nzPrintList) ? window.__nzPrintList.filter(function (a) { return a && a.barcode; }) : [];
-      const paper = nzPaperOpt();
+    function nzLabelPrintDoc(list, paper) {
+      const P = nzPaperSpec(paper);
       const nzPB = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
+      const cssBase = "html,body{margin:0;padding:0;font-family:'Cairo',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+        '.nz-lbl{page-break-after:always;break-after:page;margin:0}' +
+        '.nz-lbl:last-child{page-break-after:auto;break-after:auto}';
+      let css, body;
+      if (paper === 'a4') {
+        css = cssBase + '@page{size:A4 portrait;margin:6mm}' +
+          '.nz-grid{display:grid;grid-template-columns:repeat(3,60mm);gap:4mm;justify-content:center}' +
+          '.nz-grid .nz-lbl{page-break-after:auto;break-after:auto}';
+        body = '<div class="nz-grid">' + list.map(function (a) { return nzLabelHtml(a, '60x35'); }).join('') + '</div>';
+      } else {
+        /* صفحة الرول بمقاس الورقة بالظبط: عرض الجسم = عرض الورقة، والملصق مالوش max-width
+           عشان ما يتصغّرش لو المتصفح حسب حاجة تانية */
+        css = cssBase + '@page{size:' + P.w + 'mm ' + P.h + 'mm;margin:0}' +
+          'html,body{width:' + P.w + 'mm;height:' + P.h + 'mm;overflow:hidden}' +
+          '.nz-lbl{max-width:none!important}';
+        body = list.map(function (a) { return nzLabelHtml(a, paper); }).join('');
+      }
+      return nzPB('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>طباعة ملصقات الباركود</title><style>' + css + '</style></head><body>' + body +
+        '<script>window.onload=function(){window.print();setTimeout(function(){window.close();},400);};<\/script></body></html>');
+    }
+    window.nzLabelPrintDoc = nzLabelPrintDoc;
+
+    function executeBarcodePrint() {
+      /* .672 — الطباعة من نفس محرّك المعاينة بالمليمتر: @page بمقاس الورقة وmargin صفر */
+      const list = Array.isArray(window.__nzPrintList) ? window.__nzPrintList.filter(function (a) { return a && a.barcode; }) : [];
       if (!list.length) { showBanner('مفيش ملصقات للطباعة — افتح معاينة الملصق تاني.', 'error'); return; }
       const printWin = window.open('', '_blank', 'width=760,height=560');
       if (!printWin) { showBanner('يرجى السماح بفتح النوافذ المنبثقة لطباعة الملصق.', 'error'); return; }
-      const roll = paper !== 'a4';
-      const size = (paper === 'roll35x60') ? '35mm 60mm' : '60mm 35mm';
-      const css = roll
-        ? '@page { size: ' + size + '; margin: 0; }' +
-          "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; padding: 0; }" +
-          '.lbl { width: ' + (paper === 'roll35x60' ? '31mm' : '56mm') + '; height: ' + (paper === 'roll35x60' ? '56mm' : '31mm') + '; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; margin: 2mm auto; page-break-after: always; break-after: page; }' +
-          '.lbl .top { font-size: 7.5pt; font-weight: 700; line-height: 1.25; }' +
-          '.lbl .bc { font-family: monospace; font-size: 7pt; letter-spacing: .4px; }' +
-          '.lbl .ser { font-family: monospace; font-size: 9pt; font-weight: 900; }' +
-          '.lbl svg { width: 100%; height: auto; max-width: ' + (paper === 'roll35x60' ? '29mm' : '52mm') + '; }'
-        : "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; }" +
-          '.labels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6mm; }' +
-          '.barcode-label-item { border: 1.5px dashed #334155; border-radius: 10px; padding: 6px; text-align: center; break-inside: avoid; page-break-inside: avoid; }' +
-          '@page { size: A4 portrait; margin: 8mm; }';
-      const bodyHtml = roll
-        ? list.map(function (a) { return buildDeviceLabelHtml(a); }).join('')
-        : '<div class="labels-grid">' + list.map(function (a) { return buildSingleBarcodeLabelHtml(a); }).join('') + '</div>';
-      printWin.document.write(nzPB('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>طباعة ملصقات الباركود</title><style>' + css + '</style></head><body>' + bodyHtml + '<script>window.onload=function(){window.print();setTimeout(function(){window.close();},400);};<\/script></body></html>'));
+      printWin.document.write(nzLabelPrintDoc(list, nzPaperKey()));
       printWin.document.close();
     }
 
@@ -13161,18 +13207,10 @@ window.nzAbout = function () {
         if (!a) return;
         const w = window.open('', '_blank', 'width=460,height=360');
         if (!w) { showBanner('يرجى السماح بفتح النوافذ المنبثقة لطباعة الملصق.', 'error'); return; }
-        w.document.write('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>ملصق جهاز</title><style>' +
-          '@page { size: 60mm 35mm; margin: 0; }' +
-          "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; padding: 2mm; color: #0f172a; }" +
-          '.lbl { width: 56mm; height: 31mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }' +
-          '.lbl .top { font-size: 7.5pt; font-weight: 700; line-height: 1.25; }' +
-          '.lbl .bc { font-family: monospace; font-size: 7pt; letter-spacing: 0.4px; }' +
-          '.lbl .ser { font-family: monospace; font-size: 9pt; font-weight: 900; }' +
-          '</style></head><body>' + buildDeviceLabelHtml(a) +
-          '<script>window.onload=function(){window.print();setTimeout(function(){window.close();},400);};<\/script></body></html>');
+        /* .672 — نفس محرّك الملصق (مليمتر + عرض باركود محسوب) */
+        w.document.write(nzLabelPrintDoc([a], nzPaperKey()));
         w.document.close();
       };
-
       window.tqDeviceForm = function (barcode) {
         const a = barcode ? tqMyAssets().find((x) => String(x.barcode) === String(barcode)) : null;
         tqCurrentBarcode = a ? a.barcode : '';
