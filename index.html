@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.670";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.671";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1845,6 +1845,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <button type="button" data-tk-tab="follow" onclick="tkSetTab('follow')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">المتابعة</button>
           <button type="button" data-tk-tab="new" onclick="tkSetTab('new')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">فتح بلاغ</button>
         </div>
+        <!-- .671 — أيقونة كاميرا ظاهرة فوق شاشة التذاكر (مش كلمة «كاميرا») -->
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.nzScanLookup&&window.nzScanLookup()" title="امسح باركود" aria-label="امسح باركود بالكاميرا" class="w-11 h-11 shrink-0 rounded-2xl bg-teal-700 text-white grid place-items-center cursor-pointer shadow">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+          </button>
+          <div class="text-[11px] font-bold text-slate-600 leading-4">امسح باركود الجهاز — بيفتح التذكرة على طول</div>
+        </div>
         <div id="tk-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         
         <!-- صندوق متابعة توقفات الأنظمة المفتوحة في المنشأة الحالية -->
@@ -2123,7 +2130,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <input id="asset-scan-input" type="text" placeholder="ابحث أو امسح باركود..." oninput="renderAssets()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-              <button type="button" onclick="startBarcodeScanner('asset-scan-input')" class="px-3.5 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer">مسح بالكاميرا</button>
+              <button type="button" onclick="startBarcodeScanner('asset-scan-input')" title="امسح بالكاميرا" aria-label="امسح بالكاميرا" class="w-10 h-10 shrink-0 rounded-xl bg-teal-700 text-white grid place-items-center cursor-pointer">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+              </button>
             </div>
           </div>
 
@@ -3003,6 +3012,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         <button type="button" onclick="closeBarcodePrintModal()" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">إغلاق</button>
       </div>
       <div id="barcode-print-card" class="border-2 border-dashed border-slate-400 rounded-2xl p-4 bg-white text-center space-y-2"></div>
+      <div id="nz-print-paper-wrap" class="space-y-1 modal-controls"></div>
       <div class="flex items-center justify-end gap-2 modal-controls">
         <button type="button" onclick="closeBarcodePrintModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">إلغاء</button>
         <button type="button" onclick="executeBarcodePrint()" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">طباعة الملصق الآن</button>
@@ -3735,6 +3745,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         '</div>';
     }
 
+    /* .671 — صلاحيات الدور في مكان واحد: بتتطبق لوحدها على أي حساب جديد،
+       وشاشة الصلاحيات بقت للاستثناءات بس (زيادة على صلاحيات الدور). */
+    window.NZ_ROLE_PERMS = {
+      storekeeper: ['inventory_manage'],
+      facility_storekeeper: ['inventory_manage'],
+      technician: ['tickets_view', 'assets_manage'],
+      branch_technician: ['tickets_view', 'assets_manage'],
+      it_manager: ['tickets_view', 'reports_view'],
+      facility_manager: ['tickets_view', 'reports_view']
+    };
+    window.nzRolePerms = function (roleKey) {
+      var k = String(roleKey || '');
+      try { if (typeof normalizeRoleKey === 'function') k = normalizeRoleKey(k) || k; } catch (e) { }
+      return (window.NZ_ROLE_PERMS[k] || []).slice();
+    };
+
     function hasPermission(permKey) {
       // الدور الوظيفي يحدد طبيعة العمل؛ مفاتيح الصلاحيات وحدها هي مصدر التفويض.
       if (state.session.mode !== 'staff') return false;
@@ -3744,15 +3770,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (Array.isArray(state.session.permissions) && state.session.permissions.includes(permKey)) return true;
       /* الدور نفسه بيمنح صلاحياته الأساسية: حساب أمين مخزن جديد بيتحفظ أحيانًا بمصفوفة صلاحيات فاضية،
          وده كان بيقفل شاشات المخزن عنه تمامًا. الدور هو الصلاحية الأساسية. */
-      const ROLE_IMPLIED = {
-        storekeeper: ['inventory_manage'],
-        /* .668 — الفني بيسجّل أجهزة منشأته: تاب «الأصول» بقى من صلاحياته (كان مالهوش تاب أصول خالص) */
-        technician: ['tickets_view', 'assets_manage'],
-        branch_technician: ['tickets_view', 'assets_manage'],
-        it_manager: ['tickets_view', 'reports_view'],
-        facility_manager: ['tickets_view', 'reports_view']
-      };
-      const implied = ROLE_IMPLIED[rkNow] || [];
+      const implied = (window.NZ_ROLE_PERMS && window.NZ_ROLE_PERMS[rkNow]) || [];
       return implied.indexOf(permKey) > -1;
     }
 
@@ -7948,6 +7966,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       } catch (err) { /* تجاهل */ }
 
       const filtered = getFilteredAssetsList();
+      /* .671 — مفيش إعادة رسم لو الجدول نفسه: كل rebuild لـinnerHTML كان بيرجّع السكرول لفوق
+         وبيبان كأن الشاشة بترعش مع كل تحديث بيانات. */
+      try {
+        const sig = JSON.stringify(filtered.map(function (a) {
+          return [a.barcode, a.type, a.brand, a.facilityId, a.departmentId, a.status, getAssetLocationText(a), selectedAssetBarcodes.has(a.barcode) ? 1 : 0];
+        }));
+        if (tbody.__nzSig === sig) { updateSelectedAssetsCounter(); return; }
+        tbody.__nzSig = sig;
+      } catch (eSig) { /* تجاهل */ }
 
       tbody.innerHTML = filtered.length
         ? filtered
@@ -8040,6 +8067,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     function buildDeviceLabelHtml(a) {
       return '<div class="lbl">' +
         '<div class="top">' + getFacilityName(a.facilityId) + (a.departmentId ? ' — ' + getDepartmentName(a.departmentId) : '') + '</div>' +
+        '<div class="top">' + ((a.type || 'جهاز') + (a.model ? (' — ' + a.model) : '')) + '</div>' +
         code128Svg(a.barcode, { height: 34 }) +
         '<div class="bc" dir="ltr">' + a.barcode + '</div>' +
         '<div class="ser" dir="ltr">' + (a.serialNumber || '') + '</div>' +
@@ -8082,6 +8110,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           : 'border-2 border-dashed border-slate-400 rounded-2xl p-3 bg-white text-center space-y-2';
 
       card.innerHTML = assetsList.map((asset) => buildSingleBarcodeLabelHtml(asset)).join('');
+      /* .671 — نفس القايمة اللي في المعاينة هي اللي بتتطبع، + اختيار الورقة والاتجاه */
+      window.__nzPrintList = assetsList.slice();
+      nzRenderPaperChoice();
       modal.classList.remove('hidden');
     }
 
@@ -8108,7 +8139,59 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       document.getElementById('barcode-print-modal')?.classList.add('hidden');
     }
 
+    /* .671 — اختيار الورقة والاتجاه: ملصق رول ٦٠×35 عرضي، رول ٣٥×60 طولي، أو ورقة A4.
+       الاتجاه لازم يطابق شكل الملصق على الورقة اللي بيطبع عليها فعلًا. */
+    const NZ_PAPER_KEY = 'nz_label_paper_v1';
+    function nzPaperOpt() { try { return localStorage.getItem(NZ_PAPER_KEY) || 'roll60x35'; } catch (e) { return 'roll60x35'; } }
+    function nzRenderPaperChoice() {
+      const host = document.getElementById('nz-print-paper-wrap');
+      if (!host) return;
+      const cur = nzPaperOpt();
+      const opts = [
+        ['roll60x35', 'رول ٦٠×35 مم — عرضي (ملصق في الصفحة)'],
+        ['roll35x60', 'رول ٣٥×60 مم — طولي (ملصق في الصفحة)'],
+        ['a4', 'ورقة ملصقات A4 — شبكة']
+      ];
+      host.innerHTML = '<label class="block text-[11px] font-bold text-slate-700 mb-1">الورقة والاتجاه</label>' +
+        '<select id="nz-print-paper" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">' +
+        opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+        '</select>';
+      const sel = document.getElementById('nz-print-paper');
+      if (sel) sel.onchange = function () { try { localStorage.setItem(NZ_PAPER_KEY, sel.value); } catch (e) { } };
+    }
+    window.nzRenderPaperChoice = nzRenderPaperChoice;
+
     function executeBarcodePrint() {
+      /* .671 — الطباعة بقت بنفس قالب المعاينة (باركود بعرض الملصق، اسم المنشأة والجهاز والكود تحته)،
+         وبمقاس الورقة والاتجاه اللي المستخدم اختارهم — بدل A4 بعمودين اللي كان بيصغّر الباركود. */
+      const list = Array.isArray(window.__nzPrintList) ? window.__nzPrintList.filter(function (a) { return a && a.barcode; }) : [];
+      const paper = nzPaperOpt();
+      const nzPB = (typeof window.nzPlain === 'function') ? window.nzPlain : function (v) { return String(v == null ? '' : v); };
+      if (!list.length) { showBanner('مفيش ملصقات للطباعة — افتح معاينة الملصق تاني.', 'error'); return; }
+      const printWin = window.open('', '_blank', 'width=760,height=560');
+      if (!printWin) { showBanner('يرجى السماح بفتح النوافذ المنبثقة لطباعة الملصق.', 'error'); return; }
+      const roll = paper !== 'a4';
+      const size = (paper === 'roll35x60') ? '35mm 60mm' : '60mm 35mm';
+      const css = roll
+        ? '@page { size: ' + size + '; margin: 0; }' +
+          "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; padding: 0; }" +
+          '.lbl { width: ' + (paper === 'roll35x60' ? '31mm' : '56mm') + '; height: ' + (paper === 'roll35x60' ? '56mm' : '31mm') + '; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; margin: 2mm auto; page-break-after: always; break-after: page; }' +
+          '.lbl .top { font-size: 7.5pt; font-weight: 700; line-height: 1.25; }' +
+          '.lbl .bc { font-family: monospace; font-size: 7pt; letter-spacing: .4px; }' +
+          '.lbl .ser { font-family: monospace; font-size: 9pt; font-weight: 900; }' +
+          '.lbl svg { width: 100%; height: auto; max-width: ' + (paper === 'roll35x60' ? '29mm' : '52mm') + '; }'
+        : "body { font-family: 'Cairo', Arial, sans-serif; margin: 0; }" +
+          '.labels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6mm; }' +
+          '.barcode-label-item { border: 1.5px dashed #334155; border-radius: 10px; padding: 6px; text-align: center; break-inside: avoid; page-break-inside: avoid; }' +
+          '@page { size: A4 portrait; margin: 8mm; }';
+      const bodyHtml = roll
+        ? list.map(function (a) { return buildDeviceLabelHtml(a); }).join('')
+        : '<div class="labels-grid">' + list.map(function (a) { return buildSingleBarcodeLabelHtml(a); }).join('') + '</div>';
+      printWin.document.write(nzPB('<!DOCTYPE html><html lang="ar-EG" dir="rtl"><head><meta charset="UTF-8" /><title>طباعة ملصقات الباركود</title><style>' + css + '</style></head><body>' + bodyHtml + '<script>window.onload=function(){window.print();setTimeout(function(){window.close();},400);};<\/script></body></html>'));
+      printWin.document.close();
+    }
+
+    function executeBarcodePrint_OLD() {
       const cardHtml = document.getElementById('barcode-print-card')?.innerHTML || '';
       if (!cardHtml) return;
       const printWin = window.open('', '_blank', 'width=760,height=560');
@@ -8278,6 +8361,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     };
 
     async function startBarcodeScanner(targetInputId) {
+      /* .671 — لو الجهاز/المتصفح مفيهوش كاميرا خالص، نقولها بالعربي بدل ما الزرار يبان مش شغال */
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        showBanner('الجهاز أو المتصفح ده مش بيدعم الكاميرا — اكتب الرقم في الخانة.', 'error');
+        return;
+      }
       stopBarcodeScanner();
       state.qrTargetInputId = targetInputId;
       const modal = document.getElementById('qr-scanner-modal');
@@ -11020,9 +11108,10 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       const roleSel = document.getElementById('usr-role');
       const role = String((roleSel && roleSel.value) || '');
       const banned = ROLE_FORBIDDEN_PERMS[role] || [];
-      return Array.from(container.querySelectorAll('input[type="checkbox"].usr-perm-chk:checked'))
-        .map((el) => el.value)
-        .filter((k) => banned.indexOf(k) === -1);
+      const checked = Array.from(container.querySelectorAll('input[type="checkbox"].usr-perm-chk:checked')).map((el) => el.value);
+      /* .671 — صلاحيات الدور بتتضاف لوحدها وقت إنشاء الحساب، والشاشة للاستثناءات بس */
+      const fromRole = (window.nzRolePerms ? window.nzRolePerms(role) : []);
+      return Array.from(new Set(fromRole.concat(checked))).filter((k) => banned.indexOf(k) === -1);
     }
 
     function getSelectedFacilityIds() {
@@ -11073,6 +11162,25 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
           const lab = chk.closest('label');
           if (lab) { lab.classList.remove('opacity-50'); const w = lab.querySelector('.nz-perm-why'); if (w) w.remove(); }
         }
+      });
+      /* .671 — صلاحيات الدور متعلّمة ومقفولة («من الدور»)، والزيادة اليدوية هي الاستثناء */
+      const fromRole = (window.nzRolePerms ? window.nzRolePerms(role) : []);
+      box.querySelectorAll('input[type="checkbox"].usr-perm-chk').forEach((chk) => {
+        const v = String(chk.value);
+        if (banned.indexOf(v) > -1) return;
+        const isRole = fromRole.indexOf(v) > -1;
+        const lab = chk.closest('label');
+        if (isRole) chk.checked = true;
+        chk.disabled = isRole;
+        if (!lab) return;
+        lab.classList.toggle('opacity-70', isRole);
+        const tag = lab.querySelector('.nz-perm-role');
+        if (isRole && !tag) {
+          const s2 = document.createElement('span');
+          s2.className = 'nz-perm-role text-[10px] text-teal-700 font-bold';
+          s2.textContent = 'من الدور';
+          lab.appendChild(s2);
+        } else if (!isRole && tag) { tag.remove(); }
       });
     }
     window.applyRolePermGuards = applyRolePermGuards;
