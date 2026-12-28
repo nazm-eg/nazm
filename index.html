@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.680";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.681";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1894,12 +1894,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
           <!-- اختيار المسار -->
           <div class="grid grid-cols-2 sm:grid-cols-6 gap-2" id="track-selector-buttons">
-            <button type="button" data-track="hw_fault" onclick="selectTrack('hw_fault')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">عطل جهاز / صيانة</button>
-            <button type="button" data-track="app_issue" onclick="selectTrack('app_issue')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">توقف نظام / تطبيق</button>
+            <button type="button" data-track="hw_fault" onclick="selectTrack('hw_fault')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">عطل جهاز</button>
+            <button type="button" data-track="app_issue" onclick="selectTrack('app_issue')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">توقف نظام</button>
             <button type="button" data-track="toner_req" onclick="selectTrack('toner_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب حبر طابعة</button>
             <button type="button" data-track="consumable_req" onclick="selectTrack('consumable_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب مستلزمات</button>
             <button type="button" data-track="new_device_req" onclick="selectTrack('new_device_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب جهاز جديد</button>
-            <button type="button" data-track="user_req" onclick="selectTrack('user_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">إضافة / تعديل مستخدم</button>
+            <button type="button" data-track="user_req" onclick="selectTrack('user_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب مستخدم</button>
             <button type="button" data-track="sysacct_req" onclick="selectTrack('sysacct_req')" class="track-btn p-3 rounded-xl border text-xs font-extrabold text-center cursor-pointer">طلب حساب على أنظمة الهيئة</button>
           </div>
 
@@ -1946,7 +1946,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
             </div>
 
-            <!-- مسار 2: توقف نظام / تطبيق -->
+            <!-- مسار 2: توقف نظام -->
             <div id="track-fields-app_issue" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">التطبيق / النظام المتوقف</label>
@@ -2096,7 +2096,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <select id="filter-ticket-track" onchange="renderTicketsList()" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
                 <option value="all">كل المسارات</option>
                 <option value="hw_fault">عطل جهاز</option>
-                <option value="app_issue">توقف نظام / تطبيق</option>
+                <option value="app_issue">توقف نظام</option>
                 <option value="toner_req">طلب حبر</option>
                 <option value="consumable_req">طلب مستلزمات</option>
                 <option value="new_device_req">طلب جهاز جديد</option>
@@ -2309,7 +2309,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div id="nz-receipt-done" class="hidden rounded-xl border border-emerald-400 bg-white p-3 space-y-1"></div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div class="text-xs font-extrabold text-teal-950">سجل الوارد</div>
-              <button type="button" onclick="window.nzInvPrintReceipts && window.nzInvPrintReceipts()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة / PDF</button>
+              <button type="button" onclick="window.nzInvPrintReceipts && window.nzInvPrintReceipts()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة PDF</button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <input type="date" value="" onchange="window.__rcFilters.from=this.value;nzInvRenderReceipts()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]" />
@@ -2391,7 +2391,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 <select id="nz-mv-type" onchange="nzInvRenderMoves()" class="rounded-xl border border-slate-300 px-2 py-1.5 text-[11px]">
                   <option value="">كل الأنواع</option><option value="receipt">وارد</option><option value="issue">صرف</option><option value="transfer">تحويل</option><option value="install">تركيب</option><option value="adjust">تسوية</option><option value="stocktake">جرد</option>
                 </select>
-                <button type="button" onclick="nzInvPrintMoves()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة / PDF</button>
+                <button type="button" onclick="nzInvPrintMoves()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة PDF</button>
               </div>
             </div>
             <div id="nz-mv-list" class="space-y-2"></div>
@@ -2399,7 +2399,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <div id="nz-inv-pane-reports" class="hidden space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-extrabold text-teal-950">تقارير المخزن</div>
-              <button type="button" onclick="nzInvPrintReport()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة / PDF</button>
+              <button type="button" onclick="nzInvPrintReport()" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] font-extrabold cursor-pointer">طباعة PDF</button>
               <button type="button" onclick="nzInvExportCsv()" class="px-3 py-2 rounded-xl border border-teal-700 text-teal-800 bg-white text-[11px] font-extrabold cursor-pointer">تصدير Excel (CSV)</button>
             </div>
             <div id="nz-inv-reports" class="space-y-2"></div>
@@ -2588,7 +2588,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 تصدير Excel (.csv)
               </button>
               <button type="button" onclick="printOutageReportPDF()" class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold cursor-pointer">
-                طباعة / حفظ PDF
+                طباعة PDF
               </button>
             </div>
           </div>
@@ -2677,7 +2677,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 تصدير Excel (.csv)
               </button>
               <button type="button" onclick="printInventoryReportPDF()" class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold cursor-pointer">
-                طباعة / حفظ PDF
+                طباعة PDF
               </button>
             </div>
           </div>
@@ -2743,7 +2743,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
         <div data-report-subtab-panel="equipment" class="hidden rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-base font-extrabold text-teal-950">تقرير طلبات الأجهزة والاحتياجات</h3><p class="text-xs text-slate-500">حصر المطلوب حسب المنشأة والصنف، ومقارنة الاحتياج برصيد المخزن، ومتابعة الاعتماد والصرف الجزئي</p></div>
-            <div class="flex flex-wrap gap-2"><button type="button" onclick="resetEquipmentDemandFilters()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">إعادة ضبط الفلاتر</button><button type="button" onclick="exportEquipmentDemandReportExcel()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">تصدير Excel (.csv)</button><button type="button" onclick="printEquipmentDemandReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button></div>
+            <div class="flex flex-wrap gap-2"><button type="button" onclick="resetEquipmentDemandFilters()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">إعادة ضبط الفلاتر</button><button type="button" onclick="exportEquipmentDemandReportExcel()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">تصدير Excel (.csv)</button><button type="button" onclick="printEquipmentDemandReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة PDF</button></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
             <label class="text-xs font-bold">المنشأة<select id="rep-equip-facility" onchange="renderEquipmentDemandReport()" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="ALL">كل المنشآت المسموح بها</option></select></label>
@@ -2765,7 +2765,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="renderStaffReport()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">تحديث</button>
-              <button type="button" onclick="printStaffReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button>
+              <button type="button" onclick="printStaffReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة PDF</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
@@ -2796,7 +2796,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="renderRecurringFaultReport()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">تحديث</button>
-              <button type="button" onclick="printRecurringFaultReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة / PDF</button>
+              <button type="button" onclick="printRecurringFaultReportPDF()" class="px-3 py-2 rounded-xl bg-rose-700 text-white text-xs font-bold">طباعة PDF</button>
               <button type="button" onclick="window.nzRecurNotifyOpen && window.nzRecurNotifyOpen()" class="px-3 py-2 rounded-xl bg-amber-700 text-white text-xs font-bold">تنبيه المديرين عن الحالات المفتوحة</button>
             </div>
           </div>
@@ -5476,12 +5476,12 @@ var qrcode = function() {
     ];
 
     const TRACK_LABELS = {
-      hw_fault: 'عطل جهاز / صيانة',
-      app_issue: 'توقف نظام / تطبيق',
+      hw_fault: 'عطل جهاز',
+      app_issue: 'توقف نظام',
       toner_req: 'طلب حبر طابعة',
       consumable_req: 'طلب مستلزمات',
       new_device_req: 'طلب جهاز جديد',
-      user_req: 'إضافة / تعديل مستخدم',
+      user_req: 'طلب مستخدم',
       sysacct_req: 'طلب حساب على أنظمة الهيئة',
       asset_move: 'طلب نقل جهاز'
     };
@@ -8207,7 +8207,7 @@ var qrcode = function() {
       const foot = document.createElement('div');
       foot.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;margin-top:10px';
       const pr = document.createElement('button');
-      pr.type = 'button'; pr.textContent = 'طباعة / PDF';
+      pr.type = 'button'; pr.textContent = 'طباعة PDF';
       pr.style.cssText = 'padding:7px 14px;border-radius:12px;background:#0f766e;color:#fff;font:800 12px Cairo,sans-serif;border:0;cursor:pointer';
       pr.onclick = () => {
         const html = '<table><tbody>' + ev.map((e) => '<tr><th style="width:18%">' + escapeEquipmentHtml(e.at || '—') + '</th><td><b>' + escapeEquipmentHtml(e.title || '') + '</b><br/>' + escapeEquipmentHtml(e.text || '') + (e.by ? '<br/><span style="font-size:10px;color:#64748b">' + escapeEquipmentHtml(e.by) + '</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
@@ -10011,7 +10011,7 @@ var qrcode = function() {
               <label for="ticket-transfer-reason" class="block text-[11px] font-extrabold text-slate-700 mb-1">سبب التحويل (إلزامي)</label>
               <textarea id="ticket-transfer-reason" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="اكتب سبب التحويل — بيتسجل في سجل التذكرة"></textarea>
             </div>
-            <button type="button" onclick="nzTransferTicket('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">حوّل / كلّف</button>
+            <button type="button" onclick="nzTransferTicket('${t.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-extrabold hover:bg-indigo-800">كلّف</button>
           </div>` : '';
       const equipHtml = t.track === 'new_device_req' ? renderEquipmentRequestWorkflowPanel(t) : '';
       const sec = (title, inner, opts) => {
@@ -14802,8 +14802,8 @@ window.nzAbout = function () {
       'use strict';
 
       const RQ_TRACKS = [
-        { key: 'hw_fault', label: 'عطل جهاز / صيانة', icon: '🖥️', hint: 'جهاز لا يعمل أو يحتاج صيانة' },
-        { key: 'app_issue', label: 'توقف نظام / تطبيق', icon: '⚠️', hint: 'نظام أو تطبيق متوقف الآن' },
+        { key: 'hw_fault', label: 'عطل جهاز', icon: '🖥️', hint: 'جهاز لا يعمل أو يحتاج صيانة' },
+        { key: 'app_issue', label: 'توقف نظام', icon: '⚠️', hint: 'نظام أو تطبيق متوقف الآن' },
         { key: 'toner_req', label: 'طلب حبر طابعة', icon: '🖨️', hint: 'حبر أو تونر لطابعة' },
         { key: 'consumable_req', label: 'طلب مستلزمات', icon: '📦', hint: 'ورق، كابلات، مستلزمات تشغيل' },
         { key: 'new_device_req', label: 'طلب جهاز جديد', icon: '➕', hint: 'جهاز إضافي أو بديل' }
@@ -24365,7 +24365,7 @@ window.nzFacItemsLoad = async function () {
       const now = () => { const d = new Date(); const p2 = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
       const money = (n) => (Math.round(Number(n) || 0)).toLocaleString('en-US') + ' ج.م';
       const myFacs = () => { const s = sess(); const l = Array.isArray(s.facilityIds) ? s.facilityIds.slice() : []; if (s.facilityId && l.indexOf(s.facilityId) < 0) l.push(s.facilityId); return l; };
-      const MOVE_LABEL = { in: 'استلام للرئيسي', to_facility: 'صرف للمنشأة / تحويل', ticket: 'صرف على تيكت', issue: 'صرف على طلب', consume: 'استهلاك', opinion: 'رأي الدعم الفني', approve: 'اعتماد', branch_approve: 'اعتماد المشرف العام', reject: 'رفض', resend: 'إرسال للاعتماد' };
+      const MOVE_LABEL = { in: 'استلام للرئيسي', to_facility: 'صرف للمنشأة', ticket: 'صرف على تيكت', issue: 'صرف على طلب', consume: 'استهلاك', opinion: 'رأي الدعم الفني', approve: 'اعتماد', branch_approve: 'اعتماد المشرف العام', reject: 'رفض', resend: 'إرسال للاعتماد' };
 
       window.stIsFacStore = () => rk() === 'facility_storekeeper';
       window.stCanTransfer = () => window.nzIsStoreRole() || rk() === 'admin' || (typeof hasPermission === 'function' && hasPermission('inventory_manage'));
@@ -24435,7 +24435,7 @@ window.nzFacItemsLoad = async function () {
             + '<span class="flex-1 rounded-lg bg-amber-50 text-amber-900 px-1 py-1 text-center">المستهلك فعليًا<br><span class="text-[12px]">' + cons + '</span></span>'
             + '</div>'
             + (canTr ? '<div class="flex items-center gap-2 mt-1"><input id="st-tr-' + it.code + '" type="number" min="1" value="1" class="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />'
-              + '<button type="button" onclick="window.stTransfer && window.stTransfer(\'' + it.code + '\',' + main + ')" class="flex-1 px-2 py-1.5 rounded-lg bg-teal-700 text-white text-[10px] font-extrabold cursor-pointer">صرف للمنشأة / تحويل</button>'
+              + '<button type="button" onclick="window.stTransfer && window.stTransfer(\'' + it.code + '\',' + main + ')" class="flex-1 px-2 py-1.5 rounded-lg bg-teal-700 text-white text-[10px] font-extrabold cursor-pointer">صرف للمنشأة</button>'
               + '<span class="text-[10px] text-slate-500">' + unit + '</span></div>' : '')
             + '</div>';
         }).join('');
@@ -24462,7 +24462,7 @@ window.nzFacItemsLoad = async function () {
         it.stock = Number(it.stock || 0) - q;
         it.balances = it.balances || {};
         it.balances[balFac] = Number(it.balances[balFac] || 0) + q;
-        window.stMove(it, 'to_facility', q, balFac, '', 'صرف للمنشأة / تحويل');
+        window.stMove(it, 'to_facility', q, balFac, '', 'صرف للمنشأة');
         wr(d);
         window.stBalPaint();
         showBanner('تم تحويل ' + q + ' ' + (it.unit || '') + ' إلى ' + fname(balFac) + ' — رصيد الرئيسي بقى ' + it.stock + '.');
