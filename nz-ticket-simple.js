@@ -944,7 +944,10 @@
     const errEl = el('nzt-close-err');
     const reason = String((sel && sel.value) || '').trim();
     const note = String((noteEl && noteEl.value) || '').trim();
-    const fail = function (msg) { if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); } };
+    const fail = function (msg) {
+      if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); try { errEl.scrollIntoView({ block: 'center' }); } catch (e) { /* تجاهل */ } }
+      if (typeof banner === 'function') banner(msg, 'error');
+    };
     if (!reason) return fail('اختار سبب الإغلاق من القايمة.');
     /* .596 — «وصف الإصلاح المنفذ» حقل مستقل وإجباري بحد أدنى للحروف؛ الملاحظة القصيرة اختيارية */
     const fixTxt = String((el('nzt-close-fix') && el('nzt-close-fix').value) || '').trim();
@@ -1555,7 +1558,7 @@
         '<textarea id="nzt-close-fix" rows="3" maxlength="600" placeholder="اكتب عملت إيه بالظبط: غيرت إيه، اختبرت إيه، والنتيجة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
         '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">ملاحظة قصيرة (اختيارية)</div>' +
         '<textarea id="nzt-close-note" rows="2" maxlength="300" placeholder="مثال: غيرت كابل الشبكة وظبطت الفيشة وجربت الطباعة" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm"></textarea>' +
-        '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">قطع الغيار المستخدمة (اكتب «لا يوجد» لو مفيش)</div>' +
+        '<div class="text-[11px] font-extrabold text-emerald-900 mt-2 mb-1">قطع الغيار المستخدمة — <span style="color:#b91c1c">إجباري</span> (اكتب «لا يوجد» لو مفيش)</div>' +
         '<input id="nzt-close-parts" type="text" maxlength="160" placeholder="مثال: حبر HP 107A × 1 — أو: لا يوجد" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm" />' +
         '<div id="nzt-close-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
         '<button type="button" onclick="window.nztFinish(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-emerald-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">تأكيد الإغلاق</button>' +

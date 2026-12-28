@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.666";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.667";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -16003,7 +16003,9 @@ window.nzFacItemsLoad = async function () {
           if (typeof window.nzSaveMovement === 'function') { try { await window.nzSaveMovement(mv); } catch (e) { } }
           if (typeof renderInventory === 'function') { try { renderInventory(); } catch (e) { } }
           paintIn();
-          return showBanner('تم تسجيل الوارد على السيرفر: ' + qty + ' — الرصيد بقى ' + updated.qty + '.', 'success');
+          /* .667 — الرقم اللي بيتعرض لازم يتقال هو رصيد إيه */
+          const _isFac667 = !!(invItem && invItem.facilityId);
+          return showBanner('تم تسجيل الوارد على السيرفر: ' + qty + ' — ' + (_isFac667 ? 'رصيد المنشأة' : 'رصيد المخزن الرئيسي') + ' بقى ' + updated.qty + '.', 'success');
         }
         const d = read();
         d.ins.push({ id: 'IN-' + Date.now(), at: date + ' ' + fmtAt(new Date()).slice(11), code: code, qty: qty, supplier: supplier, price: price, by: (state.session || {}).userName || '' });
@@ -21809,7 +21811,7 @@ window.nzFacItemsLoad = async function () {
       { id: 'apps', label: 'الأنظمة وتوقف التطبيقات', perm: 'apps', run: () => switchTab('apps') }
     ] },
     { id: 'store', label: 'المخزن', color: '#047857', subs: [
-      { id: 'inventory', label: 'المخزن الرئيسي', perm: 'inventory', run: () => switchTab('inventory') },
+      { id: 'inventory', label: ((typeof roleKeyOf === 'function' && roleKeyOf() === 'facility_storekeeper') ? 'الوارد' : 'المخزن الرئيسي'), perm: 'inventory', run: () => switchTab('inventory') },
       { id: 'st', label: 'طلبات المخزن', fn: 'srOpen', allow: () => true, run: () => window.srOpen && window.srOpen() },
       { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', allow: () => !(window.nzPlainEmployee && window.nzPlainEmployee()), run: () => window.scOpen && window.scOpen() }
     ] },
@@ -23006,7 +23008,15 @@ window.nzFacItemsLoad = async function () {
 
   function reqs() { if (!Array.isArray(state.store_requests)) state.store_requests = []; return state.store_requests; }
   function moves() { if (!Array.isArray(state.store_movements)) state.store_movements = []; return state.store_movements; }
-  function items() { return (state.inventory || []).slice(); }
+  function items() {
+    const _local = (state.inventory || []);
+    if (_local.length) return _local.slice();
+    /* .667 — الدور اللي مش قادر يقرا مجموعة المخزن (RLS) بياخد الأصناف من دالة السيرفر */
+    return (window.__nzReceiptItems || []).map(function (x) {
+      const _q = Number(x._main || 0);
+      return { code: x.code, id: x.code, name: x.name, unit: x.unit, qty: _q, stock: _q, _srv: true };
+    });
+  }
   function itemOf(code) { return items().find((i) => String(i.code) === String(code)) || null; }
   function myFacilities() { const s = S(); return Array.isArray(s.facilityIds) && s.facilityIds.length ? s.facilityIds : (s.facilityId ? [s.facilityId] : []); }
   function canSeeFacility(fid) {
@@ -23936,6 +23946,13 @@ window.nzFacItemsLoad = async function () {
   };
   window.srShowAllDecisions = function () { decisionsLimit = 1000; window.srRender(); };
   window.srOpen = function (ticketId) {
+    /* .667 — لو اتفتحت من مودال التذكرة، لازم المودال يتقفل الأول: كان الفورم بيفتح وراه
+       والضغط على «إرسال الطلب» بيقع على المودال فمافيش حاجة بتحصل. */
+    try {
+      ['ticket-details-modal', 'notif-details-modal', 'sr-details-modal', 'qr-scanner-modal', 'user-action-modal'].forEach(function (mid) {
+        const mm = document.getElementById(mid); if (mm) { if (mid === 'sr-details-modal') { mm.style.display = 'none'; } else { mm.classList.add('hidden'); } }
+      });
+    } catch (eM) { /* تجاهل */ }
     const el = shell();
     if (ticketId) formTicketId = String(ticketId);
     /* أمين المخزن بيفتح على «الداشبورد» كأول حاجة، وبعدها طلبات واردة واللي صرفته */
@@ -23944,6 +23961,16 @@ window.nzFacItemsLoad = async function () {
     el.classList.remove('hidden');
     document.getElementById('main-top-nav')?.classList.remove('hidden');
     window.srRender();
+    /* .667 — العدادات كانت بتفضل صفر لحد ما تدوس تاب: البيانات بتوصل بعد الفتح. رسمة تانية واحدة بعد المزامنة */
+    try {
+      clearTimeout(window.__srOpenRedraw667);
+      window.__srOpenRedraw667 = setTimeout(function () {
+        try {
+          const sh = document.getElementById('sr-shell');
+          if (sh && !sh.classList.contains('hidden')) window.srRender();
+        } catch (e) { /* تجاهل */ }
+      }, 1600);
+    } catch (e) { /* تجاهل */ }
     try { window.scrollTo(0, 0); } catch (e) { /* تجاهل */ }
   };
   window.srBack = function () {
@@ -24139,7 +24166,34 @@ window.nzFacItemsLoad = async function () {
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var mm = document.getElementById('sr-details-modal'); if (mm) mm.style.display = 'none'; } });
       document.body.appendChild(m);
     }
+    /* .667 — الصف ممكن ييجي من السيرفر بعد فتح النافذة، فالزرار (اعتماد بالنيابة) كان بيظهر
+       بعد ما تقفل وتفتح تاني. نعيد الرسم مرة واحدة بعد المزامنة — بس لو المستخدم مالمسش حاجة:
+       لو عمل scroll جوّه النافذة أو وقف في خانة كتابة، منعملش حاجة عشان الشاشة ماتطلعش لفوق وهو بيكتب. */
+    try {
+      window.__srScroll0_667 = window.scrollY || 0;
+      const _bd0 = document.getElementById('sr-details-body');
+      window.__srBodyScroll0_667 = _bd0 ? (_bd0.scrollTop || 0) : 0;
+    } catch (e) { /* تجاهل */ }
     m.style.display = 'flex';
+    try {
+      if (!window.__srRetrying667) {
+        clearTimeout(window.__srDetailsRetry667);
+        window.__srDetailsRetry667 = setTimeout(function () {
+          try {
+            const mm2 = document.getElementById('sr-details-modal');
+            if (!mm2 || mm2.style.display === 'none') return;
+            const ae = document.activeElement;
+            const typing = !!(ae && mm2.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(String(ae.tagName || '')));
+            const _bd2 = document.getElementById('sr-details-body');
+            const movedWin = Math.abs((window.scrollY || 0) - (window.__srScroll0_667 || 0)) > 4;
+            const movedBox = _bd2 ? Math.abs((_bd2.scrollTop || 0) - (window.__srBodyScroll0_667 || 0)) > 4 : false;
+            if (typing || movedWin || movedBox) return;
+            window.__srRetrying667 = true;
+            try { window.srDetails(id); } finally { window.__srRetrying667 = false; }
+          } catch (e) { /* تجاهل */ }
+        }, 1400);
+      }
+    } catch (e) { /* تجاهل */ }
     const it = itemOf(r.itemId);
     const unit = (it && it.unit) || '';
     const dept = r.deptName || (r.deptId ? (typeof getDepartmentName === 'function' ? getDepartmentName(r.deptId) : r.deptId) : '—');
@@ -24624,7 +24678,7 @@ window.nzFacItemsLoad = async function () {
       }
       if (_row665) it = { code: _row665.code, id: _row665.code, name: _row665.name, unit: _row665.unit, qty: Number(_row665._main || 0) };
     }
-    if (!it) return showBanner('الصنف مش موجود في المخزن دلوقتي.', 'error');
+    if (!it) return showBanner('الصنف مش متسجل بكود في المخزن — اطلب من الفني يضيفه من قايمة الأصناف.', 'error');
     /* .640 — الكمية الافتراضية = المعتمد. الحقل اختياري، ومينفعش يزيد عن المعتمد. */
     const approved = Number(r.qtyApproved || r.qtyRequested || 0);
     const _qEl = document.getElementById('sr-disp-qty-' + id);
@@ -24668,10 +24722,29 @@ window.nzFacItemsLoad = async function () {
       _srResp = _sr.data || {};
     } catch (err) {
       /* .640 — رسالة السيرفر بتتعرض زي ما هي، ومعاها السياق عشان الدعم يعرف الصنف والكمية */
-      const _msg = (err && err.message) ? err.message : 'الصرف اترفض من السيرفر — الرصيد ماتغيرش.';
+      let _msg = (err && err.message) ? err.message : 'الصرف اترفض من السيرفر — الرصيد ماتغيرش.';
+      /* .667 — رسالة السيرفر «مفيش رصيد للصنف في منشأتك» مش بتقول منشأة إيه ولا لو الحساب أصلاً مش مربوط بمنشأة */
+      if (String(_msg).indexOf('مفيش رصيد للصنف في منشأتك') > -1) {
+        let _myFac = '';
+        try {
+          const _s = S();
+          const _arr = (Array.isArray(_s.facilityIds) ? _s.facilityIds.slice() : []);
+          if (_s.facilityId && _arr.indexOf(_s.facilityId) < 0) _arr.push(_s.facilityId);
+          _myFac = _arr.length ? String(_arr[0]) : '';
+        } catch (eF) { _myFac = ''; }
+        const _reqFac = String(r.facilityId || '');
+        const _itemLbl = (it && it.name) || r.itemName || r.itemId || '';
+        if (!_reqFac && !_myFac) {
+          _msg = 'حسابك مش مربوط بمنشأة — كلّم مدير النظام يربط حسابك قبل الصرف.';
+        } else {
+          _msg = 'منشأة ' + (_reqFac || _myFac) + ' مفيهاش رصيد من ' + _itemLbl + ' — لازم وارد أول.';
+        }
+        window.__srCleanMsg667 = true;
+      }
       try { console.error('[srDispense]', { request: r.id, item: r.itemId, qty: qty, facility: r.facilityId, message: _msg }); } catch (eC) { /* تجاهل */ }
       try { window.srRender(); } catch (eR) { /* تجاهل */ }
-      return showBanner('مقدرتش أصرف ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — ' + _msg, 'error');
+      const _clean667 = !!window.__srCleanMsg667; window.__srCleanMsg667 = false;
+      return showBanner(_clean667 ? _msg : ('مقدرتش أصرف ' + (r.itemName || r.itemId || '') + ' × ' + qty + ' — ' + _msg), 'error');
     }
     const _afterQ = (_srResp.quantity_after === null || _srResp.quantity_after === undefined) ? (stock - qty) : Number(_srResp.quantity_after);
     const _facQ = (_srResp.facility_qty === null || _srResp.facility_qty === undefined) ? null : Number(_srResp.facility_qty);
@@ -24704,7 +24777,7 @@ window.nzFacItemsLoad = async function () {
     try { window.__nzQuietSyncUntil = Date.now() + 20000; window.__nzQuietSyncOnce = true; window.__nzSaveBlockedNotified = false; } catch (eQ) { /* تجاهل */ }
     syncNow();
     if (_srLogOk === false) showBanner('اتصرف على السيرفر — بس سطر الصرف ماتسجلش على التذكرة، بلّغ الدعم الفني.', 'error');
-    else showBanner('تم الصرف على السيرفر: ' + qty + ' — الرصيد بقى ' + _afterQ + (_facQ !== null ? (' ورصيد المنشأة ' + _facQ) : '') + '.');
+    else showBanner('تم الصرف على السيرفر: ' + qty + ' — ' + (_facQ !== null ? ('رصيد المنشأة بقى ' + _facQ) : ('رصيد المخزن الرئيسي بقى ' + _afterQ)) + '.');
     try { if (window.nzLoadLastMoves) await window.nzLoadLastMoves(true); } catch (e) { /* تجاهل */ }
     try { if (window.nzInvRenderIssued) window.nzInvRenderIssued(); } catch (e) { /* تجاهل */ }
     /* .640 — البانل بيتقفل بعد نجاح الصرف بس */
@@ -26242,7 +26315,9 @@ window.nzSupplyDispense = async function (ticketId) {
         });
       } catch (eD) { /* تجاهل */ }
     } catch (e) { /* مش حرج */ }
-    showBanner('تم صرف الطلب — الرصيد بقى ' + after + '.');
+    /* .667 — لازم نقول الرصيد اللي اتغيّر فعلاً */
+    const _fq667b = (_dspResp && _dspResp.facility_qty !== null && _dspResp.facility_qty !== undefined) ? Number(_dspResp.facility_qty) : null;
+    showBanner('تم صرف الطلب — ' + (_fq667b !== null ? ('رصيد المنشأة بقى ' + _fq667b) : ('رصيد المخزن الرئيسي بقى ' + after)) + '.');
     setTimeout(function () { try { location.reload(); } catch (e) {} }, 1400);
   } catch (e) { showBanner('حصل خطأ: ' + e.message, 'error'); }
 };
