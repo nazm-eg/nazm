@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.669";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.670";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -2170,8 +2170,8 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الذاكرة RAM</label><input id="new-asset-ram" maxlength="80" placeholder="8 GB / 16 GB" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">التخزين</label><input id="new-asset-storage" maxlength="80" placeholder="256 GB SSD / 1 TB HDD" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">نظام التشغيل / البرنامج الثابت</label><input id="new-asset-os" maxlength="120" placeholder="Windows 11 / IOS / Firmware..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
-              <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان IP</label><input id="new-asset-ip" maxlength="45" placeholder="192.168.1.10" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
-              <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان MAC</label><input id="new-asset-mac" maxlength="32" placeholder="00:1A:2B:3C:4D:5E" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان IP <span class="text-slate-400 font-normal">(اختياري)</span></label><input id="new-asset-ip" maxlength="45" placeholder="192.168.1.10" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">عنوان MAC <span class="text-slate-400 font-normal">(اختياري)</span></label><input id="new-asset-mac" maxlength="32" placeholder="00:1A:2B:3C:4D:5E" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الحالة</label><select id="new-asset-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="يعمل">يعمل</option><option value="يحتاج صيانة">يحتاج صيانة</option><option value="خارج الخدمة">خارج الخدمة</option><option value="احتياطي">احتياطي</option><option value="مشطوب (تكهين)">مشطوب (تكهين)</option></select></div>
             </div>
             <div class="border-t border-sky-200 pt-3"><div class="mb-3 font-extrabold text-slate-900">الموقع داخل المنشأة</div>
@@ -7811,19 +7811,29 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         return showBanner('ليس لديك صلاحية إضافة الأصول التقنية.', 'error');
       }
       const val = (id) => (document.getElementById(id)?.value || '').trim();
+      /* .670 — لو المستخدم فاتح منشأة معينة، الفورم يبدأ عليها بدل ما يفضل على اختيار قديم */
+      try {
+        var _facEl = document.getElementById('new-asset-facility');
+        var _curFac = (state.session && state.session.facilityId) || ((state.session && state.session.facilityIds) || [])[0] || '';
+        if (_facEl && !_facEl.value && _curFac && Array.prototype.some.call(_facEl.options, function (o) { return o.value === _curFac; })) _facEl.value = _curFac;
+      } catch (eFD) { /* تجاهل */ }
       const facilityId = val('new-asset-facility');
       const permitted = getAssetFacilityScope().some((f) => f.id === facilityId);
       if (!facilityId || !permitted) return nzAssetWarn('اختر منشأة من المنشآت المسندة إلى حسابك.', 'new-asset-facility');
       if (!['new-asset-building','new-asset-floor','new-asset-room','new-asset-location'].some((id) => val(id))) {
         return nzAssetWarn('أدخل مكان الجهاز داخل المنشأة: المبنى أو الدور أو الغرفة أو الوصف التفصيلي.', 'new-asset-room');
       }
+      /* .670 — بنبعت الحقول بأكتر من اسم: الدالة على السيرفر بتقرا مفاتيح بأسماء معينة،
+         وأي مفتاح مش مطابق بيرجع null (ده اللي حصل في IP/MAC/OS/المعالج/الرام). */
+      const _ip = val('new-asset-ip'), _mac = val('new-asset-mac'), _os = val('new-asset-os');
       const payload = {
         facilityId, departmentId: val('new-asset-department') || null,
         type: val('new-asset-type'), brand: val('new-asset-brand'), model: val('new-asset-model'),
         serialNumber: val('new-asset-serial'), processor: val('new-asset-processor'), ram: val('new-asset-ram'),
-        storage: val('new-asset-storage'), operatingSystem: val('new-asset-os'), ipAddress: val('new-asset-ip'),
-        macAddress: val('new-asset-mac'), building: val('new-asset-building'), floor: val('new-asset-floor'),
-        room: val('new-asset-room'), locationDetails: val('new-asset-location'), status: val('new-asset-status') || 'يعمل',
+        storage: val('new-asset-storage'), operatingSystem: _os, os: _os, ipAddress: _ip, ip: _ip,
+        macAddress: _mac, mac: _mac, building: val('new-asset-building'), floor: val('new-asset-floor'),
+        room: val('new-asset-room'), locationDetails: val('new-asset-location'), location: val('new-asset-location'),
+        status: val('new-asset-status') || 'يعمل',
         purchaseDate: val('new-asset-purchase-date'), warrantyEnd: val('new-asset-warranty-end'), notes: val('new-asset-notes')
       };
       if (!payload.type || !payload.brand || !payload.model) return nzAssetWarn('أدخل نوع الجهاز والشركة المصنعة والموديل.', (!payload.type ? 'new-asset-type' : (!payload.brand ? 'new-asset-brand' : 'new-asset-model')));
@@ -8229,7 +8239,45 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       } catch (e) { return ''; }
     };
 
-    function startBarcodeScanner(targetInputId) {
+    /* .670 — بديل prompt(): مودال من التطبيق نفسه بيشتغل على الموبايل، بخانة نص وزرار
+       تأكيد وزرار إلغاء واضحين. بيرجّع Promise: النص، أو null لو اتلغى. */
+    window.nzAsk = function (opts) {
+      return new Promise(function (resolve) {
+        const o = opts || {};
+        const _e = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+        const wrap = document.createElement('div');
+        wrap.id = 'nz-ask-modal';
+        wrap.setAttribute('dir', 'rtl');
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:Cairo,system-ui,sans-serif';
+        wrap.innerHTML = '<div style="width:100%;max-width:32rem;background:#fff;border-radius:18px;padding:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,.35)">' +
+          '<div style="font-weight:900;font-size:14px;color:#0f172a;margin-bottom:6px">' + _e(o.title || 'تأكيد') + '</div>' +
+          (o.hint ? '<div style="font-size:11px;color:#475569;margin-bottom:8px;line-height:1.7">' + _e(o.hint) + '</div>' : '') +
+          '<textarea id="nz-ask-input" rows="3" placeholder="' + _e(o.placeholder || '') + '" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:10px;font-size:13px;font-family:inherit;resize:vertical;color:#0f172a">' + _e(o.value || '') + '</textarea>' +
+          '<div id="nz-ask-err" style="display:none;font-size:11px;font-weight:800;color:#be123c;margin-top:6px">' + _e(o.requiredMsg || 'لازم تكتب السبب قبل التأكيد.') + '</div>' +
+          '<div style="display:flex;gap:8px;margin-top:12px">' +
+            '<button type="button" id="nz-ask-ok" style="flex:1;padding:12px;border-radius:12px;background:#0f766e;color:#fff;font-weight:900;font-size:13px;border:0;cursor:pointer">' + _e(o.okText || 'تأكيد') + '</button>' +
+            '<button type="button" id="nz-ask-cancel" style="flex:1;padding:12px;border-radius:12px;background:#fff;border:1px solid #cbd5e1;color:#334155;font-weight:900;font-size:13px;cursor:pointer">' + _e(o.cancelText || 'إلغاء') + '</button>' +
+          '</div></div>';
+        document.body.appendChild(wrap);
+        const ta = wrap.querySelector('#nz-ask-input');
+        const err = wrap.querySelector('#nz-ask-err');
+        let closed = false;
+        const done = function (v) { if (closed) return; closed = true; try { wrap.remove(); } catch (e) { /* تجاهل */ } resolve(v); };
+        setTimeout(function () { try { ta.focus(); } catch (e) { /* تجاهل */ } }, 60);
+        wrap.querySelector('#nz-ask-ok').onclick = function () {
+          const v = String(ta.value || '').trim();
+          if (o.required && !v) { err.style.display = 'block'; try { ta.focus(); } catch (e) { /* تجاهل */ } return; }
+          done(v);
+        };
+        wrap.querySelector('#nz-ask-cancel').onclick = function () { done(null); };
+        wrap.addEventListener('click', function (ev) { if (ev.target === wrap) done(null); });
+        document.addEventListener('keydown', function _esc(ev) {
+          if (ev.key === 'Escape') { document.removeEventListener('keydown', _esc); done(null); }
+        });
+      });
+    };
+
+    async function startBarcodeScanner(targetInputId) {
       stopBarcodeScanner();
       state.qrTargetInputId = targetInputId;
       const modal = document.getElementById('qr-scanner-modal');
@@ -8239,7 +8287,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
       if (typeof Html5Qrcode === 'undefined') {
         try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ }
-        const manual = prompt('أدخل كود الباركود يدويًا (مثال: AST-SUZ-1002):') || '';
+        const manual = (await window.nzAsk({ title: 'إدخال الباركود يدويًا', hint: 'اكتب كود الأصل أو التذكرة.', placeholder: 'AST-SUZ-1002', okText: 'استخدم الكود' })) || '';
         if (manual && state.qrTargetInputId) {
           const inp = document.getElementById(state.qrTargetInputId);
           if (inp) {
@@ -9137,7 +9185,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     }
     async function reviewInventoryAdjustment(requestId,decision) {
       if(!isInventoryAdmin()) return showBanner('مراجعة طلبات التعديل متاحة لمدير النظام فقط.','error');
-      const note=prompt(decision==='approve'?'ملاحظة الموافقة (اختياري):':'سبب الرفض:')||'';
+      const note=(await window.nzAsk({ title: decision==='approve'?'ملاحظة الموافقة':'سبب الرفض', hint: decision==='approve'?'اختياري':'مطلوب — بيوصل لصاحب الطلب', required: decision!=='approve', okText: decision==='approve'?'موافقة':'رفض' }))||'';
       if(decision==='reject'&&!note.trim()) return showBanner('اكتب سبب الرفض قبل تسجيل القرار.','error');
       try {
         const {data,error}=await window.SB.db.rpc('review_inventory_adjustment_request',{
@@ -9438,10 +9486,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (!db || !id) return;
       let note = '';
       if (decision === 'return') {
-        note = prompt('سبب إرجاع المحضر لأمين المخزن:') || '';
+        note = (await window.nzAsk({ title: 'سبب إرجاع المحضر', hint: 'بيرجع لأمين المخزن — لازم سبب مكتوب.', required: true, okText: 'إرجاع' })) || '';
         if (!note.trim()) return showBanner('لازم تكتب سبب الإرجاع.','error');
       } else {
-        note = prompt('ملاحظة اعتماد المشرف العام (اختياري):') || '';
+        note = (await window.nzAsk({ title: 'ملاحظة اعتماد المشرف العام', hint: 'اختياري', okText: 'اعتماد' })) || '';
       }
       try {
         const res = await db.rpc('hd_stocktake_review', { p_id: id, p_decision: decision, p_lines: nzStocktakeCollectLines(), p_note: note || null });
@@ -9460,10 +9508,10 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
       if (!db || !id) return;
       let note = '';
       if (decision === 'return') {
-        note = prompt('سبب إرجاع المحضر لأمين المخزن:') || '';
+        note = (await window.nzAsk({ title: 'سبب إرجاع المحضر', hint: 'بيرجع لأمين المخزن — لازم سبب مكتوب.', required: true, okText: 'إرجاع' })) || '';
         if (!note.trim()) return showBanner('لازم تكتب سبب الإرجاع.','error');
       } else {
-        note = prompt('ملاحظة الاعتماد النهائي (اختياري):') || '';
+        note = (await window.nzAsk({ title: 'ملاحظة الاعتماد النهائي', hint: 'اختياري', okText: 'اعتماد' })) || '';
       }
       try {
         const res = await db.rpc('hd_stocktake_approve', { p_id: id, p_decision: decision, p_note: note || null });
@@ -17335,7 +17383,7 @@ window.nzFacItemsLoad = async function () {
       if (!m) { showBanner('مش لاقي الحركة دي — اضغط «تحديث البيانات» في شاشة المخزن وجرّب تاني.', 'error'); return; }
       const item = (state.inventory || []).find(function (i) { return String(i.code || i.id) === String(m.itemCode || m.itemId); }) || {};
       const qty = Number(m.quantity || m.qty || 0);
-      const reason = prompt('سبب تعديل الوارد (' + qty + ' ' + (item.unit || '') + ' من ' + (m.itemName || '') + '):', 'وارد مسجل بالغلط');
+      const reason = await window.nzAsk({ title: 'سبب تعديل الوارد', hint: qty + ' ' + (item.unit || '') + ' من ' + (m.itemName || ''), value: 'وارد مسجل بالغلط', required: true, okText: 'تسجيل التعديل' });
       if (reason === null) return;
       if (!String(reason).trim()) { showBanner('لازم تكتب سبب العكس.', 'error'); return; }
       const cur = Number(item.qty || 0);
@@ -24632,7 +24680,7 @@ window.nzFacItemsLoad = async function () {
     try { hasIT = await nzFacilityHasITRemote(r.facilityId); } catch (eH) { hasIT = null; }
     if (hasIT === false) return showBanner('المنشأة مفيهاش مدير تحول — استخدم زرار الاعتماد العادي.', 'error');
     if (hasIT === null) return showBanner('مش قادر أتأكد من بيانات المنشأة — اضغط تحديث البيانات وجرّب تاني. الاعتماد ماتسجلش.', 'error');
-    const _ans = prompt('سبب الاعتماد بالنيابة عن مدير التحول الرقمي (إلزامي):');
+    const _ans = await window.nzAsk({ title: 'سبب الاعتماد بالنيابة', hint: 'الاعتماد بالنيابة عن مدير التحول الرقمي — السبب إلزامي وبيتسجل في سجل الطلب.', placeholder: 'مثال: مدير التحول في إجازة والطلب متأخر', required: true, okText: 'اعتماد بالنيابة' });
     if (_ans === null) return showBanner('مفيش اعتماد — انت لغيت كتابة السبب. الاعتماد بالنيابة محتاج سبب مكتوب.', 'error');
     const reason = String(_ans || '').trim();
     if (!reason) return showBanner('الاعتماد بالنيابة محتاج سبب مكتوب — مفيش اعتماد من غير سبب.', 'error');
@@ -25414,7 +25462,7 @@ window.nzAdminWhatsApp = function () {
 };
 window.nzSetAdminWhatsApp = async function () {
   const cur = window.nzAdminWhatsApp();
-  const v = prompt('رقم واتساب الإدارة (بصيغة دولية، مثال +2010...)', cur);
+  const v = await window.nzAsk({ title: 'رقم واتساب الإدارة', hint: 'بصيغة دولية، مثال +201022709864', value: cur, required: true, okText: 'حفظ' });
   if (!v) return;
   const clean = String(v).replace(/[^0-9+]/g, '');
   if (clean.length < 8) return showBanner('الرقم غير صالح.', 'error');
@@ -25936,12 +25984,12 @@ window.nzActivatePendingProfile = async function (user) {
     banner('تم إغلاق الطلب وإبلاغ مدير المنشأة.');
   };
 
-  window.nzSysAcctReject = function (id) {
+  window.nzSysAcctReject = async function (id) {
     if (!window.nzSysAcctCan('execute')) return banner('الرفض متاح لصاحب صلاحية «تنفيذ طلبات حسابات الأنظمة».', 'error');
     var t = ticketById(id);
     if (!t) return;
     var reason = '';
-    try { reason = window.prompt('سبب رفض الطلب:', '') || ''; } catch (e) { reason = ''; }
+    try { reason = (await window.nzAsk({ title: 'سبب رفض الطلب', required: true, okText: 'رفض' })) || ''; } catch (e) { reason = ''; }
     if (!reason.trim()) return;
     var at = nowStr(); var w = who();
     t.sysAcctStatus = 'rejected';
@@ -26270,7 +26318,7 @@ window.nzSupplyDecide = async function (ticketId, approve) {
     const rd = await db.from('hd_records').select('data').eq('collection', 'tickets').eq('id', ticketId).maybeSingle();
     if (rd.error || !rd.data) return showBanner('مش قادر أقرأ الطلب من السيرفر.', 'error');
     const t = rd.data.data || {};
-    const reason = approve ? '' : String(prompt('سبب رفض الطلب (هيوصل لصاحب الطلب):') || '').trim();
+    const reason = approve ? '' : String((await window.nzAsk({ title: 'سبب رفض الطلب', hint: 'هيوصل لصاحب الطلب', required: true, okText: 'رفض' })) || '').trim();
     if (!approve && !reason) return showBanner('الرفض لازم يكون له سبب.', 'error');
     const now = getCurrentFormattedDateTime();
     const who = (state.session && state.session.name) || '';

@@ -617,7 +617,7 @@
       });
     }
   } catch (e0) { /* تجاهل */ }
-  window.nztAction = function (kind, ticketId) {
+  window.nztAction = async function (kind, ticketId) {
     const t = ticketOf(ticketId);
     if (!t) return;
     if (kind === 'workorder') {
@@ -671,7 +671,7 @@
       const bc = String(t.assetBarcode || dev.barcode || '');
       if (!bc) { banner('التذكرة مش مربوطة بجهاز من الأصول — التكهين بيتعمل من تذكرة جهاز.'); return; }
       if (t.writeoffRequest) { banner('في طلب تكهين مسجل على التذكرة بالفعل.'); return; }
-      const why = String((window.prompt ? window.prompt('سبب التكهين (إجباري):', '') : '') || '').trim();
+      const why = String((await window.nzAsk({ title: 'سبب التكهين', hint: 'إجباري — ١٠ حروف على الأقل، وبيتسجل على التذكرة.', placeholder: 'مثال: الجهاز مش بيشتغل خالص وقطع غياره مش متوفرة', required: true, okText: 'تسجيل طلب التكهين' })) || '').trim();
       if (why.length < 10) { banner('سبب التكهين إجباري — ١٠ حروف على الأقل.'); return; }
       t.writeoffRequest = { status: 'pending', reason: why, at: nowStr(), by: myName(), byUserId: myId(), deviceBarcode: bc };
       pushHistory(t, 'طلب تكهين الجهاز ' + bc + ' — السبب: ' + why);
@@ -1250,7 +1250,14 @@
     const LOCKED = !!locked;
     const LK = LOCKED ? ' disabled' : '';
     return '<div class="nzt-sr' + (LOCKED ? ' nzt-sr-locked' : '') + '"' + (LOCKED ? ' style="opacity:.6"' : '') + '>' +
-      '<div class="nzt-sr-h"><span>طلب الصرف</span>' + (hasItems && r.id ? '<span class="nzt-sr-id" dir="ltr">' + esc(r.id) + '</span>' : '') + '</div>' +
+      /* .670 — ممنوع يظهر رقم طلب لطلب لسه مسودة محلية مش محفوظة على السيرفر:
+         كان بيعرض SR-… وحالة «مستني اعتماد» وملوش أي صف في store_requests. */
+      (function () {
+        var _saved = !!r.id && !r._draft && !r._local && (!!r.createdAt || !!r.at);
+        var _badge = _saved ? ('<span class="nzt-sr-id" dir="ltr">' + esc(r.id) + '</span>')
+          : (hasItems ? '<span class="nzt-sr-draft">مسودة — لسه ماتحفظتش على السيرفر</span>' : '');
+        return '<div class="nzt-sr-h"><span>طلب الصرف</span>' + _badge + '</div>';
+      })() +
       '<div class="nzt-card-rows">' +
         (LOCKED ? '<div class="nzt-row"><i>مقفول</i><b style="color:#b45309">استلم التذكرة الأول عشان تقدر تطلب من المخزن</b></div>' : '') +
         (hasItems
@@ -1981,6 +1988,7 @@
         '.nzt-sr{margin-top:10px;border:1px solid #e2e8f0;border-radius:18px;background:#fff;padding:10px 12px}',
         '.nzt-sr-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#0b2545}',
         '.nzt-sr-id{font-family:monospace;font-size:11.5px;color:#0f766e;unicode-bidi:isolate}',
+        '.nzt-sr-draft{font-size:10.5px;font-weight:800;color:#9a3412;background:#ffedd5;border:1px solid #fdba74;border-radius:8px;padding:1px 6px}',
         '.nzt-sr-btn{margin-top:8px;width:100%;border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;border-radius:12px;padding:8px;font-size:12px;font-weight:900;cursor:pointer}',
         '.nzt-sr-form{margin-top:8px;border-top:1px dashed #e2e8f0;padding-top:8px}',
         '.nzt-sr-lbl{font-size:10.5px;font-weight:800;color:#64748b;margin:6px 0 3px}',
