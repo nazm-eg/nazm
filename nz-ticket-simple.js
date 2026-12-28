@@ -396,7 +396,7 @@
       '</style>' +
       '<div class="nzt-rep-btns">' +
         '<button type="button" id="nzt-rep-pdf" style="background:#0f766e;color:#fff">حفظ PDF</button>' +
-        '<button type="button" id="nzt-rep-share" style="background:#e8f5e9;color:#128c4a">مشاركة / واتساب</button>' +
+        '<button type="button" id="nzt-rep-share" style="background:#e8f5e9;color:#128c4a">مشاركة واتساب</button>' +
         '<button type="button" id="nzt-rep-back" style="background:#e2e8f0;color:#334155;flex:0 0 84px">رجوع</button>' +
       '</div>' +
       '<div class="nzt-rep">' +
@@ -1426,7 +1426,7 @@
       const woOpen = !!(w && w.type && w.type !== 'done');
       actions.innerHTML = '<div class="rounded-2xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 text-center">'
         + (woOpen
-          ? 'التذكرة على «' + esc(w.label || 'أمر شغل') + '» — مش متاح تغيير الحالة دلوقتي. اقفل أمر الشغل (خلص / اتحين) وبعدها تقدر تطلب قطعة غيار.'
+          ? 'التذكرة على «' + esc(w.label || 'أمر شغل') + '» — مش متاح تغيير الحالة دلوقتي. اقفل أمر الشغل (خلص) وبعدها تقدر تطلب قطعة غيار.'
           : 'التذكرة مستلمة بواسطة ' + esc(t.assignee || 'حد تاني') + ' — تقدر تتابع الخط الزمني بس.')
         + '</div>';
       return;
@@ -1455,7 +1455,7 @@
       '<div class="grid grid-cols-2 gap-3">' +
         cardTile(t.id, 'store', 'محتاج طلب من المخزن', 'يوصل لأمين المخزن') +
         cardTile(t.id, 'workorder', 'أمر شغل', 'يتنفذ ويتقفل') +
-        cardTile(t.id, 'done', 'خلص / اتحين', 'تقفل التذكرة') +
+        cardTile(t.id, 'done', 'خلص', 'تقفل التذكرة') +
         cardTile(t.id, 'company', 'محتاج قطعة غيار', 'تترفع للشركة') +
       '</div>';
     h = nzChoices + h;
@@ -1554,13 +1554,13 @@
       return '<option value="' + esc(u.id) + '"' + (String(u.id) === String(t.assigneeUserId || '') ? ' selected' : '') + '>' + esc(u.name || u.username || '') + '</option>';
     }).join('');
     return '<div class="mt-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3">' +
-      '<div class="text-[11.5px] font-black text-indigo-950 mb-1.5">حول / اسند</div>' +
+      '<div class="text-[11.5px] font-black text-indigo-950 mb-1.5">كلّف</div>' +
       '<select id="nzt-team-select" onchange="window.nztTeamChange(\'' + esc(t.id) + '\')" class="w-full rounded-xl border border-indigo-300 px-3 py-2 text-sm bg-white">' + opts + '</select>' +
       '<select id="nzt-team-person" class="w-full mt-1.5 rounded-xl border border-indigo-300 px-3 py-2 text-sm bg-white">' +
         '<option value="">كل الفريق (من غير شخص بعينه)</option>' + people + '</select>' +
       '<textarea id="nzt-team-reason" rows="2" maxlength="300" placeholder="سبب التحويل (إجباري)" class="w-full mt-1.5 rounded-xl border border-indigo-300 px-3 py-2 text-sm"></textarea>' +
       '<div id="nzt-team-err" class="hidden text-[10.5px] font-extrabold text-rose-700 mt-1"></div>' +
-      '<button type="button" onclick="window.nztTransfer(\'' + esc(t.id) + '\')" class="w-full mt-1.5 rounded-xl bg-indigo-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">حول / اسند</button>' +
+      '<button type="button" onclick="window.nztTransfer(\'' + esc(t.id) + '\')" class="w-full mt-1.5 rounded-xl bg-indigo-700 text-white text-sm font-extrabold py-2.5 cursor-pointer">كلّف</button>' +
       '</div>';
   }
 
