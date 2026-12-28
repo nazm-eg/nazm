@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.668";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.669";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -7157,12 +7157,13 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         })()],
         ['تاريخ التسجيل', t.createdAt || '-']
       ];
+      /* .669 — المولّد الداخلي بوحدات صحيحة بدل JsBarcode بعرض كسري (1.6px كان بيخلي القراءة تتزحلق) */
       const bcSvg = (function () {
         try {
-          if (typeof JsBarcode !== 'function') { try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ } return ''; }
-          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          JsBarcode(svg, String(t.id), { format: 'CODE128', displayValue: true, height: 44, width: 1.6, margin: 4, fontSize: 12 });
-          return '<div style="text-align:center;margin:6px 0 10px">' + svg.outerHTML + '</div>';
+          if (typeof code128Svg !== 'function') return '';
+          const _tid = String(t.id);
+          return '<div style="text-align:center;margin:8px 0 12px">' + code128Svg(_tid, { height: 60, module: 2 }) +
+            '<div style="font-family:monospace;font-size:12px;margin-top:3px;letter-spacing:.5px">' + escapeEquipmentHtml(_tid) + '</div></div>';
         } catch (e) { return ''; }
       })();
       const infoHtml = bcSvg +
@@ -8014,7 +8015,14 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if (w[1]) rects += '<rect x="' + x + '" y="0" width="' + w[0] + '" height="' + h + '" fill="#0f172a"/>';
         x += w[0];
       });
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px;display:block" role="img" aria-label="' + text + '">' + rects + '</svg>';
+      /* .669 — عرض الموديول لازم عدد صحيح من البكسلات، وإلا الأعمدة بتتزحلق وقت الطباعة
+         والكاميرا تقرا الباركود غلط. module = 2 يعني كل موديول ٢ بكسل بالظبط. */
+      const mw = o.module ? Math.max(1, Math.round(Number(o.module))) : 0;
+      /* المنطقة الهادية ١٠ موديول على كل جانب — من غيرها القارئ ممكن يبدأ من عمود غلط */
+      const QZ = 10;
+      const svg = mw
+        ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (total + QZ * 2) + ' ' + h + '" width="' + ((total + QZ * 2) * mw) + '" height="' + h + '" style="width:' + ((total + QZ * 2) * mw) + 'px;height:' + h + 'px;display:block;margin:0 auto" role="img" aria-label="' + text + '"><g transform="translate(' + QZ + ',0)">' + rects + '</g></svg>'
+        : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px;display:block" role="img" aria-label="' + text + '">' + rects + '</svg>';
       if (o.maxWidth) return '<div style="max-width:' + Number(o.maxWidth) + 'px;margin:0 auto">' + svg + '</div>';
       return svg;
     }
@@ -8212,11 +8220,12 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
     // باركود Code128 كـ SVG جاهز للعرض أو الطباعة
     window.nzBarcodeSvg = function (text, height) {
+      /* .669 — نفس المولّد الداخلي: موديول ٢ بكسل بالظبط + الكود تحت الباركود */
       try {
-        if (typeof JsBarcode !== 'function') { try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ } return ''; }
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        JsBarcode(svg, String(text || ''), { format: 'CODE128', displayValue: true, height: height || 40, width: 1.4, margin: 2, fontSize: 11 });
-        return svg.outerHTML;
+        const _t = String(text || '');
+        if (!_t || typeof code128Svg !== 'function') return '';
+        return code128Svg(_t, { height: height || 40, module: 2 }) +
+          '<div style="font-family:monospace;font-size:11px;margin-top:2px;letter-spacing:.5px">' + _t.replace(/[<>&]/g, function (c) { return ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]; }) + '</div>';
       } catch (e) { return ''; }
     };
 
@@ -8291,6 +8300,29 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               } catch (e3) { /* تجاهل */ }
               showBanner(_opened ? ('اتفتحت التذكرة ' + value) : ('مقدرناش نفتح التذكرة ' + value + ' — حدّث القائمة وجرب تاني.'), _opened ? 'ok' : 'error');
               return;
+            }
+            /* .669 — تسامح: باركود تذكرة اتقرأ ناقص/مشوّه (زي TNX#2088-F959164F بدل TKT-2026-F959164F)
+               بدل ما يروح لخانة البحث ويضيع، بنطابقه على آخر ٨ حروف من أرقام التذاكر المحمّلة. */
+            if (_up.indexOf('TKT-') !== 0 && _up.indexOf('AST-') !== 0) {
+              var _tail = (_up.match(/[A-Z0-9]{8}$/) || [''])[0];
+              if (_tail) {
+                var _hits = (state.tickets || []).filter(function (t) {
+                  var _id = String(t.id || '').toUpperCase();
+                  return _id.length >= 8 && _id.slice(-8) === _tail;
+                });
+                if (_hits.length === 1) {
+                  var _one = _hits[0].id;
+                  var _op = false;
+                  if (window.openTicketDetailsModal) { try { _op = (window.openTicketDetailsModal(_one) !== false); } catch (eT1) { _op = false; } }
+                  if (!_op && window.tqOpenTicket) { try { _op = (window.tqOpenTicket(_one) !== false); } catch (eT2) { _op = false; } }
+                  showBanner(_op ? ('الباركود اتقرأ ناقص — فتحت التذكرة ' + _one) : ('الباركود اتقرأ ناقص — التذكرة ' + _one + ' — افتحها من القايمة'), _op ? 'ok' : 'error');
+                  return;
+                }
+                if (_hits.length > 1) {
+                  showBanner('الباركود اتقرأ ناقص — فيه أكتر من تذكرة بنفس آخر ٨ حروف (' + _hits.length + '). افتحها من القايمة.', 'error');
+                  return;
+                }
+              }
             }
             inp.value = value;
             inp.dispatchEvent(new Event('input'));
@@ -10937,7 +10969,12 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
     function getCheckedPermissionKeys() {
       const container = document.getElementById('usr-permissions-checkboxes');
       if (!container) return [];
-      return Array.from(container.querySelectorAll('input[type="checkbox"].usr-perm-chk:checked')).map((el) => el.value);
+      const roleSel = document.getElementById('usr-role');
+      const role = String((roleSel && roleSel.value) || '');
+      const banned = ROLE_FORBIDDEN_PERMS[role] || [];
+      return Array.from(container.querySelectorAll('input[type="checkbox"].usr-perm-chk:checked'))
+        .map((el) => el.value)
+        .filter((k) => banned.indexOf(k) === -1);
     }
 
     function getSelectedFacilityIds() {
@@ -10947,12 +10984,50 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
 
     function onUserRoleChanged(selectedFacIds = null) {
       const role = document.getElementById('usr-role')?.value || '';
+      try { applyRolePermGuards(); } catch (eG) { /* تجاهل */ }
       renderUserFacilitiesAssignmentUI(role, Array.isArray(selectedFacIds) ? selectedFacIds : getSelectedFacilityIds());
     }
 
     function syncAutoRoleFromDom(selectedFacIds = null) {
       onUserRoleChanged(selectedFacIds);
     }
+
+    /* .669 — صلاحيات مش من حق الدور: مبتتعلمش ومبتتفعّلش في الشاشة (مش في الناف بس) */
+    const ROLE_FORBIDDEN_PERMS = {
+      technician: ['inventory_manage'],
+      branch_technician: ['inventory_manage'],
+      employee: ['inventory_manage'],
+      lab_radiology: ['inventory_manage']
+    };
+    function applyRolePermGuards() {
+      const box = document.getElementById('usr-permissions-checkboxes');
+      const roleSel = document.getElementById('usr-role');
+      if (!box || !roleSel) return;
+      const role = String(roleSel.value || '');
+      const banned = ROLE_FORBIDDEN_PERMS[role] || [];
+      box.querySelectorAll('input[type="checkbox"].usr-perm-chk').forEach((chk) => {
+        const isBanned = banned.indexOf(String(chk.value)) > -1;
+        if (isBanned) {
+          if (chk.checked) chk.checked = false;
+          chk.disabled = true;
+          const lab = chk.closest('label');
+          if (lab) {
+            lab.classList.add('opacity-50');
+            if (!lab.querySelector('.nz-perm-why')) {
+              const s = document.createElement('span');
+              s.className = 'nz-perm-why text-[10px] text-rose-700 font-bold';
+              s.textContent = 'مش من صلاحيات الدور ده';
+              lab.appendChild(s);
+            }
+          }
+        } else {
+          chk.disabled = false;
+          const lab = chk.closest('label');
+          if (lab) { lab.classList.remove('opacity-50'); const w = lab.querySelector('.nz-perm-why'); if (w) w.remove(); }
+        }
+      });
+    }
+    window.applyRolePermGuards = applyRolePermGuards;
 
     function ensureUserPermissionsCheckboxesRendered() {
       const box = document.getElementById('usr-permissions-checkboxes');
@@ -10967,6 +11042,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       ).join('');
 
       box.onchange = () => onPermissionCheckboxChanged();
+      try { applyRolePermGuards(); } catch (eG) { /* تجاهل */ }
       onPermissionCheckboxChanged();
     }
 
@@ -21801,6 +21877,17 @@ window.nzFacItemsLoad = async function () {
     rst: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v5.6l4 2.4-.9 1.6-5.1-3V7h2Z',
     attd: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm.9 4.6v4.3l3.6 2.1-.8 1.4-4.6-2.7V7.6h1.8Z'
   };
+  /* .669 — مين يشوف مجموعة «المخزن» في الناف: أدوار المخزن + اللي بيعتمدوا/يتابعوا الطلبات.
+     الفني والموظف ومسؤول المعمل لأ — بيطلبوا من كارت التذكرة. */
+  window.nzStoreNavAllowed = function () {
+    try {
+      var rk = (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state.session)
+        ? normalizeRoleKey(state.session.role) : '';
+      if (['storekeeper', 'facility_storekeeper', 'branch_supervisor', 'facility_manager', 'it_manager',
+           'digital_transformation', 'digital_transformation_facility'].indexOf(rk) > -1) return true;
+      return !!(typeof hasPermission === 'function' && (hasPermission('admin_panel') || hasPermission('inventory_manage')));
+    } catch (e) { return false; }
+  };
   const GROUPS = [
     { id: 'monitor', label: 'المتابعة', color: '#0f766e', subs: [
       { id: 'tq', label: 'طلبات منشأتي', track: true, allow: () => (typeof normalizeRoleKey === 'function' && typeof state !== 'undefined' && state.session && (normalizeRoleKey(state.session.role) === 'technician' || normalizeRoleKey(state.session.role) === 'branch_technician')) && typeof window.tqShowQueue === 'function', run: () => switchTab('tq') },
@@ -21823,8 +21910,10 @@ window.nzFacItemsLoad = async function () {
     ] },
     { id: 'store', label: 'المخزن', color: '#047857', subs: [
       { id: 'inventory', label: ((typeof roleKeyOf === 'function' && roleKeyOf() === 'facility_storekeeper') ? 'الوارد' : 'المخزن الرئيسي'), perm: 'inventory', run: () => switchTab('inventory') },
-      { id: 'st', label: 'طلبات المخزن', fn: 'srOpen', allow: () => true, run: () => window.srOpen && window.srOpen() },
-      { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', allow: () => !(window.nzPlainEmployee && window.nzPlainEmployee()), run: () => window.scOpen && window.scOpen() }
+      /* .669 — «المخزن» مش لكل الأدوار: الفني والموظف بيفتحوا طلب المخزن من كارت التذكرة،
+         مش من تاب مخزن. التاب لأمين المخزن وأمين مخزن المنشأة والمشرف والمديرين بس. */
+      { id: 'st', label: 'طلبات المخزن', fn: 'srOpen', allow: () => (typeof window.nzStoreNavAllowed === 'function' ? window.nzStoreNavAllowed() : true), run: () => window.srOpen && window.srOpen() },
+      { id: 'sc', label: 'المخزون والاستهلاك', fn: 'scOpen', allow: () => !(window.nzPlainEmployee && window.nzPlainEmployee()) && (typeof window.nzStoreNavAllowed === 'function' ? window.nzStoreNavAllowed() : true), run: () => window.scOpen && window.scOpen() }
     ] },
     { id: 'reports', label: 'التقارير', color: '#4338ca', subs: [
       { id: 'reports', label: 'التقارير', perm: 'reports', run: () => { if (window.dbOpen && window.dbGo) { window.dbOpen(); window.dbGo('reports'); } else { switchTab('reports'); } } },
@@ -21842,8 +21931,11 @@ window.nzFacItemsLoad = async function () {
   /* .668 — اسم التاب بيتحسب وقت الرسم مش وقت تحميل الملف: الناف بيتبني قبل ما الدور يتحمل،
      فكان أمين المنشأة بيشوف «المخزن الرئيسي» وهو شاشته «الوارد». */
   const nzSubLabel = (s) => {
+    /* .669 — `roleKeyOf` معرّفة في بلوك سكريبت تاني بعد الناف، فمش في نطاقه هنا.
+       بنقرا الدور من نفس المصدر اللي الناف بيستخدمه: state.session.role + normalizeRoleKey. */
     try {
-      const rk = (typeof roleKeyOf === 'function') ? roleKeyOf() : '';
+      const _raw = (typeof state !== 'undefined' && state.session) ? state.session.role : '';
+      const rk = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(_raw) : String(_raw || '');
       if (s && s.id === 'inventory') return (rk === 'facility_storekeeper') ? 'الوارد' : 'المخزن الرئيسي';
     } catch (e) { /* تجاهل */ }
     return s ? s.label : '';
@@ -24534,11 +24626,15 @@ window.nzFacItemsLoad = async function () {
     if (!(isSupervisor() || isAdminPerm())) return showBanner('الاعتماد بالنيابة للمشرف العام أو مدير النظام بس.', 'error');
     if (stageOf(r) !== 'awaiting_facility_it') return showBanner('الطلب مش واقف على خطوة مدير التحول الرقمي.', 'error');
     if (r.status !== 'pending') return showBanner('الطلب ده اتقرر فيه قبل كده.', 'error');
+    /* .669 — مفيش اعتماد مكرر: لو اتعمد بالنيابة قبل كده نقولها صريح بدل ما يتعمل تاني */
+    if (r.proxyApproved) return showBanner('الطلب ده اتعمد بالنيابة قبل كده (' + (r.proxyBy || '') + ' · ' + (r.proxyAt || '') + ') — مفيش اعتماد تاني.', 'error');
     let hasIT = null;
     try { hasIT = await nzFacilityHasITRemote(r.facilityId); } catch (eH) { hasIT = null; }
     if (hasIT === false) return showBanner('المنشأة مفيهاش مدير تحول — استخدم زرار الاعتماد العادي.', 'error');
-    if (hasIT === null) return showBanner('مش قادر أتأكد من بيانات المنشأة — جرّب تحديث البيانات الأول.', 'error');
-    const reason = String(prompt('سبب الاعتماد بالنيابة عن مدير التحول الرقمي (إلزامي):') || '').trim();
+    if (hasIT === null) return showBanner('مش قادر أتأكد من بيانات المنشأة — اضغط تحديث البيانات وجرّب تاني. الاعتماد ماتسجلش.', 'error');
+    const _ans = prompt('سبب الاعتماد بالنيابة عن مدير التحول الرقمي (إلزامي):');
+    if (_ans === null) return showBanner('مفيش اعتماد — انت لغيت كتابة السبب. الاعتماد بالنيابة محتاج سبب مكتوب.', 'error');
+    const reason = String(_ans || '').trim();
     if (!reason) return showBanner('الاعتماد بالنيابة محتاج سبب مكتوب — مفيش اعتماد من غير سبب.', 'error');
     const qty = Number(r.qtyRequested || r.qtyApproved || 0);
     r.proxyApproved = true;
@@ -24572,8 +24668,14 @@ window.nzFacItemsLoad = async function () {
     try { nzNotifyStage(r, _sup ? 'ready' : 'awaiting_general'); } catch (eN) { /* تجاهل */ }
     try { window.__nzQuietSyncUntil = Date.now() + 20000; window.__nzQuietSyncOnce = true; } catch (eQ) { /* تجاهل */ }
     syncNow();
-    showBanner(_sup ? 'اتعمد بالنيابة — الطلب جاهز للصرف.' : 'اتعمد بالنيابة — راح للمشرف العام.', 'success');
-    window.srRender();
+    /* .669 — الاعتماد اللي نجح بيقفل الشاشة ويرجّع للقايمة ويحدّث العدادات،
+       والرسالة بتقول «تم الاعتماد» بالحرف عشان منير يشوف النتيجة بدل ما يدوس تاني. */
+    try { const _m = document.getElementById('sr-details-modal'); if (_m) _m.style.display = 'none'; } catch (eC) { /* تجاهل */ }
+    try { window.srRender(); } catch (eR) { /* تجاهل */ }
+    try { if (typeof window.nzInvRenderCounters === 'function') window.nzInvRenderCounters(); } catch (eK) { /* تجاهل */ }
+    showBanner(_sup
+      ? ('تم الاعتماد بالنيابة عن مدير التحول الرقمي — الطلب ' + String(r.id || '') + ' جاهز للصرف.')
+      : ('تم الاعتماد بالنيابة عن مدير التحول الرقمي — الطلب ' + String(r.id || '') + ' راح للمشرف العام.'), 'success');
   };
   window.srDecide = async function (id, approve, reason) {
     const r = reqs().find((x) => String(x.id) === String(id));
@@ -24692,8 +24794,13 @@ window.nzFacItemsLoad = async function () {
     r.decidedAt = nowStr();
     activity((approve ? 'اعتماد' : 'رفض') + ' طلب مخزن: ' + r.itemName);
     syncNow();
-    showBanner(approve ? 'تم اعتماد الطلب.' : ('تم رفض الطلب — السبب: ' + (r.rejectReason || 'مش مسجل')));
-    window.srRender();
+    /* .669 — نفس القاعدة: نتيجة كل أكشن تبان وتقفل الشاشة */
+    try { const _m2 = document.getElementById('sr-details-modal'); if (_m2) _m2.style.display = 'none'; } catch (eC2) { /* تجاهل */ }
+    try { window.srRender(); } catch (eR2) { /* تجاهل */ }
+    try { if (typeof window.nzInvRenderCounters === 'function') window.nzInvRenderCounters(); } catch (eK2) { /* تجاهل */ }
+    showBanner(approve
+      ? ('تم الاعتماد — الطلب ' + String(r.id || '') + (window.nzReadyToDispense(r) ? ' جاهز للصرف.' : ' راح للمشرف العام.'))
+      : ('تم الرفض — الطلب ' + String(r.id || '') + ' — السبب: ' + (r.rejectReason || 'مش مسجل')), approve ? 'success' : 'error');
   };
 
   window.srDispense = async function (id) {
