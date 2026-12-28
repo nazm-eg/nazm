@@ -221,6 +221,40 @@
       SB.snap[k] = new Map(state[k].map((o) => [String(o[KEYS[k]]), JSON.stringify(o)]));
     });
     if (staff && hasPermission('admin_panel')) await usersPromise; else state.users = [];
+    /* .671 — تحميل الأصول لغير مدير النظام: مش معطّل لمسار الدخول.
+       بيشتغل في الخلفية، ولو فشل بيسيب state.assets زي ما هي ويحاول تاني بعد شوية. */
+    if (staff && !hasPermission('admin_panel') && !(state.assets || []).length) {
+      const loadScopedAssets = function (attempt) {
+        try {
+          const facs = (Array.isArray(state.session.facilityIds) && state.session.facilityIds.length)
+            ? state.session.facilityIds.slice()
+            : (state.session.facilityId ? [state.session.facilityId] : (state.facilities || []).map(function (f) { return f.id; }));
+          const seenA = {}; const rowsA = [];
+          let chain = Promise.resolve();
+          facs.slice(0, 25).forEach(function (fid) {
+            chain = chain.then(function () {
+              return db.rpc('hd_assets_for_facility', { p_facility: fid }).then(function (res) {
+                if (!res || res.error || !Array.isArray(res.data)) return;
+                res.data.forEach(function (a) {
+                  if (!a || !a.barcode || seenA[a.barcode]) return;
+                  seenA[a.barcode] = 1; rowsA.push(a);
+                });
+              }).catch(function () { /* تجاهل */ });
+            });
+          });
+          chain.then(function () {
+            if (!rowsA.length) throw new Error('no assets');
+            state.assets = rowsA;
+            SB.snap.assets = new Map(rowsA.map(function (a) { return [String(a.barcode), JSON.stringify(a)]; }));
+            try { refreshViews(); } catch (eR) { /* تجاهل */ }
+          }).catch(function () {
+            const n = (attempt || 0);
+            if (n < 3) setTimeout(function () { loadScopedAssets(n + 1); }, 5000 * (n + 1));
+          });
+        } catch (eA) { console.warn('[nz] assets via RPC failed', (eA && eA.message) || eA); }
+      };
+      setTimeout(function () { loadScopedAssets(0); }, 0);
+    }
     populateSelectOptions();
     generateAutoInventoryCode();
     refreshViews();
@@ -479,9 +513,26 @@
 
   /* ---------- التحديث اللحظي من الأجهزة الأخرى ---------- */
   function refreshViews() {
+    /* .671 — أي شاشة/مودال مفتوح بيفضل مفتوح بعد الرسم. قبل كده إعادة الرسم كانت بتقفل
+       «عرض» الأصل وملصق الباركود، والمستخدم كان شايفه بيفتح ويقفل لوحده. */
+    const _keepOpen = [];
+    try {
+      ['tq-device', 'tq-device-form', 'tq-ticket', 'tq-devices', 'barcode-print-modal', 'nz-asset-timeline-modal'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden') && el.style.display !== 'none') _keepOpen.push(id);
+      });
+    } catch (eK) { /* تجاهل */ }
     ['updateOutageEmergencyBanner', 'renderFacilityAppOutageBoxes', 'renderNotifications', 'renderTicketsList',
       'renderAssets', 'renderAppsAndOutages', 'renderInventory', 'renderAdminUsersTable'].forEach((f) => { try { window[f](); } catch (e) { /* تجاهل */ } });
     try { if (state.activeTab === 'dashboard') renderDashboard(); if (state.activeTab === 'reports') renderReports(); } catch (e) { /* تجاهل */ }
+    try {
+      _keepOpen.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        if (id === 'nz-asset-timeline-modal') el.style.display = 'flex';
+      });
+    } catch (eK2) { /* تجاهل */ }
   }
 
   function notifyNew(n) {
