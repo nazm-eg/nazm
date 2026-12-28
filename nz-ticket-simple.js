@@ -1145,7 +1145,8 @@
     try {
       const asset = deviceOf(t);
       if (!asset || !(asset.model || asset.type)) return '';
-      const list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+      let list = (typeof state !== 'undefined' && Array.isArray(state.inventory)) ? state.inventory : [];
+      if (!list.length && Array.isArray(window.__srCatalog)) list = window.__srCatalog;
       const any = list.some(function (i) { return i && (i.code || i.id) && fitsDevice(i, asset); });
       if (any) return '';
       return '<div class="nzt-sr-warn">⚠ مفيش صنف مربوط بموديل الجهاز ده — دي كل أصناف الطلب المتاحة، راجعها مع المخزن.</div>';
@@ -1166,6 +1167,8 @@
       } catch (e2) { /* تجاهل */ }
     }
     list = list.filter(function (i) { return i && (i.code || i.id); });
+    /* .668 — مخزن المنشأة مش متاح للفني (RLS): القايمة بتبدأ من كتالوج السيرفر اللي فيه توافق الموديل */
+    if (!list.length && Array.isArray(window.__srCatalog) && window.__srCatalog.length) list = window.__srCatalog.slice();
     // أحبار + مستهلكات + قطع غيار بس (لو التصنيف مسجل)
     const catOk = list.filter(function (i) { return !i.category || SR_CATS.indexOf(String(i.category)) > -1; });
     if (catOk.length) list = catOk;
@@ -1181,7 +1184,7 @@
       const unit = i.unit ? (' ' + i.unit) : '';
       const cat = String(i.category || '');
       const isPart = cat === 'قطع غيار';
-      const avail = qty > 0;
+      const avail = (i.avail === true) || qty > 0;
       /* .596 — الكميات مش شغل الفني: بيشوف متاح/غير متاح بس. الأرقام لأمين المخزن ومدير النظام */
       const _rk = String((typeof myRoleKey === 'function' ? myRoleKey() : '') || '');
       const _seeQty = !/technician|branch_technician/i.test(_rk);

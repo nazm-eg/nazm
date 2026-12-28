@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.667";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.668";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -3746,7 +3746,9 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
          وده كان بيقفل شاشات المخزن عنه تمامًا. الدور هو الصلاحية الأساسية. */
       const ROLE_IMPLIED = {
         storekeeper: ['inventory_manage'],
-        technician: ['tickets_view'],
+        /* .668 — الفني بيسجّل أجهزة منشأته: تاب «الأصول» بقى من صلاحياته (كان مالهوش تاب أصول خالص) */
+        technician: ['tickets_view', 'assets_manage'],
+        branch_technician: ['tickets_view', 'assets_manage'],
         it_manager: ['tickets_view', 'reports_view'],
         facility_manager: ['tickets_view', 'reports_view']
       };
@@ -4757,7 +4759,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
         if (!tktDeptEl) return;
         const facSel = document.getElementById('tkt-facility');
         const fid = facSel ? facSel.value : '';
-        const list = (typeof window.nzDeptsForFacility === 'function') ? window.nzDeptsForFacility(fid) : (state.departments || []);
+        const list = (typeof window.nzDeptsForTicket === 'function') ? window.nzDeptsForTicket(fid) : (state.departments || []);
         const cur = tktDeptEl.value;
         tktDeptEl.innerHTML = list.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
         if (cur && list.some((d) => d.id === cur)) tktDeptEl.value = cur;
@@ -14791,8 +14793,8 @@ window.nzAbout = function () {
             ? 'الصرف من رصيد المنشأة لأمين مخزنها بعد اعتماد مدير نظم المعلومات بالمنشأة — إنت تحوّل الكمية للمنشأة من شاشة الرصيد، أو تصرف من الرئيسي لو المنشأة مفيهاش أمين مخزن.'
             : 'الصرف من رصيد المنشأة متاح لأمين مخزن المنشأة بس، وبعد اعتماد مدير نظم المعلومات بالمنشأة.', 'error');
         }
-        /* .663 — الطلب اللي مصدره المخزن الرئيسي بيتصرف من الرئيسي مباشرة:
-           الكمية تنقص من الرئيسي، ورصيد المنشأة مايتلمسش (الصنف ما دخلش مخزنها أصلًا). */
+        /* .668 — الطلب اللي مصدره المخزن الرئيسي بيتصرف من الرئيسي، والكمية بتتحوّل
+           لرصيد منشأة الطلب على السيرفر (مش بتختفي). منشأة الطلب بتتبعت مع الطلب دايمًا. */
         const _wantMain = String(r.source || '') === 'main'
           || String(r.stockState || '') === 'unavailable'
           || r.needsSupply === true
@@ -14820,7 +14822,7 @@ window.nzAbout = function () {
           const _dsp = await window.SB.db.rpc('issue_inventory_stock', {
             p_item_id: String(r.itemCode),
             p_quantity: qty,
-            p_facility_id: fromFacility ? (fac || null) : null,
+            p_facility_id: fac || null,
             p_notes: 'صرف على الطلب ' + r.id + (r.ticketId ? (' · بلاغ ' + r.ticketId) : ''),
             p_idempotency_key: _dspKey,
             p_from_main: !fromFacility
@@ -14857,7 +14859,7 @@ window.nzAbout = function () {
         if (r.ticketId) tpLog(r.ticketId, r.dispBy, 'صرف من المخزن على البلاغ: ' + it.name + ' × ' + qty + ' — التكلفة ' + tpMoney(qty * tpPrice(it)));
         if (typeof window.scOnDispense === 'function') window.scOnDispense(r, qty);
         stStore(); stMine();
-        if (typeof showBanner === 'function') showBanner(_stLogOk === false ? 'اتصرف من المخزن — بس سطر الصرف ماتسجلش على التذكرة، بلّغ الدعم الفني.' : (fromFacility ? 'تم الصرف من رصيد المنشأة وتسجيله على الطلب.' : 'تم الصرف من المخزن الرئيسي وتسجيله على الطلب.'), _stLogOk === false ? 'error' : 'success');
+        if (typeof showBanner === 'function') showBanner(_stLogOk === false ? 'اتصرف من المخزن — بس سطر الصرف ماتسجلش على التذكرة، بلّغ الدعم الفني.' : (fromFacility ? 'تم الصرف من رصيد المنشأة وتسجيله على الطلب.' : ('تم الصرف من المخزن الرئيسي وتحويل ' + qty + ' ' + ((it && it.unit) ? it.unit : '') + ' لرصيد منشأة ' + fac + ' وتسجيله على الطلب.')), _stLogOk === false ? 'error' : 'success');
       };
 
       setTimeout(function () { if (typeof window.stPaintBranchLimit === 'function') { try { window.stPaintBranchLimit(); } catch (e) { /* تجاهل */ } } }, 0);
@@ -17132,16 +17134,25 @@ window.nzFacItemsLoad = async function () {
       if (!box) return;
       let src = [];
       let _rcErr = '';
+      const _mapMv = function (m) {
+        return { id: m.id, itemCode: m.item_id, itemId: m.item_id, quantity: m.quantity_delta,
+                 referenceNumber: m.reference_number, notes: m.notes, performedAt: m.created_at,
+                 performedBy: m.performed_by, movementType: m.movement_type,
+                 quantityBefore: m.quantity_before, quantityAfter: m.quantity_after };
+      };
+      /* .668 — أمين مخزن المنشأة كان بياخد «مفيش وارد مسجل في الفترة دي» لأن RLS على جدول
+         الحركات بيرجّع له صفر صفوف. بنقرا من دالة سيرفر بتفلتر بنطاق منشآته، والجدول بديل. */
+      let _rpcOk = false;
       try {
+        const _rp = await window.SB.db.rpc('nz_my_stock_movements', { p_types: ['receipt', 'in'], p_limit: 500 });
+        if (!_rp.error && Array.isArray(_rp.data)) { _rpcOk = true; src = _rp.data.map(_mapMv); }
+        else if (_rp.error) { try { _rcErr = String(_rp.error.message || _rp.error.code || _rp.error); } catch (eR0) { /* تجاهل */ } }
+      } catch (eRpc) { try { _rcErr = String((eRpc && (eRpc.message || eRpc)) || ''); } catch (eR3) { /* تجاهل */ } }
+      if (!_rpcOk) try {
         const r = await window.SB.db.from('inventory_stock_movements')
           .select('id,item_id,movement_type,quantity_before,quantity_delta,quantity_after,reference_number,notes,performed_by,created_at')
           .eq('movement_type', 'receipt').order('created_at', { ascending: false }).limit(500);
-        if (!r.error && Array.isArray(r.data)) src = r.data.map(function (m) {
-          return { id: m.id, itemCode: m.item_id, itemId: m.item_id, quantity: m.quantity_delta,
-                   referenceNumber: m.reference_number, notes: m.notes, performedAt: m.created_at,
-                   performedBy: m.performed_by, movementType: m.movement_type,
-                   quantityBefore: m.quantity_before, quantityAfter: m.quantity_after };
-        });
+        if (!r.error && Array.isArray(r.data)) { src = r.data.map(_mapMv); _rcErr = ''; }
         if (r.error) { try { _rcErr = String(r.error.message || r.error.code || r.error); } catch (eR1) { /* تجاهل */ } }
       } catch (e) { try { _rcErr = String((e && (e.message || e)) || ''); } catch (eR2) { /* تجاهل */ } }
       if (!src.length) {
@@ -21828,6 +21839,15 @@ window.nzFacItemsLoad = async function () {
     ] }
   ];
 
+  /* .668 — اسم التاب بيتحسب وقت الرسم مش وقت تحميل الملف: الناف بيتبني قبل ما الدور يتحمل،
+     فكان أمين المنشأة بيشوف «المخزن الرئيسي» وهو شاشته «الوارد». */
+  const nzSubLabel = (s) => {
+    try {
+      const rk = (typeof roleKeyOf === 'function') ? roleKeyOf() : '';
+      if (s && s.id === 'inventory') return (rk === 'facility_storekeeper') ? 'الوارد' : 'المخزن الرئيسي';
+    } catch (e) { /* تجاهل */ }
+    return s ? s.label : '';
+  };
   const permMap = () => ({
     dashboard: state.session.mode === 'staff' && hasPermission('dashboard_view'),
     tickets: true,
@@ -21989,7 +22009,7 @@ window.nzFacItemsLoad = async function () {
       const ico = I[s.id] ? '<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="currentColor" aria-hidden="true" style="color:' + (on ? '#0f766e' : '#64748b') + '"><path d="' + I[s.id] + '"/></svg>' : '';
       return '<button type="button" data-nav-sub="' + s.id + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition border ' +
         (on ? 'bg-white text-teal-900 border-teal-700 shadow-sm' : 'text-slate-600 border-transparent hover:bg-slate-50') + '">' +
-        ico + '<span>' + s.label + '</span>' + badge + '</button>';
+        ico + '<span>' + nzSubLabel(s) + '</span>' + badge + '</button>';
     }).join('');
     wrap.querySelectorAll('[data-nav-sub]').forEach((b) => b.addEventListener('click', () => {
       const id = b.getAttribute('data-nav-sub');
@@ -23834,7 +23854,12 @@ window.nzFacItemsLoad = async function () {
         const ready = scopedAll.filter((r) => window.nzReadyToDispense(r)).length;
         subEl.textContent = awaiting + ' مستنية اعتماد • ' + ready + ' جاهزة للصرف';
       } else {
-        subEl.textContent = pending.length ? (pending.length + ' طلب بانتظار') : 'مفيش طلبات بانتظار';
+        /* .668 — السطر العلوي بيعدّ بنفس دالة التابات: قبل كده كان بيقول «مفيش طلبات بانتظار»
+           وتاب «مستنية اعتماد» بيقول (3) في نفس اللحظة، لأن كل واحد كان بفلتر مختلف. */
+        const _hasApprovalTab = (typeof canApprove === 'function' && canApprove()) || (typeof isFacilityIT === 'function' && isFacilityIT());
+        const _topN = _hasApprovalTab ? visibleListBase('awaiting_approval').length : pending.length;
+        const _suffix = _hasApprovalTab ? ' اعتمادك' : '';
+        subEl.textContent = _topN ? (_topN + ' طلب بانتظار' + _suffix) : ('مفيش طلبات بانتظار' + _suffix);
       }
     }
     const listEl = document.getElementById('sr-list');
@@ -23989,7 +24014,18 @@ window.nzFacItemsLoad = async function () {
       /* .639 — القايمة كانت بتتقرا من جدول inventory_catalog مباشرة، ولو الـRLS قافل الجدول
          بترجع فاضية فالفورم يطلع من غير أي صنف. بنقرا من نفس دالة السيرفر اللي فورم التذكرة بيستخدمها. */
       let _rows = [];
+      /* .668 — الفني مش قادر يقرا جدول المخزون (RLS) فقايمة الأصناف كانت فاضية ومفيش توافق موديل.
+         بنقرا من دالة سيرفر بترجّع الأصناف بتوافقها مع الموديل/النوع. */
       try {
+        const _rq = await db.rpc('nz_store_request_items');
+        if (!_rq.error && Array.isArray(_rq.data) && _rq.data.length) _rows = _rq.data.map(function (x) {
+          return { code: x.code, name: x.name, unit: x.unit || 'قطعة', category: x.category || '',
+                   qty: x.qty, avail: x.avail === true,
+                   compatibleModels: x.compatibleModels || [], compatibleTypes: x.compatibleTypes || [],
+                   facilityId: x.facilityId || '' };
+        });
+      } catch (eQ) { /* تجاهل */ }
+      if (!_rows.length) try {
         const res = await db.from('inventory_catalog').select('code,name,unit,category').order('name', { ascending: true });
         if (!res.error && Array.isArray(res.data) && res.data.length) _rows = res.data;
       } catch (eT) { /* تجاهل */ }
@@ -26851,6 +26887,18 @@ window.nzRefreshFacilities = async function () {
   /* أقسام المنشأة: أي قسم مالوش منشأة (القديم) بيفضل ظاهر في كل المنشآت.
      و`scope` بيحدد: service = منشآت تقديم الخدمة بس · admin = الوحدات الإدارية بس · both = الكل.
      القاعدة في البيانات، مش في الواجهة. */
+  /* .668 — فورم التذكرة لكل الإدارات: كل أقسام المنشأة + الأقسام المشتركة، من غير فلتر نوع/نطاق */
+  window.nzDeptsForTicket = function (facilityId) {
+    var all = [];
+    try { all = (typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []; } catch (e) { all = []; }
+    var fid = String(facilityId || '');
+    return all.filter(function (d) {
+      if (!d) return false;
+      var df = String(d.facilityId || '');
+      if (!df || !fid) return true;
+      return df === fid;
+    });
+  };
   window.nzDeptsForFacility = function (facilityId) {
     var all = [];
     try { all = (typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []; } catch (e) { all = []; }
