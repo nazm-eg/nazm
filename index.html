@@ -1038,6 +1038,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
           <button
             type="button"
+            id="session-logout-btn"
             onclick="logoutToGate()"
             class="brand-logout-ghost h-9 inline-flex items-center gap-1 px-3 rounded-xl text-[11px] font-bold transition cursor-pointer"
           >
@@ -29340,6 +29341,43 @@ window.nzFacItemsLoad = async function () {
   window.nzBarMerge=merge;
 })();
 </script>
+<script id="nz-hdr-unify">
+/* .712 — هيدر موحّد على الموبايل: شريط واحد فيه العلامة + التنبيهات + الحساب + خروج.
+   الديسكتوب زي ما هو (الهيدر الكحلي كامل بارتفاع ثابت). */
+(function(){
+  var MQ = window.matchMedia('(max-width: 640px)');
+  function host(){ var b=document.getElementById('nz-globalbar'); if(!b) return null;
+    var h=document.getElementById('nz-bar-actions'); if(!h){ h=document.createElement('div'); h.id='nz-bar-actions'; b.appendChild(h); } return h; }
+  function chip(){ var bar=document.getElementById('nz-globalbar'); if(!bar||document.getElementById('nz-bar-brand')) return;
+    var c=document.createElement('div'); c.id='nz-bar-brand';
+    c.style.cssText='display:flex;align-items:center;gap:6px;font-weight:900;color:#0f172a;font-size:13px;flex:0 0 auto';
+    c.innerHTML='<span style="width:26px;height:26px;border-radius:8px;background:#0f766e;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px">ن</span><span>نُظُم</span>';
+    bar.insertBefore(c, bar.firstChild);
+  }
+  function apply(){
+    var h=host(); if(!h) return;
+    var notif=document.getElementById('header-notif-wrapper');
+    var user=document.getElementById('session-user-badge');
+    var out=document.getElementById('session-logout-btn');
+    var row=document.getElementById('header-actions-row');
+    if(MQ.matches){
+      chip(); document.body.classList.add('nz-hdr-onebar');
+      [notif,user,out].forEach(function(el){ if(el && el.parentElement!==h) h.appendChild(el); });
+    } else {
+      document.body.classList.remove('nz-hdr-onebar');
+      if(row){
+        if(notif && notif.parentElement!==row) row.insertBefore(notif, row.firstChild);
+        if(user && user.parentElement!==row) row.appendChild(user);
+        if(out && out.parentElement!==row) row.appendChild(out);
+      }
+    }
+    try{ if(window.nzHeaderMeasure) window.nzHeaderMeasure(); }catch(e){}
+  }
+  var n=0; var t=setInterval(function(){ apply(); if(++n>40) clearInterval(t); },250);
+  try{ MQ.addEventListener('change', apply); }catch(e){ window.addEventListener('resize', apply); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+</script>
 
 <script>
 /* قناع الرقم القومي: أي حد مالوش صلاحية إدارة المستخدمين يشوف آخر ٤ أرقام بس */
@@ -30335,10 +30373,15 @@ window.nzActivatePendingProfile = async function (user) {
   #main-app-shell > header{position:sticky !important;top:var(--nz-bar-h,56px) !important;z-index:32 !important;transition:box-shadow .15s ease}
   /* على الموبايل: الرأس بيسكرول مع الصفحة وارتفاعه ثابت — مفيش أي تغيير في التخطيط أثناء السكرول */
   @media (max-width: 640px){
-    #main-app-shell > header{position:static !important;top:auto !important}
-    body.nz-hdr-compact #main-app-shell > header > div{height:auto !important;flex-wrap:wrap !important;padding:12px !important}
-    /* شريط التبويبات بيسكرول مع الصفحة — مفيش أي عنصر لاصق يعني مفيش حدود بتتحرك */
-    #main-top-nav{position:static !important;top:auto !important}
+    /* .712 — شريط واحد ثابت على الموبايل: الهيدر الكحلي بيختفي ومحتواه اتنقل للشريط،
+       والتابات لاصقة تحته على طول — مفيش تغيير في التخطيط أثناء السكرول */
+    body.nz-hdr-onebar #main-app-shell > header{display:none !important}
+    #main-top-nav{position:sticky !important;top:calc(var(--nz-bar-h,56px) + var(--nz-hdr-h,0px)) !important}
+    #nz-bar-brand{max-width:34vw;overflow:hidden}
+    #nz-bar-actions #session-user-name{display:none !important}
+    #nz-bar-actions #session-user-badge{padding:6px 8px !important}
+    #nz-bar-actions #session-logout-btn{padding:6px 8px !important;white-space:nowrap !important}
+    #nz-bar-actions #header-notif-wrapper>div.absolute{position:fixed !important;top:60px !important;left:8px !important;right:8px !important;width:auto !important;max-width:none !important}
   }
   #main-top-nav{top:calc(var(--nz-bar-h,56px) + var(--nz-hdr-h,0px)) !important}
   #brand-entity-line .nz-entity-short{display:none}
@@ -30402,7 +30445,8 @@ window.nzActivatePendingProfile = async function (user) {
     // منطقة فاصلة: ندخل الوضع المضغوط بعد 70px ونخرج تحتها بـ25px — يمنع التذبذب والرعشة
     var mobile = false;
     try { mobile = window.matchMedia('(max-width: 640px)').matches; } catch (e) { mobile = false; }
-    var compact = !mobile && appOn && (was ? window.scrollY > 25 : window.scrollY > 70);
+    /* .712 — مفيش وضع مضغوط: الهيدر بارتفاع ثابت مهما حصل سكرول */
+    var compact = false;
     if (compact !== was) {
       document.body.classList.toggle('nz-hdr-compact', compact);
       setEntity(compact);
