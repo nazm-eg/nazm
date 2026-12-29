@@ -14918,7 +14918,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
             <td class="p-2.5 font-mono text-slate-500 text-[11px]" dir="ltr">${u.username}</td>
             <td class="p-2.5" style="min-width:150px;max-width:190px"><span title="${computedRoleLabel}" class="inline-block px-2 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200 font-bold text-[10.5px] leading-4" style="white-space:normal;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${computedRoleLabel}</span></td>
             <td class="p-2.5 text-[11px] text-slate-600" title="${facsTitle}" style="max-width:220px">${facsCell}</td>
-            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">نشط</span>${permsCount ? ' <span class="text-[10px] text-slate-400">· ' + permsCount + '</span>' : ''}</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">نشط</span>${permsCount ? ' <span class="text-[10px] text-slate-400">· ' + permsCount + '</span>' : ''}${(!permsCount && window.NZ_ROLE_BASE_PERMS && (window.NZ_ROLE_BASE_PERMS[u.role]||[]).length) ? ' <span title="الحساب ده من غير صلاحيات — السيرفر هيرفض أي حفظ منه. افتح تعديل وشغّل الصلاحيات." class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">بلا صلاحيات</span>' : ''}</td>
             <td class="p-2.5">
               <div class="flex items-center gap-1">
                 <button type="button" onclick="editUserPermissions('${u.id}')" class="px-2 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 font-bold text-[10.5px] cursor-pointer">تعديل</button>
@@ -14970,7 +14970,7 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
             <td class="p-3 font-mono text-slate-500" dir="ltr">${u.username}</td>
             <td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200 font-bold">${computedRoleLabel}</span></td>
             <td class="p-3">${(() => { const b = (state.branches || []).find(x => String(x.id) === String(u.branchId || '')); const br = b ? b.name : 'الفرع'; return u.facilityIds && u.facilityIds.length ? (u.facilityIds.map(getFacilityName).join('، ') + ' <span class="text-slate-400">· ' + br + '</span>') : ('كل منشآت ' + br); })()}</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">نشط</span>${permsCount ? ' <span class="text-[10px] text-slate-400">· ' + permsCount + ' صلاحية</span>' : ''}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">نشط</span>${permsCount ? ' <span class="text-[10px] text-slate-400">· ' + permsCount + ' صلاحية</span>' : ''}${(!permsCount && window.NZ_ROLE_BASE_PERMS && (window.NZ_ROLE_BASE_PERMS[u.role]||[]).length) ? ' <span title="الحساب ده من غير صلاحيات — السيرفر هيرفض أي حفظ منه. افتح تعديل وشغّل الصلاحيات." class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">بلا صلاحيات</span>' : ''}</td>
             <td class="p-3">
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="editUserPermissions('${u.id}')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 font-bold cursor-pointer">تعديل</button>
@@ -29272,7 +29272,7 @@ window.nzUserReqExecute = async function (ticketId) {
     } else {
       const username = String(u.username || ('u' + Date.now().toString(36))).toLowerCase();
       const pwd = window.nzGenPassword();
-      const profileData = { name: u.name, role: u.role, roleLabel: u.roleLabel, facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: [], nationalId: u.nationalId || '', mustChangePassword: true };
+      const profileData = { name: u.name, role: u.role, roleLabel: u.roleLabel, facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: ((window.NZ_ROLE_BASE_PERMS && window.NZ_ROLE_BASE_PERMS[u.role]) ? window.NZ_ROLE_BASE_PERMS[u.role].slice() : []), nationalId: u.nationalId || '', mustChangePassword: true };
       const res = await db.functions.invoke('admin-create-user', { body: { username: username, password: pwd, profileData: profileData } });
       if (res.error) throw new Error(res.error.message || 'فشل إنشاء المستخدم');
       if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.message) || 'رد غير متوقع من دالة إنشاء المستخدم');
@@ -29397,7 +29397,7 @@ window.nzUserReqExecute = async function (ticketId) {
       if (r.error) throw r.error;
     } else {
       if (!u.email) return showBanner('الطلب مفيهوش بريد إلكتروني — الدعوة محتاجة بريد.', 'error');
-      const profileData = { name: u.name, role: u.role, roleLabel: u.roleLabel, facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: [], nationalId: u.nationalId || '', phone: u.phone || '', mustChangePassword: false };
+      const profileData = { name: u.name, role: u.role, roleLabel: u.roleLabel, facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: ((window.NZ_ROLE_BASE_PERMS && window.NZ_ROLE_BASE_PERMS[u.role]) ? window.NZ_ROLE_BASE_PERMS[u.role].slice() : []), nationalId: u.nationalId || '', phone: u.phone || '', mustChangePassword: false };
       let res = { error: null, data: null };
       let usedInvite = true;
       const otp = await db.auth.signInWithOtp({ email: u.email, options: { shouldCreateUser: true, emailRedirectTo: 'https://nazm-eg.github.io/nazm/' } });
@@ -29459,7 +29459,7 @@ window.nzActivatePendingProfile = async function (user) {
     if (!rows.length) return false;
     const t = rows[rows.length - 1];
     const u = t.userRequest;
-    const data = { name: u.name || email, role: u.role || 'technician', roleLabel: u.roleLabel || '', facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: [], nationalId: u.nationalId || '', phone: u.phone || '', mustChangePassword: false };
+    const data = { name: u.name || email, role: u.role || 'technician', roleLabel: u.roleLabel || '', facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: ((window.NZ_ROLE_BASE_PERMS && window.NZ_ROLE_BASE_PERMS[u.role]) ? window.NZ_ROLE_BASE_PERMS[u.role].slice() : []), nationalId: u.nationalId || '', phone: u.phone || '', mustChangePassword: false };
     const ins = await db.from('hd_profiles').insert({ id: user.id, username: email, data: data });
     if (ins.error) { console.error('[nz] activate: insert', ins.error); return false; }
     try {
