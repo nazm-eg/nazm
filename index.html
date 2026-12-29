@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.689";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.690";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -9518,6 +9518,8 @@ var qrcode = function() {
     function renderTicketsList() {
       const container = document.getElementById('tickets-list-container');
       if (!container) return;
+      /* .690 - العدادات من نفس مصدر القايمة وبعد التحميل */
+      try { if (typeof window.nzTkPaintKpis === 'function') window.nzTkPaintKpis(); } catch (eK) { }
 
       const trackFilter = document.getElementById('filter-ticket-track')?.value || 'all';
       const statusFilter = document.getElementById('filter-ticket-status')?.value || 'all';
@@ -23642,7 +23644,8 @@ window.nzFacItemsLoad = async function () {
         const dayOf = (v) => String(v || '').slice(0, 10);
         const createdToday = all.filter((x) => dayOf(x.createdAt) === todayKey).length;
         const closedToday = all.filter((x) => x.closed && dayOf(x.resolvedAt || x.closedAt) === todayKey).length;
-        const openCount = (t.open || []).length;
+        /* .690 - نفس رقم «مفتوح» في تاب البلاغات */
+        const openCount = (typeof window.nzTkCounts === 'function') ? Number(window.nzTkCounts().open || 0) : (t.open || []).length;
         const closedCount = (t.closed || []).length;
         const rate = Number(t.rate || 0);
         const assetsCount = (state.assets || []).length;
@@ -29374,6 +29377,7 @@ window.nzActivatePendingProfile = async function (user) {
     if (cur === 'follow') paintKpis();
   }
   window.tkSetTab = setTab;
+  window.nzTkPaintKpis = paintKpis;   /* .690 - اعادة رسم العدادات بعد تحميل التذاكر */
   /* الافتراضي لتاب التذاكر = قايمة المتابعة، مش فورم فتح بلاغ */
   try {
     if (typeof setTab === 'function') setTimeout(function () { try { setTab('follow'); } catch (e) { /* تجاهل */ } }, 600);
@@ -31818,5 +31822,21 @@ window.nzRefreshFacilities = async function () {
     } catch (e) {}
   })();
   </script>
+<script id="nz-kpi-sync-js">
+(function(){
+  var last = null;
+  function tick(){
+    try {
+      if (typeof window.nzTkCounts !== 'function') return;
+      var c = window.nzTkCounts();
+      var sig = [c.open, c.late, c.waiting, c.closedToday].join(',');
+      if (sig !== last) { last = sig; if (typeof window.nzTkPaintKpis === 'function') window.nzTkPaintKpis(); }
+    } catch (e) { }
+  }
+  setInterval(tick, 1500);
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(tick, 800); setTimeout(tick, 2500); setTimeout(tick, 6000); });
+  window.addEventListener('focus', tick);
+})();
+</script>
 </body>
 </html>
