@@ -1,8 +1,8 @@
 // رقم الإصدار في مكان واحد: version.js — الكاش بيتغيّر لوحده مع كل رفعة
-let V = 'nazm-2026-12-24-683';
+let V = 'nazm-2026-12-24-684';
 // بناء الترحيل الإجباري: بعد التنشيط نعمل navigate واحد لكل نافذة عشان النسخة القديمة تتبدل فورًا.
 // بعد كده خلّي القيمة فاضية عشان مايحصلش ريفرش تلقائي مع كل رفعة.
-const FORCE_NAVIGATE_BUILD = '';
+const FORCE_NAVIGATE_BUILD = '2026-12-24.684';
 // اسم كاش ثابت لهذه النشرة: أي كاش قديم بيتمسح في activate
 self.__NAZM_CACHE = V;
 const SHELL = [
@@ -42,6 +42,12 @@ self.addEventListener('install', (e) => e.waitUntil(
     /* .629 — النسخة الجديدة تستنى المستخدم يدوس «تحديث» (زي ما التعليق فوق بيقول).
    الـskipWaiting التلقائي كان بيخلي الـSW الجديد يسيطر على تاب مفتوح = HTML قديم مع ملفات جديدة. */
 ));
+/* .684 — ترحيل إجباري لهذا البيلد بس: الأجهزة اللي عليها نسخة قديمة محتجزة في الكاش
+   محتاجة الـSW الجديد ياخد السيطرة فورًا (وإلا index.html القديم يفضل يخدم للأبد). */
+self.addEventListener('install', () => {
+  if (!FORCE_NAVIGATE_BUILD) return;
+  self.skipWaiting();
+});
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys()
     // كاشات app shell بتاعتنا بس (nazm-*) — أي كاش تاني ما يتلمسش
@@ -74,6 +80,22 @@ self.addEventListener('fetch', (e) => {
   // رقم الإصدار: من الشبكة دايمًا (الشاشة بتقارن بيه)، والكاش احتياطي لو مفيش نت
   if (/\/version\.js$/.test(u.pathname)) {
     e.respondWith(fetch(r, { cache: 'no-store' }).catch(() => caches.match(r)));
+    return;
+  }
+  /* .684 — التنقل (فتح الصفحة) بقى شبكة الأول: كنا بنقدّم index.html من الكاش فورًا،
+     فأي رفعة جديدة ما كانتش توصل للمستخدم اللي فاتح البرنامج بانتظام. لو الشبكة اتأخرت
+     عن ٤ ثواني أو فشلت بنرجع للكاش (البرنامج لسه بيفتح أوفلاين زي الأول). */
+  if (r.mode === 'navigate') {
+    const cachedDoc = caches.open(V).then((c) => c.match('./index.html'));
+    const netDoc = fetch(r, { cache: 'no-store' }).then((res) => {
+      if (res && res.ok) { caches.open(V).then((c) => c.put('./index.html', res.clone())).catch(() => {}); }
+      return res;
+    });
+    e.respondWith(Promise.race([
+      netDoc,
+      new Promise((resolve) => setTimeout(() => resolve(null), 4000))
+    ]).then((res) => res || cachedDoc).then((hit) => hit || netDoc).catch(() => cachedDoc));
+    e.waitUntil(netDoc.then(() => {}).catch(() => {}));
     return;
   }
   // صفحات وملفات الموقع: الكاش فورًا (فتح من غير وميض) + تحديث في الخلفية للفتحة الجاية
