@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.701";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.702";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -10221,8 +10221,9 @@ var qrcode = function() {
           codeLabel: 'رقم المستند',
           code: false,
           period: false,
-          scope: getFacilityName(t.facilityId),
-          subtitle: String(t.id || '') + ' • ' + (t.status || '') + ' • ' + getFacilityName(t.facilityId),
+          /* .702 — اسم المنشأة مرة واحدة بس في الطبعة: صف «المنشأة» جوه الجدول */
+          scope: false,
+          subtitle: String(t.id || '') + ' • ' + (t.status || ''),
           sig: ticketSig
         }
       );
@@ -13534,7 +13535,8 @@ var qrcode = function() {
         const per = (typeof getReportDateRangeText === 'function') ? getReportDateRangeText() : '';
         rows.push({ k: 'الفترة', v: per || 'كل الفترات' });
       }
-      rows.push({ k: 'النطاق', v: o.scope || nzScopeText() });
+      /* .702 — لو التذكرة نفسها بتقول المنشأة، مفيش داعي لتكرارها في «النطاق» */
+      if (o.scope !== false) rows.push({ k: 'النطاق', v: o.scope || nzScopeText() });
       rows.push({ k: 'تاريخ الإصدار', v: stamp });
       return rows;
     }
