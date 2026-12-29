@@ -14938,6 +14938,56 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
         .join('');
     }
 
+    /* .707 — الدالة اللي فورم المستخدمين بينادي عليها ماكانتش موجودة أصلًا: أي «حفظ مستخدم» كان بيقع.
+       بقت تنشئ الحساب على السيرفر بصلاحيات دوره من NZ_ROLE_BASE_PERMS + أي صلاحيات استثناء. */
+    window.saveUserWithPermissions = async function (event) {
+      if (event && event.preventDefault) event.preventDefault();
+      const db = window.SB && window.SB.db;
+      if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+      const g = (id) => String(((document.getElementById(id) || {}).value) || '').trim();
+      const editId = g('usr-edit-id');
+      const name = g('usr-name');
+      const username = g('usr-username').toLowerCase();
+      const password = g('usr-password');
+      const role = g('usr-role');
+      if (!name) return showBanner('اكتب اسم الموظف.', 'error');
+      if (!role) return showBanner('اختار الدور الوظيفي.', 'error');
+      const roleLabel = (window.NZ_ROLE_LABEL ? window.NZ_ROLE_LABEL(role, role) : role);
+      const base = (window.NZ_ROLE_BASE_PERMS && window.NZ_ROLE_BASE_PERMS[role]) || [];
+      const checked = Array.prototype.slice.call(document.querySelectorAll('#usr-permissions-checkboxes input.usr-perm-chk:checked')).map(function (c) { return String(c.value); });
+      const permissions = Array.from(new Set(base.concat(checked)));
+      let facilityIds = Array.prototype.slice.call(document.querySelectorAll('input.usr-fac-chk:checked')).map(function (c) { return String(c.value); });
+      const singleFac = document.getElementById('usr-single-facility');
+      if (singleFac && singleFac.value) facilityIds = [String(singleFac.value)];
+      const singleBr = document.getElementById('usr-single-branch');
+      const branchIds = (singleBr && singleBr.value) ? [String(singleBr.value)] : [];
+      if (editId) {
+        const row = (state.users || []).find(function (x) { return String(x.id) === String(editId); });
+        const data = Object.assign({}, (row && row.data) || {}, { name: name, role: role, roleLabel: roleLabel, permissions: permissions, facilityIds: facilityIds, branchIds: branchIds });
+        if (username) data.username = username;
+        const r = await db.from('hd_profiles').update({ data: data }).eq('id', editId);
+        if (r.error) return showBanner('مش قادر أحفظ التعديل: ' + r.error.message, 'error');
+        try { await window.refreshCloudData(); } catch (e) {}
+        try { renderAdminUsersTable(); } catch (e) {}
+        return showBanner('تم حفظ بيانات المستخدم والصلاحيات (' + permissions.length + ' صلاحية).');
+      }
+      if (!/^[a-z0-9._-]{3,30}$/.test(username)) return showBanner('اسم المستخدم لازم 3-30 حرف إنجليزي/أرقام بدون مسافات.', 'error');
+      const pwd = (password && password.length >= 6) ? password : window.nzGenPassword();
+      try {
+        const res = await db.functions.invoke('admin-create-user', { body: { username: username, password: pwd, profileData: { name: name, role: role, roleLabel: roleLabel, facilityIds: facilityIds, branchIds: branchIds, permissions: permissions, mustChangePassword: true } } });
+        if (res.error) throw new Error(res.error.message || 'فشل إنشاء المستخدم');
+        if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.message) || 'رد غير متوقع من دالة إنشاء المستخدم');
+        try { await db.from('hd_profiles').update({ data: { name: name, role: role, roleLabel: roleLabel, facilityIds: facilityIds, branchIds: branchIds, permissions: permissions, mustChangePassword: true } }).eq('id', res.data.user_id); } catch (e3) {}
+        try { if (window.nzShowPasswordOnce) window.nzShowPasswordOnce(pwd, name + ' — اسم الدخول: ' + username); } catch (e4) {}
+        try { await window.refreshCloudData(); } catch (e) {}
+        try { renderAdminUsersTable(); } catch (e) {}
+        try { resetUserForm(); } catch (e) {}
+        return showBanner('اتعمل الحساب ' + username + ' بصلاحيات دوره (' + permissions.length + ' صلاحية) على السيرفر.');
+      } catch (e) {
+        return showBanner('مش قادر أعمل الحساب: ' + ((e && e.message) || e), 'error');
+      }
+    };
+
     function executeDeleteUser(userId) {
       if (userId === 'U-01') return;
       const target = state.users.find((x) => x.id === userId);
