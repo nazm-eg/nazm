@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.695";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.696";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8620,22 +8620,21 @@ var qrcode = function() {
       if (!up) return null;
       const db = window.SB && window.SB.db;
       if (!db) return null;
-      try {
-        if (typeof db.rpc === 'function') {
-          const r = await db.rpc('hd_asset_lookup', { p_barcode: up });
-          let row = (r && !r.error) ? r.data : null;
-          if (Array.isArray(row)) row = row[0];
-          if (row) { nzRememberAsset(row); return row; }
-        }
-      } catch (e) { /* تجاهل */ }
+      let row = null;
+      /* .696 — السجل الكامل الأول: فيه القسم والمسلسل كمان (hd_asset_lookup بيرجّع المنشأة بس) */
       try {
         const q = await db.from('hd_records').select('data').eq('collection', 'assets').eq('data->>barcode', up).limit(2);
-        if (q && !q.error && Array.isArray(q.data) && q.data.length && q.data[0] && q.data[0].data) {
-          const row = q.data[0].data;
-          nzRememberAsset(row);
-          return row;
-        }
+        if (q && !q.error && Array.isArray(q.data) && q.data.length && q.data[0] && q.data[0].data) row = q.data[0].data;
       } catch (e) { /* تجاهل */ }
+      if (!row && typeof db.rpc === 'function') {
+        try {
+          const r = await db.rpc('hd_asset_lookup', { p_barcode: up });
+          let d = (r && !r.error) ? r.data : null;
+          if (Array.isArray(d)) d = d[0];
+          if (d) row = d;
+        } catch (e) { /* تجاهل */ }
+      }
+      if (row) { nzRememberAsset(row); return row; }
       return null;
     };
     window.nzFacilityAllowed = function (facId) {
