@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.698";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.699";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8875,13 +8875,13 @@ var qrcode = function() {
       return mins;
     }
 
-    function submitNewTicket(event) {
+    async function submitNewTicket(event) {
       event.preventDefault();
       const track = state.selectedTrack;
       const name = document.getElementById('tkt-requester-name')?.value.trim();
       const phone = document.getElementById('tkt-requester-phone')?.value.trim();
-      const facilityId = document.getElementById('tkt-facility')?.value;
-      const departmentId = document.getElementById('tkt-department')?.value;
+      let facilityId = document.getElementById('tkt-facility')?.value;
+      let departmentId = document.getElementById('tkt-department')?.value;
       const summary = document.getElementById('tkt-summary')?.value.trim();
 
       const missingFields = [];
@@ -9032,6 +9032,16 @@ var qrcode = function() {
       }
 
       const staffAssetBarcode = document.getElementById('tkt-barcode-lookup')?.value.trim() || '';
+      /* .699 — المنشأة والقسم من الأصل نفسه وقت الحفظ لأي دور: مهما حصل في الشاشة من إعادة رسم أو اختيار قديم */
+      try {
+        if (staffAssetBarcode) {
+          let _a699 = null;
+          try { _a699 = window.nzFindAssetByCode(staffAssetBarcode); } catch (eA0) { _a699 = null; }
+          if (!_a699 || !_a699.facilityId) { try { _a699 = await window.nzLookupAssetOnServer(staffAssetBarcode); } catch (eA1) { _a699 = null; } }
+          if (_a699 && _a699.facilityId) facilityId = String(_a699.facilityId);
+          if (_a699 && _a699.departmentId) departmentId = String(_a699.departmentId);
+        }
+      } catch (eF699) { /* تجاهل */ }
       const ticket = {
         id: newId,
         track,
@@ -10200,7 +10210,7 @@ var qrcode = function() {
         'ticketDoc',
         {
           codeLabel: 'رقم المستند',
-          code: String(t.id || ''),
+          code: false,
           period: false,
           scope: getFacilityName(t.facilityId),
           subtitle: String(t.id || '') + ' • ' + (t.status || '') + ' • ' + getFacilityName(t.facilityId),
@@ -13505,7 +13515,8 @@ var qrcode = function() {
       const o = opts || {};
       const K = window.NZPrintKit || {};
       const stamp = K.arStamp ? K.arStamp(new Date()) : '';
-      const rows = [{ k: o.codeLabel || 'رقم التقرير', v: o.code || nzRepCode(key, title) }];
+      /* .699 — رقم المستند المكرر: code:false بيشيل الصف بالكامل بدل ما يعيد رقم التذكرة */
+      const rows = (o.code === false) ? [] : [{ k: o.codeLabel || 'رقم التقرير', v: o.code || nzRepCode(key, title) }];
       if (o.period !== false) {
         const per = (typeof getReportDateRangeText === 'function') ? getReportDateRangeText() : '';
         rows.push({ k: 'الفترة', v: per || 'كل الفترات' });
@@ -15844,6 +15855,27 @@ window.nzAbout = function () {
             try { window.rqRenderDeptDevices(); } catch (e) { /* تجاهل */ }
           }
         }
+        /* .699 — شاشة الموظف تعرض منشأة الأصل نفسه وقسمه قبل الإرسال */
+        try {
+          const _gf699 = document.getElementById('guest-facility');
+          if (_gf699 && a.facilityId) {
+            const hasF699 = [].slice.call(_gf699.options).some(function (o) { return String(o.value) === String(a.facilityId); });
+            if (hasF699) _gf699.value = String(a.facilityId);
+          }
+          const _ds699 = rqEl('rq-dept');
+          if (_ds699 && a.departmentId) {
+            const hasD699 = [].slice.call(_ds699.options).some(function (o) { return String(o.value) === String(a.departmentId); });
+            if (!hasD699) {
+              const _dn699 = (typeof getDepartmentName === 'function' ? getDepartmentName(a.departmentId) : '') || String(a.departmentId);
+              const _o699 = document.createElement('option');
+              _o699.value = String(a.departmentId);
+              _o699.textContent = String(_dn699);
+              _ds699.appendChild(_o699);
+            }
+            _ds699.value = String(a.departmentId);
+          }
+          try { window.rqPreview && window.rqPreview(); } catch (ePv699) { /* تجاهل */ }
+        } catch (eUI699) { /* تجاهل */ }
         const barcode = String(a.barcode || code);
         try {
           if (wantTrack === 'toner_req') { if (typeof window.rqPickPrinter === 'function') window.rqPickPrinter(barcode); }
@@ -16062,7 +16094,9 @@ window.nzAbout = function () {
         const track = rqTrack;
         if (!track) { window.rqShowHome(); return; }
         const summary = rqVal('rq-summary');
-        const departmentId = rqVal('rq-dept');
+        let departmentId = rqVal('rq-dept');
+        /* .699 — المنشأة بتتاخد من الأصل نفسه مش من منشأة المستخدم */
+        let _rqFac699 = String((s && s.facilityId) || rqVal('guest-facility') || '');
         if (!summary) { showBanner('اكتب وصف الطلب قبل الإرسال.', 'error'); return; }
         if (!departmentId) { showBanner('اختر القسم / الإدارة.', 'error'); return; }
 
@@ -16143,6 +16177,17 @@ window.nzAbout = function () {
           });
         }
 
+        /* .699 — لو فيه جهاز/طابعة محددة، المنشأة والقسم من الأصل مش من منشأة الجلسة */
+        try {
+          if (barcode) {
+            let _a699r = null;
+            try { _a699r = window.nzFindAssetByCode(barcode); } catch (eR0) { _a699r = null; }
+            if (!_a699r || !_a699r.facilityId) { try { _a699r = await window.nzLookupAssetOnServer(barcode); } catch (eR1) { _a699r = null; } }
+            if (_a699r && _a699r.facilityId) _rqFac699 = String(_a699r.facilityId);
+            if (_a699r && _a699r.departmentId) departmentId = String(_a699r.departmentId);
+          }
+        } catch (eF699r) { /* تجاهل */ }
+
         /* .694 - فحص وقت الحفظ: أي محاولة لتسجيل طلب على حاجة عليها طلب مفتوح تترفض */
         try {
           const _dupTarget = { barcode: barcode || '', itemName: itemName || '', appId: (track === 'app_issue') ? rqVal('rq-app') : '' };
@@ -16161,7 +16206,7 @@ window.nzAbout = function () {
           track: track,
           requesterName: s.userName,
           requesterPhone: s.phone,
-          facilityId: s.facilityId,
+          facilityId: _rqFac699,
           departmentId: departmentId,
           assetBarcode: barcode,
           assetInfo: barcode ? assetIdentityOf(barcode) : null,
@@ -16220,7 +16265,7 @@ window.nzAbout = function () {
           const _rpc = await window.SB.db.rpc('nz_public_ticket_submit', {
             p_name: rqVal('guest-name') || (s && s.userName) || '',
             p_phone: (window.nzNormPhone ? window.nzNormPhone(rqVal('guest-phone') || (s && s.phone) || '') : (rqVal('guest-phone') || (s && s.phone) || '')),
-            p_facility: (s && s.facilityId) || rqVal('guest-facility'),
+            p_facility: _rqFac699,
             p_track: track,
             p_department: departmentId || null,
             p_summary: summary,
