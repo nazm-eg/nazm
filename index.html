@@ -12484,7 +12484,7 @@ var qrcode = function() {
       const code=document.getElementById('admin-inv-edit-item')?.value;
       const item=(state.inventory||[]).find(x=>x.code===code);
       const reason=document.getElementById('admin-inv-edit-reason')?.value.trim();
-      if(!item || !reason) return showBanner('اختر الصنف واكتب سبب التعديل.','error');
+      if(!item) return showBanner('اختر الصنف الأول.','error');
       const changes={};
       const fields=[
         ['name','admin-inv-edit-name','text'],
@@ -12512,6 +12512,7 @@ var qrcode = function() {
       try {
         /* لو التغيير كله في الموديلات/الأنواع مفيش change set نبعته للسيرفر — السيرفر بيرفض الفاضي.
            بنكتب الربط لوحده وبنسيب التعديل الإداري. */
+        if (Object.keys(changes).length && !reason) return showBanner('اكتب سبب التعديل الإداري (مطلوب لتغيير بيانات الصنف، مش للربط).','error');
         if (Object.keys(changes).length) {
           const {error}=await window.SB.db.rpc('admin_update_inventory_item',{
             p_item_id:code,p_changes:changes,p_reason:reason
@@ -12523,16 +12524,18 @@ var qrcode = function() {
         const tRaw = (document.getElementById('admin-inv-edit-types')?.value || '').trim();
         const clearEl = document.getElementById('admin-inv-edit-clear');
         const clearLink = !!(clearEl && clearEl.checked);
+        let compatErr = '';
         if (mRaw || tRaw || clearLink) {
           const split = (v) => v.split(/[،,]/).map((x) => x.trim()).filter(Boolean);
           const models = clearLink ? [] : split(mRaw);
           const types = clearLink ? [] : split(tRaw);
           const r = (typeof window.nzSetCompatModels === 'function') ? await window.nzSetCompatModels(code, models, types) : null;
-          if (r && r.ok === false) showBanner('التعديل اتحفظ بس ربط الموديلات فشل — جرّب تاني من فورم الصنف.', 'error');
+          if (r && r.ok === false) compatErr = String((r && r.error) || 'فشل الحفظ على السيرفر');
         }
         await refreshInventoryItemFromCloud(code);
         document.getElementById('inventory-admin-edit-form')?.reset();
-        showBanner('تم حفظ التعديل الإداري وتسجيل بياناته في سجل المراجعة.');
+        if (compatErr) showBanner('ربط الموديلات ماحصلش على السيرفر (' + compatErr + ') — الفني مش هيشوف الصنف. جرّب تاني.', 'error');
+        else showBanner('تم حفظ التعديل الإداري وتسجيل بياناته في سجل المراجعة.');
         recordProgramActivity('تعديل إداري لصنف المخزن '+code);
       } catch(e) {
         if (window.nzIsAuthBlocked && window.nzIsAuthBlocked(e)) { window.nzRpcWarn(e, 'التعديل الإداري للصنف'); }
@@ -16381,7 +16384,10 @@ window.nzAbout = function () {
         const s = String(t.status || '');
         return s === 'مغلق' || s.indexOf('تمت استعادة') > -1;
       };
-      const tqIsInProgress = (t) => String(t.status || '') === 'قيد التنفيذ';
+      /* .703 — المستلمة = قيد التنفيذ: الشاشة المبسطة بتحفظ «تم الاستلام» والعدّاد كان بيسأل عن «قيد التنفيذ» */
+      const tqIsInProgress = (t) => !!(t && (t.acceptedAt
+        || String(t.status || '') === 'قيد التنفيذ'
+        || String(t.status || '').indexOf('تم الاستلام') > -1));
 
       // ===== «جديد»: التذكرة اللي الفني لسه ما فتحهاش (على مستوى كل مستخدم وعلى هذا الجهاز) =====
       const TQ_SEEN_KEY = 'nz_tq_seen_v1';
@@ -16654,6 +16660,8 @@ window.nzAbout = function () {
         const s = state.session || {};
         const nowStr = getCurrentFormattedDateTime();
         t.status = 'قيد التنفيذ';
+        t.acceptedAt = nowStr;
+        t.acceptedBy = s.userName || 'فريق الدعم الفني';
         t.assignee = s.userName || 'فريق الدعم الفني';
         t.assigneeUserId = s.userId || '';
         if (!Array.isArray(t.history)) t.history = [];
@@ -18252,8 +18260,19 @@ window.nzAbout = function () {
       window.nzSaveInventoryItem = async function (item) {
         const db = window.SB && window.SB.db;
         if (!db) throw new Error('اتصال قاعدة البيانات غير جاهز — الرصيد مااتغيرش.');
+        /* .703 — upsert للصف كامل من نسخة محلية كان بيمسح ربط الموديلات. بنقرا صف السيرفر ونحافظ على الربط. */
+        let cur = null;
+        try {
+          const q = await db.from('hd_records').select('data').eq('collection', 'inventory').eq('id', item.code).maybeSingle();
+          if (!q.error && q.data && q.data.data) cur = q.data.data;
+        } catch (e0) { cur = null; }
+        const merged = Object.assign({}, cur || {}, item);
+        if (cur) {
+          if (!Array.isArray(item.compatibleModels)) merged.compatibleModels = Array.isArray(cur.compatibleModels) ? cur.compatibleModels : [];
+          if (!Array.isArray(item.compatibleTypes)) merged.compatibleTypes = Array.isArray(cur.compatibleTypes) ? cur.compatibleTypes : [];
+        }
         const r = await db.from('hd_records').upsert(
-          [{ collection: 'inventory', id: item.code, data: item }], { onConflict: 'collection,id' });
+          [{ collection: 'inventory', id: item.code, data: merged }], { onConflict: 'collection,id' });
         if (r.error) throw new Error('مش قادر أحفظ الرصيد على السيرفر: ' + r.error.message);
         return true;
       };
@@ -19530,7 +19549,8 @@ window.nzFacItemsLoad = async function () {
           }
         } catch (e) {
           keepLocal();
-          return { ok: true, persisted: false, error: (e && e.message) || String(e) };
+          /* .703 — الحفظ المحلي مش نجاح: ok:false عشان الشاشة تقول الحقيقة */
+          return { ok: false, persisted: false, error: (e && e.message) || String(e) };
         }
         keepLocal();
         return { ok: true, persisted: false };
