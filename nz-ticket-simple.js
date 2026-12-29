@@ -1133,17 +1133,31 @@
     if (/تابلت|لوحي/.test(x)) return 'تابلت';
     return x;
   }
-  /* .671 — الربط بموديل المكنة بس (compatibleModels). النوع/العائلة مش ربط:
-     كان الجهاز B235 بيعرض أصناف LaserJet Pro M12A وXerox B235 اللي مش بتتركب عليه. */
+  /* .705 — قاعدة الفلترة (قرار منير، الخيار أ):
+     موديل موجود → تطابق الموديل زي ما هي. موديل فاضي → ننزل لعائلة نوع الجهاز.
+     والأصناف المربوطة بعائلة النوع (compatibleTypes) بقت تظهر كمان. */
   function fitsDevice(it, asset) {
     if (!asset) return true;
     const models = Array.isArray(it.compatibleModels) ? it.compatibleModels : [];
-    if (!models.length) return false;
-    const model = String(asset.model || '').trim();
-    if (!model) return false;
+    const types = Array.isArray(it.compatibleTypes) ? it.compatibleTypes : [];
+    if (!models.length && !types.length) return false;   /* مش مربوط بأي حاجة */
     const norm = function (v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' '); };
-    const m = norm(model);
-    return models.some(function (x) { return norm(x) === m; });
+    const model = norm(asset.model);
+    const fam = norm(deviceFamily(asset.type));
+    if (model && models.some(function (x) { return norm(x) === model; })) return true;
+    if (fam && types.some(function (x) { return norm(x) === fam; })) return true;
+    return false;
+  }
+  /* سطر توضيحي: الجهاز اللي موديله فاضي بيعرض أصناف نوعه */
+  function srTypeNote(t) {
+    try {
+      const asset = deviceOf(t);
+      if (!asset) return '';
+      if (String(asset.model || '').trim()) return '';
+      const fam = deviceFamily(asset.type);
+      if (!fam) return '';
+      return '<div class="nzt-sr-warn" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8">الجهاز مسجل من غير موديل — الأصناف المعروضة لنوع الجهاز (' + esc(fam) + ') مش لموديله.</div>';
+    } catch (e) { return ''; }
   }
   function deviceLabel(t) {
     const a = deviceOf(t);
@@ -1269,6 +1283,7 @@
       '<button type="button"' + LK + ' onclick="window.nztEditStore(\'' + esc(t.id) + '\')" class="nzt-sr-btn" style="background:#0f766e;color:#ffffff;border-color:#0f766e' + (LOCKED ? ';opacity:.5' : '') + '">محتاج طلب من المخزن</button>' +
       '<div id="nzt-sr-form" class="hidden nzt-sr-form">' +
         srUnlinkedNote(t) +
+        srTypeNote(t) +
         '<div class="nzt-sr-lbl">الصنف</div>' +
         '<select id="nzt-sr-item" class="nzt-sr-input">' + invOptions(r && r.itemId, deviceOf(t)) + '</select>' +
         '<div class="nzt-sr-lbl">الكمية</div>' +
