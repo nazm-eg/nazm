@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.693";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.694";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -15431,20 +15431,71 @@ window.nzAbout = function () {
       }
       window.nzOpenTicketFor = nzOpenTicketFor;
 
-      /* تنبيه واضح: على الجهاز ده طلب مفتوح — مع اختيار إنه يكمّل أو يرجعلها */
-      function nzShowOpenTicketNotice(barcode) {
-        const box = rqEl('rq-dev-card');
-        if (!box) return;
-        const t = nzOpenTicketFor(barcode);
-        if (!t) { box.innerHTML = '<p class="text-[11px] text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 font-bold">تم اختيار الجهاز — البيانات هتتسجل في الطلب.</p>'; return; }
-        box.innerHTML = '<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 space-y-2">' +
-          '<div class="text-[12px] font-extrabold text-amber-900">على الجهاز ده طلب مفتوح رقم ' + String(t.id || '') + ' بتاريخ ' + String(t.createdAt || '') + '</div>' +
-          '<div class="text-[11px] text-amber-800">' + (String(t.summary || '').slice(0, 80)) + '</div>' +
-          '<div class="flex flex-wrap gap-2">' +
-            '<button type="button" onclick="window.nzOpenExistingTicket(\'' + String(t.id || '') + '\')" class="px-3 py-2 rounded-xl bg-amber-700 text-white text-[11px] font-extrabold">افتح الطلب القديم</button>' +
-            '<button type="button" onclick="document.getElementById(\'rq-dev-card\').innerHTML=\'<p class=&quot;text-[11px] text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 font-bold&quot;>تمام — الطلب الجديد هيتسجل على نفس الجهاز.</p>\'" class="px-3 py-2 rounded-xl border border-amber-400 bg-white text-amber-900 text-[11px] font-extrabold">كمّل طلب جديد</button>' +
-          '</div></div>';
+      /* .694 - قاعدة واحدة لكل المسارات: فيه طلب مفتوح على نفس الأصل/الصنف؟ مفيش طلب جديد */
+      function nzDupIsOpen(t) {
+        if (!t) return false;
+        var st = String(t.status || '');
+        return !(st.indexOf('\u0645\u063a\u0644\u0642') > -1 || st.indexOf('\u062a\u0645\u062a \u0627\u0633\u062a\u0639\u0627\u062f\u0629') > -1);
       }
+      function nzOpenTicketMatches(t, target) {
+        if (!nzDupIsOpen(t)) return false;
+        var bc = String((target && target.barcode) || '').trim();
+        if (bc && String(t.assetBarcode || '') === bc) return true;
+        var nm = String((target && target.itemName) || '').trim();
+        if (nm && String(t.itemName || '').trim() === nm) return true;
+        var appId = String((target && target.appId) || '').trim();
+        if (appId && t.appInfo && String(t.appInfo.appId || '') === appId) return true;
+        return false;
+      }
+      function nzOpenTicketForTarget(target) {
+        var list = (state.tickets || []).filter(function (t) { return nzOpenTicketMatches(t, target); });
+        return list[0] || null;
+      }
+      window.nzOpenTicketForTarget = nzOpenTicketForTarget;
+      /* الجلسة ممكن تكون ماسحة جزء من التذاكر (زائر): بنسأل السيرفر كمان قبل ما نسمح */
+      window.nzFetchOpenForTarget = async function (target) {
+        var local = nzOpenTicketForTarget(target);
+        if (local) return local;
+        var bc = String((target && target.barcode) || '').trim();
+        if (!bc || !window.SB || !window.SB.db) return null;
+        try {
+          var r = await window.SB.db.from('hd_records').select('data').eq('collection', 'tickets').eq('data->>assetBarcode', bc).limit(20);
+          if (!r.error && Array.isArray(r.data)) {
+            r.data.forEach(function (row) {
+              var t = row && row.data;
+              if (!t || !t.id) return;
+              state.tickets = state.tickets || [];
+              if (!state.tickets.some(function (x) { return String(x.id) === String(t.id); })) state.tickets.push(t);
+            });
+          }
+        } catch (e) { /* تجاهل */ }
+        return nzOpenTicketForTarget(target);
+      };
+
+      /* تنبيه واضح: على الجهاز ده طلب مفتوح — مع اختيار إنه يكمّل أو يرجعلها */
+      /* .694 - مفيش «كمّل طلب جديد»: طلب مفتوح = الطلب ده هو اللي بيتفتح */
+      function nzShowOpenTicketNotice(barcode, target) {
+        const box = rqEl('rq-dev-card');
+        if (!box) return false;
+        const t = nzOpenTicketForTarget(target || { barcode: barcode });
+        if (!t) return false;
+        const kind = (target && target.itemName) ? 'الصنف ده' : 'الجهاز ده';
+        box.innerHTML = '<div class="rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-2 space-y-2" data-nz-dup="' + String(t.id || '') + '">' +
+          '<div class="text-[12px] font-extrabold text-amber-900">مش مسموح بطلب جديد — فيه طلب مفتوح على ' + kind + '</div>' +
+          '<div class="text-[11px] font-bold text-amber-900" dir="auto">رقم ' + String(t.id || '') + ' &middot; بتاريخ ' + String(t.createdAt || '') + '</div>' +
+          '<div class="text-[11px] text-amber-800">' + (String(t.summary || '').slice(0, 90)) + '</div>' +
+          '<div><button type="button" onclick="window.nzOpenExistingTicket(\'' + String(t.id || '') + '\')" class="px-3 py-2 rounded-xl bg-amber-700 text-white text-[11px] font-extrabold">افتح الطلب المفتوح</button></div>' +
+          '</div>';
+        return true;
+      }
+      /* المسارات بتستدعي دي: بتمنع الكارت وبتعرض صندوق الطلب المفتوح */
+      function nzBlockIfOpen(target) {
+        const t = nzOpenTicketForTarget(target);
+        if (!t) return false;
+        try { nzShowOpenTicketNotice(String((target && target.barcode) || ''), target); } catch (e) { /* تجاهل */ }
+        return true;
+      }
+      window.nzBlockIfOpen = nzBlockIfOpen;
       window.nzOpenExistingTicket = function (id) {
         try {
           if (typeof window.openTicketDetailsModal === 'function') { window.openTicketDetailsModal(String(id)); return; }
@@ -15464,9 +15515,13 @@ window.nzAbout = function () {
           const _b = document.querySelector('#rq-dev-list button[data-barcode="' + String(barcode) + '"]');
           window.__rqPickedLabel = _b ? String(_b.getAttribute('data-label') || '') : '';
         } catch (eL) { window.__rqPickedLabel = ''; }
-        const _openT = !!nzOpenTicketFor(barcode);
-        nzShowOpenTicketNotice(barcode);
-        if (!_openT) { try { rqRenderDeviceCard(barcode); } catch (eC) { /* تجاهل */ } }
+        const _openT = nzBlockIfOpen({ barcode: barcode });
+        if (!_openT) {
+          try { rqRenderDeviceCard(barcode); } catch (eC) { /* تجاهل */ }
+          window.nzFetchOpenForTarget({ barcode: barcode }).then(function (t) {
+            if (t) { try { nzShowOpenTicketNotice(barcode, { barcode: barcode }); } catch (eD3) { /* تجاهل */ } }
+          }).catch(function () { /* تجاهل */ });
+        }
         try { window.rqPreview && window.rqPreview(); } catch (eP) { /* تجاهل */ }
         const box = rqEl('rq-dev-list');
         if (box) {
@@ -15515,7 +15570,13 @@ window.nzAbout = function () {
             });
           }
         } catch (e) { /* تجاهل */ }
-        rqRenderDeviceCard(barcode);
+        /* .694 - نفس فحص الطابعة: طلب مفتوح = صندوق الطلب المفتوح، مفيش كارت ولا طلب جديد */
+        if (!nzBlockIfOpen({ barcode: barcode })) {
+          rqRenderDeviceCard(barcode);
+          window.nzFetchOpenForTarget({ barcode: barcode }).then(function (t) {
+            if (t) { try { nzShowOpenTicketNotice(barcode, { barcode: barcode }); } catch (eD2) { /* تجاهل */ } }
+          }).catch(function () { /* تجاهل */ });
+        }
         try { const l = rqEl('rq-dev-list'); if (l) l.classList.add('hidden'); } catch (e) { /* تجاهل */ }
         try { const c = rqEl('rq-dev-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); } catch (e) { /* تجاهل */ }
       };
@@ -15530,7 +15591,7 @@ window.nzAbout = function () {
           rqUnregistered = false;
           const input = rqEl('rq-device');
           if (input && input.value !== a.barcode) input.value = a.barcode;
-          rqRenderDeviceCard(a.barcode);
+          if (typeof window.rqPickDevice === 'function') { window.rqPickDevice(a.barcode); } else { rqRenderDeviceCard(a.barcode); }
         } else {
           rqRenderDeviceCard('', raw);
         }
@@ -15969,6 +16030,19 @@ window.nzAbout = function () {
             status: 'جاري التوقف'
           });
         }
+
+        /* .694 - فحص وقت الحفظ: أي محاولة لتسجيل طلب على حاجة عليها طلب مفتوح تترفض */
+        try {
+          const _dupTarget = { barcode: barcode || '', itemName: itemName || '', appId: (track === 'app_issue') ? rqVal('rq-app') : '' };
+          let _dupT = nzOpenTicketForTarget(_dupTarget);
+          if (!_dupT) { try { _dupT = await window.nzFetchOpenForTarget(_dupTarget); } catch (eD) { _dupT = null; } }
+          if (_dupT) {
+            try { nzShowOpenTicketNotice(String(_dupTarget.barcode || ''), _dupTarget); } catch (eS) { /* تجاهل */ }
+            try { const _c = rqEl('rq-dev-card'); if (_c && _c.scrollIntoView) _c.scrollIntoView({ block: 'center' }); } catch (eC2) { /* تجاهل */ }
+            showBanner('مش مسموح بتسجيل طلب جديد: فيه طلب مفتوح رقم ' + String(_dupT.id || '') + ' على نفس ' + (track === 'hw_fault' ? 'الجهاز' : 'الصنف') + ' — افتح الطلب المفتوح وكمّل عليه.', 'error');
+            return;
+          }
+        } catch (eGuard) { /* تجاهل */ }
 
         const ticket = {
           id: newId,
