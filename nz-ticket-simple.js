@@ -296,10 +296,18 @@
     steps.forEach(function (s, si) {
       const isCurrent = (si === lastIdx) && !closed;
       const cls = s.reject ? 'reject' : (isCurrent ? 'current' : 'done');
+      /* .687 — حالة الخطوة بتبان بكلمة: خلص / الحالي / مرفوض */
+      const _stLbl = s.reject ? 'مرفوض' : (isCurrent ? 'الحالي' : 'خلص');
+      const _stFg = s.reject ? '#be123c' : (isCurrent ? '#b45309' : '#0f766e');
+      const _stBg = s.reject ? '#ffe4e6' : (isCurrent ? '#fef3c7' : '#ccfbf1');
+      const _stBd = s.reject ? '#fecdd3' : (isCurrent ? '#fde68a' : '#99f6e4');
       h += '<div class="nzt-tl-step ' + cls + '">' +
         '<div class="nzt-tl-ico">' + tlIconFor(s.title) + '</div>' +
-        '<div class="nzt-tl-body">' +
-          '<div class="nzt-tl-title">' + tlCodes(esc(s.title)) + '</div>' +
+        '<div class="nzt-tl-body" style="flex:1 1 auto">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">' +
+            '<div class="nzt-tl-title" style="flex:1 1 auto">' + tlCodes(esc(s.title)) + '</div>' +
+            '<span style="flex:0 0 auto;font-size:10.5px;font-weight:900;color:' + _stFg + ';background:' + _stBg + ';border:1px solid ' + _stBd + ';border-radius:999px;padding:2px 8px;margin-top:1px">' + _stLbl + '</span>' +
+          '</div>' +
           (s.who ? '<div class="nzt-tl-who">' + esc(s.who) + (s.role ? ' — ' + esc(s.role) : '') + '</div>' : '') +
           (s.note ? '<div class="nzt-tl-note">' + esc(s.note) + '</div>' : '') +
           '<div class="nzt-tl-date">' + esc(fullStamp(s.at)) + '</div>' +
@@ -309,8 +317,11 @@
       const fut = t.acceptedAt ? 'خلصت واتقفلت أو متوقفة على حاجة' : 'تم الاستلام';
       h += '<div class="nzt-tl-step future">' +
         '<div class="nzt-tl-ico">' + NZT_TL_ICON.wait + '</div>' +
-        '<div class="nzt-tl-body">' +
-          '<div class="nzt-tl-title">' + esc(fut) + '</div>' +
+        '<div class="nzt-tl-body" style="flex:1 1 auto">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">' +
+            '<div class="nzt-tl-title" style="flex:1 1 auto">' + esc(fut) + '</div>' +
+            '<span style="flex:0 0 auto;font-size:10.5px;font-weight:900;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 8px;margin-top:1px">جاي</span>' +
+          '</div>' +
           '<div class="nzt-tl-date">الخطوة الجاية</div>' +
         '</div></div>';
     }
@@ -621,6 +632,15 @@
     const t = ticketOf(ticketId);
     if (!t) return;
     if (kind === 'workorder') {
+      /* .687 — مفيش تكرار: لو أمر الشغل موجود أصلاً، نفتح معاينته بدل ما نسجل نفس الحركة تاني */
+      if (t.workOrder) {
+        try {
+          if (typeof window.nzWoPreview === 'function') window.nzWoPreview(t.id);
+          else if (typeof window.nzWoPrint === 'function') window.nzWoPrint(t.id);
+        } catch (e) { /* تجاهل */ }
+        banner('فيه أمر شغل بالفعل على التذكرة دي — ' + String(t.workOrder.id || ''));
+        return;
+      }
       if (typeof window.nzWoPrint === 'function') { try { window.nzWoPrint(t.id); } catch (e) { /* تجاهل */ } }
       t.waitingOn = { type: 'workorder', at: nowStr(), detail: 'أمر شغل — قيد التنفيذ' };
       pushHistory(t, 'أمر شغل — اترفع للتنفيذ');
@@ -704,10 +724,13 @@
  const parts = _parts.length ? _parts : items.filter(function (x) { return x && x.code; });
  const wrap = document.createElement('div');
  wrap.id = 'nzt-part-modal';
- wrap.style.cssText = 'position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+ /* .687 — الفورم بيفتح جوه شاشة التذكرة نفسها بدل نافذة فوقها */
+ const _host = document.getElementById('tq-ticket-body');
+ if (_host) { wrap.style.cssText = 'margin:0 0 12px;padding:0'; }
+ else { wrap.style.cssText = 'position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px'; }
  wrap.innerHTML = '<div style="width:100%;max-width:32rem;background:#fff;border-radius:18px;padding:18px;font-family:Cairo,system-ui;box-shadow:0 25px 50px -12px rgba(0,0,0,.3)">'
    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-weight:800;color:#134e4a;font-size:15px">محتاج قطعة غيار</div>'
-   + '<button type="button" onclick="document.getElementById(&quot;nzt-part-modal&quot;).remove()" style="border:0;background:#f1f5f9;border-radius:10px;width:32px;height:32px;cursor:pointer">✕</button></div>'
+   + '<button type="button" onclick="document.getElementById(&quot;nzt-part-modal&quot;).remove()" style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:5px 10px;font-size:11px;font-weight:800;color:#334155;cursor:pointer">← رجوع</button></div>'
    + '<div style="font-size:11px;color:#64748b;margin-bottom:10px">التذكرة ' + String(t.id) + '</div>'
    + '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">القطعة</label>'
    + '<select id="nzt-part-item" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">'
@@ -730,7 +753,8 @@
    + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" onclick="window.nztPartSave(&quot;' + String(t.id) + '&quot;)" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:10px;font-weight:800;font-size:13px;cursor:pointer">تسجيل القطعة</button>'
    + '<button type="button" onclick="document.getElementById(&quot;nzt-part-modal&quot;).remove()" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer">إلغاء</button></div>'
    + '</div>';
- document.body.appendChild(wrap);
+ if (_host) { _host.insertBefore(wrap, _host.firstChild); try { _host.scrollIntoView({ block: 'start' }); } catch (e1) { /* تجاهل */ } }
+ else { document.body.appendChild(wrap); }
  if (!items.length) nztPartLoadItems();
  };
  window.nztPartSave = function (ticketId) {
@@ -1402,19 +1426,22 @@
       '</div>';
 
     h += woBlock(t);
-    if (t.acceptedAt) h += storeCard(t);
+    /* .687 — مفيش بلوك «طلب من المخزن» ثابت: بيظهر بس لو الفني طلبه أو فيه طلب مسجل */
+    if (t.acceptedAt && (t.storeDraft || linkedRequests(t).length)) h += storeCard(t);
 
-    h += '<button type="button" onclick="window.nztToggleTimeline(\'' + esc(t.id) + '\')" class="w-full mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer">' +
-      '<span class="text-[11.5px] font-extrabold text-teal-950">الخط الزمني \u00B7 ' + timelineSteps(t).length + ' خطوات</span>' +
-      '<span id="nzt-car" class="text-sm font-black text-slate-400">\u2304</span></button>' +
-      '<div id="nzt-timeline" class="hidden mt-2 rounded-2xl border border-slate-200 bg-white p-3">' + timelineHtml(t, { compact: true }) +
-      '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold py-2.5 cursor-pointer">\uD83D\uDDA8\uFE0F طباعة الخط الزمني</button></div>';
+    /* .687 — الخط الزمني مفتوح على طول وبعنوان مقروء + شيب عدد الخطوات (كان سطر صغير مقفول) */
+    h += '<div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px">' +
+        '<span style="font-size:15px;font-weight:900;color:#0b2545">الخط الزمني</span>' +
+        '<span style="flex:0 0 auto;font-size:11.5px;font-weight:900;color:#0f766e;background:#ccfbf1;border:1px solid #99f6e4;border-radius:999px;padding:3px 10px">' + timelineSteps(t).length + ' خطوات</span>' +
+      '</div>' +
+      '<div id="nzt-timeline" style="margin-top:8px;border:1px solid #e2e8f0;border-radius:18px;background:#fff;padding:13px 13px 11px">' + timelineHtml(t, { compact: true }) +
+      '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full mt-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold py-2.5 cursor-pointer">' + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-left:5px"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>' + ' طباعة الخط الزمني</button></div>';
 
     if (closed) {
       h += '<div class="mt-3">' + waitingChip(w) + '</div>';
       body.innerHTML = h;
-      actions.innerHTML = '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-teal-700 text-teal-800 text-sm font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة الخط الزمني</button>' +
-        '<button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-slate-400 bg-white text-slate-800 text-sm font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة البلاغ</button>' +
+      actions.innerHTML = '<button type="button" onclick="window.nztPrint && window.nztPrint(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-teal-700 text-teal-800 text-sm font-extrabold cursor-pointer">' + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-left:5px"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>' + ' طباعة الخط الزمني</button>' +
+        '<button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-3 rounded-2xl border border-slate-400 bg-white text-slate-800 text-sm font-extrabold cursor-pointer">' + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-left:5px"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>' + ' طباعة البلاغ</button>' +
         '<button type="button" onclick="tqShowQueue && tqShowQueue()" class="w-full mt-2 px-4 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 cursor-pointer">رجوع إلى الطلبات</button>' +
         cancelDeleteBlock(t);
       return;
@@ -1436,9 +1463,16 @@
     if (!accepted) {
       body.innerHTML = h;
       actions.innerHTML =
-        '<button type="button" onclick="window.nztAccept(\'' + esc(t.id) + '\')" class="w-full rounded-2xl bg-teal-800 text-white text-[15px] font-black py-3.5 cursor-pointer shadow">استلام التذكرة</button>' +
-        '<div class="mt-2 text-center text-[10px] font-bold text-slate-500">أول ما تستلمها بتتحول لـ«تم الاستلام» وتخرج من التذاكر النشطة.</div>' +
-        '<div class="mt-3">' + storeCard(t, true) + '</div>' +
+        /* .687 — الزرار بقى فعل واضح: بعرض الشاشة، أيقونة كبيرة، وخط مقروء (مش معتمد على كلاسات Tailwind) */
+        '<button type="button" onclick="window.nztAccept(\'' + esc(t.id) + '\')" style="display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:70px;border:0;border-radius:20px;background:#0f766e;color:#fff;font-family:Cairo,system-ui,sans-serif;font-size:17px;font-weight:900;line-height:1.25;cursor:pointer;box-shadow:0 12px 24px rgba(15,118,110,.34)">' +
+          '<span style="flex:0 0 44px;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:900">' + '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/></svg>' + '</span>' +
+          '<span style="text-align:right;min-width:0">' +
+            '<span style="display:block">استلام التذكرة</span>' +
+            '<span style="display:block;font-size:11.5px;font-weight:700;color:#ccfbf1;margin-top:3px">الخطوة اللي عليك — أول ما تستلمها تتحول لـ«تم الاستلام»</span>' +
+          '</span>' +
+        '</button>' +
+        '<div style="margin-top:8px;text-align:center;font-size:11px;font-weight:700;color:#64748b;line-height:1.6">أول ما تستلمها بتتحول لـ«تم الاستلام» وتخرج من التذاكر النشطة.</div>' +
+        /* .687 — البلوك المقفول «استلم التذكرة الأول» اتشال: مفيش حاجة قاعد في الشاشة من غير طلب */
         waitingChip(w) +
         /* التحويل متاح من أول لحظة — مش مستني حد يستلم */
         (function(){ try { return transferBlock(t); } catch (e) { try { console.error('[nzt] transferBlock failed:', e && e.message); } catch (x) { } return ''; } })() +
@@ -1448,7 +1482,7 @@
     }
 
     /* .597 — الطباعة متاحة والتذكرة مفتوحة، مش بعد الإغلاق بس */
-    h += '<div class="mt-3"><button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-2.5 rounded-2xl border border-slate-400 bg-white text-slate-800 text-[13px] font-extrabold cursor-pointer">\uD83D\uDDA8\uFE0F طباعة البلاغ</button></div>';
+    h += '<div class="mt-3"><button type="button" onclick="window.printTicketById && window.printTicketById(\'' + esc(t.id) + '\')" class="w-full px-4 py-2.5 rounded-2xl border border-slate-400 bg-white text-slate-800 text-[13px] font-extrabold cursor-pointer">' + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-left:5px"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>' + ' طباعة البلاغ</button></div>';
     /* .671 — الاختيارات الأربعة فوق الشاشة تحت الحالة مباشرة (كانت تحت خالص والفني بينزل يدور عليها)،
        وأول واحد بقى «محتاج طلب من المخزن» — «صرف من المخزن» لفظ أمين المخزن بس. */
     const nzChoices = '<div class="text-[12px] font-black text-teal-950 text-right mt-1 mb-1.5">أنت واقف على إيه؟</div>' +
@@ -1850,10 +1884,10 @@
       st.id = 'nzt-tl-css';
       st.textContent = [
         '.nzt-tl{position:relative;margin-top:4px}',
-        '.nzt-tl-step{display:flex;gap:10px;padding-bottom:14px;position:relative;align-items:flex-start}',
+        '.nzt-tl-step{display:flex;gap:11px;padding-bottom:16px;position:relative;align-items:flex-start}',
         '.nzt-tl-step:last-child{padding-bottom:0}',
-        '.nzt-tl-step:not(:last-child)::before{content:"";position:absolute;right:14px;top:32px;bottom:0;width:2px;background:#e2e8f0}',
-        '.nzt-tl-ico{position:relative;z-index:1;flex:0 0 30px;width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#fff}',
+        '.nzt-tl-step:not(:last-child)::before{content:"";position:absolute;right:16px;top:36px;bottom:2px;width:2px;background:#e2e8f0}',
+        '.nzt-tl-ico{position:relative;z-index:1;flex:0 0 34px;width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#fff;font-size:16px}',
         '.nzt-tl-step.current .nzt-tl-ico{background:#fef3c7;color:#b45309;box-shadow:0 0 0 3px #fde68a}',
         '.nzt-tl-step.reject .nzt-tl-ico{background:#e11d48;color:#fff}',
         '.nzt-tl-step.future{opacity:.45}',
