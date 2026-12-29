@@ -7550,8 +7550,10 @@ var qrcode = function() {
          قبل كده كان الفورم بيختفي عنه خالص، وبيظهر لمدير النظام اللي السيرفر بيرفضه. */
       const _rk641 = (typeof normalizeRoleKey === 'function') ? normalizeRoleKey(state.session.role) : String(state.session.role || '');
       const _isFacStore641 = _rk641 === 'facility_storekeeper';
+      /* .710 — نفس توسيع isInventoryStorekeeper: مدير النظام عنده admin_panel + inventory_manage */
+      const _isInvAdmin710 = hasPermission('admin_panel') && hasPermission('inventory_manage');
       const canOperateInventory = state.session.mode === 'staff' &&
-        (window.nzIsStoreRole() || _isFacStore641) && (hasPermission('inventory_manage') || _isFacStore641);
+        (window.nzIsStoreRole() || _isFacStore641 || _isInvAdmin710) && (hasPermission('inventory_manage') || _isFacStore641);
       const invForm = document.getElementById('inventory-add-item-form');
       if (invForm) {
         invForm.classList.toggle('hidden', !canOperateInventory);
@@ -12462,7 +12464,10 @@ var qrcode = function() {
     function isInventoryStorekeeper() {
       /* الدور نفسه هو الصلاحية: أمين المخزن بيتقبل بالدور حتى لو مصفوفة الصلاحيات فاضية
          (الحسابات الجديدة كانت بتتحفظ من غير صلاحيات فبتتقفل من شغلها). */
-      return state.session.mode === 'staff' && window.nzIsStoreRole();
+      /* .710 — مدير النظام كمان: السيرفر (hd_is_warehouse_operator) بيقبل admin_panel + inventory_manage،
+         وكان الكلاينت وحده بيقفله. */
+      return state.session.mode === 'staff' &&
+        (window.nzIsStoreRole() || (hasPermission('admin_panel') && hasPermission('inventory_manage')));
     }
     function isInventoryAdmin() {
       return state.session.mode === 'staff' && hasPermission('admin_panel');
