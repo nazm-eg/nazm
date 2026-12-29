@@ -6811,6 +6811,24 @@ var qrcode = function() {
       return state.presence.find((r) => String(r.id) === String(id)) || null;
     }
 
+    /* نطاق الوجود: مدير النطام والمشرف العام يشوفوا الكل، وأي دور تاني منشآته بس.
+       مابنستخدمش inSessionFacilities هنا: الدالة دي بتعتبر facility_manager وstorekeeper وdigital_transformation
+       «أدوار عامة» لأغراض التذاكر والأصول، وده هو اللي كان بيخلي الوجود متسرب. */
+    function nzPresenceScopeOk(fac) {
+      try {
+        const s0 = state.session || {};
+        const role = (typeof normalizeRoleKey === 'function') ? (normalizeRoleKey(s0.role) || normalizeRoleKey(s0.roleLabel)) : String(s0.role || '');
+        if (role === 'admin' || role === 'branch_supervisor') return true;
+        const mine = [];
+        if (Array.isArray(s0.facilityIds)) s0.facilityIds.forEach(function (x) { if (x) mine.push(String(x)); });
+        if (s0.facilityId) mine.push(String(s0.facilityId));
+        const f = String(fac || '');
+        if (!f) return false;
+        return mine.indexOf(f) > -1;
+      } catch (e) { return false; }
+    }
+    window.__nzPresenceScopeOk = nzPresenceScopeOk;
+
     function nzPresenceOnlineList() {
       const now = Date.now();
       const seen = new Map();
@@ -6834,7 +6852,10 @@ var qrcode = function() {
         const t = Date.parse((d && d.lastSeenAt) || '');
         return isFinite(t) ? now - t : Infinity;
       };
-      const rows = (window.__nzPresenceRows || []).filter((r) => r && r.data && r.data.lastSeenAt);
+      /* عزل الوجود بالمنشأة — نفس قاعدة نطاق الجلسة المستخدمة في التقارير والتذاكر:
+         مدير النطام والمشرف العام يشوفوا الكل، وأي دور تاني يشوف منشآته بس. */
+      const _presScopeOk = (fac) => { try { return (typeof window.__nzPresenceScopeOk === 'function') ? window.__nzPresenceScopeOk(fac) : true; } catch (e) { return true; } };
+      const rows = (window.__nzPresenceRows || []).filter((r) => r && r.data && r.data.lastSeenAt && _presScopeOk(r.data.facilityId));
       const usersWithDevice = new Set(rows.filter((r) => r.data.deviceId).map((r) => String(r.data.userId)));
       rows.forEach((r) => add(r.id, r.data, !usersWithDevice.has(String(r.data.userId)), r));
       const own = nzPresenceOwnRow();
@@ -6980,7 +7001,7 @@ var qrcode = function() {
       const rowId = nzPresenceRowId();
       if (!rowId) return;
       if (!Array.isArray(state.presence)) state.presence = [];
-      const nowIso = new Date().toISOString();
+      const nowIso = nzGeoServerIso();   /* (د) وقت السيرفر مش وقت الجهاز */
       let facName = s.facilityId || '';
       try { facName = getFacilityName(s.facilityId); } catch (e) { /* تجاهل */ }
       const row = nzPresenceOwnRow();
@@ -7004,6 +7025,7 @@ var qrcode = function() {
       const mine = nzPresenceOwnRow();
       nzPresencePush(mine);
       nzRenderPresence();
+      try { nzGeoStart(); } catch (eG) { /* تجاهل */ }
     }
 
     // كتابة صف الحضور للسيرفر فورًا (مش مستنية دورة المزامنة)
@@ -7036,6 +7058,81 @@ var qrcode = function() {
       try { await nzPresencePush(row); } catch (e) { /* ignore */ }
     }
     window.nzPresenceMarkOffline = nzPresenceMarkOffline;
+
+    /* ---------- (\u0628) \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u0645\u0648\u0642\u0639 \u0623\u0648\u062a\u0648\u0645\u0627\u062a\u064a\u0643\u06cc\u0627 ----------
+       \u0642\u0628\u0644 \u0643\u062f\u0647 \u0627\u0644\u0645\u0648\u0642\u0639 \u0643\u0627\u0646 \u0628\u064a\u062a\u0642\u0631\u0627 \u0628\u0633 \u0645\u0639 \u0645\u0633\u062d \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0648\u0632\u0631\u0627\u0631 \u0627\u0644\u062a\u0642\u0627\u0637 \u0641\u064a \u0634\u0627\u0634\u0629 \u0627\u0644\u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a.
+       \u062f\u0644\u0648\u0642\u062a\u064a: \u0642\u0631\u0627\u064a\u0629 \u0639\u0646\u062f \u0627\u0644\u062f\u062e\u0648\u0644 + \u0643\u0644 5 \u062f\u0642\u0627\u064a\u0642 \u0648\u0627\u0644\u062a\u0627\u0628 \u0638\u0627\u0647\u0631\u060c \u0648\u0627\u0644\u0646\u062a\u064a\u062c\u0629 \u062a\u062a\u0643\u062a\u0628 \u0639\u0644\u0649 \u0635\u0641 \u0627\u0644\u0648\u062c\u0648\u062f \u0641\u0648\u0631\u064b\u0627. */
+    const NZ_GEO_INTERVAL_MS = 5 * 60 * 1000;
+    window.__nzGeo = { at: 0, denied: false, last: null };
+
+    function nzGeoServerIso() {
+      const skew = Number(window.__nzPresenceSkewMs) || 0;
+      return new Date(Date.now() + skew).toISOString();
+    }
+    function nzGeoBadge(on, msg) {
+      try {
+        let el = document.getElementById('nz-geo-badge');
+        if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'nz-geo-badge';
+          el.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:9999;max-width:min(22rem,calc(100vw - 24px));background:#7f1d1d;color:#fff;border-radius:12px;padding:8px 12px;font-size:11.5px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25);line-height:1.6';
+          document.body.appendChild(el);
+        }
+        el.textContent = '\u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0642\u0641\u0648\u0644 \u2014 ' + (msg || '\u0641\u0639\u0651\u0644\u0647 \u0645\u0646 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0639\u0634\u0627\u0646 \u0627\u0644\u062d\u0636\u0648\u0631 \u064a\u062a\u0633\u062c\u0644 \u0628\u0645\u0648\u0642\u0639\u0643');
+      } catch (e) { /* \u062a\u062c\u0627\u0647\u0644 */ }
+    }
+    function nzGeoWrite(pos) {
+      try {
+        const row = nzPresenceOwnRow();
+        window.__nzGeo.at = Date.now(); window.__nzGeo.last = pos; window.__nzGeo.denied = false;
+        nzGeoBadge(false);
+        if (!row) return;
+        row.lat = pos.lat; row.lon = pos.lon; row.acc = pos.acc;
+        row.geoAt = nzGeoServerIso();
+        row.geoDenied = false;
+        try { nzPresencePush(row); } catch (e1) { }
+        nzRenderPresence();
+      } catch (e) { /* \u062a\u062c\u0627\u0647\u0644 */ }
+    }
+    function nzGeoDenied(errText) {
+      try {
+        window.__nzGeo.denied = true; window.__nzGeo.at = Date.now();
+        const row = nzPresenceOwnRow();
+        if (row) { row.geoDenied = true; row.geoAt = nzGeoServerIso(); try { nzPresencePush(row); } catch (e1) { } }
+        nzGeoBadge(true, errText);
+      } catch (e) { /* \u062a\u062c\u0627\u0647\u0644 */ }
+    }
+    function nzGeoRead() {
+      if (!navigator.geolocation) { nzGeoDenied('\u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0645\u0634 \u0628\u064a\u062f\u0639\u0645 \u062a\u062d\u062f\u064a\u062f \u0627\u0644\u0645\u0648\u0642\u0639'); return; }
+      try {
+        navigator.geolocation.getCurrentPosition(
+          function (p) { nzGeoWrite({ lat: +Number(p.coords.latitude).toFixed(6), lon: +Number(p.coords.longitude).toFixed(6), acc: Math.round(p.coords.accuracy || 0) }); },
+          function (e) { if (e && e.code === 1) nzGeoDenied('\u0625\u0630\u0646 \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0631\u0641\u0648\u0636'); },
+          { enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 }
+        );
+      } catch (e) { /* \u062a\u062c\u0627\u0647\u0644 */ }
+    }
+    function nzGeoStart() {
+      try {
+        const s0 = state.session || {};
+        if (s0.mode !== 'staff' || s0.demo) return;
+        if (window.__nzGeoStarted) return;
+        window.__nzGeoStarted = true;
+        const tick = function () {
+          if (document.hidden) return;
+          /* \u0644\u0648 \u0627\u0644\u0625\u0630\u0646 \u0645\u0631\u0641\u0648\u0636 \u0645\u0627\u0646\u0632\u0646\u0651\u0634 \u0639\u0644\u0649 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0643\u0644 \u0634\u0648\u064a\u0629 \u2014 \u0645\u062d\u0627\u0648\u0644\u0629 \u0643\u0644 \u0646\u0635 \u0633\u0627\u0639\u0629 */
+          if (window.__nzGeo.denied && Date.now() - (window.__nzGeo.at || 0) < 30 * 60 * 1000) return;
+          if (Date.now() - (window.__nzGeo.at || 0) < NZ_GEO_INTERVAL_MS - 5000) return;
+          nzGeoRead();
+        };
+        tick();
+        setInterval(tick, 60 * 1000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+      } catch (e) { /* \u062a\u062c\u0627\u0647\u0644 */ }
+    }
+    window.nzGeoStart = nzGeoStart;
+    window.nzGeoRead = nzGeoRead;
 
     async function nzPresenceRefresh() {
       const s = nzPresenceSession();
@@ -17160,7 +17257,9 @@ window.nzAbout = function () {
             if (!uid || !nm || seen[uid]) return; seen[uid] = 1;
             real.push({ userId: uid, name: nm, role: role || '', roleLabel: roleLabel || '', facilityId: fac || '', facilityIds: fac ? [fac] : [], branchIds: [], departmentId: '' });
           };
-          (Array.isArray(state.presence) ? state.presence : []).forEach((r) => add(r.userId, r.name, r.role, r.roleLabel, r.facilityId));
+          (Array.isArray(state.presence) ? state.presence : [])
+            .filter((r) => { try { return (typeof window.__nzPresenceScopeOk === 'function') ? window.__nzPresenceScopeOk(r.facilityId) : true; } catch (e) { return true; } })
+            .forEach((r) => add(r.userId, r.name, r.role, r.roleLabel, r.facilityId));
           (Array.isArray(state.missions) ? state.missions : []).forEach((r) => add(r.userId, r.userName || r.name, r.role, r.roleLabel, r.facilityId));
           if (real.length) return real;
         } catch (e) { /* تجاهل */ }
@@ -17939,7 +18038,7 @@ window.nzAbout = function () {
           if (typeof showBanner === 'function') showBanner('الجهاز مش في السجل — المسح اترفض.', 'error');
           return null;
         }
-        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date()), demo: !!isDemo, pos: null, facilityId: asset.facilityId || me.facilityId || null,
+        const scan = { id: 'S-' + Date.now() + '-' + Math.floor(Math.random() * 1000), userId: me.userId, barcode, at: fmtAt(new Date(Date.now() + (Number(window.__nzPresenceSkewMs) || 0))), demo: !!isDemo, pos: null, facilityId: asset.facilityId || me.facilityId || null,
           assetType: asset.type || '', assetBrand: asset.brand || '', assetWhere: deviceWhere(asset) || '', assetSnapshot: { type: asset.type || '', brand: asset.brand || '', facilityId: asset.facilityId || '', departmentId: asset.departmentId || '', room: asset.room || '', building: asset.building || '', floor: asset.floor || '' } };
         data.scans.push(scan);
         write(data);
@@ -24326,21 +24425,49 @@ window.nzFacItemsLoad = async function () {
           } else { r.noGeo += 1; noGeo += 1; }
         });
         errands.forEach(function (x) { const k = x.userId || '—'; if (map[k]) map[k].errands += 1; });
+        /* (\u0647\u0640) \u0622\u062e\u0631 \u0645\u0648\u0642\u0639 \u0645\u0633\u062c\u0644 \u0644\u0643\u0644 \u0645\u0648\u0638\u0641 \u2014 \u0645\u0646 \u0635\u0641 \u0627\u0644\u0648\u062c\u0648\u062f (\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a) \u0648\u0625\u0644\u0627 \u0645\u0646 \u0622\u062e\u0631 \u0645\u0633\u062d\u0629 \u0628\u0645\u0648\u0642\u0639.
+           \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0633\u0645\u0647\u0627 \u00ab\u0627\u0644\u062d\u0636\u0648\u0631 \u0648\u0627\u0644\u0645\u0648\u0627\u0642\u0639\u00bb \u0648\u0645\u0643\u0627\u0646\u0634 \u0641\u064a\u0647\u0627 \u0623\u064a \u0625\u062d\u062f\u0627\u062b\u064a\u0627\u062a \u062e\u0627\u0644\u0635 \u2014 \u062f\u0644\u0648\u0642\u062a\u064a \u0628\u062a\u0639\u0631\u0636\u0647\u0627. */
+        const presByUser = {};
+        (Array.isArray(state.presence) ? state.presence : []).forEach(function (p) {
+          const k = String(p.userId || '');
+          if (!k || !scopeOk(p.facilityId)) return;
+          const lat = Number(p.lat), lon = Number(p.lon);
+          if (!isFinite(lat) || !isFinite(lon)) return;
+          const at = String(p.geoAt || p.lastSeenAt || '');
+          if (!presByUser[k] || at > presByUser[k].at) presByUser[k] = { lat: lat, lon: lon, at: at, acc: Number(p.acc) || 0 };
+        });
+        let withPos = 0;
+        Object.keys(map).forEach(function (k) {
+          const r = map[k];
+          let pp = presByUser[k] || null;
+          if (!pp) {
+            const lastScan = scans.filter(function (sc) { return String(sc.userId) === k && sc.pos && isFinite(Number(sc.pos.lat)); })
+              .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0];
+            if (lastScan) pp = { lat: Number(lastScan.pos.lat), lon: Number(lastScan.pos.lon), at: String(lastScan.at || ''), acc: Number(lastScan.pos.acc) || 0 };
+          }
+          if (pp) {
+            const g = nzFacGeo(r.facilityId);
+            if (g) pp.dist = nzGeoDist(pp.lat, pp.lon, g.lat, g.lon);
+            r.pos = pp; withPos += 1;
+          }
+        });
         const rows = Object.keys(map).map(function (k) { const r = map[k]; r.daysN = Object.keys(r.days).length; return r; })
           .sort(function (a, b) { return b.scans - a.scans; });
         const byFac = nzGrp(rows, (r) => facName(r.facilityId));
         const screen = '<div class="grid grid-cols-2 gap-2">' + kpi('موظفين', rows.length) + kpi('مسحات', scans.length) + '</div>' +
           '<div class="grid grid-cols-2 gap-2">' + kpi('مسحات بره نطاق المنشأة', outside) + kpi('مسحات من غير موقع', noGeo) + '</div>' +
+          '<div class="grid grid-cols-2 gap-2">' + kpi('موظفين بموقع مسجل', withPos) + kpi('موظفين من غير موقع', Math.max(0, rows.length - withPos)) + '</div>' +
           (rows.length ? wrap('الموظفون (' + rows.length + ')', rows.map((r) => line(e(r.name),
             e(facName(r.facilityId)) + ' • ' + r.daysN + ' يوم حضور • أول مسح ' + (r.first ? fmtAt(r.first) : '—') + ' • آخر مسح ' + (r.last ? fmtAt(r.last) : '—') +
-            (r.errands ? ' • مأموريات ' + r.errands : '') + (r.outside ? ' • بره النطاق ' + r.outside : ''),
-            r.scans + ' مسحة')).join('')) : wrap('الموظفون', '<div class="text-[11px] text-slate-500">مفيش سجلات حضور في الفترة دي.</div>')) +
+            (r.errands ? ' • مأموريات ' + r.errands : '') + (r.outside ? ' • بره النطاق ' + r.outside : '') +
+            (r.pos ? ' • آخر موقع ' + (r.pos.at ? fmtAt(r.pos.at) : '—') + (isFinite(r.pos.dist) ? ' (على بعد ' + r.pos.dist + ' م)' : '') : ' • مفيش موقع مسجل'),
+            r.scans + ' مسحة' + (r.pos ? '<br><a href="https://maps.google.com/?q=' + r.pos.lat + ',' + r.pos.lon + '" target="_blank" rel="noopener" style="font-size:10px;font-weight:800;color:#0f766e;text-decoration:underline">افتح الخريطة</a>' : ''))).join('')) : wrap('الموظفون', '<div class="text-[11px] text-slate-500">مفيش سجلات حضور في الفترة دي.</div>')) +
           nzGrpLines('الحضور حسب المنشأة', byFac, rows.length) +
           (outRows.length ? wrap('مسحات بره نطاق المنشأة (' + outRows.length + ')', outRows.slice(0, 50).map((x) =>
             line(e(x.who), e(x.fac) + ' • ' + fmtAt(x.at), x.d + ' م')).join('')) : '');
-        const print = ptable(['الموظف', 'المنشأة', 'المسحات', 'أيام الحضور', 'أول مسح', 'آخر مسح', 'مأموريات', 'مسحات بره النطاق', 'بدون موقع'],
-          rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.daysN, r.first ? fmtAt(r.first) : '—', r.last ? fmtAt(r.last) : '—', r.errands, r.outside, r.noGeo]))
-            .concat([trow(['<b>الإجمالي</b>', '<b>' + rows.length + ' موظف</b>', '<b>' + scans.length + '</b>', '', '', '', '<b>' + rows.reduce((a, r) => a + r.errands, 0) + '</b>', '<b>' + outside + '</b>', '<b>' + noGeo + '</b>'])])) +
+        const print = ptable(['الموظف', 'المنشأة', 'المسحات', 'أيام الحضور', 'أول مسح', 'آخر مسح', 'آخر موقع', 'مأموريات', 'مسحات بره النطاق', 'بدون موقع'],
+          rows.map((r) => trow([e(r.name), e(facName(r.facilityId)), r.scans, r.daysN, r.first ? fmtAt(r.first) : '—', r.last ? fmtAt(r.last) : '—', r.pos ? (fmtAt(r.pos.at) + (isFinite(r.pos.dist) ? ' — ' + r.pos.dist + ' م' : '')) : '—', r.errands, r.outside, r.noGeo]))
+            .concat([trow(['<b>الإجمالي</b>', '<b>' + rows.length + ' موظف</b>', '<b>' + scans.length + '</b>', '', '', '', '', '<b>' + rows.reduce((a, r) => a + r.errands, 0) + '</b>', '<b>' + outside + '</b>', '<b>' + noGeo + '</b>'])])) +
           ptable(['المنشأة', 'عدد الموظفين'], Object.keys(byFac).sort((a, b) => byFac[b] - byFac[a]).map((k) => trow([e(k), byFac[k]])).concat([trow(['<b>الإجمالي</b>', '<b>' + rows.length + '</b>'])])) +
           (outRows.length ? '<h2>مسحات بره نطاق المنشأة</h2>' + ptable(['الموظف', 'المنشأة', 'الوقت', 'المسافة'],
             outRows.slice(0, 200).map((x) => trow([e(x.who), e(x.fac), fmtAt(x.at), x.d + ' م (النطاق ' + x.radius + ' م)']))) : '');
@@ -25270,6 +25397,36 @@ window.nzFacItemsLoad = async function () {
   }
   window.__geoApplyStored = geoApplyStored;
   window.__geoPersist = geoPersist;
+
+  /* ---------- ترحيل إحداثيات المنشآت من الجهاز للسيرفر ----------
+     الإحداثيات كانت محفوظة في localStorage بس، فالحكم «داخل/خارج المنشأة» كان بيختلف من موبايل لموبايل.
+     بنرفعها مرة واحدة لسجل المنشأة على السيرفر (مدير النطام بس) ومن بعدها السيرفر هو المصدر. */
+  function nzGeoMigrateLocalOnce() {
+    try {
+      if (localStorage.getItem(GEO_KEY + '_migrated_at')) return;
+      const s0 = state.session || {};
+      if (s0.mode !== 'staff' || s0.demo) return;
+      if (!(state.facilities || []).length) return;
+      if (typeof hasPermission === 'function' && !hasPermission('admin_panel')) return;
+      const map = geoStored();
+      if (!Object.keys(map).length) { try { localStorage.setItem(GEO_KEY + '_migrated_at', new Date().toISOString()); } catch (e0) { } return; }
+      let moved = 0;
+      (state.facilities || []).forEach((f) => {
+        if (hasCoords(f)) return;
+        const g = map[f.id];
+        if (!g || g.lat === undefined || g.lon === undefined) return;
+        f.lat = Number(g.lat); f.lon = Number(g.lon); f.radius = Number(g.radius) || 150; moved += 1;
+      });
+      if (moved) {
+        if (window.markCloudSyncPendingAndSync) { try { window.markCloudSyncPendingAndSync(); } catch (e1) { } }
+        try { recordProgramActivity('ترحيل إحداثيات ' + moved + ' منشأة من الجهاز للسيرفر'); } catch (e2) { }
+        showBanner('تم رفع إحداثيات ' + moved + ' منشأة من الجهاز للسيرفر.');
+      }
+      try { localStorage.setItem(GEO_KEY + '_migrated_at', new Date().toISOString()); } catch (e3) { }
+    } catch (e) { /* تجاهل */ }
+  }
+  window.__nzGeoMigrate = nzGeoMigrateLocalOnce;
+  [3000, 9000, 20000].forEach(function (ms) { setTimeout(function () { try { nzGeoMigrateLocalOnce(); } catch (e) { /* تجاهل */ } }, ms); });
   try { geoApplyStored(); } catch (e) { /* تجاهل */ }
   document.addEventListener('DOMContentLoaded', function () { try { geoApplyStored(); window.geoRenderFacilities && window.geoRenderFacilities(); } catch (e) { /* تجاهل */ } });
 
@@ -25347,6 +25504,14 @@ window.nzFacItemsLoad = async function () {
     window.geoRenderFacilities();
     if ($('geo-fac-hint')) $('geo-fac-hint').textContent = 'تم الحفظ: ' + f.lat + ' / ' + f.lon + ' — نطاق ' + f.radius + ' متر.';
     showBanner('تم حفظ إحداثيات ' + f.name);
+    /* ماينفعش نقول «تم الحفظ» والإحداثيات لسه ماوصلتش السيرفر — كانت بتتحفظ على الجهاز بس بصمت. */
+    setTimeout(function () {
+      try {
+        const pend = (typeof window.nzSyncPending === 'function') ? window.nzSyncPending() : null;
+        const left = pend && pend.facilities ? (Number(pend.facilities.up) || 0) : 0;
+        if (left > 0) showBanner('الإحداثيات اتحفظت على الجهاز بس وماوصلتش السيرفر — راجع الاتصال واضغط «حفظ» تاني.', 'error');
+      } catch (e) { /* تجاهل */ }
+    }, 2500);
   };
 
   function buildGeoCard() {
