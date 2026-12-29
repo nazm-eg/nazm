@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.686";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.687";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1091,6 +1091,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
     <style>
       .nav-scroll { scrollbar-width: none; -ms-overflow-style: none; }
       .nav-scroll::-webkit-scrollbar { display: none; }
+      /* .687 — المحتوى مايدخلش ورا الهيدر/الشريط، والشريط يفضل فوق المحتوى
+         (شكوى منير: «الأيقونات والهيدر بتاع الأيقونات كله ورا النافذة») */
+      #main-top-nav { position: sticky !important; z-index: 60 !important; background: #fff !important; }
+      header { position: relative; z-index: 70; }
+      [data-tab-panel] { padding-top: 4px; scroll-margin-top: 150px; }
+      #nz-guard-card { margin: 10px 0; padding: 16px; border: 2px solid #f59e0b; border-radius: 16px; background: #fffbeb; color: #78350f; font-weight: 800; text-align: center; }
+      #nz-err-bar { position: fixed; inset-inline: 10px; bottom: 10px; z-index: 2147483600; background: #7f1d1d; color: #fff;
+        border-radius: 14px; padding: 10px 14px; font: 800 12px/1.5 system-ui,sans-serif; direction: rtl; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: none; }
+      #nz-err-bar button { margin-inline-start: 10px; background: #fff; color: #7f1d1d; border: 0; border-radius: 9px; padding: 5px 12px; font-weight: 900; cursor: pointer; }
     </style>
 
     <!-- المحتوى الرئيسي -->
@@ -26036,8 +26045,18 @@ window.nzFacItemsLoad = async function () {
     if (!el) {
       el = document.createElement('div');
       el.id = 'wo-preview';
-      el.className = 'fixed inset-0 z-[90] bg-slate-900/50 overflow-y-auto p-3';
-      document.body.appendChild(el);
+      /* .687 — أمر الشغل بيفتح جوه شاشة التذكرة نفسها (منير: مفيش نوافذ تانية).
+         بنحطه أول الشاشة المفتوحة؛ ولو مفيش شاشة تذكرة مفتوحة بنرجع للمودال القديم. */
+      const host = document.getElementById('tq-ticket-body') || document.getElementById('modal-ticket-body');
+      if (host) {
+        el.className = 'mb-3';
+        host.insertBefore(el, host.firstChild);
+        try { host.scrollIntoView({ block: 'start' }); } catch (e0) { /* تجاهل */ }
+      } else {
+        el.className = 'fixed inset-0 bg-slate-900/50 overflow-y-auto p-3';
+        el.style.zIndex = '2147483100';
+        document.body.appendChild(el);
+      }
     }
     return el;
   }
@@ -26070,7 +26089,7 @@ window.nzFacItemsLoad = async function () {
         (isDraft ? '<div class="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-2 text-[11px] font-bold text-amber-900">مسودة — مش متبعتة لأي مسؤول. اضغط «إرسال» لما تكون متأكد.</div>' : '') +
       '</div>' +
       '<div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">' +
-        '<button type="button" onclick="window.nzWoClosePreview&&window.nzWoClosePreview()" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-extrabold cursor-pointer">إغلاق</button>' +
+        '<button type="button" onclick="window.nzWoClosePreview&&window.nzWoClosePreview()" class="px-4 py-2 rounded-xl border border-slate-400 bg-white text-slate-800 text-xs font-extrabold cursor-pointer">← رجوع للتذكرة</button>' +
         '<button type="button" onclick="window.nzWoEdit&&window.nzWoEdit(\'' + esc(t.id) + '\')" class="px-4 py-2 rounded-xl border border-indigo-600 text-indigo-800 text-xs font-extrabold cursor-pointer">تعديل</button>' +
         '<button type="button" onclick="window.nzWoDispatch&&window.nzWoDispatch(\'' + esc(t.id) + '\')" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">إرسال</button>' +
       '</div>' +
@@ -28978,7 +28997,7 @@ window.nzUserReqExecute = async function (ticketId) {
 window.nzForcePasswordChange = function () {
   return new Promise(function (resolve) {
     let el = document.getElementById('nz-must-change');
-    if (!el) { el = document.createElement('div'); el.id = 'nz-must-change'; el.className = 'fixed inset-0 z-[120] bg-slate-950/85 flex items-center justify-center p-4'; document.body.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'nz-must-change'; el.className = 'fixed inset-0 bg-slate-950/85 flex items-center justify-center p-4'; el.style.zIndex = '2147483300'; document.body.appendChild(el); }
     el.innerHTML = '<div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-3">' +
       '<div class="font-extrabold text-teal-950">لازم تغيّر كلمة السر قبل ما تكمل</div>' +
       '<div class="text-[12px] text-slate-600">كلمة السر اللي دخلت بيها مبدئية. اختار كلمة سر جديدة لنفسك (8 أحرف على الأقل).</div>' +
@@ -31682,5 +31701,121 @@ window.nzRefreshFacilities = async function () {
   document.addEventListener('change', clear, true);
 })();
 </script>
+
+  <script>
+  /* ===== .687 — حرس الرسم: مايفضلش فيه شاشة فاضية بيضا من غير سبب ===== */
+  (function () {
+    var BUILD = (function () {
+      try { return (window.NAZM_BUILD_HTML || (document.body && document.body.dataset.build) || ''); } catch (e) { return ''; }
+    })();
+
+    function bar(msg) {
+      try {
+        var b = document.getElementById('nz-err-bar');
+        if (!b) {
+          b = document.createElement('div');
+          b.id = 'nz-err-bar';
+          b.innerHTML = '<span id="nz-err-txt"></span><button type="button" id="nz-err-x">إخفاء</button>';
+          document.body.appendChild(b);
+          b.querySelector('#nz-err-x').onclick = function () { b.style.display = 'none'; };
+        }
+        b.querySelector('#nz-err-txt').textContent = 'حصل خطأ في الشاشة: ' + String(msg).slice(0, 150) + (BUILD ? ' — نسخة ' + BUILD : '');
+        b.style.display = 'block';
+      } catch (e) {}
+    }
+    window.nzErrBar = bar;
+
+    window.addEventListener('error', function (ev) {
+      try { bar((ev && ev.message) ? ev.message : 'خطأ غير معروف'); } catch (e) {}
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      try {
+        var r = ev && ev.reason;
+        bar((r && (r.message || r)) ? (r.message || r) : 'وعد مرفوض');
+      } catch (e) {}
+    });
+
+    /* لو الشاشة اتفتحت وفضلت فاضية: كارت واضح + إعادة محاولة بدل البياض */
+    window.nzPanelGuard = function (tab) {
+      setTimeout(function () {
+        try {
+          var p = document.querySelector('[data-tab-panel="' + tab + '"]');
+          if (!p || p.classList.contains('hidden')) return;
+          var txt = (p.innerText || '').replace(/\s+/g, ' ').trim();
+          if (txt.length >= 40) { var old = p.querySelector('#nz-guard-card'); if (old) old.remove(); return; }
+          if (p.querySelector('#nz-guard-card')) return;
+          var card = document.createElement('div');
+          card.id = 'nz-guard-card';
+          card.innerHTML = '<div style="font-size:15px">الشاشة ما اترسمتش — اضغط «إعادة المحاولة»</div>'
+            + '<div style="font-size:11px;margin-top:4px;opacity:.75">' + (BUILD ? 'نسخة ' + BUILD : '') + '</div>';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'إعادة المحاولة';
+          btn.style.cssText = 'margin-top:10px;padding:10px 18px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-weight:900;font-size:13px;cursor:pointer';
+          btn.onclick = function () {
+            try {
+              card.remove();
+              if (typeof window.switchTab === 'function') window.switchTab(tab);
+              setTimeout(function () {
+                var p2 = document.querySelector('[data-tab-panel="' + tab + '"]');
+                if (!p2 || (p2.innerText || '').trim().length < 40) { location.href = location.pathname + '?fix=' + Date.now(); }
+              }, 1200);
+            } catch (e) { location.href = location.pathname + '?fix=' + Date.now(); }
+          };
+          card.appendChild(btn);
+          p.insertBefore(card, p.firstChild);
+        } catch (e) {}
+      }, 900);
+    };
+
+    /* نلفّ switchTab: أي تنقّل يمر على الحرس */
+    try {
+      /* .687 — الشريط العلوي (nz-globalbar) ثابت فوق كل حاجة (z=2147483000)،
+         فكانت شريط التبويبات بتلزق وراه ومش بتبان. بنلزقها تحته بالظبط. */
+      function syncNavTop() {
+        try {
+          var g = document.getElementById('nz-globalbar');
+          var n = document.getElementById('main-top-nav');
+          if (!n) return;
+          var h = 0;
+          if (g) {
+            var cs = getComputedStyle(g);
+            var b = g.getBoundingClientRect();
+            if (cs.display !== 'none' && cs.visibility !== 'hidden' && b.height > 4 && b.height < 160) h = Math.round(b.height);
+          }
+          n.style.setProperty('top', h + 'px', 'important');
+        } catch (e) {}
+      }
+      window.nzSyncNavTop = syncNavTop;
+      window.addEventListener('resize', syncNavTop);
+      window.addEventListener('scroll', syncNavTop, { passive: true });
+      setTimeout(syncNavTop, 300);
+      setTimeout(syncNavTop, 1500);
+      try { document.addEventListener('DOMContentLoaded', syncNavTop); } catch (e) {}
+
+      var _st = window.switchTab;
+      if (typeof _st === 'function' && !_st.__nzGuarded) {
+        var wrapped = function (t) {
+          var r;
+          try { r = _st.apply(this, arguments); }
+          finally { try { window.nzPanelGuard(t); } catch (e) {} }
+          return r;
+        };
+        wrapped.__nzGuarded = true;
+        window.switchTab = wrapped;
+      }
+    } catch (e) {}
+
+    try {
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(function () { try { window.nzPanelGuard((window.state && state.activeTab) || 'tickets'); } catch (e) {} }, 1600);
+      } else {
+        document.addEventListener('DOMContentLoaded', function () {
+          setTimeout(function () { try { window.nzPanelGuard((window.state && state.activeTab) || 'tickets'); } catch (e) {} }, 1600);
+        });
+      }
+    } catch (e) {}
+  })();
+  </script>
 </body>
 </html>
