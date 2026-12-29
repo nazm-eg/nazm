@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.685";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.686";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -15605,12 +15605,25 @@ window.nzAbout = function () {
           } catch (e) { /* تجاهل */ }
         }
         if (!a) {
-          showBanner('الأصل مش موجود — الكود (' + code + ') مش مسجّل. اكتبه في خانة الباركود أو اختار الجهاز من القايمة.', 'error');
+          /* .686 — الموظف مش قادر يقرأ الأصول من السيرفر، فبدل ما نقول «الأصل مش موجود»
+             بنكمّل بالكود المقروء والطلب بيتسجل بيه. لو الكود مش شكله كود أصل، بنقولها بصراحة. */
+          const looksLikeAsset = /^AST-[A-Z0-9\-]+$/.test(up);
+          if (!looksLikeAsset) {
+            showBanner('ده مش باركود أصل — الكود (' + code + '). امسح ملصق الجهاز أو اكتب الكود في الخانة.', 'error');
+            return false;
+          }
+          if (rqTrack !== 'hw_fault') window.rqOpenTrack('hw_fault');
           try {
             const inp = rqEl('rq-device');
-            if (inp) { inp.value = code; inp.focus(); if (inp.scrollIntoView) inp.scrollIntoView({ block: 'center' }); }
+            if (inp) { inp.value = code; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+            if (typeof window.rqPickDevice === 'function') window.rqPickDevice(code);
           } catch (e) { /* تجاهل */ }
-          return false;
+          showBanner('اتقرأ باركود الأصل ' + code + ' — هيتسجل في الطلب. اكتب وصف العطل وابعت.');
+          try {
+            const sm = rqEl('rq-summary');
+            if (sm) setTimeout(function () { try { sm.focus(); sm.scrollIntoView({ block: 'center' }); } catch (e) { /* تجاهل */ } }, 250);
+          } catch (e) { /* تجاهل */ }
+          return true;
         }
         const isPrinter = String(a.type || '').indexOf('طابعة') > -1;
         const wantTrack = (isPrinter && rqTrack === 'toner_req') ? 'toner_req' : 'hw_fault';
