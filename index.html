@@ -21708,7 +21708,9 @@ window.nzFacItemsLoad = async function () {
             ? ('تمت إضافة ' + name + ' بالكود ' + code + ' ورصيده الابتدائي ' + initQty + ' ' + unit + '.')
             : ('اتحفظ الصنف على الجهاز بس — إضافته لقاعدة البيانات فشلت: ' + (dbError || 'مفيش اتصال')), persisted ? 'ok' : 'error');
         }
-        if (editing) { curItem = code; formOpen = false; paintItem(); }
+        /* .711 — كان بيقرأ متغير editing اللي معرّف جوه paintItem بس، فبعد أي حفظ ناجح
+           كان بيرمي ReferenceError ويطلع بانر خطأ والفورم مايقفلش. الصح: curItem (فاضي = إضافة). */
+        if (curItem) { curItem = code; formOpen = false; paintItem(); }
         else { if (window.scItemExit) window.scItemExit(); }
       };
       window.scItemLabelHtml = function (code) {
