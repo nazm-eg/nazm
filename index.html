@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.700";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.701";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8643,7 +8643,7 @@ var qrcode = function() {
       try {
         const id = String(facId || '');
         if (!id) return true;
-        if (typeof hasPermission === 'function' && hasPermission('admin_panel')) return true;
+        /* .701 — مفيش استثناء لمدير النظام: كل واحد يشتغل على منشآته بس */
         const list = (typeof myFacilityList === 'function') ? myFacilityList() : [];
         if (list.some(function (f) { return String(f && f.id) === id; })) return true;
         const s = state.session || {};
@@ -8702,24 +8702,20 @@ var qrcode = function() {
         try { if (typeof selectTrack === 'function') selectTrack('hw_fault'); } catch (e) { /* تجاهل */ }
       }
 
+      /* .701 — قاعدة منير: التذكرة تتبع منشأة اللي بيفتحها. جهاز من منشأة تانية = رفض من الأول،
+         مفيش تبديل منشأة ومفيش تذكرة. (مفيش استثناء لمدير النظام دلوقتي) */
       const facId = String(a.facilityId || '');
       if (facId) {
-        /* .695 — المنشأة ممكن تكون مش في القايمة: مدير النظام بتتضاف عنده، وغيره رسالة واضحة */
-        if (!nzFacilityOption(facId)) {
-          if (window.nzFacilityAllowed(facId)) {
-            window.nzFacilityOptionForce(facId, a);
-          } else {
-            const fname = (typeof getFacilityName === 'function' ? getFacilityName(facId) : '')
-              || String(a.facilityName || a.facility_name || '') || facId;
-            showBanner('الأصل ' + (a.barcode || '') + ' تابع لمنشأة (' + fname + ') — مش من منشآتك، فمش هتقدر تفتح عليه تذكرة من هنا. كلّم مدير النظام.', 'error');
-            return false;
-          }
+        const _facSel701 = document.getElementById('tkt-facility');
+        const _myFac701 = String((_facSel701 && _facSel701.value) || (state.session && state.session.facilityId) || '');
+        const _allowed701 = (typeof window.nzFacilityAllowed === 'function') ? window.nzFacilityAllowed(facId) : true;
+        if (_myFac701 && (String(facId) !== _myFac701 || !_allowed701)) {
+          const an = (typeof getFacilityName === 'function' ? getFacilityName(facId) : '') || String(a.facilityName || a.facility_name || '') || facId;
+          const mn = (typeof getFacilityName === 'function' ? getFacilityName(_myFac701) : '') || _myFac701;
+          showBanner('مش هينفع تفتح تذكرة على الجهاز ' + (a.barcode || '') + ': تبع «' + an + '» وإنت شغال على «' + mn + '». التذكرة بتتسجل على منشأتك — كلّم الدعم الفني لو الجهاز اتنقل.', 'error');
+          return false;
         }
-        const facSel = document.getElementById('tkt-facility');
-        if (facSel && facSel.value !== facId) {
-          facSel.value = facId;
-          try { onTicketFacilityChanged(); } catch (e) { /* تجاهل */ }
-        }
+        if (!_myFac701 && !nzFacilityOption(facId)) { window.nzFacilityOptionForce(facId, a); }
       }
 
       const deptId = String(a.departmentId || '');
@@ -9032,16 +9028,20 @@ var qrcode = function() {
       }
 
       const staffAssetBarcode = document.getElementById('tkt-barcode-lookup')?.value.trim() || '';
-      /* .699 — المنشأة والقسم من الأصل نفسه وقت الحفظ لأي دور: مهما حصل في الشاشة من إعادة رسم أو اختيار قديم */
+      /* .701 — وقت الحفظ: الجهاز لازم يكون من نفس منشأة التذكرة، وإلا مفيش تسجيل خالص */
       try {
         if (staffAssetBarcode) {
-          let _a699 = null;
-          try { _a699 = window.nzFindAssetByCode(staffAssetBarcode); } catch (eA0) { _a699 = null; }
-          if (!_a699 || !_a699.facilityId) { try { _a699 = await window.nzLookupAssetOnServer(staffAssetBarcode); } catch (eA1) { _a699 = null; } }
-          if (_a699 && _a699.facilityId) facilityId = String(_a699.facilityId);
-          if (_a699 && _a699.departmentId) departmentId = String(_a699.departmentId);
+          let _a701 = null;
+          try { _a701 = window.nzFindAssetByCode(staffAssetBarcode); } catch (eA0) { _a701 = null; }
+          if (!_a701 || !_a701.facilityId) { try { _a701 = await window.nzLookupAssetOnServer(staffAssetBarcode); } catch (eA1) { _a701 = null; } }
+          if (_a701 && _a701.facilityId && String(_a701.facilityId) !== String(facilityId)) {
+            const an = (typeof getFacilityName === 'function' ? getFacilityName(_a701.facilityId) : '') || String(_a701.facilityId);
+            const mn = (typeof getFacilityName === 'function' ? getFacilityName(facilityId) : '') || String(facilityId);
+            showBanner('التذكرة ما اتسجلتش: الجهاز تبع «' + an + '» وإنت بتسجل على «' + mn + '». اختار جهاز من منشأتك أو غيّر المنشأة.', 'error');
+            return;
+          }
         }
-      } catch (eF699) { /* تجاهل */ }
+      } catch (eF701) { /* تجاهل */ }
       const ticket = {
         id: newId,
         track,
@@ -10109,8 +10109,8 @@ var qrcode = function() {
         ['رقم التذكرة', `${t.id}`],
         ['المسار', TRACK_LABELS[t.track] || t.track || '-'],
         ['الحالة', t.status || '-'],
-        ['المنشأة', getFacilityName(t.facilityId)],
-        ['القسم', getDepartmentName(t.departmentId)],
+        ['المنشأة', getFacilityName(t.facilityId) || '—'],
+        ['القسم', getDepartmentName(t.departmentId) || '—'],
         ['مقدم الطلب', `${t.requesterName || '-'}${t.requesterPhone ? ' (' + t.requesterPhone + ')' : ''}`],
         ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
         ['منفذ الإغلاق', (function () {
@@ -10140,13 +10140,14 @@ var qrcode = function() {
         '</tbody></table>';
       const idn = assetIdentityOf(t.assetBarcode, t.assetInfo);
       const hasDevice = Boolean(String(idn.barcode || idn.type || idn.serial || idn.model || '').trim());
+      /* .701 — مفيش صفوف فاضية بالشرطة في الطبعة: الصف اللي ملوش قيمة مبيتطبعش */
       const deviceRows = [
-        ['نوع الجهاز', idn.type || '-'],
-        ['الماركة / الموديل', [idn.brand, idn.model].filter(Boolean).join(' — ') || '-'],
-        ['الرقم المسلسل', idn.serial || '-'],
-        ['باركود الأصل', idn.barcode || '-'],
-        ['مكان الجهاز', assetLocationText(idn) || '-']
-      ];
+        ['نوع الجهاز', idn.type || ''],
+        ['الماركة / الموديل', [idn.brand, idn.model].filter(Boolean).join(' — ')],
+        ['الرقم المسلسل', idn.serial || ''],
+        ['باركود الأصل', idn.barcode || ''],
+        ['مكان الجهاز', assetLocationText(idn) || '']
+      ].filter(function (r) { return String(r[1] || '').trim(); });
       const deviceHtml = hasDevice
         ? '<div class="card" style="margin-bottom:6px"><b>بيانات الجهاز:</b></div>' +
           '<table><tbody>' +
@@ -10154,16 +10155,19 @@ var qrcode = function() {
           '</tbody></table>'
         : '';
       const solution = String(t.solution || '').trim();
-      const repairHtml = '<div class="card"><b>وصف الإصلاح:</b><br/>' +
-        (solution ? escapeEquipmentHtml(solution) : '<span>لم يُسجل بعد</span>') +
-        (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
-        '</div>';
+      const _closed701p = String(t.status || '').indexOf('مغلق') > -1 || String(t.status || '').indexOf('تمت استعادة') > -1;
+      const repairHtml = (solution || _closed701p)
+        ? '<div class="card"><b>وصف الإصلاح:</b><br/>' +
+          (solution ? escapeEquipmentHtml(solution) : '<span>لم يُسجل بعد</span>') +
+          (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
+          '</div>'
+        : '';
       const descHtml = `<div class="card"><b>العطل / الوصف:</b><br/>${escapeEquipmentHtml(t.summary || '-')}</div>` +
         (typeof window.tpPrintRows === 'function' ? window.tpPrintRows(t.id) : '');
       const history = Array.isArray(t.history) ? t.history : [];
       const histHtml = history.length
         ? '<table><thead><tr><th style="width:28%">التاريخ</th><th style="width:24%">المستخدم</th><th>الإجراء</th></tr></thead><tbody>' +
-          history.map((h) => `<tr><td>${escapeEquipmentHtml(h.at || '')}</td><td>${escapeEquipmentHtml(h.actor || '')}</td><td>${escapeEquipmentHtml(h.action || '')}</td></tr>`).join('') +
+          history.map((h) => `<tr><td>${escapeEquipmentHtml(h.at || '')}</td><td>${escapeEquipmentHtml(h.actor || '—')}</td><td>${escapeEquipmentHtml(h.action || '')}</td></tr>`).join('') +
           '</tbody></table>'
         : '';
       // خط أكبر للتذكرة المطبوعة، مع هوامش أضيق وشعار أصغر عشان تفضل في صفحة A4 واحدة
@@ -10183,23 +10187,28 @@ var qrcode = function() {
          باقي خانات التوقيع زي الأصل بالحرف (اعتماد · التاريخ). */
       const _techTracks634 = ['hw_fault', 'toner_req', 'consumable_req', 'new_device_req', 'asset_move'];
       const _prepRole634 = (_techTracks634.indexOf(String(t.track || '')) > -1) ? 'مسؤول الدعم الفني' : 'مسؤول التحول الرقمي';
-      /* .638 — الاسم تحت «إعداد»: مش دايمًا في createdByName، فبندور في كل الحقول المعروفة
-         وبعدها في سجل المستخدمين بالـid، بدل ما الخانة تطلع بالمسمّى بس. */
-      const _prepBy634 = (function () {
+      /* .701 — «إعداد» = الفني اللي استلم/حل التذكرة فعلًا. مقدم الطلب مش دعم فني، ومكانه صف
+         «مقدم الطلب» بس. لو مفيش فني، الخانة تفضل خط توقيع فاضي. */
+      const _techRoles701 = ['technician', 'lab_radiology'];
+      const _prepBy701 = (function () {
         try {
-          const direct = String(t.createdByName || t.requesterName || t.reportedByName || t.creatorName || '').trim();
-          if (direct) return direct;
-          const uid = String(t.createdBy || t.createdByUserId || t.userId || '').trim();
+          const resolver = String(t.resolver || t.dispensedBy || t.closedBy || '').trim();
+          if (resolver) return resolver;
+          const asg = String(t.assignee || '').trim();
+          if (asg && asg.indexOf('فريق الدعم') === -1 && asg.indexOf('لم يُسند') === -1) return asg;
+          const uid = String(t.assigneeUserId || t.resolverUserId || t.createdByUserId || t.createdBy || '').trim();
           if (!uid) return '';
           const users = Array.isArray(state.users) ? state.users : [];
           const u = users.find(function (x) { return String(x.id) === uid || String(x.userId) === uid || String(x.username) === uid; });
-          return String((u && (u.name || u.fullName || u.username)) || '').trim();
+          const role = String((u && u.role) || '');
+          if (_techRoles701.indexOf(role) > -1) return String((u && (u.name || u.fullName || u.username)) || '').trim();
+          return '';
         } catch (e) { return ''; }
       })();
       let _today634 = '';
       try { _today634 = (window.NZPrintKit && NZPrintKit.arDate) ? NZPrintKit.arDate(new Date()) : new Date().toLocaleDateString('ar-EG'); } catch (eD) { _today634 = ''; }
       const ticketSig = [
-        { label: 'إعداد', sub: _prepRole634 + (_prepBy634 ? ('\n' + _prepBy634) : '') },
+        { label: 'إعداد', sub: _prepBy701 ? (_prepRole634 + '\n' + _prepBy701) : '' },
         { label: 'اعتماد', sub: 'إدارة نظم المعلومات والتحول الرقمي\nفرع السويس' },
         { label: 'التاريخ', sub: _today634 }
       ];
@@ -10236,7 +10245,7 @@ var qrcode = function() {
           + (wo && wo.companyContact ? ' — ' + wo.companyContact : '')
           + (wo && wo.companyPhone ? ' — تليفون: ' + wo.companyPhone : '')],
         ['تاريخ تسجيل الطلب', t.createdAt || '-'],
-        ['المنشأة', getFacilityName(t.facilityId)],
+        ['المنشأة', getFacilityName(t.facilityId) || '—'],
         ['القسم / الإدارة', getDepartmentName(t.departmentId)],
         ['مُقدّم الطلب', t.requesterName || '-'],
         ['هاتف مقدم الطلب', t.requesterPhone || '-'],
@@ -10253,13 +10262,14 @@ var qrcode = function() {
       const infoHtml = '<table><tbody>' +
         infoRows.map((r) => `<tr><th style="width:30%">${escapeEquipmentHtml(r[0])}</th><td>${escapeEquipmentHtml(r[1])}</td></tr>`).join('') +
         '</tbody></table>';
+      /* .701 — مفيش صفوف فاضية بالشرطة في الطبعة: الصف اللي ملوش قيمة مبيتطبعش */
       const deviceRows = [
-        ['نوع الجهاز', idn.type || '-'],
-        ['الماركة / الموديل', [idn.brand, idn.model].filter(Boolean).join(' — ') || '-'],
-        ['الرقم المسلسل', idn.serial || '-'],
-        ['باركود الأصل', idn.barcode || '-'],
-        ['مكان الجهاز', assetLocationText(idn) || '-']
-      ];
+        ['نوع الجهاز', idn.type || ''],
+        ['الماركة / الموديل', [idn.brand, idn.model].filter(Boolean).join(' — ')],
+        ['الرقم المسلسل', idn.serial || ''],
+        ['باركود الأصل', idn.barcode || ''],
+        ['مكان الجهاز', assetLocationText(idn) || '']
+      ].filter(function (r) { return String(r[1] || '').trim(); });
       const deviceHtml = hasDevice
         ? '<div class="card" style="margin-bottom:6px"><b>بيانات الجهاز:</b></div>' +
           '<table><tbody>' +
@@ -10268,10 +10278,13 @@ var qrcode = function() {
         : '';
       const solution = String(t.solution || '').trim();
       const faultHtml = `<div class="card"><b>العطل / الشكوى:</b><br/>${escapeEquipmentHtml(t.summary || '-')}</div>`;
-      const repairHtml = '<div class="card"><b>وصف الإصلاح المنفذ:</b><br/>' +
-        (solution ? escapeEquipmentHtml(solution) : '<span>لم يُسجل</span>') +
-        (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
-        '</div>';
+      const _closed701w = String(t.status || '').indexOf('مغلق') > -1 || String(t.status || '').indexOf('تمت استعادة') > -1;
+      const repairHtml = (solution || _closed701w)
+        ? '<div class="card"><b>وصف الإصلاح المنفذ:</b><br/>' +
+          (solution ? escapeEquipmentHtml(solution) : '<span>لم يُسجل</span>') +
+          (t.resolver ? ' <span style="font-size:12.5px">— ' + escapeEquipmentHtml(t.resolver) + (t.resolvedAt ? ' • ' + escapeEquipmentHtml(t.resolvedAt) : '') + '</span>' : '') +
+          '</div>'
+        : '';
       const partsHtml = (typeof window.tpPrintRows === 'function' ? window.tpPrintRows(t.id) : '');
       const usedParts = (wo && Array.isArray(wo.partsUsed) ? wo.partsUsed : (Array.isArray(t.partsUsed) ? t.partsUsed : []));
       const partsTableHtml = usedParts.length
@@ -15837,11 +15850,13 @@ window.nzAbout = function () {
           } catch (e) { /* تجاهل */ }
           return true;
         }
-        /* .695 — جهاز منشأة تانية: رسالة واضحة بعد ما لقيناه، مش «مش مسجّل» */
-        if (a.facilityId && typeof window.nzFacilityAllowed === 'function' && !window.nzFacilityAllowed(a.facilityId)) {
+        /* .701 — جهاز من منشأة تانية: رفض من الأول باسم المنشأتين، ومفيش طلب خالص */
+        const _myFac701q = String((typeof rqFacIdAny === 'function' ? rqFacIdAny() : '') || (state.session && state.session.facilityId) || '');
+        if (a.facilityId && ((typeof window.nzFacilityAllowed === 'function' && !window.nzFacilityAllowed(a.facilityId)) || (_myFac701q && String(a.facilityId) !== _myFac701q))) {
           const _fn = (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : '')
             || String(a.facilityName || a.facility_name || '') || String(a.facilityId);
-          showBanner('الجهاز ' + String(a.barcode || code) + ' تبع منشأة (' + _fn + ') — مش من منشأتك، فمش هينفع تفتح عليه طلب من هنا. كلّم مدير النظام.', 'error');
+          const _mn = (typeof getFacilityName === 'function' ? getFacilityName(_myFac701q) : '') || _myFac701q;
+          showBanner('الجهاز ' + String(a.barcode || code) + ' تبع «' + _fn + '» وإنت بتفتح الطلب من «' + _mn + '». مينفعش تفتح عليه طلب من هنا — التذكرة بتتسجل على منشأتك.', 'error');
           return false;
         }
         const isPrinter = String(a.type || '').indexOf('طابعة') > -1;
@@ -16177,16 +16192,20 @@ window.nzAbout = function () {
           });
         }
 
-        /* .699 — لو فيه جهاز/طابعة محددة، المنشأة والقسم من الأصل مش من منشأة الجلسة */
+        /* .701 — الطلب بيتسجل على منشأة الجلسة. جهاز من منشأة تانية = رفض من الأول */
         try {
           if (barcode) {
-            let _a699r = null;
-            try { _a699r = window.nzFindAssetByCode(barcode); } catch (eR0) { _a699r = null; }
-            if (!_a699r || !_a699r.facilityId) { try { _a699r = await window.nzLookupAssetOnServer(barcode); } catch (eR1) { _a699r = null; } }
-            if (_a699r && _a699r.facilityId) _rqFac699 = String(_a699r.facilityId);
-            if (_a699r && _a699r.departmentId) departmentId = String(_a699r.departmentId);
+            let _a701r = null;
+            try { _a701r = window.nzFindAssetByCode(barcode); } catch (eR0) { _a701r = null; }
+            if (!_a701r || !_a701r.facilityId) { try { _a701r = await window.nzLookupAssetOnServer(barcode); } catch (eR1) { _a701r = null; } }
+            if (_a701r && _a701r.facilityId && String(_a701r.facilityId) !== String(_rqFac699)) {
+              const an = (typeof getFacilityName === 'function' ? getFacilityName(_a701r.facilityId) : '') || String(_a701r.facilityId);
+              const mn = (typeof getFacilityName === 'function' ? getFacilityName(_rqFac699) : '') || String(_rqFac699);
+              showBanner('الطلب ما اترسلش: الجهاز ' + barcode + ' تبع «' + an + '» وإنت بتسجل من «' + mn + '». كلّم الدعم الفني لو الجهاز اتنقل.', 'error');
+              return;
+            }
           }
-        } catch (eF699r) { /* تجاهل */ }
+        } catch (eF701r) { /* تجاهل */ }
 
         /* .694 - فحص وقت الحفظ: أي محاولة لتسجيل طلب على حاجة عليها طلب مفتوح تترفض */
         try {
@@ -16567,7 +16586,7 @@ window.nzAbout = function () {
           ['الحالة', t.status || '-'],
           ['مقدم الطلب', t.requesterName || '-'],
           ['الهاتف', t.requesterPhone || '-'],
-          ['القسم', getDepartmentName(t.departmentId)],
+          ['القسم', getDepartmentName(t.departmentId) || '—'],
           ['المنشأة', getFacilityName(t.facilityId) + (t.facilityId ? ' (' + t.facilityId + ')' : '')],
           ['تاريخ التسجيل', t.createdAt || '-'],
           ['المكلف', t.assignee || 'فريق الدعم الفني']
@@ -26278,7 +26297,7 @@ window.nzFacItemsLoad = async function () {
         + (wo && wo.companyContact ? ' — ' + wo.companyContact : '')
         + (wo && wo.companyPhone ? ' — تليفون: ' + wo.companyPhone : '')],
       ['تاريخ تسجيل الطلب', t.createdAt || '-'],
-      ['المنشأة', getFacilityName(t.facilityId)],
+      ['المنشأة', getFacilityName(t.facilityId) || '—'],
       ['القسم / الإدارة', getDepartmentName(t.departmentId)],
       ['مُقدّم الطلب', t.requesterName || '-'],
       ['هاتف مقدم الطلب', t.requesterPhone || '-'],
