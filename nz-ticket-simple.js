@@ -185,7 +185,21 @@
       const da = parseAt(a.at), db = parseAt(b.at);
       return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
     });
-    return steps;
+    /* .688 — الحركة الواحدة بتتكرر في التاريخ أكتر من مرة (نفس النص + نفس الشخص + نفس الدقيقة).
+       بنعرضها مرة واحدة وباقيها «+N حركة مكررة». عرض بس — مفيش أي كتابة أو حذف في الداتا. */
+    const _minuteKey = (v) => {
+      const d = parseAt(v);
+      return d ? Math.floor(d.getTime() / 60000) : String(v || '');
+    };
+    const uniq = [];
+    steps.forEach(function (s) {
+      const k = String(s.title || '') + '|' + String(s.who || '') + '|' + _minuteKey(s.at) + '|' + (s.reject ? 'r' : '');
+      const last = uniq[uniq.length - 1];
+      if (last && last.__k === k) { last.dup = (last.dup || 1) + 1; return; }
+      s.__k = k;
+      uniq.push(s);
+    });
+    return uniq;
   }
 
 
@@ -310,6 +324,7 @@
           '</div>' +
           (s.who ? '<div class="nzt-tl-who">' + esc(s.who) + (s.role ? ' — ' + esc(s.role) : '') + '</div>' : '') +
           (s.note ? '<div class="nzt-tl-note">' + esc(s.note) + '</div>' : '') +
+          (s.dup > 1 ? '<div class="nzt-tl-date" style="color:#0f766e;font-weight:900">+' + (s.dup - 1) + ' حركة مكررة في نفس الدقيقة</div>' : '') +
           '<div class="nzt-tl-date">' + esc(fullStamp(s.at)) + '</div>' +
         '</div></div>';
     });
