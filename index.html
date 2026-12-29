@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.683";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.684";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1111,6 +1111,17 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
         <!-- 1) الرئيسية: خمسة أزرار فقط -->
         <div id="rq-home" class="space-y-3">
+          <!-- .684 — أول حاجة في شاشة الموظف: مسح باركود الأصل -->
+          <button type="button" onclick="window.rqScanNewTicket&&window.rqScanNewTicket()"
+            title="امسح باركود الأصل بالكاميرا" aria-label="امسح باركود الأصل بالكاميرا"
+            class="w-full rounded-2xl bg-teal-800 text-white px-4 py-4 flex items-center justify-center gap-3 cursor-pointer"
+            style="min-height:80px;box-shadow:0 10px 22px rgba(15,118,110,.28)">
+            <span class="flex items-center justify-center shrink-0" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.16)"><svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v13M10 5v9M14 5v13M18 5v7"/><path d="M3.5 12h17"/></svg></span>
+            <span class="text-right">
+              <span class="block text-base font-black">امسح باركود الأصل</span>
+              <span class="block text-[11px] font-bold text-teal-100" style="margin-top:3px">امسح ملصق الجهاز — الطلب يتفتح عليه على طول</span>
+            </span>
+          </button>
           <div>
             <h2 class="text-lg font-extrabold text-teal-950">طلب جديد</h2>
             <p class="text-xs text-slate-500 mt-1">اختر نوع الطلب</p>
@@ -1127,6 +1138,18 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <div>
             <h2 id="rq-form-title" class="text-lg font-extrabold text-teal-950"></h2>
             <p id="rq-form-hint" class="text-xs text-slate-500 mt-1"></p>
+          </div>
+          <div id="rq-scan-wrap" class="hidden">
+            <button type="button" onclick="window.rqScanNewTicket&&window.rqScanNewTicket()"
+            title="امسح باركود الأصل بالكاميرا" aria-label="امسح باركود الأصل بالكاميرا"
+            class="w-full rounded-2xl bg-teal-800 text-white px-4 py-4 flex items-center justify-center gap-3 cursor-pointer"
+            style="min-height:80px;box-shadow:0 10px 22px rgba(15,118,110,.28)">
+            <span class="flex items-center justify-center shrink-0" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.16)"><svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v13M10 5v9M14 5v13M18 5v7"/><path d="M3.5 12h17"/></svg></span>
+            <span class="text-right">
+              <span class="block text-base font-black">امسح باركود الأصل</span>
+              <span class="block text-[11px] font-bold text-teal-100" style="margin-top:3px">امسح ملصق الجهاز — الطلب يتفتح عليه على طول</span>
+            </span>
+          </button>
           </div>
           <form onsubmit="rqSubmit(event)" class="nz-form-max space-y-4 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
             <div id="rq-fields" class="space-y-3"></div>
@@ -11422,6 +11445,12 @@ var qrcode = function() {
       const el = document.getElementById('qr-manual-input');
       const v = String((el && el.value) || '').trim();
       if (!v) { showBanner('اكتب رقم الباركود الأول.', 'error'); return; }
+      /* .684 — خانة الكتابة اليدوية في وضع شاشة الموظف */
+      if (state.qrMode === 'rqticket') {
+        try { stopBarcodeScanner(); } catch (eRQ2) { /* تجاهل */ }
+        try { var _rq2 = window.rqApplyScannedCode(v); if (_rq2 && _rq2.catch) _rq2.catch(function () { /* تجاهل */ }); } catch (eRQ3) { /* تجاهل */ }
+        return;
+      }
       /* .682 — في وضع «فتح تذكرة» الرقم المكتوب بيمشي على نفس مسار المسح */
       if (state.qrMode === 'newticket') {
         try { stopBarcodeScanner(); } catch (eM) { /* تجاهل */ }
@@ -11549,7 +11578,7 @@ var qrcode = function() {
       stopBarcodeScanner();
       state.qrTargetInputId = targetInputId;
       /* .682 — وضع المسح: 'newticket' = الكود بيفتح نموذج تذكرة، 'lookup' = بحث/فتح تذكرة موجودة */
-      state.qrMode = (mode === 'newticket') ? 'newticket' : 'lookup';
+      state.qrMode = (mode === 'newticket') ? 'newticket' : (mode === 'rqticket' ? 'rqticket' : 'lookup');
       const modal = document.getElementById('qr-scanner-modal');
       const container = document.getElementById('qr-reader-container');
       if (!modal || !container) return;
@@ -11558,6 +11587,12 @@ var qrcode = function() {
       if (typeof Html5Qrcode === 'undefined') {
         try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ }
         const manual = (await window.nzAsk({ title: 'إدخال الباركود يدويًا', hint: 'اكتب كود الأصل أو التذكرة.', placeholder: 'AST-SUZ-1002', okText: 'استخدم الكود' })) || '';
+        /* .684 — نفس المسار للكود المكتوب يدويًا من شاشة الموظف */
+        if (manual && state.qrMode === 'rqticket') {
+          stopBarcodeScanner();
+          try { await window.rqApplyScannedCode(manual); } catch (eRQ1) { /* تجاهل */ }
+          return;
+        }
         /* .682 — لو المسح جاي من «فتح تذكرة» نكمّل نفس المسار بالكود المكتوب */
         if (manual && state.qrMode === 'newticket') {
           stopBarcodeScanner();
@@ -11611,6 +11646,12 @@ var qrcode = function() {
             const value = String(decodedText || '').trim();
             const inp = state.qrTargetInputId ? document.getElementById(state.qrTargetInputId) : null;
             stopBarcodeScanner();
+            /* .684 — مسح من شاشة الموظف: الكود بيفتح نموذج الطلب على الأصل */
+            if (state.qrMode === 'rqticket') {
+              state.qrMode = 'lookup';
+              try { var _rq = window.rqApplyScannedCode(value); if (_rq && _rq.catch) _rq.catch(function () { /* تجاهل */ }); } catch (eRQ) { /* تجاهل */ }
+              return;
+            }
             /* .682 — مسح «فتح تذكرة»: الكود بيروح لنموذج تذكرة جديد بدل البحث */
             if (state.qrMode === 'newticket') {
               state.qrMode = 'lookup';
@@ -15165,7 +15206,7 @@ window.nzAbout = function () {
         const printersOnly = rqTrack === 'toner_req';
         const facId = rqFacilityId();
         const counts = new Map();
-        (state.assets || []).forEach((a) => {
+        rqAssetsAll().forEach((a) => {
           if (!a.departmentId) return;
           if (facId && String(a.facilityId || '') !== String(facId)) return;
           if (printersOnly && String(a.type || '').indexOf('طابعة') === -1) return;
@@ -15190,7 +15231,7 @@ window.nzAbout = function () {
         const sel = rqEl('rq-dept');
         const deptId = sel ? sel.value : '';
         const facId = rqFacilityId();
-        return (state.assets || []).filter((a) => {
+        return rqAssetsAll().filter((a) => {
           if (facId && String(a.facilityId || '') !== String(facId)) return false;
           if (deptId && String(a.departmentId || '') !== String(deptId)) return false;
           if (kind === 'printer' && (window.nzDeviceFamily ? window.nzDeviceFamily(a.type) !== 'printer' : String(a.type || '').indexOf('طابعة') === -1)) return false;
@@ -15235,10 +15276,13 @@ window.nzAbout = function () {
         try {
           const _isStaff = (typeof state !== 'undefined' && state.session && state.session.mode === 'staff');
           const _facEl = document.getElementById('guest-facility');
-          const _facId = _facEl ? _facEl.value : '';
+          /* .684 — الموظف المسجّل دخول مش عنده قيمة في قايمة الزائر، فالقايمة كانت تطلع «مفيش أجهزة مسجلة».
+             المنشأة بقت من الجلسة الأول، والقايمة المحلية لو فاضية بنسأل السيرفر. */
+          const _facId = rqFacilityId() || (_facEl ? _facEl.value : '');
           const _depId = rqVal('rq-dept');
-          if (!_isStaff && _facId && _depId && window.SB && window.SB.db) {
-            const _kind = rqTrack === 'toner_req' ? 'printer' : 'device';
+          const _kindNow = rqTrack === 'toner_req' ? 'printer' : 'device';
+          if (_facId && _depId && window.SB && window.SB.db && !rqDeptAssets(_kindNow).length) {
+            const _kind = _kindNow;
             const _pick = _kind === 'printer' ? 'rqPickPrinter' : 'rqPickDevice';
             box.innerHTML = '<p class="text-[11px] text-slate-500">بيتم تحميل الأجهزة…</p>';
             var _devCall = (_kind === 'printer')
@@ -15315,7 +15359,7 @@ window.nzAbout = function () {
           }
           return;
         }
-        const a = (state.assets || []).find((x) => String(x.barcode) === String(barcode));
+        const a = rqAssetsAll().find((x) => String(x.barcode) === String(barcode));
         if (!a) {
           /* .578 — الزائر مش شايف الأصول محليًا: نعرض الكارت من اللي القايمة عرفته (مكان + كود) */
           const lbl = String(window.__rqPickedLabel || '').trim() || String(barcode);
@@ -15446,7 +15490,7 @@ window.nzAbout = function () {
         if (!raw) { rqRenderDeviceCard(''); return; }
         const q = raw.toLowerCase();
         const facId = rqFacilityId();
-        const a = (state.assets || []).find((x) => (!facId || String(x.facilityId || '') === String(facId)) && (String(x.barcode || '').toLowerCase() === q || String(x.serialNumber || '').toLowerCase() === q));
+        const a = rqAssetsAll().find((x) => (!facId || String(x.facilityId || '') === String(facId)) && (String(x.barcode || '').toLowerCase() === q || String(x.serialNumber || '').toLowerCase() === q));
         if (a) {
           rqUnregistered = false;
           const input = rqEl('rq-device');
@@ -15507,6 +15551,95 @@ window.nzAbout = function () {
           '</div>';
       }
 
+
+      /* ===== .684 — مسح باركود الأصل من مسار الموظف (requester-shell) =====
+         الموظف مش شايف جدول الأصول، فبنقرأ الأصل من الذاكرة أو من hd_asset_lookup
+         وبعدها بنفتح مسار «عطل جهاز» والجهاز والقسم متحددين. */
+      function rqFacIdAny() {
+        return rqFacilityId() || (rqEl('guest-facility') ? String(rqEl('guest-facility').value || '') : '');
+      }
+      function rqFacAssetsCached() {
+        const facId = rqFacIdAny();
+        return (facId && window.__nzFacAssets && window.__nzFacAssets[facId]) || null;
+      }
+      function rqAssetsAll() {
+        const local = (typeof state !== 'undefined' && Array.isArray(state.assets)) ? state.assets : [];
+        if (local.length) return local;
+        return rqFacAssetsCached() || [];
+      }
+      window.rqEnsureAssets = function (cb) {
+        const facId = rqFacIdAny();
+        if (!facId || typeof window.nzFetchFacilityAssets !== 'function') { if (cb) cb(); return Promise.resolve([]); }
+        const cached = rqFacAssetsCached();
+        if (cached) { if (cb) cb(); return Promise.resolve(cached); }
+        return window.nzFetchFacilityAssets(facId).then(function (rows) { if (cb) cb(); return rows || []; })
+          .catch(function () { if (cb) cb(); return []; });
+      };
+
+      window.rqScanNewTicket = function () {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+          showBanner('الجهاز أو المتصفح ده مش بيدعم الكاميرا — اكتب الباركود في الخانة.', 'error');
+          return;
+        }
+        try { startBarcodeScanner('rq-device', 'rqticket'); } catch (e) {
+          showBanner('مش قادر أشغّل الكاميرا — اكتب الباركود في الخانة.', 'error');
+        }
+      };
+
+      window.rqApplyScannedCode = async function (raw) {
+        let code = String(raw == null ? '' : raw).trim();
+        if (!code) { showBanner('مفيش قراءة من الكاميرا — جرب تاني أو اكتب الباركود.', 'error'); return false; }
+        const m = code.toUpperCase().match(/AST-[A-Z0-9\-]+/);
+        if (m) code = m[0];
+        const up = code.toUpperCase();
+        let a = (typeof window.nzFindAssetByCode === 'function') ? window.nzFindAssetByCode(code) : null;
+        if (!a) {
+          showBanner('بدور على الأصل ' + code + '…');
+          try { await window.rqEnsureAssets(); } catch (e) { /* تجاهل */ }
+          a = (typeof window.nzFindAssetByCode === 'function') ? window.nzFindAssetByCode(code) : null;
+        }
+        if (!a && window.SB && window.SB.db) {
+          try {
+            const r = await window.SB.db.rpc('hd_asset_lookup', { p_barcode: up });
+            if (r && !r.error && r.data) a = r.data;
+          } catch (e) { /* تجاهل */ }
+        }
+        if (!a) {
+          showBanner('الأصل مش موجود — الكود (' + code + ') مش مسجّل. اكتبه في خانة الباركود أو اختار الجهاز من القايمة.', 'error');
+          try {
+            const inp = rqEl('rq-device');
+            if (inp) { inp.value = code; inp.focus(); if (inp.scrollIntoView) inp.scrollIntoView({ block: 'center' }); }
+          } catch (e) { /* تجاهل */ }
+          return false;
+        }
+        const isPrinter = String(a.type || '').indexOf('طابعة') > -1;
+        const wantTrack = (isPrinter && rqTrack === 'toner_req') ? 'toner_req' : 'hw_fault';
+        if (rqTrack !== wantTrack) window.rqOpenTrack(wantTrack);
+        const deptSel = rqEl('rq-dept');
+        if (deptSel && a.departmentId) {
+          const has = [].slice.call(deptSel.options).some(function (o) { return String(o.value) === String(a.departmentId); });
+          if (has) {
+            deptSel.value = String(a.departmentId);
+            try { window.rqRenderDeptDevices(); } catch (e) { /* تجاهل */ }
+          }
+        }
+        const barcode = String(a.barcode || code);
+        try {
+          if (wantTrack === 'toner_req') { if (typeof window.rqPickPrinter === 'function') window.rqPickPrinter(barcode); }
+          else if (typeof window.rqPickDevice === 'function') window.rqPickDevice(barcode);
+        } catch (e) { /* تجاهل */ }
+        const where = [
+          (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : ''),
+          (typeof getDepartmentName === 'function' ? getDepartmentName(a.departmentId) : '')
+        ].filter(Boolean).join(' / ');
+        showBanner('الأصل ' + barcode + (a.type ? ' — ' + a.type : '') + (where ? ' · ' + where : '') + ' — كمّل وصف العطل وابعت الطلب.');
+        try {
+          const sm = rqEl('rq-summary');
+          if (sm) setTimeout(function () { try { sm.focus(); sm.scrollIntoView({ block: 'center' }); } catch (e) { /* تجاهل */ } }, 250);
+        } catch (e) { /* تجاهل */ }
+        return true;
+      };
+
       window.rqShowHome = function () {
         rqTrack = null;
         rqRenderMineCount();
@@ -15522,8 +15655,13 @@ window.nzAbout = function () {
         rqEl('rq-fields').innerHTML = rqFieldsHtml(key);
         rqEl('rq-summary').value = '';
         rqShow('rq-form');
+        /* .684 — زرار المسح يظهر في مسارات الجهاز/الطابعة بس */
+        const scanWrap = rqEl('rq-scan-wrap');
+        if (scanWrap) scanWrap.classList.toggle('hidden', !(key === 'hw_fault' || key === 'toner_req'));
         if (key === 'hw_fault') { window.rqRenderDeptDevices(); rqRenderDeviceCard(''); }
         if (key === 'toner_req') { window.rqRenderDeptDevices(); }
+        /* .684 — لو الأصول مش محمّلة على جهاز الموظف، نحمّلها مرة ونعيد الرسم */
+        try { window.rqEnsureAssets(function () { try { window.rqRenderDeptDevices(); } catch (e0) { /* تجاهل */ } }); } catch (e1) { /* تجاهل */ }
       };
 
       window.rqShowList = function () {
