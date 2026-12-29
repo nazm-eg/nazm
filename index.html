@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.694";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.695";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -8556,7 +8556,7 @@ var qrcode = function() {
     }
 
     /* .591 — اختصار الباركود كان ميت: باركود صح + Enter مكانش بيختار الجهاز ولا بيقول أي حاجة */
-    window.nzBarcodeEnter = function () {
+    window.nzBarcodeEnter = async function () {
       try {
         const inp = document.getElementById('tkt-barcode-lookup');
         const raw = ((inp && inp.value) || '').trim();
@@ -8565,8 +8565,10 @@ var qrcode = function() {
         const sel = document.getElementById('tkt-dept-asset');
         const opt = sel ? [...sel.options].find((o) => String(o.value).toLowerCase() === q) : null;
         if (opt) { sel.value = opt.value; onDeptAssetSelected(); showBanner('تم اختيار الجهاز: ' + String(opt.textContent || '').trim()); return; }
-        const a = (state.assets || []).find((x) => String(x.barcode || '').toLowerCase() === q || String(x.serialNumber || '').toLowerCase() === q);
-        if (a) { showBanner('الجهاز ' + (a.barcode || raw) + ' مسجّل، بس مش في قسم البلاغ — غيّر القسم أو اربط الجهاز بالقسم الصح.', 'error'); return; }
+        /* .695 — مش في أجهزة القسم؟ بنجيب الأصل من السيرفر بالكود (أي منشأة) وبنتعبّي النموذج */
+        let a = (typeof window.nzFindAssetByCode === 'function') ? window.nzFindAssetByCode(raw) : null;
+        if (!a) { showBanner('بدور على الأصل ' + raw + '…'); a = await window.nzLookupAssetOnServer(raw); }
+        if (a) { return window.nzFillTicketFromAsset(a); }
         showBanner('مفيش جهاز بالباركود ده في الأصول — راجع الرقم أو امسحه بالكاميرا.', 'error');
       } catch (e) { /* تجاهل */ }
     };
@@ -8598,6 +8600,73 @@ var qrcode = function() {
         if (nzNormCode(a.barcode) === code || nzNormCode(a.serialNumber) === code || nzNormCode(a.id) === code) return a;
       }
       return null;
+    };
+
+    /* ===== .695 — بحث بالسيرفر بالكود من غير فلتر منشأة ===== */
+    function nzRememberAsset(a) {
+      try {
+        if (!a) return;
+        const fac = String(a.facilityId || a.facility_id || '') || '_ext';
+        window.__nzFacAssets = window.__nzFacAssets || {};
+        const arr = Array.isArray(window.__nzFacAssets[fac]) ? window.__nzFacAssets[fac] : [];
+        const code = nzNormCode(a.barcode || a.serialNumber || a.id);
+        if (!arr.some(function (x) { return nzNormCode(x && (x.barcode || x.serialNumber || x.id)) === code; })) arr.push(a);
+        window.__nzFacAssets[fac] = arr;
+      } catch (e) { /* تجاهل */ }
+    }
+    window.nzRememberAsset = nzRememberAsset;
+    window.nzLookupAssetOnServer = async function (raw) {
+      const up = nzNormCode(raw);
+      if (!up) return null;
+      const db = window.SB && window.SB.db;
+      if (!db) return null;
+      try {
+        if (typeof db.rpc === 'function') {
+          const r = await db.rpc('hd_asset_lookup', { p_barcode: up });
+          let row = (r && !r.error) ? r.data : null;
+          if (Array.isArray(row)) row = row[0];
+          if (row) { nzRememberAsset(row); return row; }
+        }
+      } catch (e) { /* تجاهل */ }
+      try {
+        const q = await db.from('hd_records').select('data').eq('collection', 'assets').eq('data->>barcode', up).limit(2);
+        if (q && !q.error && Array.isArray(q.data) && q.data.length && q.data[0] && q.data[0].data) {
+          const row = q.data[0].data;
+          nzRememberAsset(row);
+          return row;
+        }
+      } catch (e) { /* تجاهل */ }
+      return null;
+    };
+    window.nzFacilityAllowed = function (facId) {
+      try {
+        const id = String(facId || '');
+        if (!id) return true;
+        if (typeof hasPermission === 'function' && hasPermission('admin_panel')) return true;
+        const list = (typeof myFacilityList === 'function') ? myFacilityList() : [];
+        if (list.some(function (f) { return String(f && f.id) === id; })) return true;
+        const s = state.session || {};
+        if (s.mode === 'guest' && String(s.facilityId || '') === id) return true;
+        return false;
+      } catch (e) { return true; }
+    };
+    window.nzFacilityOptionForce = function (facId, a) {
+      try {
+        const sel = document.getElementById('tkt-facility');
+        if (!sel || !facId) return false;
+        const id = String(facId);
+        const has = Array.prototype.some.call(sel.options, function (o) { return String(o.value) === id; });
+        if (has) return true;
+        const fac = (state.facilities || []).find(function (f) { return String(f.id) === id; });
+        const name = (fac && fac.name)
+          || (typeof getFacilityName === 'function' ? getFacilityName(id) : '')
+          || String((a && (a.facilityName || a.facility_name)) || '') || id;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = String(name);
+        sel.appendChild(opt);
+        return true;
+      } catch (e) { return false; }
     };
 
     // لو الكود مش في الذاكرة: نحمّل أجهزة منشآت المستخدم (الكاش بيمنع تكرار النداء)
@@ -8634,10 +8703,16 @@ var qrcode = function() {
 
       const facId = String(a.facilityId || '');
       if (facId) {
+        /* .695 — المنشأة ممكن تكون مش في القايمة: مدير النظام بتتضاف عنده، وغيره رسالة واضحة */
         if (!nzFacilityOption(facId)) {
-          const fname = (typeof getFacilityName === 'function' ? getFacilityName(facId) : '') || facId;
-          showBanner('الأصل ' + (a.barcode || '') + ' تابع لمنشأة (' + fname + ') مش من منشآتك — كلّم مدير النظام.', 'error');
-          return false;
+          if (window.nzFacilityAllowed(facId)) {
+            window.nzFacilityOptionForce(facId, a);
+          } else {
+            const fname = (typeof getFacilityName === 'function' ? getFacilityName(facId) : '')
+              || String(a.facilityName || a.facility_name || '') || facId;
+            showBanner('الأصل ' + (a.barcode || '') + ' تابع لمنشأة (' + fname + ') — مش من منشآتك، فمش هتقدر تفتح عليه تذكرة من هنا. كلّم مدير النظام.', 'error');
+            return false;
+          }
         }
         const facSel = document.getElementById('tkt-facility');
         if (facSel && facSel.value !== facId) {
@@ -8719,6 +8794,8 @@ var qrcode = function() {
         try { await nzLoadMyFacilityAssets(); } catch (e) { /* تجاهل */ }
         a = window.nzFindAssetByCode(code);
       }
+      /* .695 — مش في منشآت المستخدم؟ بنسأل السيرفر بالكود من غير فلتر منشأة */
+      if (!a) { try { a = await window.nzLookupAssetOnServer(code); } catch (e) { /* تجاهل */ } }
       if (!a) {
         showBanner('الأصل مش موجود — الكود (' + code + ') مش مسجّل. اكتبه في خانة الباركود أو اختار الجهاز من القايمة.', 'error');
         try {
@@ -15720,6 +15797,13 @@ window.nzAbout = function () {
             if (sm) setTimeout(function () { try { sm.focus(); sm.scrollIntoView({ block: 'center' }); } catch (e) { /* تجاهل */ } }, 250);
           } catch (e) { /* تجاهل */ }
           return true;
+        }
+        /* .695 — جهاز منشأة تانية: رسالة واضحة بعد ما لقيناه، مش «مش مسجّل» */
+        if (a.facilityId && typeof window.nzFacilityAllowed === 'function' && !window.nzFacilityAllowed(a.facilityId)) {
+          const _fn = (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : '')
+            || String(a.facilityName || a.facility_name || '') || String(a.facilityId);
+          showBanner('الجهاز ' + String(a.barcode || code) + ' تبع منشأة (' + _fn + ') — مش من منشأتك، فمش هينفع تفتح عليه طلب من هنا. كلّم مدير النظام.', 'error');
+          return false;
         }
         const isPrinter = String(a.type || '').indexOf('طابعة') > -1;
         const wantTrack = (isPrinter && rqTrack === 'toner_req') ? 'toner_req' : 'hw_fault';
