@@ -29269,14 +29269,41 @@ window.nzUserReqApprove = function (ticketId, ok) {
   showBanner(ok ? 'تم اعتماد الطلب — الخطوة الجاية التنفيذ.' : 'تم رفض الطلب.', ok ? 'success' : 'error');
   try { openTicketDetailsModal(t.id); } catch (e) { /* تجاهل */ }
 };
-window.nzUserReqExecute = function (ticketId) {
+window.nzUserReqExecute = async function (ticketId) {
+  /* .708 — المسار ده كان متوقف. بقى ينشئ الحساب فعلًا بصلاحيات دوره. */
   const t = (state.tickets || []).find((x) => String(x.id) === String(ticketId));
   if (!t || !t.userRequest) return;
   const u = t.userRequest;
-  if (u.action === 'add') {
-    return showBanner('إضافة مستخدم محتاجة قرار كلمة السر المبدئية (رقم قومي ولا مولّدة) — التنفيذ متوقف لحد رد المستخدم.', 'error');
+  const canManage = (function () { try { return typeof hasPermission === 'function' && (hasPermission('users_manage') || hasPermission('admin_panel')); } catch (e) { return false; } })();
+  if (!canManage) return showBanner('التنفيذ متاح لصاحب صلاحية إدارة المستخدمين.', 'error');
+  if ((t.userReqStatus || 'pending') !== 'approved') return showBanner('الطلب لازم يكون معتمد الأول.', 'error');
+  const db = window.SB && window.SB.db;
+  if (!db) return showBanner('اتصال قاعدة البيانات غير جاهز.', 'error');
+  const who = (state.session && (state.session.userName || '')) || '';
+  if (u.action !== 'add') return showBanner('تعديل مستخدم موجود بيتم من شاشة المستخدمين.', 'error');
+  const username = String(u.username || ('u' + Date.now().toString(36))).toLowerCase();
+  const pwd = (window.nzGenPassword ? window.nzGenPassword() : ('Nz' + Date.now().toString(36) + '!7'));
+  const role = String(u.role || 'technician');
+  const base = (window.NZ_ROLE_BASE_PERMS && window.NZ_ROLE_BASE_PERMS[role]) || [];
+  const profileData = { name: u.name, role: role, roleLabel: u.roleLabel || role, facilityIds: t.facilityId ? [t.facilityId] : [], branchIds: [], permissions: base.slice(), nationalId: u.nationalId || '', mustChangePassword: true };
+  try {
+    const res = await db.functions.invoke('admin-create-user', { body: { username: username, password: pwd, profileData: profileData } });
+    if (res.error) throw new Error(res.error.message || 'فشل إنشاء المستخدم');
+    if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.message) || 'رد غير متوقع من دالة إنشاء المستخدم');
+    try { await db.from('hd_profiles').update({ data: profileData }).eq('id', res.data.user_id); } catch (e2) {}
+    try { if (window.nzShowPasswordOnce) window.nzShowPasswordOnce(pwd, u.name + ' — اسم الدخول: ' + username); } catch (e3) {}
+    t.userRequest.username = username;
+    t.userReqStatus = 'done';
+    t.userReqExecutedBy = who;
+    t.userReqExecutedAt = getCurrentFormattedDateTime();
+    t.history = Array.isArray(t.history) ? t.history : [];
+    t.history.push({ at: t.userReqExecutedAt, actor: who, action: 'تنفيذ طلب مستخدم (إضافة) — ' + u.name });
+    if (typeof window.nazmPersist === 'function') window.nazmPersist();
+    showBanner('اتعمل الحساب ' + username + ' بصلاحيات دوره (' + base.length + ' صلاحية).');
+    try { openTicketDetailsModal(t.id); } catch (e) {}
+  } catch (e) {
+    showBanner('تعذر التنفيذ: ' + ((e && e.message) || e), 'error');
   }
-  showBanner('تعديل بيانات مستخدم موجود: التنفيذ لسه محتاج ربط بشاشة المستخدمين — ماتعملش.', 'error');
 };
 </script>
 

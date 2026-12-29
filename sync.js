@@ -819,6 +819,9 @@
     if (!hasPermission('admin_panel')) return showBanner('ليس لديك صلاحية حفظ أو تعديل المستخدمين.', 'error');
     if (!(await assertSessionMatchesScreen())) return;
     const editId = val('usr-edit-id'), name = val('usr-name'), pass = val('usr-password');
+    /* .708 — كلمة السر بقت اختيارية للمستخدم الجديد: لو الخانة فاضية بنولّدها ونعرضها مرة واحدة للمدير */
+    let nzPass = pass;
+    if (!editId && !nzPass) { try { nzPass = (window.nzGenPassword ? window.nzGenPassword() : ('Nz' + Math.random().toString(36).slice(2, 10) + '!7')); } catch (eG) { nzPass = 'Nz' + Date.now().toString(36) + '!7'; } }
     let perms = getCheckedPermissionKeys(), role = normalizeRoleKey(val('usr-role')) || val('usr-role');
     /* صلاحيات الدور الأساسية بتتضاف دايمًا: أمين المخزن من غير inventory_manage السيرفر بيرفض الوارد،
        والفني من غير صلاحيات التذاكر مايقدرش يشتغل. */
@@ -860,16 +863,15 @@
     const data = { name, role, roleLabel, facilityIds: fac, branchIds: brs, permissions: perms };
     const permsNote = perms.length ? (' — ' + perms.length + ' صلاحية') : ' — بدون صلاحيات إضافية (الشاشات الأساسية بس)';
     try {
-      if (pass && pass.length < 6) throw new Error('كلمة المرور 6 أحرف على الأقل.');
+      if (nzPass && nzPass.length < 6) throw new Error('كلمة المرور 6 أحرف على الأقل.');
       if (editId) {
         const { error } = await db.from('hd_profiles').update({ data }).eq('id', editId);
         if (error) throw error;
-        if (pass) { const r = await db.rpc('hd_admin_set_password', { target: editId, new_password: pass }); if (r.error) throw r.error; }
+        if (nzPass) { const r = await db.rpc('hd_admin_set_password', { target: editId, new_password: nzPass }); if (r.error) throw r.error; }
       } else {
-        if (!pass) throw new Error('ناقص: كلمة المرور. اكتب 6 أحرف على الأقل للمستخدم الجديد.');
         // db.functions.invoke يرسل توكن الجلسة الحالية تلقائيًا في Authorization
         const { data: res, error: fe } = await db.functions.invoke('admin-create-user', {
-          body: { username, password: pass, profileData: data }
+          body: { username, password: nzPass, profileData: data }
         });
         if (fe) {
           let detail = fe.message || 'خطأ غير معروف';
@@ -881,6 +883,8 @@
           throw new Error(detail);
         }
         if (!res || res.ok !== true) throw new Error(nzSaveErrText(new Error((res && res.message) || 'رد غير متوقع من الدالة'), res && res.stage));
+        /* .708 — كلمة السر المولّدة بتتعرض مرة واحدة بس للمدير */
+        if (!pass && window.nzShowPasswordOnce) { try { window.nzShowPasswordOnce(nzPass, name + ' — اسم الدخول: ' + username); } catch (eP) {} }
       }
       await loadUsers();
       /* تأكيد إن الصلاحيات والمنشآت اتحفظت فعلًا: دالة السيرفر بتحفظ الدور أحيانًا بس،
