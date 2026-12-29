@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.692";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.693";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1095,6 +1095,15 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
          (شكوى منير: «الأيقونات والهيدر بتاع الأيقونات كله ورا النافذة») */
       #main-top-nav { position: sticky !important; z-index: 30 !important; background: #fff !important; }
       #ticket-details-modal, #qr-scanner-modal, #notif-details-modal, #barcode-print-modal, #user-action-modal { z-index: 100 !important; }
+      /* .693 - ticket modal on 360px: no horizontal scroll, nothing clipped */
+      #ticket-details-modal, #ticket-details-modal * { min-width: 0; }
+      #ticket-details-modal > div { max-width: 100%; overflow-x: hidden; }
+      #modal-ticket-body, #modal-ticket-body * { overflow-wrap: anywhere; word-break: break-word; }
+      @media (max-width: 420px) {
+        #ticket-details-modal { padding: 8px !important; }
+        #ticket-details-modal > div { padding: 14px !important; }
+        #ticket-details-modal .grid-cols-2 { grid-template-columns: minmax(0,1fr) !important; }
+      }
       header { position: relative; z-index: 70; }
       [data-tab-panel] { padding-top: 4px; scroll-margin-top: 150px; }
       #nz-guard-card { margin: 10px 0; padding: 16px; border: 2px solid #f59e0b; border-radius: 16px; background: #fffbeb; color: #78350f; font-weight: 800; text-align: center; }
@@ -7620,10 +7629,17 @@ var qrcode = function() {
         reports: state.session.mode === 'staff' && hasPermission('reports_view') && _sOk('reports'),
         admin: state.session.mode === 'staff' && (hasPermission('admin_panel') || hasPermission('users_manage')) && _sOk('admin')
       };
-      if (state.session.mode !== 'gate' && !allowedMap[tabName]) {
-        showBanner('ليست لديك صلاحية الدخول إلى هذا القسم.', 'error');
-        tabName = (tabName === 'inventory' && allowedMap.st) ? 'st'
-          : (allowedMap.dashboard ? 'dashboard' : (allowedMap.inventory ? 'inventory' : 'tickets'));
+      /* .693 - no permission banner for a role that owns the section: decide silently, fall back quietly */
+      const _nzLeadAll = (typeof hasPermission === 'function') && hasPermission('admin_panel');
+      const _nzKnownTab = Object.prototype.hasOwnProperty.call(allowedMap, tabName);
+      if (state.session.mode !== 'gate') {
+        if (!_nzKnownTab) {
+          tabName = (allowedMap.dashboard ? 'dashboard' : 'tickets');
+        } else if (!allowedMap[tabName] && !_nzLeadAll) {
+          try { console.warn('[nz] section blocked for role: ' + tabName); } catch (eW) { }
+          tabName = (tabName === 'inventory' && allowedMap.st) ? 'st'
+            : (allowedMap.dashboard ? 'dashboard' : (allowedMap.inventory ? 'inventory' : 'tickets'));
+        }
       }
 
       state.activeTab = tabName;
@@ -13439,7 +13455,10 @@ var qrcode = function() {
     }
 
     function printFullReportPDF() {
-      const scopedTickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
+      /* .693 - same ticket source as dashboard + tickets tab (nzTkVisible) so the numbers match */
+      const scopedTickets = nzScopedTickets()
+        .filter((t) => (typeof window.nzTkVisible === 'function' ? window.nzTkVisible(t) : true))
+        .filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
       const scopedOutages = getFilteredOutagesForReport();
       const totalInvQty = state.inventory.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
       const trackChartHtml = getChartVisualPrintHtml('chart-tickets-track');
@@ -13788,7 +13807,10 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
       /* النداء الداخلي بيسكت: الدور اللي مش من حقه يشوف التقارير مايتقاش برسالة خطأ عند التحميل */
       switchReportSubTab(state.activeReportSubTab || 'overview', true);
 
-      const scopedTickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
+      /* .693 - same ticket source as dashboard + tickets tab (nzTkVisible) so the numbers match */
+      const scopedTickets = nzScopedTickets()
+        .filter((t) => (typeof window.nzTkVisible === 'function' ? window.nzTkVisible(t) : true))
+        .filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
       const scopedOutages = getFilteredOutagesForReport();
       const totalInvQty = state.inventory.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
       summaryGrid.innerHTML = `
@@ -13984,7 +14006,10 @@ const totUnlinked = data.rows.reduce((a, r) => a + (Number(r.unlinked) || 0), 0)
 
     function renderSystemCharts() {
       const palette = ['#0d9488', '#0284c7', '#d97706', '#e11d48', '#4f46e5', '#65a30d'];
-      const scopedTickets = nzScopedTickets().filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
+      /* .693 - same ticket source as dashboard + tickets tab (nzTkVisible) so the numbers match */
+      const scopedTickets = nzScopedTickets()
+        .filter((t) => (typeof window.nzTkVisible === 'function' ? window.nzTkVisible(t) : true))
+        .filter((t) => isDateWithinReportRange(t.createdAt || t.resolvedAt || ''));
       const scopedOutages = getFilteredOutagesForReport();
 
       const trackLabels = Object.values(TRACK_LABELS);
