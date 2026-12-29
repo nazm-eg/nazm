@@ -16534,7 +16534,7 @@ window.nzAbout = function () {
         const inProgress = open.filter(tqIsInProgress);
         const today = getCurrentFormattedDateTime().slice(0, 10);
         const doneToday = scoped.filter((t) => tqIsClosed(t) && String(t.resolvedAt || '').slice(0, 10) === today);
-        const unseenCount = open.filter((t) => tqIsUnseen(t)).length;
+        const unseenCount = open.filter((t) => tqIsUnseen(t) && !tqIsInProgress(t)).length;
         if (sub) {
           sub.textContent = 'مفتوحة: ' + open.length + ' (منها ' + unseenCount + ' جديد) • قيد التنفيذ: ' + inProgress.length + ' • أُنجزت اليوم: ' + doneToday.length;
         }
