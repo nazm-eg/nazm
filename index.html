@@ -200,7 +200,7 @@ window.nzNormPhone = function (p) {
 };
 window.nzNormPhonePub = window.nzNormPhone;
 </script>
-<script>window.NAZM_BUILD_HTML="2026-12-24.681";</script>
+<script>window.NAZM_BUILD_HTML="2026-12-24.683";</script>
 <script>
 /* ===== قياس الأداء: علامات من الشاشة نفسها ===== */
 (function () {
@@ -1853,11 +1853,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
           <button type="button" data-tk-tab="follow" onclick="tkSetTab('follow')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">المتابعة</button>
           <button type="button" data-tk-tab="new" onclick="tkSetTab('new')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">فتح بلاغ</button>
         </div>
-        <!-- .671 — أيقونة كاميرا ظاهرة فوق شاشة التذاكر (مش كلمة «كاميرا») -->
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="window.nzScanLookup&&window.nzScanLookup()" title="امسح باركود" aria-label="امسح باركود بالكاميرا" class="w-11 h-11 shrink-0 rounded-2xl bg-teal-700 text-white flex items-center justify-center cursor-pointer shadow"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v13M10 5v9M14 5v13M18 5v7"/><path d="M3.5 12h17"/></svg></button>
-          <div class="text-[11px] font-bold text-slate-600 leading-4">امسح باركود الجهاز — بيفتح التذكرة على طول</div>
-        </div>
+        
         <div id="tk-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         
         <!-- صندوق متابعة توقفات الأنظمة المفتوحة في المنشأة الحالية -->
@@ -1885,11 +1881,22 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
 
         <!-- نموذج إنشاء بلاغ أو طلب -->
         <div id="tk-form-card" class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-teal-950">فتح بلاغ فني أو طلب جديد</h2>
-              <p class="text-xs text-slate-500">اختر المسار المناسب ثم استكمل البيانات</p>
-            </div>
+          <!-- .683 — أول حاجة في شاشة التذكرة: زرار المسح، كبير وواضح قبل أي خانة -->
+          <button type="button" onclick="window.nzScanNewTicket&&window.nzScanNewTicket()" id="nz-newticket-scan"
+            title="امسح باركود الأصل بالكاميرا" aria-label="امسح باركود الأصل بالكاميرا"
+            class="w-full rounded-2xl bg-teal-800 text-white px-4 py-4 flex items-center justify-center gap-3 cursor-pointer"
+            style="min-height:80px;box-shadow:0 10px 22px rgba(15,118,110,.28)">
+            <span class="flex items-center justify-center shrink-0" style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.16)">
+              <svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v13M10 5v9M14 5v13M18 5v7"/><path d="M3.5 12h17"/></svg>
+            </span>
+            <span class="text-right">
+              <span class="block text-base font-black">امسح باركود الأصل</span>
+              <span class="block text-[11px] font-bold text-teal-100" style="margin-top:3px">امسح ملصق الجهاز — التذكرة تتفتح عليه على طول</span>
+            </span>
+          </button>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-teal-950">فتح بلاغ فني أو طلب جديد</h2>
+            <p class="text-xs text-slate-500">اختر المسار المناسب ثم استكمل البيانات</p>
           </div>
 
           <!-- اختيار المسار -->
@@ -1931,10 +1938,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">أو امسح باركود الجهاز بالكاميرا</label>
-                <div class="flex gap-2">
-                  <input id="tkt-barcode-lookup" type="text" placeholder="AST-..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.nzBarcodeEnter&&window.nzBarcodeEnter();}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  <button type="button" onclick="startBarcodeScanner('tkt-barcode-lookup')" title="امسح باركود بالكاميرا" aria-label="امسح باركود بالكاميرا" class="px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5 min-h-[44px]"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v13M10 5v9M14 5v13M18 5v7"/><path d="M3.5 12h17"/></svg><span>مسح باركود</span></button>
-                </div>
+                <input id="tkt-barcode-lookup" type="text" placeholder="AST-..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.nzBarcodeEnter&&window.nzBarcodeEnter();}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">درجة الأولوية</label>
@@ -8517,6 +8521,180 @@ var qrcode = function() {
         showBanner('مفيش جهاز بالباركود ده في الأصول — راجع الرقم أو امسحه بالكاميرا.', 'error');
       } catch (e) { /* تجاهل */ }
     };
+
+    /* ===== .682 — مسح باركود لفتح تذكرة =====
+       المستخدم بيمسح QR الملصق اللي على الأصل، فيتحدد الجهاز + المنشأة + القسم في نموذج التذكرة
+       من غير بحث ولا اختيار من قايمة. الكود مش موجود = رسالة واحدة واضحة + إدخال يدوي. */
+    function nzNormCode(v) { return String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase(); }
+
+    // كل الأصول المتاحة في الذاكرة: أصول الجلسة + كاش أجهزة المنشآت
+    function nzAllKnownAssets() {
+      const out = [];
+      const push = function (arr) { (Array.isArray(arr) ? arr : []).forEach(function (a) { if (a) out.push(a); }); };
+      push(state.assets);
+      try {
+        const cache = window.__nzFacAssets || {};
+        Object.keys(cache).forEach(function (k) { push(cache[k]); });
+      } catch (e) { /* تجاهل */ }
+      return out;
+    }
+
+    // البحث بالباركود أو السيريال أو المعرّف — كله من غير حساسية لحالة الحروف
+    window.nzFindAssetByCode = function (raw) {
+      const code = nzNormCode(raw);
+      if (!code) return null;
+      const list = nzAllKnownAssets();
+      for (let i = 0; i < list.length; i += 1) {
+        const a = list[i];
+        if (nzNormCode(a.barcode) === code || nzNormCode(a.serialNumber) === code || nzNormCode(a.id) === code) return a;
+      }
+      return null;
+    };
+
+    // لو الكود مش في الذاكرة: نحمّل أجهزة منشآت المستخدم (الكاش بيمنع تكرار النداء)
+    async function nzLoadMyFacilityAssets() {
+      const list = (typeof myFacilityList === 'function') ? myFacilityList() : [];
+      for (let i = 0; i < list.length; i += 1) {
+        try { await window.nzFetchFacilityAssets(list[i].id); } catch (e) { /* تجاهل */ }
+      }
+    }
+
+    function nzFacilityOption(facId) {
+      const sel = document.getElementById('tkt-facility');
+      if (!sel || !facId) return false;
+      const has = Array.prototype.some.call(sel.options, function (o) { return String(o.value) === String(facId); });
+      if (has) return true;
+      const fac = (state.facilities || []).find(function (f) { return String(f.id) === String(facId); });
+      if (!fac) return false;
+      const opt = document.createElement('option');
+      opt.value = String(fac.id);
+      opt.textContent = String(fac.name || fac.id);
+      sel.appendChild(opt);
+      return true;
+    }
+
+    // يحط الأصل في نموذج التذكرة: منشأة → قسم → جهاز، وبعدين يوقف عند خانة الوصف
+    window.nzFillTicketFromAsset = function (a) {
+      if (!a) return false;
+      try { if (typeof switchTab === 'function') switchTab('tickets'); } catch (e) { /* تجاهل */ }
+      try { if (typeof window.tkSetTab === 'function') window.tkSetTab('new'); } catch (e) { /* تجاهل */ }
+      const track = String(state.selectedTrack || '');
+      if (track !== 'toner_req' && track !== 'hw_fault') {
+        try { if (typeof selectTrack === 'function') selectTrack('hw_fault'); } catch (e) { /* تجاهل */ }
+      }
+
+      const facId = String(a.facilityId || '');
+      if (facId) {
+        if (!nzFacilityOption(facId)) {
+          const fname = (typeof getFacilityName === 'function' ? getFacilityName(facId) : '') || facId;
+          showBanner('الأصل ' + (a.barcode || '') + ' تابع لمنشأة (' + fname + ') مش من منشآتك — كلّم مدير النظام.', 'error');
+          return false;
+        }
+        const facSel = document.getElementById('tkt-facility');
+        if (facSel && facSel.value !== facId) {
+          facSel.value = facId;
+          try { onTicketFacilityChanged(); } catch (e) { /* تجاهل */ }
+        }
+      }
+
+      const deptId = String(a.departmentId || '');
+      if (deptId) {
+        const deptSel = document.getElementById('tkt-department');
+        const hasDept = deptSel && Array.prototype.some.call(deptSel.options, function (o) { return String(o.value) === deptId; });
+        if (hasDept) {
+          deptSel.value = deptId;
+          try { populateDepartmentAssets(); } catch (e) { /* تجاهل */ }
+        }
+      }
+
+      const code = String(a.barcode || '');
+      const isToner = String(state.selectedTrack || '') === 'toner_req';
+      const targetId = isToner ? 'tkt-dept-printer' : 'tkt-dept-asset';
+      const sel = document.getElementById(targetId);
+      let picked = false;
+      if (sel && code) {
+        const opt = Array.prototype.find.call(sel.options, function (o) { return nzNormCode(o.value) === nzNormCode(code); });
+        if (opt) { sel.value = opt.value; picked = true; }
+      }
+      /* لو القايمة لسه ما اتبنتش بالجهاز (تحميل متأخر للأجهزة) بنضيفه بنفسنا عشان التذكرة تتربط بالأصل الصح */
+      if (sel && code && !picked) {
+        try {
+          const o2 = document.createElement('option');
+          o2.value = code;
+          o2.textContent = (String(a.name || a.model || '') || code) + ' — ' + code;
+          sel.appendChild(o2);
+          sel.value = code;
+          picked = true;
+        } catch (eAdd) { /* تجاهل */ }
+      }
+      const bcInput = document.getElementById('tkt-barcode-lookup');
+      if (bcInput && code) {
+        bcInput.value = code;
+        try { bcInput.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* تجاهل */ }
+      }
+      try {
+        if (isToner) { if (typeof populateSupplyItems === 'function') populateSupplyItems(); }
+        else { onDeptAssetSelected(); }
+      } catch (e) { /* تجاهل */ }
+
+      const facName = (typeof getFacilityName === 'function' ? getFacilityName(a.facilityId) : '') || '';
+      const deptName = (typeof getDepartmentName === 'function' ? getDepartmentName(a.departmentId) : '') || '';
+      const where = [facName, deptName].filter(Boolean).join(' / ');
+      const devName = String(a.name || a.model || a.type || '').trim();
+      showBanner('الأصل ' + code + (devName ? ' — ' + devName : '') + (where ? ' · ' + where : '') + ' — كمّل وصف العطل واحفظ التذكرة.');
+      try {
+        const card = document.getElementById('tk-form-card');
+        if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const sum = document.getElementById('tkt-summary');
+        if (sum && sum.focus) setTimeout(function () { try { sum.focus(); } catch (e) { /* تجاهل */ } }, 250);
+      } catch (e) { /* تجاهل */ }
+      return picked;
+    };
+
+    // المسار الكامل: كود مقروء → أصل → نموذج تذكرة متعبّي. أي فشل بيطلع رسالة واحدة مفهومة.
+    window.nzApplyScannedCodeToTicket = async function (raw) {
+      let code = String(raw == null ? '' : raw).trim();
+      if (!code) { showBanner('مفيش قراءة من الكاميرا — جرب تاني أو اكتب الباركود.', 'error'); return false; }
+      const m = code.toUpperCase().match(/AST-[A-Z0-9\-]+/);
+      if (m) code = m[0];
+      const up = code.toUpperCase();
+      if (up.indexOf('TKT-') === 0) {
+        let opened = false;
+        if (window.openTicketDetailsModal) { try { opened = (window.openTicketDetailsModal(code) !== false); } catch (e) { opened = false; } }
+        showBanner(opened ? ('اتفتحت التذكرة ' + code) : ('مفيش تذكرة بالرقم ' + code), opened ? 'ok' : 'error');
+        return opened;
+      }
+      let a = window.nzFindAssetByCode(code);
+      if (!a) {
+        showBanner('بدور على الأصل ' + code + '…');
+        try { await nzLoadMyFacilityAssets(); } catch (e) { /* تجاهل */ }
+        a = window.nzFindAssetByCode(code);
+      }
+      if (!a) {
+        showBanner('الأصل مش موجود — الكود (' + code + ') مش مسجّل. اكتبه في خانة الباركود أو اختار الجهاز من القايمة.', 'error');
+        try {
+          const bc = document.getElementById('tkt-barcode-lookup');
+          if (bc) { bc.value = code; bc.focus(); if (bc.scrollIntoView) bc.scrollIntoView({ block: 'center' }); }
+        } catch (e) { /* تجاهل */ }
+        return false;
+      }
+      return window.nzFillTicketFromAsset(a);
+    };
+
+    // زرار «امسح باركود الأصل»: يفتح تبويب فتح البلاغ الأول، وبعدين الكاميرا
+    window.nzScanNewTicket = function () {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        showBanner('الجهاز أو المتصفح ده مش بيدعم الكاميرا — اكتب الباركود في الخانة.', 'error');
+        return;
+      }
+      try { if (typeof switchTab === 'function') switchTab('tickets'); } catch (e) { /* تجاهل */ }
+      try { if (typeof window.tkSetTab === 'function') window.tkSetTab('new'); } catch (e) { /* تجاهل */ }
+      if (!state.selectedTrack) { try { if (typeof selectTrack === 'function') selectTrack('hw_fault'); } catch (e) { /* تجاهل */ } }
+      try { startBarcodeScanner('tkt-barcode-lookup', 'newticket'); } catch (e) {
+        showBanner('مش قادر أشغّل الكاميرا — اكتب الباركود في الخانة.', 'error');
+      }
+    };
+
     function onDeptAssetSelected() {
       const val = document.getElementById('tkt-dept-asset')?.value;
       const barcodeInput = document.getElementById('tkt-barcode-lookup');
@@ -11244,6 +11422,12 @@ var qrcode = function() {
       const el = document.getElementById('qr-manual-input');
       const v = String((el && el.value) || '').trim();
       if (!v) { showBanner('اكتب رقم الباركود الأول.', 'error'); return; }
+      /* .682 — في وضع «فتح تذكرة» الرقم المكتوب بيمشي على نفس مسار المسح */
+      if (state.qrMode === 'newticket') {
+        try { stopBarcodeScanner(); } catch (eM) { /* تجاهل */ }
+        try { var _p2 = window.nzApplyScannedCodeToTicket(v); if (_p2 && _p2.catch) _p2.catch(function () { /* تجاهل */ }); } catch (eM2) { /* تجاهل */ }
+        return;
+      }
       const inp = state.qrTargetInputId ? document.getElementById(state.qrTargetInputId) : null;
       try { stopBarcodeScanner(); } catch (e) { /* تجاهل */ }
       if (!inp) { showBanner('الرقم (' + v + ') اتقرأ بس الشاشة اللي محتاجة الرقم مش مفتوحة.', 'error'); return; }
@@ -11257,6 +11441,7 @@ var qrcode = function() {
 
     // مسح باركود للبحث: تذكرة → تفتح على طول، جهاز → شاشة الأصول مفلترة عليه، غير كده رسالة واضحة
     window.nzScanLookup = function () {
+      state.qrMode = 'lookup';
       if (typeof startBarcodeScanner !== 'function') { showBanner('ماسح الكاميرا مش متاح في النسخة دي — اكتب الرقم في خانة البحث.', 'error'); return; }
       startBarcodeScanner('nz-scan-buf');
     };
@@ -11355,7 +11540,7 @@ var qrcode = function() {
       });
     };
 
-    async function startBarcodeScanner(targetInputId) {
+    async function startBarcodeScanner(targetInputId, mode) {
       /* .671 — لو الجهاز/المتصفح مفيهوش كاميرا خالص، نقولها بالعربي بدل ما الزرار يبان مش شغال */
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
         showBanner('الجهاز أو المتصفح ده مش بيدعم الكاميرا — اكتب الرقم في الخانة.', 'error');
@@ -11363,6 +11548,8 @@ var qrcode = function() {
       }
       stopBarcodeScanner();
       state.qrTargetInputId = targetInputId;
+      /* .682 — وضع المسح: 'newticket' = الكود بيفتح نموذج تذكرة، 'lookup' = بحث/فتح تذكرة موجودة */
+      state.qrMode = (mode === 'newticket') ? 'newticket' : 'lookup';
       const modal = document.getElementById('qr-scanner-modal');
       const container = document.getElementById('qr-reader-container');
       if (!modal || !container) return;
@@ -11371,6 +11558,12 @@ var qrcode = function() {
       if (typeof Html5Qrcode === 'undefined') {
         try { window.nzLoadLibs && window.nzLoadLibs(); } catch (e0) { /* تجاهل */ }
         const manual = (await window.nzAsk({ title: 'إدخال الباركود يدويًا', hint: 'اكتب كود الأصل أو التذكرة.', placeholder: 'AST-SUZ-1002', okText: 'استخدم الكود' })) || '';
+        /* .682 — لو المسح جاي من «فتح تذكرة» نكمّل نفس المسار بالكود المكتوب */
+        if (manual && state.qrMode === 'newticket') {
+          stopBarcodeScanner();
+          try { await window.nzApplyScannedCodeToTicket(manual); } catch (eN) { /* تجاهل */ }
+          return;
+        }
         if (manual && state.qrTargetInputId) {
           const inp = document.getElementById(state.qrTargetInputId);
           if (inp) {
@@ -11418,6 +11611,12 @@ var qrcode = function() {
             const value = String(decodedText || '').trim();
             const inp = state.qrTargetInputId ? document.getElementById(state.qrTargetInputId) : null;
             stopBarcodeScanner();
+            /* .682 — مسح «فتح تذكرة»: الكود بيروح لنموذج تذكرة جديد بدل البحث */
+            if (state.qrMode === 'newticket') {
+              state.qrMode = 'lookup';
+              try { var _p = window.nzApplyScannedCodeToTicket(value); if (_p && _p.catch) _p.catch(function () { /* تجاهل */ }); } catch (eNT) { /* تجاهل */ }
+              return;
+            }
             if (!inp) {
               showBanner('الباركود اتقرأ (' + value + ') بس الشاشة اللي محتاجة الرقم مش مفتوحة — افتح شاشة البحث وجرب تاني.', 'error');
               return;
