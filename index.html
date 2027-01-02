@@ -31305,9 +31305,9 @@ window.nzRefreshFacilities = async function () {
         '<div id="nz-dept-err" style="display:none;color:#b91c1c;font-size:11px;font-weight:800;margin-top:6px"></div>' +
         '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin:12px 0 4px">نوع القسم</label>' +
         '<select id="nz-dept-scope" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit">' +
-          '<option value="service"' + ((cur && cur.scope === 'service') ? ' selected' : '') + '>سريري — منشآت تقديم الخدمة</option>' +
-          '<option value="admin"' + ((cur && cur.scope === 'admin') ? ' selected' : '') + '>إداري — الوحدات الإدارية</option>' +
-          '<option value="both"' + ((cur && cur.scope === 'both') ? ' selected' : '') + '>الكل</option>' +
+          '<option value="both"' + ((cur ? (cur.scope === 'both') : true) ? ' selected' : '') + '>يظهر في كل المنشآت والوحدات (الافتراضي)</option>' +
+          '<option value="service"' + ((cur && cur.scope === 'service') ? ' selected' : '') + '>سريري — منشآت تقديم الخدمة بس</option>' +
+          '<option value="admin"' + ((cur && cur.scope === 'admin') ? ' selected' : '') + '>إداري — الوحدات الإدارية بس</option>' +
         '</select>' +
         (cur ? '' :
         '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin:12px 0 4px">نطاق القسم</label>' +
