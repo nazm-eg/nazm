@@ -308,7 +308,7 @@
     pageWrap.style.cssText = 'flex:0 0 auto;position:relative;overflow:hidden';
     var zoomed = false;
     function fit() {
-      var avail = Math.max(200, (box.clientWidth || 0) - 16);
+      var avail = Math.max(200, (box.clientWidth || 0) - 26);
       var s = zoomed ? 1 : Math.min(1, Math.max(0.2, avail / vw));
       fr.style.transform = 'scale(' + s + ')';
       pageWrap.style.width = Math.round(vw * s) + 'px';
