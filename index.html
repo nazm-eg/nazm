@@ -8161,7 +8161,7 @@ var qrcode = function() {
       const card = document.createElement('div');
       card.style.cssText = 'background:#fff;border-radius:18px;max-width:560px;width:100%;padding:16px;max-height:90vh;overflow:auto';
       const facOpts = (state.facilities || []).map((f) => '<option value="' + f.id + '"' + (f.id === asset.facilityId ? ' selected' : '') + '>' + (f.name || f.id) + '</option>').join('');
-      const depOpts = (state.departments || []).map((d) => '<option value="' + d.id + '"' + (d.id === asset.departmentId ? ' selected' : '') + '>' + (d.name || d.id) + '</option>').join('');
+      const depOpts = (state.departments || []).filter((d) => d && d.hidden !== true).map((d) => '<option value="' + d.id + '"' + (d.id === asset.departmentId ? ' selected' : '') + '>' + (d.name || d.id) + '</option>').join('');
       card.innerHTML = '<div style="font-weight:900;font-size:15px;color:#0f766e;margin-bottom:2px">طلب نقل جهاز</div>' +
         '<div style="font-size:11.5px;color:#475569;margin-bottom:10px">' + asset.barcode + ' — ' + (getFacilityName(asset.facilityId) || '-') + ' / ' + (getDepartmentName(asset.departmentId) || '-') + '</div>' +
         '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">المنشأة المطلوب النقل إليها</label>' +
@@ -8294,7 +8294,7 @@ var qrcode = function() {
       const card = document.createElement('div');
       card.style.cssText = 'background:#fff;border-radius:18px;max-width:520px;width:100%;padding:16px';
       const facOpts = (state.facilities || []).map((f) => '<option value="' + f.id + '"' + (f.id === asset.facilityId ? ' selected' : '') + '>' + (f.name || f.id) + '</option>').join('');
-      const depOpts = (state.departments || []).map((d) => '<option value="' + d.id + '"' + (d.id === asset.departmentId ? ' selected' : '') + '>' + (d.name || d.id) + '</option>').join('');
+      const depOpts = (state.departments || []).filter((d) => d && d.hidden !== true).map((d) => '<option value="' + d.id + '"' + (d.id === asset.departmentId ? ' selected' : '') + '>' + (d.name || d.id) + '</option>').join('');
       card.innerHTML = '<div style="font-weight:900;font-size:15px;color:#0f766e;margin-bottom:4px">نقل الجهاز — ' + asset.barcode + '</div>' +
         '<div style="font-size:11.5px;color:#475569;margin-bottom:10px">الوضع الحالي: ' + (getFacilityName(asset.facilityId) || '-') + ' — ' + (getDepartmentName(asset.departmentId) || '-') + '</div>' +
         '<label style="display:block;font-size:11.5px;font-weight:800;margin-bottom:3px">المنشأة الجديدة</label>' +
@@ -17136,7 +17136,7 @@ window.nzAbout = function () {
         const deptSel = tqEl('tq-df-dept');
         const facs = tqScopeFacilities();
         if (facSel) facSel.innerHTML = facs.map((f) => '<option value="' + f.id + '">' + f.name + '</option>').join('');
-        if (deptSel) deptSel.innerHTML = '<option value="">اختر القسم</option>' + (state.departments || []).map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
+        if (deptSel) deptSel.innerHTML = '<option value="">اختر القسم</option>' + (state.departments || []).filter(function (d) { return d && d.hidden !== true; }).map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
         const set = (id, v) => { const el = tqEl(id); if (el) el.value = v || ''; };
         set('tq-df-type', a ? a.type : '');
         set('tq-df-brand', a ? a.brand : '');
@@ -19980,7 +19980,7 @@ window.nzFacItemsLoad = async function () {
       // ===== اختيار الجهاز (باركود أو قسم ثم جهاز) =====
       const pick = { out: { barcode: '', dept: '', showAll: false, item: '' }, install: { barcode: '', dept: '', showAll: false, item: '' } };
       const facilities = () => (((typeof state !== 'undefined' && Array.isArray(state.facilities)) ? state.facilities : [])).map((f) => ({ v: f.id, t: f.name }));
-      const departments = () => (((typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : [])).map((d) => ({ v: d.id, t: d.name }));
+      const departments = () => (((typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []).filter(function (d) { return d && d.hidden !== true; })).map((d) => ({ v: d.id, t: d.name }));
       function fillSel(id, list, selected) {
         const el = document.getElementById(id);
         if (!el) return;
@@ -30047,7 +30047,7 @@ window.nzActivatePendingProfile = async function (user) {
     var sel = document.getElementById('tkt-sys-target-dept');
     if (!sel) return;
     var deps = [];
-    try { deps = (state.departments || []).filter(function (d) { return !f || d.facilityId === f; }); } catch (e) { deps = []; }
+    try { deps = (state.departments || []).filter(function (d) { return d && d.hidden !== true && (!f || d.facilityId === f); }); } catch (e) { deps = []; }
     sel.innerHTML = '<option value="">— بدون قسم —</option>' + deps.map(function (d) {
       return '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>';
     }).join('');
@@ -31208,6 +31208,7 @@ window.nzRefreshFacilities = async function () {
     var fid = String(facilityId || '');
     return all.filter(function (d) {
       if (!d) return false;
+      if (d.hidden === true) return false;
       var df = String(d.facilityId || '');
       if (!df || !fid) return true;
       return df === fid;
@@ -31220,6 +31221,7 @@ window.nzRefreshFacilities = async function () {
     var isAdminUnit = /فرع|إدارة/.test(nzFacTypeOf(fid));
     return all.filter(function (d) {
       if (!d) return false;
+      if (d.hidden === true) return false;
       var df = String(d.facilityId || '');
       if (df && fid && df !== fid) return false;
       var sc = String(d.scope || 'both');
@@ -31346,7 +31348,7 @@ window.nzRefreshFacilities = async function () {
       if (scopeOf === 'all') return !String(x.facilityId || '') && String(x.name || '').trim() === name;
       return String(x.facilityId || '') === fid && String(x.name || '').trim() === name;
     })[0];
-    if (dup) return fail(scopeOf === 'all' ? 'فيه قسم مشترك بنفس الاسم بالفعل.' : 'فيه قسم بنفس الاسم في المنشأة دي بالفعل.');
+    if (dup) return fail(dup.hidden === true ? 'الاسم ده موجود عند قسم مخفي — اختار اسم تاني.' : (scopeOf === 'all' ? 'فيه قسم مشترك بنفس الاسم بالفعل.' : 'فيه قسم بنفس الاسم في المنشأة دي بالفعل.'));
     /* قسم مشترك (كل المنشآت): الدالة المحمية بترفض منشأة فاضية، فالحفظ مباشر — مسموح لمدير النظام بس */
     if (scopeOf === 'all' && !editId) {
       var sid = 'DEPT-' + Math.random().toString(36).slice(2, 8).toUpperCase();
