@@ -31398,7 +31398,13 @@ window.nzRefreshFacilities = async function () {
   };
   /* .714 — الحذف من نفس النافذة: تأكيد قبل الحذف، ومنع الحذف لو القسم عليه أصول أو بلاغات أو مستخدمين */
   function nzDeptIsAdmin() {
-    try { return (typeof hasPerm === 'function') && hasPerm('admin_panel'); } catch (e) { return false; }
+    try {
+      if (typeof hasPermission === 'function' && hasPermission('admin_panel')) return true;
+      if (typeof hasPerm === 'function' && hasPerm('admin_panel')) return true;
+      var s = (typeof state !== 'undefined' && state.session) ? state.session : {};
+      var rk = String((typeof normalizeRoleKey === 'function' ? normalizeRoleKey(s.role) : s.role) || '');
+      return rk === 'admin' || rk === 'system_admin';
+    } catch (e) { return false; }
   }
   function nzDeptAfterWrite(msg, fid) {
     nzDeptNote(msg, 'ok');
