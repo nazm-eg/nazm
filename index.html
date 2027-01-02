@@ -2221,7 +2221,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div class="font-extrabold text-slate-900">بيانات الجهاز الأساسية</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div><label class="mb-1 block text-xs font-bold text-slate-700">المنشأة *</label><select id="new-asset-facility" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select></div>
-              <div><label class="mb-1 block text-xs font-bold text-slate-700">القسم / الإدارة</label><div class="flex gap-1"><select id="new-asset-department" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select><button type="button" onclick="window.nzAddDept(document.getElementById('new-asset-facility').value)" title="إضافة قسم للمنشأة المختارة" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button></div><div class="mt-1 text-[11px] text-slate-500">القسم اللي بتختاره هنا هو اللي هيظهر للموظف في شاشة البلاغ. قسم جديد؟ اضغط «+ قسم» وسجّل الجهاز عليه.</div></div>
+              <div class="relative z-30"><label class="mb-1 block text-xs font-bold text-slate-700">القسم / الإدارة</label><div class="flex gap-1"><select id="new-asset-department" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select><button type="button" onclick="window.nzAddDept(document.getElementById('new-asset-facility').value)" title="إضافة قسم للمنشأة المختارة" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button></div><div class="mt-1 text-[11px] text-slate-500">القسم ده هو اللي هيظهر للموظف في البلاغ.</div></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">نوع الجهاز *</label><input id="new-asset-type" required maxlength="100" placeholder="حاسب مكتبي / لابتوب / طابعة / سويتش..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الشركة المصنعة *</label><input id="new-asset-brand" required maxlength="100" placeholder="Dell / HP / Lenovo / Cisco..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الموديل *</label><input id="new-asset-model" required maxlength="160" placeholder="اسم الموديل ورقمه" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
@@ -15539,7 +15539,7 @@ window.nzAbout = function () {
         let opts = deptList.map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
         if (!opts) opts = '<option value="">— مفيش أقسام —</option>';
         opts += '<option value="__other__">قسم تاني — اكتبه</option>';
-        return '<div><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الوحدة</label>' +
+        return '<div class="relative z-30"><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الوحدة</label>' +
           '<div class="flex gap-1">' +
           '<select id="rq-dept" onchange="window.rqDeptPicked()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select>' +
           '<button type="button" onclick="window.nzAddDept(window.rqDeptFacilityId(), \'rq\')" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button>' +
@@ -31283,16 +31283,21 @@ window.nzRefreshFacilities = async function () {
     if (old) old.remove();
     var facName = '';
     try { facName = (typeof getFacilityName === 'function') ? getFacilityName(fid) : fid; } catch (e) { facName = fid; }
+    window.__nzDeptFacility = fid;
     var wrap = document.createElement('div');
     wrap.id = 'nz-dept-modal';
     wrap.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:14px';
     wrap.innerHTML =
       '<div style="width:100%;max-width:30rem;background:#fff;border-radius:18px;padding:18px;box-shadow:0 25px 50px -12px rgba(0,0,0,.3);font-family:Cairo,system-ui">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
-          '<div style="font-weight:800;color:#134e4a;font-size:15px">' + (cur ? 'تعديل اسم القسم' : 'إضافة قسم') + '</div>' +
+          '<div style="font-weight:800;color:#134e4a;font-size:15px">' + (cur ? 'تعديل اسم القسم' : 'أقسام المنشأة') + '</div>' +
           '<button type="button" onclick="document.getElementById(\'nz-dept-modal\').remove()" style="border:0;background:#f1f5f9;border-radius:10px;width:32px;height:32px;cursor:pointer">✕</button>' +
         '</div>' +
-        '<div style="font-size:11px;color:#64748b;margin-bottom:12px">المنشأة: <b style="color:#0f172a">' + facName + '</b></div>' +
+        '<div style="font-size:11px;color:#64748b;margin-bottom:10px">المنشأة: <b style="color:#0f172a">' + facName + '</b></div>' +
+        '<div id="nz-dept-list" style="max-height:34vh;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:2px 10px;margin-bottom:10px"></div>' +
+        '<div id="nz-dept-note" style="display:none;font-size:11px;font-weight:700;line-height:1.5;margin:0 0 10px"></div>' +
+        '<div id="nz-dept-confirm" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:10px;margin-bottom:10px"></div>' +
+        '<div style="font-size:11px;font-weight:800;color:#334155;margin:0 0 4px">إضافة قسم جديد</div>' +
         '<label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">اسم القسم</label>' +
         '<input id="nz-dept-name" maxlength="80" value="' + (cur ? String(cur.name || '').replace(/"/g, '&quot;') : '') + '" placeholder="مثال: الصيدلية والمخازن الطبية" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:13px;font-family:inherit" />' +
         '<div id="nz-dept-err" style="display:none;color:#b91c1c;font-size:11px;font-weight:800;margin-top:6px"></div>' +
@@ -31308,6 +31313,7 @@ window.nzRefreshFacilities = async function () {
         '</div>' +
       '</div>';
     document.body.appendChild(wrap);
+    nzDeptModalList(fid);
     setTimeout(function () { var el = document.getElementById('nz-dept-name'); if (el) el.focus(); }, 60);
   };
   window.nzDeptSave = function (facilityId, editId) {
@@ -31352,34 +31358,98 @@ window.nzRefreshFacilities = async function () {
       });
     }).catch(function (e) { fail('مش قادر أحفظ: ' + ((e && e.message) || '')); });
   };
-  window.nzDeptRemove = function (id) {
+  /* .714 — الحذف من نفس النافذة: تأكيد قبل الحذف، ومنع الحذف لو القسم عليه أصول أو بلاغات أو مستخدمين */
+  function nzDeptUsage(id) {
+    var out = { assets: 0, tickets: 0, users: 0, total: 0 };
+    try { out.assets = (state.assets || []).filter(function (a) { return String(a && a.departmentId) === String(id); }).length; } catch (e) { }
+    try { out.tickets = (state.tickets || []).filter(function (t) { return String(t && t.departmentId) === String(id); }).length; } catch (e) { }
+    try { out.users = (state.users || []).filter(function (u) { return String(u && u.departmentId) === String(id); }).length; } catch (e) { }
+    out.total = out.assets + out.tickets + out.users;
+    return out;
+  }
+  function nzDeptCountText(u) {
+    var p = [];
+    if (u.assets) p.push(u.assets + ' أصل');
+    if (u.tickets) p.push(u.tickets + ' بلاغ');
+    if (u.users) p.push(u.users + ' مستخدم');
+    return p.join(' و');
+  }
+  function nzDeptRowById(id) {
     var list = ((typeof state !== 'undefined' && Array.isArray(state.departments)) ? state.departments : []);
-    var row = list.filter(function (x) { return String(x.id) === String(id); })[0];
-    if (!row) return banner('القسم مش موجود.', 'error');
-    var fid = String(row.facilityId || '');
-    if (!fid) return banner('الأقسام العامة (قالب) مينفعش تتشال من هنا.', 'error');
-    if (!nzDeptCanManage(fid)) return banner('مالكش صلاحية تعديل أقسام المنشأة دي.', 'error');
-    var used = 0;
-    try { used += (state.tickets || []).filter(function (t) { return String(t && t.departmentId) === String(id); }).length; } catch (e) {}
-    try { used += (state.assets || []).filter(function (a) { return String(a && a.departmentId) === String(id); }).length; } catch (e) {}
-    try { used += (state.users || []).filter(function (u) { return String(u && u.departmentId) === String(id); }).length; } catch (e) {}
-    var d = db();
-    if (!d) return banner('مفيش اتصال بقاعدة البيانات.', 'error');
-    if (used > 0) {
-      var upd = Object.assign({}, row, { active: false });
-      nzDeptAuditPush(upd, 'تعطيل قسم عليه ' + used + ' سجل');
-      d.from('hd_records').update({ data: upd }).eq('collection', 'departments').eq('id', String(id)).then(function (res) {
-        if (res && res.error) return banner('مش قادر أعطّل القسم: ' + res.error.message, 'error');
-        banner('القسم عليه ' + used + ' سجل — اتعطّل (مش اتشال) عشان السجلات القديمة تفضل باسمها.');
-        if (typeof window.refreshCloudData === 'function') Promise.resolve(window.refreshCloudData()).catch(function () {});
-      });
+    return list.filter(function (x) { return String(x.id) === String(id); })[0] || null;
+  }
+  function nzDeptNote(msg, kind) {
+    var el = document.getElementById('nz-dept-note');
+    if (!el) { banner(msg, kind === 'ok' ? 'success' : 'error'); return; }
+    el.style.display = 'block';
+    el.style.color = (kind === 'ok') ? '#0f766e' : '#b91c1c';
+    el.textContent = msg;
+  }
+  function nzDeptModalList(fid) {
+    var box = document.getElementById('nz-dept-list');
+    if (!box) return;
+    var list = [];
+    try { list = (typeof window.nzDeptsForFacility === 'function') ? window.nzDeptsForFacility(fid) : []; } catch (e) { list = []; }
+    if (!list.length) {
+      box.innerHTML = '<div style="font-size:12px;color:#64748b;padding:10px 2px">مفيش أقسام للمنشأة دي — أضف أول قسم من تحت.</div>';
       return;
     }
+    box.innerHTML = list.map(function (d) {
+      var shared = !String(d.facilityId || '');
+      var u = nzDeptUsage(d.id);
+      var sub = shared ? 'قسم عام لكل المنشآت' : (u.total ? ('عليه ' + nzDeptCountText(u)) : 'مفيش عليه أصول ولا بلاغات');
+      var right = shared
+        ? '<span style="font-size:10.5px;color:#94a3b8;font-weight:800">عام</span>'
+        : '<button type="button" onclick="window.nzDeptAskRemove(\'' + String(d.id) + '\')" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:9px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit">حذف</button>';
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #f1f5f9">' +
+        '<div style="min-width:0;flex:1"><div style="font-size:12.5px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + String(d.name || '') + '</div>' +
+        '<div style="font-size:10.5px;color:' + (u.total ? '#b45309' : '#64748b') + '">' + sub + '</div></div>' + right + '</div>';
+    }).join('');
+  }
+  window.nzDeptAskRemove = function (id) {
+    var row = nzDeptRowById(id);
+    if (!row) return;
+    var c = document.getElementById('nz-dept-confirm');
+    if (c) c.style.display = 'none';
+    if (!String(row.facilityId || '')) return nzDeptNote('الأقسام العامة (لكل المنشآت) بتتشال من إدارة النظام مش من هنا.');
+    if (!nzDeptCanManage(String(row.facilityId || ''))) return nzDeptNote('مالكش صلاحية تعديل أقسام المنشأة دي.');
+    var u = nzDeptUsage(id);
+    if (u.total > 0) return nzDeptNote('مش هينفع تحذف «' + String(row.name || '') + '» — عليه ' + nzDeptCountText(u) + '. انقلها على قسم تاني الأول.');
+    nzDeptNote('', 'ok');
+    var el = document.getElementById('nz-dept-note'); if (el) el.style.display = 'none';
+    if (!c) return;
+    c.style.display = 'block';
+    c.innerHTML =
+      '<div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:4px">هتحذف قسم «' + String(row.name || '') + '»؟</div>' +
+      '<div style="font-size:11px;color:#64748b;margin-bottom:10px">مفيش عليه أصول ولا بلاغات. الحذف نهائي ومش هينفع ترجع.</div>' +
+      '<div style="display:flex;gap:8px">' +
+        '<button type="button" onclick="window.nzDeptDoRemove(\'' + String(id) + '\')" style="flex:1;background:#b91c1c;color:#fff;border:0;border-radius:11px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit">احذف القسم</button>' +
+        '<button type="button" onclick="document.getElementById(\'nz-dept-confirm\').style.display=\'none\'" style="flex:0 0 auto;background:#f1f5f9;color:#334155;border:0;border-radius:11px;padding:9px 14px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit">إلغاء</button>' +
+      '</div>';
+  };
+  window.nzDeptDoRemove = function (id) {
+    var row = nzDeptRowById(id);
+    if (!row) return nzDeptNote('القسم مش موجود.');
+    var fid = String(row.facilityId || '');
+    if (!fid) return nzDeptNote('الأقسام العامة (لكل المنشآت) بتتشال من إدارة النظام مش من هنا.');
+    var u = nzDeptUsage(id);
+    if (u.total > 0) return nzDeptNote('مش هينفع تحذف «' + String(row.name || '') + '» — عليه ' + nzDeptCountText(u) + '.');
+    var d = db();
+    if (!d) return nzDeptNote('مفيش اتصال بقاعدة البيانات.');
+    var nm = String(row.name || '');
     d.from('hd_records').delete().eq('collection', 'departments').eq('id', String(id)).then(function (res) {
-      if (res && res.error) return banner('مش قادر أشيل القسم: ' + res.error.message, 'error');
-      banner('اتشال القسم «' + String(row.name || '') + '» — مفيش عليه أي سجل.');
-      if (typeof window.refreshCloudData === 'function') Promise.resolve(window.refreshCloudData()).catch(function () {});
-    });
+      if (res && res.error) return nzDeptNote('مش قادر أحذف القسم: ' + res.error.message);
+      /* قراءة بعد الحذف: الصف راح فعلاً من السيرفر؟ */
+      d.from('hd_records').select('id').eq('collection', 'departments').eq('id', String(id)).then(function (rd) {
+        var still = (rd && !rd.error && Array.isArray(rd.data) && rd.data.length) ? true : false;
+        if (still) return nzDeptNote('الحذف ما وصلش للسيرفر — جرّب تاني.');
+        var c = document.getElementById('nz-dept-confirm'); if (c) c.style.display = 'none';
+        nzDeptNote('اتشال قسم «' + nm + '».', 'ok');
+        try { banner('اتشال قسم «' + nm + '».'); } catch (e) { }
+        nzDeptModalList(window.__nzDeptFacility || fid);
+        if (typeof window.refreshCloudData === 'function') Promise.resolve(window.refreshCloudData()).catch(function () { });
+      });
+    }).catch(function (e) { nzDeptNote('مش قادر أحذف القسم: ' + ((e && e.message) || '')); });
   };
   /* الاسم القديم يفضل شغال — بيفتح الشاشة بدل prompt */
   window.nzAddDept = function (facilityId, where) { window.__nzDeptWhere = where || ''; return window.nzDeptModal(facilityId, ''); };
