@@ -2221,7 +2221,7 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
             <div class="font-extrabold text-slate-900">بيانات الجهاز الأساسية</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div><label class="mb-1 block text-xs font-bold text-slate-700">المنشأة *</label><select id="new-asset-facility" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select></div>
-              <div><label class="mb-1 block text-xs font-bold text-slate-700">القسم / الإدارة</label><div class="flex gap-1"><select id="new-asset-department" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select><button type="button" onclick="window.nzAddDept(document.getElementById('new-asset-facility').value)" title="إضافة قسم للمنشأة المختارة" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button></div></div>
+              <div><label class="mb-1 block text-xs font-bold text-slate-700">القسم / الإدارة</label><div class="flex gap-1"><select id="new-asset-department" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select><button type="button" onclick="window.nzAddDept(document.getElementById('new-asset-facility').value)" title="إضافة قسم للمنشأة المختارة" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button></div><div class="mt-1 text-[11px] text-slate-500">القسم اللي بتختاره هنا هو اللي هيظهر للموظف في شاشة البلاغ. قسم جديد؟ اضغط «+ قسم» وسجّل الجهاز عليه.</div></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">نوع الجهاز *</label><input id="new-asset-type" required maxlength="100" placeholder="حاسب مكتبي / لابتوب / طابعة / سويتش..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الشركة المصنعة *</label><input id="new-asset-brand" required maxlength="100" placeholder="Dell / HP / Lenovo / Cisco..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
               <div><label class="mb-1 block text-xs font-bold text-slate-700">الموديل *</label><input id="new-asset-model" required maxlength="160" placeholder="اسم الموديل ورقمه" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" /></div>
@@ -6075,6 +6075,13 @@ var qrcode = function() {
     function getDepartmentName(id) {
       return state.departments.find((d) => d.id === id)?.name || id || 'غير محدد';
     }
+    /* .713 — القسم ممكن يبقى مكتوب بإيد الموظف (جهاز غير مسجّل) وقتها التذكرة بتحفظ الاسم في departmentName */
+    function nzDeptLabel(t) {
+      const nm = String((t && t.departmentName) || '').trim();
+      if (nm) return nm;
+      return getDepartmentName(t && t.departmentId);
+    }
+    window.nzDeptLabel = nzDeptLabel;
 
     // ===== هوية الجهاز: النوع والموديل والرقم المسلسل والموقع =====
     // المصدر الأول سجل الأصل في قاعدة البيانات، والثاني نسخة محفوظة داخل التذكرة وقت الإنشاء.
@@ -10346,7 +10353,7 @@ var qrcode = function() {
           + (wo && wo.companyPhone ? ' — تليفون: ' + wo.companyPhone : '')],
         ['تاريخ تسجيل الطلب', t.createdAt || '-'],
         ['المنشأة', getFacilityName(t.facilityId) || '—'],
-        ['القسم / الإدارة', getDepartmentName(t.departmentId)],
+        ['القسم / الإدارة', nzDeptLabel(t)],
         ['مُقدّم الطلب', t.requesterName || '-'],
         ['هاتف مقدم الطلب', t.requesterPhone || '-'],
         ['وصف الإصلاح المنفذ', t.fixDescription || '-'],
@@ -15523,30 +15530,43 @@ window.nzAbout = function () {
         return String(s.facilityId || (Array.isArray(s.facilityIds) && s.facilityIds[0]) || '');
       };
 
+      /* .713 — القايمة هي أقسام الجدول زي ما هي (اللي منير والفني بيضيفوها)، وأي قسم مش موجود الموظف بيكتبه.
+         الزرار بياخد المنشأة من الفورم نفسه مش من الجلسة — دي كانت علة «+ قسم» اللي مش بتفتح. */
       function rqDeptField() {
         const printersOnly = rqTrack === 'toner_req';
-        const facId = rqFacilityId();
-        const counts = new Map();
-        rqAssetsAll().forEach((a) => {
-          if (!a.departmentId) return;
-          if (facId && String(a.facilityId || '') !== String(facId)) return;
-          if (printersOnly && String(a.type || '').indexOf('طابعة') === -1) return;
-          counts.set(a.departmentId, (counts.get(a.departmentId) || 0) + 1);
-        });
+        const facId = rqDeptFacilityId();
         const deptList = (typeof window.nzDeptsForFacility === 'function') ? window.nzDeptsForFacility(facId) : (state.departments || []);
-        const opts = deptList.map((d) => {
-          const n = counts.get(d.id) || 0;
-          const unit = printersOnly ? 'طابعة' : 'جهاز';
-          const none = printersOnly ? 'لا طابعات مسجلة' : 'لا أجهزة مسجلة';
-          /* .587 — اختيار القسم من غير أي رقم: العدد مكانه شاشة الأصول، والرقم هنا كان بيطلع من مصدرين مختلفين */
-          return '<option value="' + d.id + '">' + d.name + '</option>';
-        }).join('');
+        let opts = deptList.map((d) => '<option value="' + d.id + '">' + d.name + '</option>').join('');
+        if (!opts) opts = '<option value="">— مفيش أقسام —</option>';
+        opts += '<option value="__other__">قسم تاني — اكتبه</option>';
         return '<div><label class="block text-xs font-bold text-slate-700 mb-1">القسم / الوحدة</label>' +
           '<div class="flex gap-1">' +
-          '<select id="rq-dept" onchange="rqRenderDeptDevices()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select>' +
-          '<button type="button" onclick="window.nzAddDept(\'' + facId + '\', \'rq\')" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button>' +
-          '</div></div>';
+          '<select id="rq-dept" onchange="window.rqDeptPicked()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">' + opts + '</select>' +
+          '<button type="button" onclick="window.nzAddDept(window.rqDeptFacilityId(), \'rq\')" class="shrink-0 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-900">+ قسم</button>' +
+          '</div>' +
+          '<input id="rq-dept-other" maxlength="80" placeholder="اكتب اسم القسم / الوحدة" class="hidden mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />' +
+          '<div class="mt-1 text-[11px] text-slate-500">لو قسمك مش موجود في القايمة اختار «قسم تاني» واكتبه، أو ضيفه بـ«+ قسم».</div>' +
+          '</div>';
       }
+      /* المنشأة اللي شاشة الطلب شغالة عليها: منشأة الجلسة لو موجودة، وإلا اللي متختارة في الفورم */
+      window.rqDeptFacilityId = function () {
+        const fromSession = String(rqFacilityId() || '');
+        if (fromSession) return fromSession;
+        const g = document.getElementById('guest-facility');
+        return g ? String(g.value || '') : '';
+      };
+      window.rqDeptPicked = function () {
+        try {
+          const sel = rqEl('rq-dept');
+          const other = rqEl('rq-dept-other');
+          const isOther = sel && sel.value === '__other__';
+          if (other) {
+            other.classList.toggle('hidden', !isOther);
+            if (isOther) { try { other.focus(); } catch (eF) { /* تجاهل */ } }
+          }
+        } catch (e) { /* تجاهل */ }
+        try { window.rqRenderDeptDevices(); } catch (e2) { /* تجاهل */ }
+      };
 
       function rqDeptAssets(kind) {
         const sel = rqEl('rq-dept');
@@ -15554,7 +15574,8 @@ window.nzAbout = function () {
         const facId = rqFacilityId();
         return rqAssetsAll().filter((a) => {
           if (facId && String(a.facilityId || '') !== String(facId)) return false;
-          if (deptId && String(a.departmentId || '') !== String(deptId)) return false;
+          if (deptId === '__other__') { /* قسم مكتوب بإيد الموظف — نعرض أجهزة المنشأة كلها */ }
+          else if (deptId && String(a.departmentId || '') !== String(deptId)) return false;
           if (kind === 'printer' && (window.nzDeviceFamily ? window.nzDeviceFamily(a.type) !== 'printer' : String(a.type || '').indexOf('طابعة') === -1)) return false;
           return true;
         });
@@ -15602,7 +15623,7 @@ window.nzAbout = function () {
           const _facId = rqFacilityId() || (_facEl ? _facEl.value : '');
           const _depId = rqVal('rq-dept');
           const _kindNow = rqTrack === 'toner_req' ? 'printer' : 'device';
-          if (_facId && _depId && window.SB && window.SB.db && !rqDeptAssets(_kindNow).length) {
+          if (_facId && _depId && String(_depId).indexOf('__') !== 0 && window.SB && window.SB.db && !rqDeptAssets(_kindNow).length) {
             const _kind = _kindNow;
             const _pick = _kind === 'printer' ? 'rqPickPrinter' : 'rqPickDevice';
             box.innerHTML = '<p class="text-[11px] text-slate-500">بيتم تحميل الأجهزة…</p>';
@@ -16224,7 +16245,9 @@ window.nzAbout = function () {
         const facEl = document.getElementById('guest-facility');
         const fac = (facEl && facEl.selectedIndex >= 0) ? facEl.options[facEl.selectedIndex].text : '';
         const depEl = rqEl('rq-dept');
-        const dep = (depEl && depEl.selectedIndex >= 0) ? depEl.options[depEl.selectedIndex].text : '';
+        let dep = (depEl && depEl.selectedIndex >= 0) ? depEl.options[depEl.selectedIndex].text : '';
+        if (depEl && depEl.value === '__other__') { dep = String(rqVal('rq-dept-other') || '').trim() || dep; }
+
         const bc = window.__rqPickedBarcode || rqVal('rq-device');
         let devTxt = bc || '—';
         try {
@@ -16267,10 +16290,16 @@ window.nzAbout = function () {
         if (!track) { window.rqShowHome(); return; }
         const summary = rqVal('rq-summary');
         let departmentId = rqVal('rq-dept');
-        /* .699 — المنشأة بتتاخد من الأصل نفسه مش من منشأة المستخدم */
+        let departmentName = '';
+        if (departmentId === '__other__') {
+          departmentName = String(rqVal('rq-dept-other') || '').trim();
+          departmentId = '';
+          if (!departmentName) { showBanner('اكتب اسم القسم / الوحدة.', 'error'); return; }
+        }
+        /* .699 — المنشأة بتتاخد من الأصل نفسه مش من منشأة الموظف */
         let _rqFac699 = String((s && s.facilityId) || rqVal('guest-facility') || '');
         if (!summary) { showBanner('اكتب وصف الطلب قبل الإرسال.', 'error'); return; }
-        if (!departmentId) { showBanner('اختر القسم / الإدارة.', 'error'); return; }
+        if (!departmentId && !departmentName) { showBanner('اختر القسم / الإدارة.', 'error'); return; }
 
         const nowStr = getCurrentFormattedDateTime();
         let newId = 'TKT-' + new Date().getFullYear() + '-' + newRecordSuffix();
@@ -16384,6 +16413,7 @@ window.nzAbout = function () {
           requesterPhone: s.phone,
           facilityId: _rqFac699,
           departmentId: departmentId,
+          departmentName: departmentName,
           assetBarcode: barcode,
           assetInfo: barcode ? assetIdentityOf(barcode) : null,
           deviceManualPlace: barcode ? '' : (track === 'toner_req' ? rqVal('rq-item') : ''),
@@ -26542,7 +26572,7 @@ window.nzFacItemsLoad = async function () {
         + (wo && wo.companyPhone ? ' — تليفون: ' + wo.companyPhone : '')],
       ['تاريخ تسجيل الطلب', t.createdAt || '-'],
       ['المنشأة', getFacilityName(t.facilityId) || '—'],
-      ['القسم / الإدارة', getDepartmentName(t.departmentId)],
+      ['القسم / الإدارة', nzDeptLabel(t)],
       ['مُقدّم الطلب', t.requesterName || '-'],
       ['هاتف مقدم الطلب', t.requesterPhone || '-'],
       ['المكلف بالتنفيذ', t.assignee || 'فريق الدعم الفني'],
