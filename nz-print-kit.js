@@ -289,31 +289,37 @@
     t.textContent = title || 'معاينة التقرير';
     t.style.cssText = 'flex:1 1 auto;font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     var bPrint = document.createElement('button');
-    bPrint.type = 'button'; bPrint.textContent = 'طباعة';
-    bPrint.style.cssText = 'flex:0 0 auto;padding:8px 14px;border-radius:10px;border:0;background:#fff;color:#0f766e;font-weight:800;font-size:12px;cursor:pointer';
+    bPrint.type = 'button'; bPrint.textContent = '🖨 طباعة أمر الشغل';
+    /* .717 — الزرار لازم يبان ويبقى واضح: أكبر من الباقي، لون غامق، وظل */
+    bPrint.style.cssText = 'flex:0 0 auto;padding:12px 26px;border-radius:12px;border:0;background:#0b3d3a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25);letter-spacing:.2px';
     var bBack = document.createElement('button');
     bBack.type = 'button'; bBack.textContent = 'رجوع';
-    bBack.style.cssText = 'flex:0 0 auto;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;font-size:12px;cursor:pointer';
+    bBack.style.cssText = 'flex:0 0 auto;padding:7px 14px;font-size:11px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;font-size:12px;cursor:pointer';
     /* الإطار بيتعامل كصفحة A4 ثابتة (794px) مهما كان عرض الشاشة، ويتصغّر ليناسب العرض
        مع إمكانية التكبير — عشان الموبايل يشوف الصفحة كاملة الأول وبعدين يقرا. */
     var vw = 794;
     var box = document.createElement('div');
-    box.style.cssText = 'flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;background:#e2e8f0;display:flex;justify-content:center;align-items:flex-start;padding:8px';
+    box.style.cssText = 'flex:1 1 auto;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#e2e8f0;display:flex;justify-content:center;align-items:flex-start;padding:8px';
     var fr = document.createElement('iframe');
-    fr.style.cssText = 'border:0;background:#fff;width:' + vw + 'px;height:1123px;flex:0 0 auto;transform-origin:top center;box-shadow:0 1px 10px rgba(15,23,42,.25)';
+    /* الإطار بيتحط جوه حاوية بمقاس الصفحة بعد التصغير — كده مفيش أي تجاوز أفقي ولا خروج عن الشاشة */
+    fr.style.cssText = 'border:0;background:#fff;width:' + vw + 'px;height:1123px;position:absolute;top:0;left:0;transform-origin:top left;box-shadow:0 1px 10px rgba(15,23,42,.25)';
     fr.setAttribute('title', title || 'تقرير');
+    var pageWrap = document.createElement('div');
+    pageWrap.style.cssText = 'flex:0 0 auto;position:relative;overflow:hidden';
     var zoomed = false;
     function fit() {
-      var s = zoomed ? 1 : Math.min(1, Math.max(0.2, (box.clientWidth - 16) / vw));
+      var avail = Math.max(200, (box.clientWidth || 0) - 16);
+      var s = zoomed ? 1 : Math.min(1, Math.max(0.2, avail / vw));
       fr.style.transform = 'scale(' + s + ')';
-      fr.style.marginBottom = (-1123 * (1 - s)) + 'px';
+      pageWrap.style.width = Math.round(vw * s) + 'px';
+      pageWrap.style.height = Math.round(1123 * s) + 'px';
     }
     var bZoom = document.createElement('button');
     bZoom.type = 'button'; bZoom.textContent = 'تكبير';
-    bZoom.style.cssText = 'flex:0 0 auto;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;font-size:12px;cursor:pointer';
+    bZoom.style.cssText = 'flex:0 0 auto;padding:7px 12px;font-size:11px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;font-size:12px;cursor:pointer';
     bZoom.onclick = function () { zoomed = !zoomed; bZoom.textContent = zoomed ? 'تصغير' : 'تكبير'; fit(); };
     bar.appendChild(t); bar.appendChild(bPrint); bar.appendChild(bZoom); bar.appendChild(bBack);
-    ov.appendChild(bar); ov.appendChild(box); box.appendChild(fr);
+    ov.appendChild(bar); ov.appendChild(box); box.appendChild(pageWrap); pageWrap.appendChild(fr);
     window.addEventListener('resize', fit);
     setTimeout(fit, 60);
     document.body.appendChild(ov);
