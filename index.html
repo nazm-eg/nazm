@@ -26601,7 +26601,10 @@ window.nzFacItemsLoad = async function () {
       el.id = 'wo-preview';
       /* .687 — أمر الشغل بيفتح جوه شاشة التذكرة نفسها (منير: مفيش نوافذ تانية).
          بنحطه أول الشاشة المفتوحة؛ ولو مفيش شاشة تذكرة مفتوحة بنرجع للمودال القديم. */
-      const host = document.getElementById('tq-ticket-body') || document.getElementById('modal-ticket-body');
+      /* شاشة التذكرة بتبقى موجودة في الـDOM وهي مخفية كتير — لازم نتأكد إنها ظاهرة
+         وإلا المعاينة بتتحقن في بانل مخفي والمستخدم بيقول «مفيش أي حاجة بتحصل». */
+      const _vis = function (id) { const e = document.getElementById(id); return (e && e.offsetParent !== null) ? e : null; };
+      const host = _vis('tq-ticket-body') || _vis('modal-ticket-body');
       if (host) {
         el.className = 'mb-3';
         host.insertBefore(el, host.firstChild);
@@ -26772,8 +26775,10 @@ window.nzFacItemsLoad = async function () {
     const existed = !!(t0 && t0.workOrder);
     const wo = window.nzEnsureWorkOrder(ticketId);
     if (!wo) return;
+    /* .716 — الزرار اسمه «طباعة أمر الشغل» فلازم يطبع فعلاً، حتى لو الأمر لسه مسودة.
+       قبل كده المسودة كانت بتفتح المعاينة بدل الطباعة (أو مفيش حاجة تظهر لو الشاشة مخفية). */
+    if (typeof printWorkOrderById === 'function') { printWorkOrderById(ticketId); return; }
     if (!existed || (wo.status || '') === 'مسودة') { window.nzWoPreview(ticketId); return; }
-    if (typeof printWorkOrderById === 'function') printWorkOrderById(ticketId);
   };
 
   window.nzWoReceive = function (ticketId) {
