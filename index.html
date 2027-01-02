@@ -2152,6 +2152,11 @@ body.nz-plain-emp button[onclick*="asgOpen"]{display:none !important;}
                 <option value="closed">المغلقة</option>
                 <option value="all">كل الحالات</option>
               </select>
+              <select id="filter-ticket-wo" onchange="renderTicketsList()" title="فلتر أوامر الشغل" class="rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                <option value="all" selected>كل التذاكر (أمر شغل أو من غيره)</option>
+                <option value="has">اللي اتعملها أمر شغل</option>
+                <option value="none">اللي من غير أمر شغل</option>
+              </select>
               <span id="filter-ticket-dates" class="flex items-center gap-1">
                 <span class="flex flex-col gap-0.5">
                   <span class="text-[9px] font-bold text-slate-500 px-1">من يوم</span>
@@ -9791,6 +9796,13 @@ var qrcode = function() {
           if (state.session.mode === 'staff' && !hasPermission('admin_panel') && !window.nzIsStoreRole() && !(state.session.facilityIds || []).includes(t.facilityId)) return false;
         }
         if (trackFilter !== 'all' && t.track !== trackFilter) return false;
+        /* فلتر أوامر الشغل: التذكرة اللي عليها أمر شغل = فيها workOrder */
+        const woFilter = document.getElementById('filter-ticket-wo')?.value || 'all';
+        if (woFilter !== 'all') {
+          const hasWo = !!(t && t.workOrder && (t.workOrder.id || t.workOrder.number || t.workOrder.no || t.workOrder.status));
+          if (woFilter === 'has' && !hasWo) return false;
+          if (woFilter === 'none' && hasWo) return false;
+        }
         const isClosed = (typeof nzTicketIsClosed === 'function') ? nzTicketIsClosed(t) : (t.status === 'مغلق' || t.status.includes('استعادة'));
         /* .567 — فلتر كروت المتابعة: نفس تعريف الرقم في nzTkCounts بالحرف */
         if (window.nzTkKpiFilter) {
